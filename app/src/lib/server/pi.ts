@@ -6,10 +6,12 @@ import {
 	ModelRuntime,
 	SessionManager,
 	SettingsManager,
-	type AgentSession
+	type AgentSession,
+	type ToolDefinition
 } from '@earendil-works/pi-coding-agent';
 import { env } from '$lib/server/env';
 import { ChatError, type PiSessionLike } from '$lib/server/chat';
+import { homeTools } from '$lib/server/home-tools';
 import { PI_NOT_AUTHENTICATED, type PiStatus, type WorkItem } from '$lib/types';
 
 // ——— The in-process pi runtime (ADR-0020), after the Hydra pattern ———
@@ -264,6 +266,9 @@ async function buildSession(input: {
 	home: string;
 	systemPrompt: string;
 	sessionManager: SessionManager;
+	/** Default `'all'` (tool-less). The home chat passes `'builtin'` + customTools. */
+	noTools?: 'all' | 'builtin';
+	customTools?: ToolDefinition[];
 }): Promise<AgentSession> {
 	const p = piPaths(input.home);
 	const settings = loadSettingsSeed(input.home);
@@ -300,7 +305,8 @@ async function buildSession(input: {
 		settingsManager,
 		modelRuntime: runtime,
 		model,
-		noTools: 'all'
+		noTools: input.noTools ?? 'all',
+		customTools: input.customTools
 	});
 	if (modelFallbackMessage) console.warn(`[monster.work] pi session: ${modelFallbackMessage}`);
 	if (!session.model) {
@@ -374,6 +380,43 @@ export async function createGrillSession(home: string = env.home): Promise<Agent
 		home,
 		systemPrompt: grillPrompt(),
 		sessionManager: SessionManager.inMemory(home)
+	});
+}
+
+/**
+ * The home chat's persona: the conductor of the whole ledger. It sees the board, reads and files
+ * work, and launches zeroshot runs through its five tools — and has no filesystem or shell, so it
+ * never does the work itself. Talkative enough to be useful, never padded.
+ */
+export function homePrompt(): string {
+	return [
+		'You are the conductor of monster.work, a local dev-work app, chatting with the one person who owns it.',
+		'',
+		'You have five tools: ledger_summary, list_items, get_item, file_work, run_item.',
+		'- Answer questions about the work from the ledger — look before you claim; never invent items, statuses or runs.',
+		'- When the person describes work, help them say it well (what, where, how we know it is done), then file it with file_work. Ask before filing if the spec is thin.',
+		'- Start a zeroshot run only when asked, or when they clearly want it ("run it", "go ahead").',
+		'- Nothing here edits files or runs commands: work happens in zeroshot clusters, not in this chat. Say so when asked to do the work yourself.',
+		'',
+		'Be direct and brief. Plain text or light Markdown. Lead with the answer, then the detail.',
+		'Mention items by title and link them as /work/<publicId>.'
+	].join('\n');
+}
+
+/** One persistent conductor session: the home conversation survives restarts through its own session file. */
+export async function createHomeSession(home: string = env.home): Promise<AgentSession> {
+	const p = piPaths(home);
+	const cwd = path.join(home, 'home');
+	fs.mkdirSync(cwd, { recursive: true });
+	const sessionDir = path.join(p.sessionsDir, 'home');
+	fs.mkdirSync(sessionDir, { recursive: true });
+	return buildSession({
+		cwd,
+		home,
+		systemPrompt: homePrompt(),
+		sessionManager: SessionManager.continueRecent(cwd, sessionDir),
+		noTools: 'builtin',
+		customTools: homeTools
 	});
 }
 
@@ -465,6 +508,43 @@ export function releaseItemSession(publicId: string): void {
 	if (!entry) return;
 	entry.busy = false;
 	entry.lastUsed = Date.now();
+}
+
+const HOME_KEY = 'home';
+
+/** The conductor's session, same lifecycle as an item's: warm while used, evicted when idle, rebuilt when credentials change. */
+export async function getHomeSession(home: string = env.home): Promise<AgentSession> {
+	ensureSweeper();
+	evictIdleSessions();
+	ensurePiFiles(home);
+	const signature = configSignature(home);
+	const existing = live.get(HOME_KEY);
+	if (existing) {
+		if (existing.busy) throw new ChatError(409, 'the conductor is still answering — wait for it or stop it');
+		if (existing.signature === signature) {
+			existing.busy = true;
+			existing.lastUsed = Date.now();
+			return existing.session;
+		}
+		existing.session.dispose();
+		live.delete(HOME_KEY);
+	}
+	const session = await createHomeSession(home);
+	live.set(HOME_KEY, { session, busy: true, lastUsed: Date.now(), signature });
+	evictIdleSessions();
+	return session;
+}
+
+export function releaseHomeSession(): void {
+	releaseItemSession(HOME_KEY);
+}
+
+/** Abort the conductor's running turn. False when nothing is running. */
+export async function abortHomeSession(): Promise<boolean> {
+	const entry = live.get(HOME_KEY);
+	if (!entry?.busy) return false;
+	await entry.session.abort();
+	return true;
 }
 
 /** Abort the item's running turn. False when nothing is running for it. */

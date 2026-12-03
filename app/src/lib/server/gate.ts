@@ -58,9 +58,10 @@ export function isSameOrigin(origin: string | null, host: string | null): boolea
  * the work-item stream. Tradeoff, accepted narrowly: a URL can leak into proxy logs, browser
  * extensions and history where a header cannot — so this is limited to a GET of exactly that
  * route, the Origin allowlist is checked first as for every request, the token is never logged by
- * this server, and every other route keeps the `x-monster-token` header only.
+ * this server, and every other route keeps the `x-monster-token` header only. The home chat's
+ * stream (/api/home/chat) is the second and last route allowed the same narrow exception.
  */
-export const SSE_STREAM_ROUTE = /^\/api\/items\/[^/]+\/chat$/;
+export const SSE_STREAM_ROUTE = /^(?:\/api\/items\/[^/]+\/chat|\/api\/home\/chat)$/;
 
 /** The query-string token when — and only when — the request is the SSE stream route. */
 export function tokenFromQuery(method: string, pathname: string, searchParams: URLSearchParams): string | null {

@@ -6,7 +6,7 @@ import { STATUSES } from '$lib/types';
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
 
@@ -60,6 +60,17 @@ const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
 				createdAt TEXT NOT NULL
 			);
 			CREATE INDEX chat_messages_workItemId_idx ON chat_messages(workItemId, id);
+		`
+	},
+	{
+		version: 3,
+		sql: `
+			CREATE TABLE home_messages (
+				id INTEGER PRIMARY KEY,
+				role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+				content TEXT NOT NULL,
+				createdAt TEXT NOT NULL
+			);
 		`
 	}
 ];

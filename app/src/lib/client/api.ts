@@ -89,6 +89,12 @@ export function chatStreamUrl(publicId: string, opts: { prefix?: string; token?:
 	return opts.token ? `${base}?token=${encodeURIComponent(opts.token)}` : base;
 }
 
+/** The home conductor's stream — the hosted SPA's one other token-by-query route. */
+export function homeStreamUrl(opts: { prefix?: string; token?: string | null } = {}): string {
+	const base = `${(opts.prefix ?? PREFIX).replace(/\/+$/, '')}/api/home/chat`;
+	return opts.token ? `${base}?token=${encodeURIComponent(opts.token)}` : base;
+}
+
 async function request<T>(path: string, init: RequestInit, opts: RequestOptions, allowPair: boolean): Promise<T> {
 	const fetchImpl = opts.fetch ?? fetch;
 	const headers = new Headers(init.headers);
@@ -146,6 +152,10 @@ export const api = {
 		post<{ message: ChatMessage }>(`/api/items/${encodeURIComponent(publicId)}/chat`, body, opts),
 	stopChat: (publicId: string, opts: RequestOptions = {}) =>
 		post<{ stopped: boolean }>(`/api/items/${encodeURIComponent(publicId)}/chat/stop`, {}, opts),
+	/** The home conductor (chat-first homepage). */
+	sendHomeMessage: (body: { text: string }, opts: RequestOptions = {}) =>
+		post<{ message: ChatMessage }>('/api/home/chat', body, opts),
+	stopHomeChat: (opts: RequestOptions = {}) => post<{ stopped: boolean }>('/api/home/chat/stop', {}, opts),
 	grill: (body: { spec: string; title?: string }, opts: RequestOptions = {}) =>
 		post<{ questions: string[] }>('/api/grill', body, opts),
 	settings: (opts: RequestOptions = {}) => get<SettingsInfo>('/api/settings', opts),

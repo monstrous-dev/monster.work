@@ -55,7 +55,9 @@ vi.mock('@earendil-works/pi-coding-agent', () => ({
 		continueRecent: vi.fn(() => 'session-manager:recent'),
 		inMemory: vi.fn(() => 'session-manager:memory')
 	},
-	SettingsManager: { inMemory: vi.fn((settings: unknown, options: unknown) => ({ settings, options })) }
+	SettingsManager: { inMemory: vi.fn((settings: unknown, options: unknown) => ({ settings, options })) },
+	// home-tools.ts (imported by pi.ts for the conductor's tools) calls defineTool at module load.
+	defineTool: vi.fn(<T,>(tool: T) => tool)
 }));
 
 import {

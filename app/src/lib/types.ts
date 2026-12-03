@@ -79,22 +79,23 @@ export interface BoardCounts {
 
 export type ChatRole = 'user' | 'assistant';
 
-/** One persisted line of a work item's conversation. */
+/** One persisted line of a conversation — a work item's (workItemId set) or the home chat's (null). */
 export interface ChatMessage {
 	id: number;
-	workItemId: number;
+	workItemId: number | null;
 	role: ChatRole;
 	content: string;
 	createdAt: string;
 }
 
-/** One frame of the chat stream: the SSE `data:` payload, oldest first. */
+/** One frame of a chat stream: the SSE `data:` payload, oldest first. `tool` is the home chat's action chip. */
 export type ChatEvent =
 	| { type: 'history'; messages: ChatMessage[] }
 	| { type: 'ready' }
 	| { type: 'user'; message: ChatMessage }
 	| { type: 'delta'; text: string }
 	| { type: 'status'; text: string }
+	| { type: 'tool'; phase: 'start' | 'end'; toolCallId: string; toolName: string; ok: boolean; detail?: string }
 	| { type: 'assistant'; message: ChatMessage }
 	| { type: 'error'; message: string; code?: string }
 	| { type: 'done'; aborted: boolean };

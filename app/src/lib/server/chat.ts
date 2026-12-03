@@ -127,7 +127,7 @@ export class EventQueue<T> {
 }
 
 /** What a turn streams while it runs (how it ended is the generator's return value). */
-export type TurnEvent = Extract<ChatEvent, { type: 'delta' | 'status' }>;
+export type TurnEvent = Extract<ChatEvent, { type: 'delta' | 'status' | 'tool' }>;
 
 export interface TurnResult {
 	/** The reply's full text (partial when aborted, empty when the provider failed). */
@@ -157,6 +157,17 @@ export async function* runTurn(session: PiSessionLike, text: string): AsyncGener
 			streamed += delta;
 		} else if (event.type === 'auto_retry_start') {
 			queue.push({ type: 'status', text: `Retrying (${event.attempt}/${event.maxAttempts})…` });
+		} else if (event.type === 'tool_execution_start') {
+			queue.push({ type: 'tool', phase: 'start', toolCallId: event.toolCallId, toolName: event.toolName, ok: true });
+		} else if (event.type === 'tool_execution_end') {
+			queue.push({
+				type: 'tool',
+				phase: 'end',
+				toolCallId: event.toolCallId,
+				toolName: event.toolName,
+				ok: !event.isError,
+				detail: toolResultText(event.result)
+			});
 		} else if (event.type === 'agent_settled') {
 			aborted = event.aborted;
 		}
@@ -205,6 +216,14 @@ function textOf(message: { content?: unknown } | undefined): string {
 		)
 		.map((b) => b.text)
 		.join('');
+}
+
+/** The first text block of a tool result's `content`, for the home chat's action chip. Never throws. */
+function toolResultText(result: unknown): string | undefined {
+	if (typeof result !== 'object' || result === null) return undefined;
+	const content = (result as { content?: unknown }).content;
+	const text = textOf({ content });
+	return text || undefined;
 }
 
 // ——— the fan-out ———

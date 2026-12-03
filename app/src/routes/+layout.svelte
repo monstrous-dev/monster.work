@@ -5,7 +5,7 @@
 	import { api } from '$lib/client/api';
 	import type { BoardCounts } from '$lib/types';
 
-	let { children } = $props();
+	let { children }: { children: import('svelte').Snippet } = $props();
 
 	let counts = $state<BoardCounts>({ intake: 0, running: 0, review: 0, done: 0, failed: 0, total: 0 });
 	const open = $derived(counts.intake + counts.running + counts.review);
@@ -36,8 +36,9 @@
 
 <div class="shell">
 	<header class="topbar">
-		<a class="brand" href={resolve('/inbox')}>monster<span class="brand-dot">.work</span></a>
+		<a class="brand" href={resolve('/')}>monster<span class="brand-dot">.work</span></a>
 		<nav class="nav">
+			<a href={resolve('/')}>Conductor</a>
 			<a href={resolve('/inbox')}>
 				Inbox{#if open > 0}<span class="chip">{open}</span>{/if}
 			</a>
