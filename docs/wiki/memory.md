@@ -8,10 +8,12 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T17:48:51.088Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T19:05:27.559Z.
 
 ## Recent Decisions
 
+- [Chief parity is the bar for monster.work; 'thin manager' reinterpreted](decisions/chief-parity-is-the-bar-for-monster-work-thin-manager-reinte.md) — ADR-0018 planned a full product port from chief to monster.work, but the Q5 'thin manager' phrasing was misread as license to drop core feat… (2026-12-03)
+- [Chat-first homepage: pi conductor with five ledger tools and action chips](decisions/chat-first-homepage-pi-conductor-with-five-ledger-tools-and-.md) — Built 2026-12-03: the monster.work homepage (`/`) is now a **chat-first conductor** — a persistent pi session embedded in-process (ADR-0020 … (2026-12-03)
 - [Launch-from-web via monster:// protocol handler](decisions/launch-from-web-via-monster-protocol-handler.md) — The monster:// URL protocol (one-time `npm run install-launcher`) lets the Doorway's Launch button start the local app: probe /healthz, star… (2026-12-03)
 - [System-check endpoint GET /api/capabilities](decisions/system-check-endpoint-get-api-capabilities.md) — The local server answers GET /api/capabilities with timeboxed pass/fail probes (node, git, zeroshot CLI, pi auth, DB, APP_ORIGIN, token pres… (2026-12-03)
 - [Zeroshot-native thin manager for monster.work webapp](decisions/zeroshot-native-thin-manager-for-monster-work.md) — ADR-0021 — Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed… (2026-12-03)
@@ -22,6 +24,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T17
 
 ## Active Rules
 
+- [Never import types from transitive deps; use SDK re-exports](rules/never-import-types-from-transitive-deps-use-sdk-re-exports.md) — `@earendil-works/pi-ai` is only hoisted transitively, so importing `JsonValue` from it is fragile. Prefer types re-exported by the direct de… (2026-12-03)
 - [Railway app service serves static SPA only, never the API](rules/railway-app-service-serves-static-spa-only.md) — The Host-header gate in the API server intentionally 421s any non-loopback Host (fail-closed local server). Therefore any public deploy (e.g… (2026-12-03)
 - [Shared zod-issue formatter: import describeZodIssues from $lib/server/validation, never re-implement](rules/shared-zod-issue-formatter-describezodissues.md) — 400 error strings from zod safeParse failures must come from describeZodIssues in $lib/server/validation — never a local copy of the formatt… (2026-12-03)
 - [Stop endpoint required to kill runaway pi turns](rules/stop-endpoint-required-to-kill-runaway-pi-turns.md) — When integrating long-running agent turns, always expose an explicit stop/kill endpoint — it is the only reliable way to terminate a runaway… (2026-12-03)
@@ -32,6 +35,11 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T17
 
 ## Recent Learnings — development patterns
 
+- [home-tools hit the app's singleton DB by design](learnings/home-tools-hit-the-app-s-singleton-db-by-design.md) — Tests for pi tools (`home-tools.ts`) can't use `freshDb()` — the tools operate on the real app's singleton DB, so test them against the real… (2026-12-03)
+- [SvelteKit resolve typing; pass base path instead](learnings/sveltekit-resolve-typing-pass-base-path-instead.md) — SvelteKit's `resolve` is a generic function that TS won't unify with `(p: string) => string`; cleanest fix is to design APIs to take the pla… (2026-12-03)
+- [SSE stream tests need explicit lifecycle cleanup](learnings/sse-stream-tests-need-explicit-lifecycle-cleanup.md) — Test helpers like `collect()` that read a live SSE generator must always `return()`/close, or a module-level `listeners` Set leaks across te… (2026-12-03)
+- [Safe markdown-lite renderer: placeholder collision gotcha](learnings/safe-markdown-lite-renderer-placeholder-collision-gotcha.md) — When implementing inline formatting by swapping spans for placeholders then applying later passes (bold/italic/code), placeholder tokens lik… (2026-12-03)
+- [pi SDK custom tools: noTools 'builtin' not 'all', defineTool generics, tool events](learnings/pi-sdk-custom-tools-notools-builtin-not-all-definetool-gener.md) — Empirically confirmed on pi-coding-agent 1.8.0 while building the monster.work conductor (2026-12-03): (2026-12-03)
 - [CapabilityReport/CapabilitiesInfo type-name drift](learnings/capabilityreport-capabilitiesinfo-type-name-drift.md) — Found 2026-12-03 while syncing the wiki to the capabilities feature: `app/src/lib/types.ts` exports the system-check payload type as `Capabi… (2026-12-03)
 - [ADR-0022 parked the protocol handler, now un-parked](learnings/adr-0022-parked-the-protocol-handler-now-un-parked.md) — ADR-0022 previously parked the custom protocol handler decision; it was un-parked to record the `monster://` launcher approach. Check ADR-00… (2026-12-03)
 - [GoDaddy parking auto-restores the apex A record](learnings/godaddy-parking-auto-restores-the-apex-a-record.md) — When preparing the monster.work apex for Railway, clearing the parked `A @` record wasn't enough — GoDaddy automatically restored its parkin… (2026-12-03)
@@ -47,7 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T17
 - [Chief vs zeroshot domain gap](learnings/chief-vs-zeroshot-domain-gap.md) — Zeroshot natively provides JSON graph profiles, per-run records, verdicts, human approvals, and Active Memory, but has no counterpart to chi… (2026-12-03)
 - [ADR numbering for chief/new-project chain](learnings/adr-numbering-for-chief-new-project-chain.md) — FINAL mapping for the monster.work chain: ADR-0019 zeroshot core, ADR-0020 in-process pi embed, ADR-0021 zeroshot-native thin manager + name… (2026-12-03)
 - [Chief SPA build provenance has no natural source in the monorepo](learnings/chief-spa-build-provenance-has-no-natural-source.md) — Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's `apps/app` must serve its adapter-static SPA build. Three options exis… (2026-12-03)
-- [monster.work repo & Railway project are empty shells; domain parked at GoDaddy](learnings/monster-work-repo-railway-project-are-empty.md) — `monstrous-dev/monster.work` on GitHub and the existing `monster.work` Railway project both exist but contain nothing. The domain `monster.w… (2026-12-03)
 
 ## Architecture
 

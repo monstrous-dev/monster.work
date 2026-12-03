@@ -7,15 +7,29 @@
 
 	let { children }: { children: import('svelte').Snippet } = $props();
 
-	let counts = $state<BoardCounts>({ intake: 0, running: 0, review: 0, done: 0, failed: 0, total: 0 });
-	const open = $derived(counts.intake + counts.running + counts.review);
+	const ZERO: BoardCounts = {
+		captured: 0,
+		classifying: 0,
+		queued: 0,
+		running: 0,
+		review: 0,
+		done: 0,
+		failed: 0,
+		dropped: 0,
+		total: 0,
+		unread: 0
+	};
 
-	// The rail badge follows the board; pages surface their own errors, this one just goes stale.
+	// The rail badge is the mailbox's: every unread item that is not closed (ADR-0010).
+	let counts = $state<BoardCounts>({ ...ZERO });
+	const unread = $derived(counts.unread);
+
+	// The badge follows the board; pages surface their own errors, this one just goes stale.
 	onMount(() => {
 		let alive = true;
 		const refresh = async () => {
 			try {
-				const c = await api.board();
+				const c = await api.board({ pair: false });
 				if (alive) counts = c;
 			} catch {
 				/* shown by the page that owns the data */
@@ -40,7 +54,7 @@
 		<nav class="nav">
 			<a href={resolve('/')}>Conductor</a>
 			<a href={resolve('/inbox')}>
-				Inbox{#if open > 0}<span class="chip">{open}</span>{/if}
+				Inbox{#if unread > 0}<span class="chip" title="{unread} unread">{unread}</span>{/if}
 			</a>
 			<a href={resolve('/inbox/new')}>New item</a>
 			<a href={resolve('/settings')}>Settings</a>

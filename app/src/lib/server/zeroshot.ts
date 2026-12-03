@@ -1,12 +1,12 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { env } from '$lib/server/env';
 import { classifyRun, parseReceipt, receiptRunId, receiptSummary } from '$lib/server/receipt';
 import { finishRun, startRun, type RunOutcome } from '$lib/server/workitems';
-import type { RunSummary, WorkItem, ZeroshotReceipt } from '$lib/types';
+import type { LiveRun as LiveRunInfo, RunSummary, WorkItem, ZeroshotReceipt } from '$lib/types';
 
 // ——— The zeroshot execution core (ADR-0019) ———
 // A work item runs as one zeroshot cluster:
@@ -212,6 +212,37 @@ export function liveRunCount(): number {
 	return live.size;
 }
 
+/** The clusters running right now, for /api/harness — ledger id, item, when it started. */
+export function liveRuns(database: DatabaseSync = db()): LiveRunInfo[] {
+	if (live.size === 0) return [];
+	const stmt = database.prepare(
+		'SELECT r.id, w.publicId, w.title, r.startedAt FROM runs r JOIN work_items w ON w.id = r.workItemId WHERE r.id = ?'
+	);
+	const out: LiveRunInfo[] = [];
+	for (const runId of live.keys()) {
+		const r = stmt.get(runId) as Record<string, SQLOutputValue> | undefined;
+		if (!r) continue;
+		out.push({
+			id: Number(r.id),
+			publicId: String(r.publicId),
+			title: String(r.title),
+			startedAt: String(r.startedAt)
+		});
+	}
+	return out.sort((a, b) => b.id - a.id);
+}
+
+/**
+ * The recap writer (recap.ts writeRecapForRun), wired in by hooks.server.ts — this module never
+ * imports pi. Null in tests: a settled run then simply gets no hamster notes.
+ */
+export type RecapWriter = (runId: number, database: DatabaseSync) => Promise<unknown>;
+let recapWriter: RecapWriter | null = null;
+
+export function setRecapWriter(fn: RecapWriter | null): void {
+	recapWriter = fn;
+}
+
 /**
  * Stop every live cluster by its recorded pid (server shutdown). Each ledger row is failed with
  * the reason; the executor's own completion writes the same reason again, idempotently.
@@ -256,6 +287,15 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 	const timeoutMs = deps.timeoutMs ?? RUN_TIMEOUT_MS;
 	const entry: LiveRun = { pid: undefined, kill: () => {}, abortReason: null, database };
 	live.set(runId, entry);
+	// A settled run gets its hamster recap (ADR-0014) — fire-and-forget; a recap never fails a run.
+	const settled = (run: RunSummary | null): RunSummary | null => {
+		if (run && recapWriter) {
+			void recapWriter(run.id, database).catch(() => {
+				/* the item shows the ledger without it */
+			});
+		}
+		return run;
+	};
 	try {
 		const dir = path.join(deps.itemsDir ?? env.itemsDir, item.publicId);
 		fs.mkdirSync(dir, { recursive: true });
@@ -265,7 +305,7 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 
 		const cwd = resolveCwd(item.targetProject, deps.home ?? env.home);
 		if ('error' in cwd) {
-			return finishRun(runId, { status: 'failed', runId: null, receipt: { error: cwd.error } }, database);
+			return settled(finishRun(runId, { status: 'failed', runId: null, receipt: { error: cwd.error } }, database));
 		}
 
 		const r = await runner(buildZeroshotArgs(specFile, resultFile, item.profile, deps.home ?? env.home), {
@@ -286,13 +326,15 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 						receipt: withError(receipt, `timed out after ${Math.round(timeoutMs / 60_000)} min`)
 					}
 				: outcomeFromClassified(classifyRun(r.code, receipt, r.stderr, r.stdout), receipt, r.stdout);
-		return finishRun(runId, outcome, database);
+		return settled(finishRun(runId, outcome, database));
 	} catch (e) {
 		try {
-			return finishRun(
-				runId,
-				{ status: 'failed', runId: null, receipt: { error: e instanceof Error ? e.message : String(e) } },
-				database
+			return settled(
+				finishRun(
+					runId,
+					{ status: 'failed', runId: null, receipt: { error: e instanceof Error ? e.message : String(e) } },
+					database
+				)
 			);
 		} catch {
 			return null; // the ledger is gone too (shutdown) — the boot reconciliation will fail the run

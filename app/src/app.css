@@ -774,7 +774,9 @@ pre {
 	border-radius: 999px;
 	padding: 8px 14px;
 	cursor: pointer;
-	transition: border-color 0.15s, background 0.15s;
+	transition:
+		border-color 0.15s,
+		background 0.15s;
 }
 
 .starter:hover {
@@ -1048,4 +1050,500 @@ pre {
 	color: var(--slate);
 	font-family: var(--font-mono);
 	font-size: 12px;
+}
+
+/* ——— the mailbox (ADR-0010): tabs, the processor strip, rows ——— */
+
+.st-captured {
+	background: var(--sand);
+	color: var(--ink-2);
+	border-color: var(--line);
+}
+
+.st-classifying {
+	background: var(--clay-soft);
+	color: var(--clay-dark);
+	border-color: #f0cdb9;
+}
+
+.st-queued {
+	background: var(--paper);
+	color: var(--ink-2);
+	border-color: #d8d4cb;
+}
+
+.st-dropped {
+	background: transparent;
+	color: var(--ink-3);
+	border: 1px dashed #d8d4cb;
+}
+
+.tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	margin: 0 0 14px;
+	border-bottom: 1px solid var(--line);
+}
+
+.tab {
+	appearance: none;
+	background: none;
+	border: none;
+	border-bottom: 2px solid transparent;
+	margin-bottom: -1px;
+	padding: 8px 12px 10px;
+	font: 600 14px var(--font-body);
+	color: var(--ink-2);
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+}
+
+.tab:hover {
+	color: var(--slate);
+}
+
+.tab:focus-visible {
+	outline: 2px solid var(--clay);
+	outline-offset: -2px;
+}
+
+.tab.active {
+	color: var(--slate);
+	border-bottom-color: var(--clay);
+}
+
+.tab-count {
+	font: 12px var(--font-mono);
+	color: var(--ink-3);
+}
+
+.tab.active .tab-count {
+	color: var(--clay-dark);
+}
+
+.unread-dot {
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--clay);
+	flex: none;
+}
+
+.proc-strip {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+	padding: 8px 14px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--paper);
+	font-size: 14px;
+	margin: 0 0 14px;
+}
+
+.proc-strip a {
+	margin-left: auto;
+	color: var(--ink-2);
+	text-decoration: underline;
+	white-space: nowrap;
+	font-size: 13px;
+}
+
+.proc-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--ink-3);
+	flex: none;
+}
+
+.proc-strip.active .proc-dot {
+	background: var(--clay);
+	animation: typing 0.9s infinite alternate;
+}
+
+.proc-strip.off .proc-dot {
+	background: var(--warn);
+}
+
+.proc-error {
+	color: var(--danger);
+	font-size: 13px;
+	max-width: 60ch;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.scope {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+	margin: 0 0 12px;
+	font-size: 13px;
+}
+
+.scope select {
+	font: 14px var(--font-body);
+	color: var(--slate);
+	background: var(--paper);
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	padding: 6px 10px;
+	max-width: 100%;
+}
+
+.scope .btn {
+	padding: 6px 12px;
+	font-size: 13px;
+}
+
+.mail {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.mail .empty {
+	grid-column: 1 / -1;
+	line-height: 1.6;
+}
+
+.row.mail-row,
+.row.feed-row {
+	grid-template-columns: 1fr auto;
+	align-items: start;
+}
+
+.row:focus-visible {
+	outline: 2px solid var(--clay);
+	outline-offset: 1px;
+}
+
+.mail-top {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.mail-row.unread .row-title {
+	font-weight: 700;
+}
+
+.mail-line {
+	font-size: 13px;
+	margin-top: 4px;
+	color: var(--ink-2);
+}
+
+.mail-line.urgent {
+	color: var(--clay-dark);
+}
+
+.mail-line.error {
+	color: var(--danger);
+}
+
+.pchip {
+	display: inline-block;
+	font: 11px var(--font-mono);
+	padding: 1px 7px;
+	border-radius: 999px;
+	border: 1px solid var(--line);
+	background: var(--sand);
+	color: var(--ink-2);
+	white-space: nowrap;
+}
+
+.pchip + .pchip {
+	margin-left: 4px;
+}
+
+.ev {
+	font: 11px var(--font-mono);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	padding: 3px 8px;
+	border-radius: 999px;
+	border: 1px solid var(--line);
+	background: var(--sand);
+	color: var(--ink-2);
+	white-space: nowrap;
+	align-self: start;
+	margin-top: 2px;
+}
+
+.ev-passed,
+.ev-node-passed {
+	background: var(--ok-soft);
+	color: var(--ok);
+	border-color: #cfe3d3;
+}
+
+.ev-failed,
+.ev-node-rejected {
+	background: var(--danger-soft);
+	color: var(--danger);
+	border-color: #f0cbc6;
+}
+
+.ev-awaiting-approval {
+	background: var(--warn-soft);
+	color: var(--warn);
+	border-color: #ecdcae;
+}
+
+.ev-repair {
+	background: var(--clay-soft);
+	color: var(--clay-dark);
+	border-color: #f0cdb9;
+}
+
+.feed-row {
+	grid-template-columns: auto 1fr auto;
+}
+
+.feed-text {
+	font-size: 14px;
+}
+
+.feed-row.unread .feed-text {
+	font-weight: 600;
+}
+
+/* ——— the work page: gate, classification, ledger, recap, dependencies ——— */
+
+.gate {
+	border-color: #ecdcae;
+	background: linear-gradient(180deg, var(--warn-soft), var(--paper) 70%);
+}
+
+.gate.delivery {
+	border-color: #f0cdb9;
+	background: linear-gradient(180deg, var(--clay-soft), var(--paper) 70%);
+}
+
+.gate-head {
+	font-size: 22px;
+	line-height: 1.2;
+}
+
+.panel .pick {
+	margin-top: 14px;
+	padding-top: 14px;
+	border-top: 1px dashed var(--line);
+	display: grid;
+	gap: 10px;
+}
+
+.pick select,
+.pick input,
+.field select,
+.note-form input {
+	width: 100%;
+	font: 15px var(--font-body);
+	color: var(--slate);
+	background: var(--ivory);
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	padding: 9px 12px;
+}
+
+.pick select:focus,
+.pick input:focus,
+.field select:focus,
+.note-form input:focus {
+	outline: 2px solid var(--clay);
+	outline-offset: 1px;
+	border-color: var(--clay);
+}
+
+.field {
+	display: grid;
+	gap: 6px;
+	font-weight: 600;
+	font-size: 13px;
+	color: var(--ink-2);
+}
+
+.note-form input {
+	flex: 1;
+	min-width: 0;
+}
+
+.run.live {
+	border-color: #f0cdb9;
+}
+
+details.receipt,
+details.recap {
+	margin-top: 10px;
+}
+
+details.receipt > summary,
+details.recap > summary {
+	cursor: pointer;
+	font-weight: 600;
+	font-size: 13px;
+	color: var(--ink-2);
+	list-style: none;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+details.receipt > summary::-webkit-details-marker,
+details.recap > summary::-webkit-details-marker {
+	display: none;
+}
+
+details.receipt > summary::before,
+details.recap > summary::before {
+	content: '▸';
+	color: var(--ink-3);
+	font-size: 12px;
+}
+
+details[open].receipt > summary::before,
+details[open].recap > summary::before {
+	content: '▾';
+}
+
+details.recap {
+	padding: 0;
+}
+
+details.recap > summary {
+	padding: 14px 20px;
+	font-family: var(--font-display);
+	font-size: 17px;
+	color: var(--slate);
+}
+
+.recap-body {
+	padding: 0 20px 16px;
+	color: var(--ink-2);
+	font-size: 14px;
+}
+
+.recap-body h2 {
+	font-family: var(--font-body);
+	font-weight: 700;
+	font-size: 13px;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--ink-3);
+	margin: 14px 0 4px;
+}
+
+.recap-body h2:first-child {
+	margin-top: 0;
+}
+
+.recap-emoji {
+	font-size: 15px;
+}
+
+.receipt-rows {
+	margin-top: 8px;
+	background: var(--ivory);
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	padding: 10px 12px;
+	font-size: 13px;
+}
+
+.dep-list {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	max-height: 320px;
+	overflow-y: auto;
+}
+
+.dep {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 400;
+	font-size: 14px;
+	color: var(--slate);
+	padding: 4px 0;
+}
+
+.dep input {
+	margin: 0;
+}
+
+fieldset.deps {
+	border: 1px dashed var(--line);
+	border-radius: 8px;
+	padding: 12px 14px 14px;
+	margin: 0;
+	display: grid;
+	gap: 4px;
+	background: var(--sand);
+}
+
+fieldset.deps legend {
+	padding: 0 6px;
+	display: flex;
+	gap: 10px;
+	align-items: baseline;
+	flex-wrap: wrap;
+	font-size: 13px;
+}
+
+.feed {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-size: 14px;
+}
+
+.feed li {
+	display: flex;
+	gap: 10px;
+	align-items: baseline;
+	flex-wrap: wrap;
+}
+
+.sys-rows dt {
+	padding-top: 4px;
+}
+
+.sys-rows dd ul a {
+	color: var(--clay-dark);
+	text-decoration: none;
+}
+
+.sys-rows dd ul a:hover {
+	text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+	.feed-row {
+		grid-template-columns: 1fr;
+	}
+
+	.proc-strip a {
+		margin-left: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.proc-strip.active .proc-dot,
+	.chip.tool.start .chip-dot {
+		animation: none;
+	}
 }

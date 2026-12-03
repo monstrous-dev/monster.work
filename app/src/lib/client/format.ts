@@ -1,3 +1,14 @@
+import { STATUS_LABEL } from '$lib/types';
+import type {
+	BoardItem,
+	DeliveryLevel,
+	ErrorReason,
+	ItemEventKind,
+	UrgentReason,
+	WorkItemStatus,
+	ZeroshotReceipt
+} from '$lib/types';
+
 /** "just now", "3 min ago", "2 h ago", else the ISO date — list and header timestamps. */
 export function timeAgo(iso: string, now = Date.now()): string {
 	const ms = now - Date.parse(iso);
@@ -24,4 +35,138 @@ export function fmtDuration(fromIso: string | null, toIso: string | null): strin
 	if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
 	if (m > 0) return `${m}m ${String(sec).padStart(2, '0')}s`;
 	return `${sec}s`;
+}
+
+// ——— Labels for the mailbox ———
+
+/** The status badge's words (chief's "in review" reads better than the bare status). */
+export const statusLabel = (status: WorkItemStatus): string => STATUS_LABEL[status] ?? status;
+
+export const DELIVERY_LABEL: Record<DeliveryLevel, string> = {
+	'leave-local': 'leave local',
+	push: 'push',
+	pr: 'pull request',
+	ship: 'ship'
+};
+
+/** The feed's kind labels (ADR-0012: milestones only). */
+export const EVENT_LABEL: Record<ItemEventKind, string> = {
+	passed: 'passed',
+	failed: 'failed',
+	'awaiting-approval': 'awaiting approval',
+	'node-passed': 'node passed',
+	'node-rejected': 'node rejected',
+	repair: 'repair',
+	note: 'note'
+};
+
+export const ERROR_LABEL: Record<ErrorReason, string> = {
+	'run-failed': 'the last run failed',
+	'run-refused': 'the run was refused'
+};
+
+/** The urgent reason line under a row — the first reason that holds, in words ("awaiting approval", "needs a pick", "blocked by Fix login"). */
+export function urgentLine(
+	item: Pick<BoardItem, 'urgent' | 'blockedBy' | 'blocks'>,
+	titles: ReadonlyMap<string, string> = new Map()
+): string | null {
+	const [first] = item.urgent;
+	if (!first) return null;
+	const name = (id: string) => titles.get(id) ?? id.slice(0, 8);
+	switch (first) {
+		case 'awaiting-approval':
+			return 'awaiting your approval';
+		case 'needs-pick':
+			return 'needs a pick — classify it';
+		case 'classifying-stalled':
+			return 'classifying is stuck — no proposal';
+		case 'blocked':
+			return `blocked by ${item.blockedBy.map(name).join(', ')}`;
+		case 'blocking':
+			return `holds up ${item.blocks.length === 1 ? name(item.blocks[0]) : `${item.blocks.length} items`}`;
+	}
+}
+
+/** The error line under a row: the item's own note, else the reason. */
+export function errorLine(item: Pick<BoardItem, 'errors' | 'lastRunNote'>): string | null {
+	if (item.errors.length === 0) return null;
+	return item.lastRunNote ?? ERROR_LABEL[item.errors[0]];
+}
+
+/** The profile chip: `default` when nothing is chosen. */
+export const profileLabel = (profile: string | null): string => profile ?? 'default';
+
+// ——— The approval gate ———
+
+export type ApprovalPanel =
+	{ kind: 'delivery'; headline: string; detail: string } | { kind: 'review'; headline: string; detail: string };
+
+/**
+ * Which approval panel the work page shows, from the item's state alone: the delivery gate when
+ * a passing run waits on a level beyond leave-local, a plain review when the run itself paused,
+ * nothing when the item is not in review.
+ */
+export function approvalPanel(item: {
+	status: string;
+	deliveryLevel: DeliveryLevel;
+	latestRun: { status: string } | null;
+}): ApprovalPanel | null {
+	if (item.status !== 'review') return null;
+	if (item.latestRun?.status === 'done' && item.deliveryLevel !== 'leave-local') {
+		return {
+			kind: 'delivery',
+			headline: `Delivery ${DELIVERY_LABEL[item.deliveryLevel]} awaits your yes`,
+			detail: 'The run passed. Nothing leaves the machine until you approve; reject sends it back to the queue.'
+		};
+	}
+	return {
+		kind: 'review',
+		headline: 'The run paused for a review',
+		detail: 'Read the receipt and the ledger below. Approve marks the item done; reject sends it back to the queue.'
+	};
+}
+
+/** The reasons a row is urgent, for a title attribute. */
+export function urgentTitle(reasons: readonly UrgentReason[]): string {
+	return reasons.length ? `Urgent: ${reasons.join(', ')}` : '';
+}
+
+/** The receipt as label/value rows for the ledger's readable block: the fields the app knows first, then any other scalar the CLI wrote. */
+export function receiptRows(receipt: ZeroshotReceipt | null): Array<[string, string]> {
+	if (!receipt) return [];
+	const known: Array<[string, unknown]> = [
+		['Run id', receipt.runId ?? receipt.clusterId],
+		['Outcome', receipt.outcome ?? receipt.status],
+		['Code', receipt.code],
+		['Kind', receipt.kind],
+		['Terminal owner', receipt.terminalOwner],
+		['Retryable', receipt.retryable],
+		['Provider', receipt.provider]
+	];
+	const seen = new Set([
+		'runId',
+		'clusterId',
+		'outcome',
+		'status',
+		'code',
+		'kind',
+		'terminalOwner',
+		'retryable',
+		'provider',
+		'summary',
+		'result',
+		'error',
+		'schema',
+		'diagnostic',
+		'telemetry'
+	]);
+	const rows: Array<[string, string]> = [];
+	for (const [label, v] of known) if (v !== undefined && v !== null && v !== '') rows.push([label, String(v)]);
+	for (const [k, v] of Object.entries(receipt)) {
+		if (seen.has(k)) continue;
+		if (v === null || v === undefined) continue;
+		if (typeof v === 'object') continue;
+		rows.push([k, String(v)]);
+	}
+	return rows;
 }

@@ -64,14 +64,14 @@ describe('migrate', () => {
 
 		// A row written the phase-1 way (no profile) is still a valid row and reads as "no profile".
 		d.prepare(
-			`INSERT INTO work_items (publicId, title, spec, status, createdAt, updatedAt) VALUES ('legacy', 't', 's', 'intake', 'a', 'a')`
+			`INSERT INTO work_items (publicId, title, spec, status, createdAt, updatedAt) VALUES ('legacy', 't', 's', 'captured', 'a', 'a')`
 		).run();
 		expect(getWorkItemByPublicId('legacy', d)?.profile).toBeNull();
 	});
 
 	it('phase 2: a chat message belongs to one item, through an enforced foreign key', () => {
 		const d = freshDb();
-		d.exec('PRAGMA foreign_keys = ON'); // what db() does for the real file; freshDb leaves SQLite's default
+		d.exec('PRAGMA foreign_keys = ON'); // node:sqlite's default, restated for the reader
 		const it = createWorkItem({ title: 'Chat', spec: 'A conversation about this item.' }, d);
 		d.prepare(`INSERT INTO chat_messages (workItemId, role, content, createdAt) VALUES (?, 'user', 'hi', 'now')`).run(
 			it.id
@@ -90,6 +90,98 @@ describe('migrate', () => {
 	});
 });
 
+describe('migrate — phase 4 (the mailbox schema)', () => {
+	/** A database as a v3 build left it: the old CHECK, a captured-but-never-run row, a run and a chat line. */
+	function v3Database(file: string): DatabaseSync {
+		const d = new DatabaseSync(file);
+		d.exec('PRAGMA journal_mode = WAL;');
+		d.exec(`CREATE TABLE work_items (
+			id INTEGER PRIMARY KEY, publicId TEXT NOT NULL UNIQUE, title TEXT NOT NULL, spec TEXT NOT NULL, targetProject TEXT,
+			status TEXT NOT NULL DEFAULT 'intake' CHECK (status IN ('intake', 'running', 'review', 'done', 'failed')),
+			runId TEXT, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, deletedAt TEXT);
+		ALTER TABLE work_items ADD COLUMN profile TEXT;
+		CREATE TABLE runs (id INTEGER PRIMARY KEY, workItemId INTEGER NOT NULL REFERENCES work_items(id), runId TEXT,
+			status TEXT NOT NULL DEFAULT 'running', receipt TEXT, startedAt TEXT NOT NULL, finishedAt TEXT);
+		CREATE TABLE chat_messages (id INTEGER PRIMARY KEY, workItemId INTEGER NOT NULL REFERENCES work_items(id),
+			role TEXT NOT NULL CHECK (role IN ('user', 'assistant')), content TEXT NOT NULL, createdAt TEXT NOT NULL);
+		CREATE TABLE home_messages (id INTEGER PRIMARY KEY, role TEXT NOT NULL, content TEXT NOT NULL, createdAt TEXT NOT NULL);
+		PRAGMA user_version = 3;`);
+		d.prepare(
+			`INSERT INTO work_items (id, publicId, title, spec, status, createdAt, updatedAt) VALUES (1, 'old', 'Never ran', 's', 'intake', 'a', 'b')`
+		).run();
+		d.prepare(
+			`INSERT INTO work_items (id, publicId, title, spec, status, createdAt, updatedAt) VALUES (2, 'ran', 'Already ran', 's', 'done', 'a', 'b')`
+		).run();
+		d.prepare(`INSERT INTO runs (workItemId, status, startedAt, finishedAt) VALUES (2, 'done', 'a', 'b')`).run();
+		d.prepare(`INSERT INTO chat_messages (workItemId, role, content, createdAt) VALUES (2, 'user', 'hi', 'now')`).run();
+		return d;
+	}
+
+	it('rebuilds work_items under enforced foreign keys: same ids, runs and chat lines still attached', () => {
+		TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'monster-db-'));
+		const file = path.join(TMP, 'monster.db');
+		v3Database(file).close();
+		const d = new DatabaseSync(file);
+		d.exec('PRAGMA foreign_keys = ON;'); // what db() does
+		expect(migrate(d)).toEqual({ from: 3, to: SCHEMA_VERSION });
+		expect(Number(d.prepare('PRAGMA foreign_keys').get()?.foreign_keys)).toBe(1);
+		expect(d.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+		expect(d.prepare('SELECT COUNT(*) AS n FROM runs').get()).toEqual({ n: 1 });
+		expect(d.prepare('SELECT COUNT(*) AS n FROM chat_messages').get()).toEqual({ n: 1 });
+		// The new columns exist and the CHECK knows the new vocabulary.
+		const columns = d
+			.prepare('PRAGMA table_info(work_items)')
+			.all()
+			.map((r) => String(r.name));
+		expect(columns).toEqual(
+			expect.arrayContaining(['deliveryLevel', 'lastRunNote', 'readAt', 'recap', 'blockedBy', 'createdAt', 'updatedAt'])
+		);
+		expect(() =>
+			d
+				.prepare(
+					`INSERT INTO work_items (publicId, title, spec, status, createdAt, updatedAt) VALUES ('q', 't', 's', 'queued', 'a', 'a')`
+				)
+				.run()
+		).not.toThrow();
+		expect(() =>
+			d
+				.prepare(
+					`INSERT INTO work_items (publicId, title, spec, status, createdAt, updatedAt) VALUES ('x', 't', 's', 'intake', 'a', 'a')`
+				)
+				.run()
+		).toThrow(/CHECK/);
+		d.close(); // before afterEach rmSync — Windows refuses to delete an open file
+	});
+
+	it('turns a v1 intake row into captured with a note, so the processor leaves it alone; a finished row keeps its status', () => {
+		TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'monster-db-'));
+		const file = path.join(TMP, 'monster.db');
+		v3Database(file).close();
+		const d = new DatabaseSync(file);
+		migrate(d);
+		expect(getWorkItemByPublicId('old', d)).toMatchObject({
+			status: 'captured',
+			deliveryLevel: 'leave-local',
+			lastRunNote: expect.stringContaining('v1 ledger'),
+			readAt: null,
+			blockedBy: []
+		});
+		expect(getWorkItemByPublicId('ran', d)).toMatchObject({
+			status: 'done',
+			lastRunNote: null,
+			latestRun: { status: 'done' }
+		});
+		expect(d.prepare('SELECT COUNT(*) AS n FROM item_events').get()).toEqual({ n: 0 });
+		d.close();
+	});
+
+	it('an in-memory database ends with foreign keys enforced, as node:sqlite opens them', () => {
+		const d = freshDb();
+		expect(Number(d.prepare('PRAGMA foreign_keys').get()?.foreign_keys)).toBe(1);
+		expect(d.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+	});
+});
+
 describe('reconcileOrphanRuns', () => {
 	it('fails runs left running by a dead process and sends their items back as failed — finished runs untouched', () => {
 		const d = freshDb();
@@ -100,7 +192,10 @@ describe('reconcileOrphanRuns', () => {
 		finishRun(doneRun.id, { status: 'done', runId: 'r-1', receipt: { outcome: 'completed' } }, d);
 
 		expect(reconcileOrphanRuns(d)).toBe(1);
-		expect(getWorkItemByPublicId(orphan.publicId, d)?.status).toBe('failed');
+		expect(getWorkItemByPublicId(orphan.publicId, d)).toMatchObject({
+			status: 'failed',
+			lastRunNote: 'interrupted by a restart'
+		});
 		expect(getRun(orphanRun.id, d)).toMatchObject({ status: 'failed', error: 'interrupted by a restart' });
 		expect(getRun(doneRun.id, d)).toMatchObject({ status: 'done', runId: 'r-1' });
 		expect(getWorkItemByPublicId(finished.publicId, d)?.status).toBe('done');

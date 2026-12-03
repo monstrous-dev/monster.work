@@ -1,29 +1,34 @@
 import { z } from 'zod';
 import type { DatabaseSync } from 'node:sqlite';
 import { db } from '$lib/server/db';
+import { DELIVERY_LEVELS, ZEROSHOT_PROFILES, type WorkItem } from '$lib/types';
 import { createWorkItem } from '$lib/server/workitems';
-import { ZEROSHOT_PROFILES, type WorkItem } from '$lib/types';
 import { describeZodIssues } from '$lib/server/validation';
 
 // ——— THE INTAKE CONTRACT ———
 // The single validated schema every work item enters through, whatever the surface (the webapp's
 // form, a pi session's POST /api/intake). Mirrors chief's contract (title >= 3, text >= 10,
 // optional target project); chief's `rawText` is accepted as an alias for `spec` so a session's
-// call ports unchanged. There is no other way to create a work_items row.
+// call ports unchanged. The delivery level (ADR-0008) and the items this one waits on are part
+// of it too. There is no other way to create a work_items row.
 
 export const IntakeInput = z.object({
 	title: z.string().trim().min(3, 'title needs at least 3 characters').max(200),
 	spec: z.string().min(10, 'spec needs at least 10 characters').max(20_000),
 	targetProject: z.string().trim().min(1).optional(),
-	/** A named zeroshot profile (ADR-0021); omitted = zeroshot's own default cluster config. */
-	profile: z.enum(ZEROSHOT_PROFILES).optional()
+	/** A named zeroshot profile (ADR-0021); omitted or `default` = the classifier may choose. */
+	profile: z.enum(ZEROSHOT_PROFILES).optional(),
+	/** How the finished work leaves the machine; `leave-local` (the default) needs no approval. */
+	deliveryLevel: z.enum(DELIVERY_LEVELS).optional(),
+	/** publicIds of open items this one waits on. */
+	blockedBy: z.array(z.string().trim().min(1)).max(50).optional()
 });
 
 export type IntakeInput = z.infer<typeof IntakeInput>;
 
 export type IntakeOutcome = { ok: true; item: WorkItem } | { ok: false; error: string };
 
-/** Validate an unknown body against the contract and create the item in status `intake`. Never throws on bad input. */
+/** Validate an unknown body against the contract and create the item in status `captured`. Never throws on bad input. */
 export function acceptIntake(body: unknown, database: DatabaseSync = db()): IntakeOutcome {
 	// undefined is how an empty or unparseable body arrives here.
 	if (body === undefined || body === null || typeof body !== 'object' || Array.isArray(body)) {
@@ -33,5 +38,10 @@ export function acceptIntake(body: unknown, database: DatabaseSync = db()): Inta
 	const candidate = { ...raw, spec: raw.spec ?? (typeof raw.rawText === 'string' ? raw.rawText : undefined) };
 	const parsed = IntakeInput.safeParse(candidate);
 	if (!parsed.success) return { ok: false, error: describeZodIssues(parsed.error.issues) };
-	return { ok: true, item: createWorkItem(parsed.data, database) };
+	try {
+		return { ok: true, item: createWorkItem(parsed.data, database) };
+	} catch (e) {
+		// Unknown ids in blockedBy are the one thing the schema cannot see.
+		return { ok: false, error: e instanceof Error ? e.message : String(e) };
+	}
 }

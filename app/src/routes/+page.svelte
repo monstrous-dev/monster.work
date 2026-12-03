@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { base, resolve } from '$app/paths';
-	import { ApiError, api, homeStreamUrl, pairingToken, serverUrl } from '$lib/client/api';
+	import { ApiError, api, homeStreamUrl, pairingToken } from '$lib/client/api';
 	import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
 	import { renderLite } from '$lib/client/markdown';
 
@@ -27,7 +27,20 @@
 	}
 
 	let { data }: { data: { board: import('$lib/types').BoardCounts | null } } = $props();
-	const board = $derived(data.board ?? { intake: 0, running: 0, review: 0, done: 0, failed: 0, total: 0 });
+	const board = $derived(
+		data.board ?? {
+			captured: 0,
+			classifying: 0,
+			queued: 0,
+			running: 0,
+			review: 0,
+			done: 0,
+			failed: 0,
+			dropped: 0,
+			total: 0,
+			unread: 0
+		}
+	);
 
 	const fromMessage = (m: ChatMessage): Line => ({ key: `m${m.id}`, id: m.id, role: m.role, content: m.content });
 
@@ -57,6 +70,7 @@
 		list_items: 'listed items',
 		get_item: 'read item',
 		file_work: 'filed work',
+		set_delivery: 'set the delivery',
 		run_item: 'started a run'
 	};
 
@@ -91,16 +105,39 @@
 				const label = TOOL_LABEL[event.toolName] ?? event.toolName;
 				const existing = chips.find((c) => c.key === event.toolCallId);
 				if (event.phase === 'start') {
-					if (!existing) chips.push({ key: event.toolCallId, phase: 'start', tool: event.toolName, ok: true, text: label, href: null });
+					if (!existing)
+						chips.push({
+							key: event.toolCallId,
+							phase: 'start',
+							tool: event.toolName,
+							ok: true,
+							text: label,
+							href: null
+						});
 				} else {
 					const short = (event.detail ?? '').split('\n')[0].slice(0, 90);
 					chips = chips.map((c) =>
 						c.key === event.toolCallId
-							? { ...c, phase: 'end', ok: event.ok, text: event.ok ? label : `${label} — failed`, href: event.ok ? hrefFrom(event.detail) : null, short }
+							? {
+									...c,
+									phase: 'end',
+									ok: event.ok,
+									text: event.ok ? label : `${label} — failed`,
+									href: event.ok ? hrefFrom(event.detail) : null,
+									short
+								}
 							: c
 					);
 					if (!existing) {
-						chips.push({ key: event.toolCallId, phase: 'end', tool: event.toolName, ok: event.ok, text: event.ok ? label : `${label} — failed`, href: event.ok ? hrefFrom(event.detail) : null, short });
+						chips.push({
+							key: event.toolCallId,
+							phase: 'end',
+							tool: event.toolName,
+							ok: event.ok,
+							text: event.ok ? label : `${label} — failed`,
+							href: event.ok ? hrefFrom(event.detail) : null,
+							short
+						});
 					}
 				}
 				break;
@@ -166,7 +203,13 @@
 			lines.push(fromMessage(message));
 		} catch (e) {
 			lines = lines.filter((l) => l.key !== key);
-			if (e instanceof ApiError && e.body && typeof e.body === 'object' && 'code' in e.body && e.body.code === PI_NOT_AUTHENTICATED) {
+			if (
+				e instanceof ApiError &&
+				e.body &&
+				typeof e.body === 'object' &&
+				'code' in e.body &&
+				e.body.code === PI_NOT_AUTHENTICATED
+			) {
 				blocked = e.message;
 			} else {
 				error = e instanceof Error ? e.message : String(e);
@@ -232,11 +275,11 @@
 				<div class="home-empty">
 					<h1>Tell the conductor what is on your mind.</h1>
 					<p>
-						It sees your ledger, files work with you, and starts zeroshot runs — pi running inside this
-						server, with tools for exactly that and nothing else.
+						It sees your ledger, files work with you, chooses how it is delivered and starts zeroshot runs — pi running
+						inside this server, with tools for exactly that and nothing else.
 					</p>
 					<div class="starters">
-						{#each STARTERS as s}
+						{#each STARTERS as s (s.label)}
 							<button class="starter" type="button" onclick={() => starter(s.prompt)}>{s.label}</button>
 						{/each}
 					</div>
@@ -248,6 +291,7 @@
 					<span class="msg-role">{line.role === 'user' ? 'you' : 'conductor'}</span>
 					{#if line.role === 'assistant'}
 						<div class="msg-body lite">
+							<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
 							{@html renderLite(line.content, base)}
 						</div>
 					{:else}
@@ -275,8 +319,11 @@
 
 			{#if busy}
 				<div class="msg m-assistant">
-					<span class="msg-role">conductor{#if status}<span class="muted"> · {status}</span>{/if}</span>
+					<span class="msg-role">
+						conductor{#if status}<span class="muted"> · {status}</span>{/if}
+					</span>
 					{#if draft}
+						<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
 						<div class="msg-body lite">{@html renderLite(draft, base)}</div>
 					{:else}
 						<span class="typing" aria-label="thinking"></span>
@@ -300,8 +347,7 @@
 				bind:value={text}
 				rows="1"
 				placeholder="Describe work, ask about the board, or say “run it”…"
-				onkeydown={key}
-			></textarea>
+				onkeydown={key}></textarea>
 			{#if busy}
 				<button class="btn" type="button" onclick={stop}>Stop</button>
 			{:else}
@@ -311,21 +357,21 @@
 		<p class="home-foot muted">
 			<span class="dot {connected ? 'up' : ''}"></span>
 			{#if connected}live{:else}reconnecting…{/if}
-			· Enter to send, Shift+Enter for a line
-			· the conductor never edits files — work runs in zeroshot clusters
+			· Enter to send, Shift+Enter for a line · the conductor never edits files — work runs in zeroshot clusters
 		</p>
 	</section>
 
 	<aside class="home-rail">
 		<div class="rail-block">
-			<div class="rail-kicker">Board</div>
-			<a class="rail-row" href={resolve('/inbox')}>Inbox <span class="chip">{board.intake + board.running + board.review}</span></a>
+			<div class="rail-kicker">Inbox</div>
+			<a class="rail-row" href={resolve('/inbox')}>Mailbox <span class="chip">{board.unread}</span></a>
 			<div class="rail-grid">
-				<a href={resolve('/inbox?status=intake')}>intake <b>{board.intake}</b></a>
-				<a href={resolve('/inbox?status=running')}>running <b>{board.running}</b></a>
-				<a href={resolve('/inbox?status=review')}>review <b>{board.review}</b></a>
-				<a href={resolve('/inbox?status=done')}>done <b>{board.done}</b></a>
-				<a href={resolve('/inbox?status=failed')}>failed <b>{board.failed}</b></a>
+				<a href={resolve('/inbox?tab=open')}>open <b>{board.captured + board.classifying + board.queued}</b></a>
+				<a href={resolve('/inbox?tab=in-progress')}>running <b>{board.running}</b></a>
+				<a href={resolve('/inbox?tab=in-review')}>in review <b>{board.review}</b></a>
+				<a href={resolve('/inbox?tab=errors')}>errors <b>{board.failed}</b></a>
+				<a href={resolve('/inbox?tab=done')}>done <b>{board.done}</b></a>
+				<a href={resolve('/inbox?tab=closed')}>closed <b>{board.dropped}</b></a>
 			</div>
 		</div>
 		<div class="rail-block">

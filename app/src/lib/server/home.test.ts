@@ -2,16 +2,22 @@ import type { AgentSessionEvent } from '@earendil-works/pi-coding-agent'; // typ
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { homeEvents, homeStreamCount, isHomeTurnRunning, sendHomeMessage, type HomeDeps } from '$lib/server/home';
 import { appendHomeMessage, listHomeMessages } from '$lib/server/home';
-import { tokenFromQuery, gateRequest } from '$lib/server/gate';
+import { tokenFromQuery } from '$lib/server/gate';
 import type { PiSessionLike } from '$lib/server/chat';
 import { FakePiSession, deltaEvent, freshDb } from '$lib/server/testing';
-import { createWorkItem } from '$lib/server/workitems';
+import { createWorkItem, getWorkItemByPublicId } from '$lib/server/workitems';
 import { homeTools } from '$lib/server/home-tools';
 
 // zeroshot is never really probed or spawned in these tests.
 vi.mock('$lib/server/zeroshot', async (orig) => {
 	const actual = await orig<typeof import('$lib/server/zeroshot')>();
-	return { ...actual, probeZeroshot: vi.fn(() => null), startZeroshotRun: vi.fn(() => { throw new Error('not in tests'); }) };
+	return {
+		...actual,
+		probeZeroshot: vi.fn(() => null),
+		startZeroshotRun: vi.fn(() => {
+			throw new Error('not in tests');
+		})
+	};
 });
 import { PI_NOT_AUTHENTICATED, type ChatEvent } from '$lib/types';
 
@@ -40,7 +46,10 @@ function filingSession() {
 	return s;
 }
 
-function deps<T extends PiSessionLike>(session: T, ready = true): HomeDeps & { getSession: Mock<() => Promise<T>>; releaseSession: Mock } {
+function deps<T extends PiSessionLike>(
+	session: T,
+	ready = true
+): HomeDeps & { getSession: Mock<() => Promise<T>>; releaseSession: Mock } {
 	return {
 		database: freshDb(),
 		getSession: vi.fn(async () => session),
@@ -71,7 +80,10 @@ describe('home conversation', () => {
 	it('streams tool chips from the session events, in order, ending in done', async () => {
 		const session = filingSession();
 		const abort = new AbortController();
-		const stream = homeEvents({ database: freshDb(), isReady: async () => true, notAuthenticatedMessage: 'x' }, abort.signal);
+		const stream = homeEvents(
+			{ database: freshDb(), isReady: async () => true, notAuthenticatedMessage: 'x' },
+			abort.signal
+		);
 		await stream.next(); // history (empty)
 		const seen: ChatEvent[] = [];
 		const pump = (async () => {
@@ -92,7 +104,12 @@ describe('home conversation', () => {
 
 	it('refuses when pi is not authenticated, with the code the UI keys on', async () => {
 		const out = await sendHomeMessage({ text: 'hello' }, deps(filingSession(), false));
-		expect(out).toEqual({ ok: false, status: 503, error: 'pi is not authenticated — test', code: PI_NOT_AUTHENTICATED });
+		expect(out).toEqual({
+			ok: false,
+			status: 503,
+			error: 'pi is not authenticated — test',
+			code: PI_NOT_AUTHENTICATED
+		});
 		expect(isHomeTurnRunning()).toBe(false);
 	});
 
@@ -118,8 +135,15 @@ describe('home conversation', () => {
 });
 
 describe('the conductor tools', () => {
-	it('are exactly five, with the names the prompt promises', () => {
-		expect(homeTools.map((t) => t.name).sort()).toEqual(['file_work', 'get_item', 'ledger_summary', 'list_items', 'run_item']);
+	it('are exactly six, with the names the prompt promises', () => {
+		expect(homeTools.map((t) => t.name).sort()).toEqual([
+			'file_work',
+			'get_item',
+			'ledger_summary',
+			'list_items',
+			'run_item',
+			'set_delivery'
+		]);
 	});
 
 	it('ledger_summary reads the board', async () => {
@@ -142,6 +166,25 @@ describe('the conductor tools', () => {
 		const r = await tool.execute('x', { title: 'ab', spec: 'short' }, undefined, undefined, {} as never);
 		expect(r.isError).toBe(true);
 		expect((r.content[0] as { text: string }).text).toMatch(/title needs at least 3/);
+	});
+
+	it('set_delivery refuses an unknown level and a finished item, and sets it otherwise', async () => {
+		// The tools write through the app's ledger singleton — a private temp home under vitest.setup.ts.
+		const real = createWorkItem({ title: 'Deliver me too', spec: 'A spec that is long enough for the contract.' });
+		const tool = homeTools.find((t) => t.name === 'set_delivery')!;
+		const bad = await tool.execute(
+			'x',
+			{ publicId: real.publicId, level: 'teleport' },
+			undefined,
+			undefined,
+			{} as never
+		);
+		expect(bad.isError).toBe(true);
+		expect((bad.content[0] as { text: string }).text).toMatch(/unknown delivery level/);
+		const ok = await tool.execute('x', { publicId: real.publicId, level: 'pr' }, undefined, undefined, {} as never);
+		expect(ok.isError).toBeFalsy();
+		expect((ok.content[0] as { text: string }).text).toMatch(/set to pr/);
+		expect(getWorkItemByPublicId(real.publicId)).toMatchObject({ deliveryLevel: 'pr' });
 	});
 
 	it('run_item refuses without the zeroshot CLI', async () => {

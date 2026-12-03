@@ -7,16 +7,16 @@ const SPEC = 'The login button never submits on Safari 17. Make it submit and ve
 const ok = (over: Record<string, unknown> = {}) => ({ title: 'Fix the login button', spec: SPEC, ...over });
 
 describe('acceptIntake — THE intake contract', () => {
-	it('creates a work item in intake with a uuid publicId', () => {
+	it('creates a work item in captured with a uuid publicId', () => {
 		const d = freshDb();
 		const o = acceptIntake(ok(), d);
 		expect(o.ok).toBe(true);
 		if (!o.ok) return;
-		expect(o.item.status).toBe('intake');
+		expect(o.item.status).toBe('captured');
 		expect(o.item.publicId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 		expect(o.item.runId).toBeNull();
 		expect(getWorkItemByPublicId(o.item.publicId, d)).toMatchObject({ title: 'Fix the login button', spec: SPEC });
-		expect(boardCounts(d)).toMatchObject({ intake: 1, total: 1 });
+		expect(boardCounts(d)).toMatchObject({ captured: 1, total: 1, unread: 1 });
 	});
 
 	it('refuses a short title and names the field first', () => {

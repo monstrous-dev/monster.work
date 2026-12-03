@@ -1,7 +1,19 @@
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseEnv } from '$lib/server/env';
+import { env, parseEnv } from '$lib/server/env';
+
+describe('env (the module singleton)', () => {
+	it("under vitest points at the private temp home, never the operator's real ~/.monster.work", () => {
+		// Pins the vitest.setup.ts import-order fix (2026-12-03): a static import of $lib/server/db
+		// there froze this singleton to the real ledger before MONSTER_WORK_HOME was set, and every
+		// test that reached db() wrote junk rows the always-on processor then auto-ran.
+		expect(process.env.MONSTER_WORK_HOME).toBeTruthy();
+		expect(env.home).toBe(process.env.MONSTER_WORK_HOME);
+		expect(env.home.startsWith(os.tmpdir())).toBe(true);
+		expect(env.home).not.toBe(path.join(os.homedir(), '.monster.work'));
+	});
+});
 
 describe('parseEnv', () => {
 	const home = path.join(os.homedir(), '.monster.work');
@@ -13,8 +25,16 @@ describe('parseEnv', () => {
 			home,
 			dbPath: path.join(home, 'monster.db'),
 			itemsDir: path.join(home, 'items'),
-			appOrigin: null
+			appOrigin: null,
+			noProcessor: false
 		});
+	});
+
+	it('MONSTER_NO_PROCESSOR keeps the background processor off — 1/true only', () => {
+		expect(parseEnv({ MONSTER_NO_PROCESSOR: '1' }).noProcessor).toBe(true);
+		expect(parseEnv({ MONSTER_NO_PROCESSOR: 'true' }).noProcessor).toBe(true);
+		expect(parseEnv({ MONSTER_NO_PROCESSOR: '0' }).noProcessor).toBe(false);
+		expect(() => parseEnv({ MONSTER_NO_PROCESSOR: 'yes' })).toThrow();
 	});
 
 	it('honours MONSTER_WORK_HOME and coerces PORT to a number', () => {

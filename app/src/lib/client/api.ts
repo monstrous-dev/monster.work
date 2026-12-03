@@ -1,14 +1,23 @@
 import type {
 	BoardCounts,
+	BoardItem,
 	CapabilityReport,
 	ChatMessage,
+	DeliveryLevel,
+	DeliveryResult,
+	HarnessInfo,
+	InboxResponse,
+	ItemEvent,
 	PiStatus,
+	ProcessorState,
 	RunSummary,
+	SearchResult,
+	UiPresence,
 	WorkItem,
 	WorkItemDetail,
-	WorkItemWithRun,
 	ZeroshotProfile
 } from '$lib/types';
+import { inboxQuery } from './inbox-url';
 
 // ——— Thin typed fetch wrappers for the REST endpoints ———
 // Locally (adapter-node) the API is same-origin: no prefix, no token. In the hosted SPA
@@ -40,6 +49,8 @@ export interface RequestOptions {
 	signal?: AbortSignal;
 	/** False = never prompt for the pairing token on a 401 (background calls that would nag). Default true. */
 	pair?: boolean;
+	/** True = tag the call as coming from this webapp (`x-monster-ui`) — the browser presence signal. */
+	ui?: boolean;
 }
 
 export interface IntakeBody {
@@ -47,6 +58,10 @@ export interface IntakeBody {
 	spec: string;
 	targetProject?: string;
 	profile?: ZeroshotProfile;
+	/** Anything beyond leave-local waits for an approval after a passing run. Default leave-local. */
+	deliveryLevel?: DeliveryLevel;
+	/** publicIds of open items this one waits on. */
+	blockedBy?: string[];
 }
 
 export interface SettingsInfo {
@@ -74,9 +89,9 @@ export function pairingToken(): string | null {
 	return isBrowser ? window.localStorage.getItem(TOKEN_STORAGE_KEY) : null;
 }
 
-function authHeaders(): Record<string, string> {
+function authHeaders(ui: boolean): Record<string, string> {
 	const token = pairingToken();
-	return token ? { 'x-monster-token': token } : {};
+	return { ...(token ? { 'x-monster-token': token } : {}), ...(ui ? { 'x-monster-ui': '1' } : {}) };
 }
 
 /**
@@ -98,7 +113,7 @@ export function homeStreamUrl(opts: { prefix?: string; token?: string | null } =
 async function request<T>(path: string, init: RequestInit, opts: RequestOptions, allowPair: boolean): Promise<T> {
 	const fetchImpl = opts.fetch ?? fetch;
 	const headers = new Headers(init.headers);
-	for (const [k, v] of Object.entries(authHeaders())) headers.set(k, v);
+	for (const [k, v] of Object.entries(authHeaders(opts.ui === true))) headers.set(k, v);
 	const res = await fetchImpl(apiUrl(path), { ...init, headers, cache: 'no-store', signal: opts.signal });
 	const text = await res.text();
 	let body: unknown = null;
@@ -140,18 +155,76 @@ const post = <T>(path: string, body: unknown, opts: RequestOptions) =>
 		true
 	);
 
+const encode = encodeURIComponent;
+
+const itemPath = (publicId: string) => `/api/items/${encode(publicId)}`;
+
+export interface InboxQuery {
+	tab?: string;
+	/** An exact target path; scopes items, tabs, counts and the feed. */
+	project?: string | null;
+	/** The feed's cursor: the last event id this page holds. */
+	since?: number | null;
+}
+
+/** The query string of an /api/inbox call — the same state the Inbox page keeps in its URL. */
+export function inboxSearch(q: InboxQuery): string {
+	const p = new URLSearchParams(inboxQuery(q).slice(1));
+	if (q.since) p.set('since', String(q.since));
+	const s = p.toString();
+	return s ? `?${s}` : '';
+}
+
 export const api = {
-	listItems: (opts: RequestOptions = {}) => get<{ items: WorkItemWithRun[] }>('/api/items', opts),
-	item: (publicId: string, opts: RequestOptions = {}) =>
-		get<WorkItemDetail>(`/api/items/${encodeURIComponent(publicId)}`, opts),
+	/** Every live item as the Inbox sees it; `status` takes a tab name (urgent, errors, open, …) or an exact status. */
+	listItems: (opts: RequestOptions & { status?: string; project?: string } = {}) =>
+		get<{ items: BoardItem[] }>(
+			`/api/items${opts.status || opts.project ? `?${new URLSearchParams({ ...(opts.status ? { status: opts.status } : {}), ...(opts.project ? { project: opts.project } : {}) })}` : ''}`,
+			opts
+		),
+	item: (publicId: string, opts: RequestOptions = {}) => get<WorkItemDetail>(itemPath(publicId), opts),
 	createIntake: (body: IntakeBody, opts: RequestOptions = {}) => post<WorkItem>('/api/intake', body, opts),
 	runItem: (publicId: string, opts: RequestOptions = {}) =>
-		post<{ run: RunSummary; item: WorkItemDetail }>(`/api/items/${encodeURIComponent(publicId)}/run`, {}, opts),
+		post<{ run: RunSummary; item: WorkItemDetail }>(`${itemPath(publicId)}/run`, {}, opts),
 	board: (opts: RequestOptions = {}) => get<BoardCounts>('/api/board', opts),
+	/** The mailbox: one tab of items or the feed's events, with the tab bar's counts and the processor state. */
+	inbox: (q: InboxQuery = {}, opts: RequestOptions = {}) => {
+		const p = new URLSearchParams(inboxQuery(q).slice(1));
+		if (q.since) p.set('since', String(q.since));
+		const s = p.toString();
+		return get<InboxResponse>(`/api/inbox${s ? `?${s}` : ''}`, { ui: true, ...opts });
+	},
+	processor: (opts: RequestOptions = {}) => get<ProcessorState>('/api/inbox/processor', opts),
+	harness: (opts: RequestOptions = {}) => get<HarnessInfo>('/api/harness', opts),
+	setProcessorRunning: (running: boolean, opts: RequestOptions = {}) =>
+		post<ProcessorState>('/api/harness/processor', { running }, opts),
+	presence: (opts: RequestOptions = {}) => get<UiPresence>('/api/presence', opts),
+	search: (q: string, opts: RequestOptions = {}) =>
+		get<SearchResult>(`/api/search?${new URLSearchParams({ q })}`, opts),
+	/** The person's yes on a classification — the proposal's profile, or their manual pick. */
+	classify: (publicId: string, body: { profile: ZeroshotProfile; targetProject?: string }, opts: RequestOptions = {}) =>
+		post<{ item: WorkItemDetail }>(`${itemPath(publicId)}/classify`, body, opts),
+	/** Classify right now and wait for the proposal. */
+	propose: (publicId: string, opts: RequestOptions = {}) =>
+		post<{ proposal: WorkItemDetail['proposal']; item: WorkItemDetail }>(`${itemPath(publicId)}/propose`, {}, opts),
+	approve: (publicId: string, opts: RequestOptions = {}) =>
+		post<{ item: WorkItemDetail; delivery: DeliveryResult | null }>(`${itemPath(publicId)}/approve`, {}, opts),
+	reject: (publicId: string, note: string | undefined = undefined, opts: RequestOptions = {}) =>
+		post<{ item: WorkItemDetail }>(`${itemPath(publicId)}/reject`, note ? { note } : {}, opts),
+	setDelivery: (publicId: string, level: DeliveryLevel, opts: RequestOptions = {}) =>
+		post<{ item: WorkItemDetail }>(`${itemPath(publicId)}/delivery`, { level }, opts),
+	setBlockedBy: (publicId: string, blockedBy: string[], opts: RequestOptions = {}) =>
+		post<{ item: WorkItemDetail }>(`${itemPath(publicId)}/blocked-by`, { blockedBy }, opts),
+	/** Close an item: status dropped (the Closed tab). */
+	dropItem: (publicId: string, opts: RequestOptions = {}) =>
+		post<{ item: WorkItemDetail }>(`${itemPath(publicId)}/drop`, {}, opts),
+	/** An operator note — lands in the feed and re-flags the item unread. */
+	addNote: (publicId: string, text: string, opts: RequestOptions = {}) =>
+		post<{ event: ItemEvent; item: WorkItemDetail }>(`${itemPath(publicId)}/note`, { text }, opts),
 	sendMessage: (publicId: string, body: { text: string }, opts: RequestOptions = {}) =>
-		post<{ message: ChatMessage }>(`/api/items/${encodeURIComponent(publicId)}/chat`, body, opts),
+		post<{ message: ChatMessage }>(`${itemPath(publicId)}/chat`, body, opts),
 	stopChat: (publicId: string, opts: RequestOptions = {}) =>
-		post<{ stopped: boolean }>(`/api/items/${encodeURIComponent(publicId)}/chat/stop`, {}, opts),
+		post<{ stopped: boolean }>(`${itemPath(publicId)}/chat/stop`, {}, opts),
 	/** The home conductor (chat-first homepage). */
 	sendHomeMessage: (body: { text: string }, opts: RequestOptions = {}) =>
 		post<{ message: ChatMessage }>('/api/home/chat', body, opts),

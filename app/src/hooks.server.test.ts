@@ -28,7 +28,10 @@ vi.mock('$lib/server/pairing', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/server/pairing')>()), // keep the real constant-time tokenMatches
 	getPairingToken: () => 'secret-token'
 }));
-vi.mock('$lib/server/zeroshot', () => ({ stopAllRuns: () => 0 }));
+vi.mock('$lib/server/zeroshot', () => ({ stopAllRuns: () => 0, setRecapWriter: () => {} }));
+// The processor and the recap writer are wired at boot; here they only need to exist.
+vi.mock('$lib/server/processor', () => ({ startProcessor: () => {}, stopProcessor: () => {} }));
+vi.mock('$lib/server/recap', () => ({ writeRecapForRun: async () => null }));
 // The pi runtime is SDK glue with a half-second import; the hook only calls its teardown.
 vi.mock('$lib/server/pi', () => ({ disposeAllSessions: () => 0 }));
 vi.mock('$lib/server/env', () => ({
@@ -101,7 +104,7 @@ describe('hooks.server.ts — the seam on the wire', () => {
 		expect(r.status).toBe(204);
 		expect(resolve).not.toHaveBeenCalled();
 		expect(r.headers.get('access-control-allow-origin')).toBe(APP);
-		expect(r.headers.get('access-control-allow-headers')).toBe('content-type, x-monster-token');
+		expect(r.headers.get('access-control-allow-headers')).toBe('content-type, x-monster-token, x-monster-ui');
 		expect(r.headers.get('access-control-allow-methods')).toBe('GET, POST, OPTIONS');
 		expect(r.headers.get('access-control-allow-private-network')).toBe('true');
 	});

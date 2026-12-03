@@ -1,43 +1,65 @@
 import { Type } from 'typebox';
-import type { BoardCounts, RunSummary, WorkItem, WorkItemDetail } from '$lib/types';
-import { defineTool, type AgentToolResult, type ToolDefinition } from '@earendil-works/pi-coding-agent';
+import type { BoardCounts, DeliveryLevel, RunSummary, WorkItem, WorkItemDetail, ZeroshotProfile } from '$lib/types';
+import { DELIVERY_LEVELS, STATUS_LABEL, ZEROSHOT_PROFILES } from '$lib/types';
+import { defineTool, type ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { acceptIntake } from '$lib/server/intake';
-import { boardCounts, getWorkItemDetail, listWorkItems } from '$lib/server/workitems';
+import { listTab, readBoard } from '$lib/server/inbox';
+import { INBOX_TABS, type ItemTab } from '$lib/tabs';
+import { boardCounts, getWorkItemDetail, setDeliveryLevel } from '$lib/server/workitems';
 import { probeZeroshot, startZeroshotRun } from '$lib/server/zeroshot';
 
 // ——— The home chat's tools (ADR-0020 + ADR-0021): the conductor's reach ———
-// pi can see the ledger, read and file work, and launch runs — and nothing else. No filesystem,
-// no shell: work runs through zeroshot, never through this session. Each tool returns a one-line
-// `content` (what pi sees and the action chip shows) plus `details` for anything richer.
+// pi can see the ledger, read and file work, choose how it is delivered and launch runs — and
+// nothing else. No filesystem, no shell: work runs through zeroshot, never through this session.
+// Each tool returns a one-line `content` (what pi sees and the action chip shows) plus `details`
+// for anything richer.
 
 /** The model-facing text; the UI's action chip reads the same line from the `tool` event. */
 const say = (text: string) => [{ type: 'text' as const, text }];
 
-/**
- * The 5 tools, safe by construction. `noTools: "builtin"` in the home session disables read/bash/
- * edit/write (the only built-ins in the default set) while these register and activate on their own.
- */
-const ListParams = Type.Object({ status: Type.Optional(Type.String()) });
+/** The 6 tools, safe by construction. `noTools: "builtin"` in the home session disables read/bash/edit/write (the only built-ins in the default set) while these register and activate on their own. */
+const ListParams = Type.Object({
+	status: Type.Optional(Type.String()),
+	project: Type.Optional(Type.String()),
+	limit: Type.Optional(Type.Number())
+});
 const IdParams = Type.Object({ publicId: Type.String() });
+const DeliveryParams = Type.Object({
+	publicId: Type.String(),
+	level: Type.Union(DELIVERY_LEVELS.map((l) => Type.Literal(l)))
+});
 const FileParams = Type.Object({
 	title: Type.String(),
 	spec: Type.String(),
 	targetProject: Type.Optional(Type.String()),
-	profile: Type.Optional(Type.String())
+	profile: Type.Optional(Type.Union(ZEROSHOT_PROFILES.map((p) => Type.Literal(p)))),
+	deliveryLevel: Type.Optional(Type.Union(DELIVERY_LEVELS.map((l) => Type.Literal(l)))),
+	blockedBy: Type.Optional(Type.Array(Type.String()))
 });
 
-type Listed = { publicId: string; title: string; status: string };
+type Listed = { publicId: string; title: string; status: string; urgent: string[]; errors: string[]; unread: boolean };
+
+const known = (v: string, list: ReadonlyArray<string>): boolean => list.includes(v);
+
+export const HOME_TOOL_NAMES = [
+	'ledger_summary',
+	'list_items',
+	'get_item',
+	'file_work',
+	'set_delivery',
+	'run_item'
+] as const;
 
 export const homeTools: ToolDefinition[] = [
 	defineTool<Record<never, never>, BoardCounts>({
 		name: 'ledger_summary',
 		label: 'Ledger summary',
 		description:
-			'Count the work items by status (intake, running, review, done, failed). Use this to answer questions about how much work is open or running.',
+			'Count the work items by status (captured, classifying, queued, running, review, done, failed, dropped) and how many are unread. Use this to answer questions about how much work is open, running or waiting.',
 		parameters: Type.Object({}),
 		async execute() {
 			const c = boardCounts();
-			const detail = `${c.total} item(s): ${c.intake} intake, ${c.running} running, ${c.review} in review, ${c.done} done, ${c.failed} failed`;
+			const detail = `${c.total} item(s): ${c.captured} captured, ${c.classifying} classifying, ${c.queued} queued, ${c.running} running, ${c.review} in review, ${c.done} done, ${c.failed} failed, ${c.dropped} closed${c.unread ? ` · ${c.unread} unread` : ''}`;
 			return { content: say(detail), details: c, structuredContent: JSON.parse(JSON.stringify(c)) as never };
 		}
 	}),
@@ -45,23 +67,49 @@ export const homeTools: ToolDefinition[] = [
 		name: 'list_items',
 		label: 'List work items',
 		description:
-			'List the most recent work items, optionally filtered by status (one of intake, running, review, done, failed). Returns publicId, status and title.',
+			'List work items, newest first. Optional status: a tab name — "urgent" (needs your input), "errors" (failed or refused), "open", "in-progress", "in-review", "done", "closed" — or an exact status (captured, classifying, queued, running, review, done, failed, dropped). Optional project scopes to one target path. Returns publicId, status, title and why an item is urgent.',
 		parameters: ListParams,
 		async execute(_id, params) {
-			const all = listWorkItems();
-			const items = params.status ? all.filter((i) => i.status === params.status) : all;
-			const lines = items
-				.slice(0, 20)
-				.map((i) => `${i.publicId}  [${i.status}]  ${i.title}`)
-				.join('\n');
-			const detail = lines || 'no items';
-			return { content: say(detail), details: items.map((i) => ({ publicId: i.publicId, title: i.title, status: i.status })) };
+			if (params.status && !known(params.status, INBOX_TABS) && !known(params.status, Object.keys(STATUS_LABEL))) {
+				return {
+					content: say(`unknown status "${params.status}" — one of ${INBOX_TABS.join(', ')}`),
+					details: [],
+					isError: true
+				};
+			}
+			const tab =
+				params.status && known(params.status, INBOX_TABS) && params.status !== 'feed'
+					? (params.status as ItemTab)
+					: null;
+			let items = tab ? listTab(tab, { project: params.project }) : readBoard({ project: params.project });
+			if (params.status && !tab) items = items.filter((i) => i.status === params.status);
+			const shown = items.slice(0, Math.min(50, Math.max(1, Math.round(params.limit ?? 20))));
+			const flags = (i: (typeof items)[number]) =>
+				[
+					...i.urgent.map((u) => `urgent: ${u}`),
+					...i.errors.map((e) => `error: ${e}`),
+					...(i.unread ? ['unread'] : [])
+				].join(', ');
+			const lines = shown.map((i) => `${i.publicId}  [${i.status}]  ${i.title}${flags(i) ? `  (${flags(i)})` : ''}`);
+			const detail = lines.join('\n') || `no items${params.status ? ` with status "${params.status}"` : ''}`;
+			return {
+				content: say(detail),
+				details: shown.map((i) => ({
+					publicId: i.publicId,
+					title: i.title,
+					status: i.status,
+					urgent: [...i.urgent],
+					errors: [...i.errors],
+					unread: i.unread
+				}))
+			};
 		}
 	}),
 	defineTool<typeof IdParams, WorkItemDetail | null>({
 		name: 'get_item',
 		label: 'Read a work item',
-		description: 'Read one work item by its publicId: title, status, profile, target project, spec and latest run.',
+		description:
+			'Read one work item by its publicId: title, status, profile, target project, delivery level, dependencies, the classification proposal, whether it awaits an approval, the hamster recap, its runs and the spec.',
 		parameters: IdParams,
 		async execute(_id, params) {
 			const item = getWorkItemDetail(params.publicId);
@@ -69,12 +117,33 @@ export const homeTools: ToolDefinition[] = [
 				return { content: say(`no item with publicId "${params.publicId}"`), details: null, isError: true };
 			}
 			const run = item.latestRun ? ` · last run: ${item.latestRun.status}` : '';
+			const gate =
+				item.status === 'review'
+					? item.latestRun?.status === 'done'
+						? `awaiting approval — delivery ${item.deliveryLevel} needs your yes`
+						: 'in review — the run paused for a review'
+					: null;
+			const proposal = item.proposal
+				? item.proposal.profile
+					? `proposed ${item.proposal.profile} → ${item.proposal.targetProject ?? '(no target project)'}${item.proposal.rationale ? ` — ${item.proposal.rationale}` : ''}`
+					: `needs a manual pick${item.proposal.error ? ` — ${item.proposal.error}` : ''}`
+				: null;
 			const detail = [
 				`# ${item.title}`,
-				`status: ${item.status}${run}`,
+				`status: ${item.status}${run}${item.unread ? ' · unread' : ''}`,
 				`profile: ${item.profile ?? 'default'}`,
 				`project: ${item.targetProject ?? '(none)'}`,
+				`delivery: ${item.deliveryLevel}${gate ? ` — ${gate}` : ''}`,
+				...(item.blockedBy.length ? [`blocked by: ${item.blockedBy.join(', ')}`] : []),
+				...(item.blocks.length ? [`blocks: ${item.blocks.join(', ')}`] : []),
+				...(item.lastRunNote ? [`last note: ${item.lastRunNote}`] : []),
+				...(item.urgent.length ? [`urgent: ${item.urgent.join(', ')}`] : []),
+				...(item.errors.length ? [`errors: ${item.errors.join(', ')}`] : []),
+				...(proposal ? [`proposal: ${proposal}`] : []),
+				`runs: ${item.runs.length}`,
+				...(item.recap ? ['', '## Hamster notes', item.recap] : []),
 				'',
+				'## Spec',
 				item.spec
 			].join('\n');
 			return { content: say(detail), details: item };
@@ -84,14 +153,16 @@ export const homeTools: ToolDefinition[] = [
 		name: 'file_work',
 		label: 'File a work item',
 		description:
-			'Create a work item from a title, a spec (the work in plain words), and an optional target project and zeroshot profile (default, bugfix, feature or chore). Use it once the person has said enough to file — ask first if the spec is too thin.',
+			'Create a work item from a title, a spec (the work in plain words), and optional target project, zeroshot profile (default, bugfix, feature, chore), delivery level (leave-local, push, pr, ship) and blockedBy (publicIds of items it waits on). Use it once the person has said enough to file — ask first if the spec is too thin.',
 		parameters: FileParams,
 		async execute(_id, params) {
 			const outcome = acceptIntake({
 				title: params.title,
 				spec: params.spec,
 				targetProject: params.targetProject,
-				profile: params.profile
+				profile: params.profile as ZeroshotProfile | undefined,
+				deliveryLevel: params.deliveryLevel as DeliveryLevel | undefined,
+				blockedBy: params.blockedBy
 			});
 			if (!outcome.ok) return { content: say(outcome.error), details: null, isError: true };
 			return {
@@ -101,11 +172,32 @@ export const homeTools: ToolDefinition[] = [
 			};
 		}
 	}),
+	defineTool<typeof DeliveryParams, WorkItem | null>({
+		name: 'set_delivery',
+		label: 'Set the delivery level',
+		description:
+			"Choose how a work item's finished work leaves the machine: leave-local (default, no approval), push, pr or ship (each waits for the person's approval after a passing run). Needs the publicId. Refused while the item is running or finished.",
+		parameters: DeliveryParams,
+		async execute(_id, params) {
+			try {
+				const item = setDeliveryLevel(params.publicId, params.level as DeliveryLevel);
+				return {
+					content: say(
+						`Delivery for "${item.title}" set to ${item.deliveryLevel}${item.status === 'done' ? ' — the gate is closed, nothing leaves the machine' : ''} → /work/${item.publicId}`
+					),
+					details: item,
+					structuredContent: { publicId: item.publicId, level: params.level }
+				};
+			} catch (e) {
+				return { content: say(e instanceof Error ? e.message : String(e)), details: null, isError: true };
+			}
+		}
+	}),
 	defineTool<typeof IdParams, RunSummary | null>({
 		name: 'run_item',
 		label: 'Run a work item',
 		description:
-			'Launch a zeroshot run for a work item by its publicId. Needs the zeroshot CLI on PATH. One run at a time per item.',
+			'Launch a zeroshot run for a work item by its publicId. Needs the zeroshot CLI on PATH. One run at a time per item. The processor starts queued items by itself — use this to run something now, or to retry a failed item.',
 		parameters: IdParams,
 		async execute(_id, params) {
 			const item = getWorkItemDetail(params.publicId);

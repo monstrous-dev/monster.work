@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>app Wiki Viewer</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github.min.css" media="all" id="hljs-light" disabled />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css" media="all" id="hljs-dark" disabled />
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/highlight.min.js"></script>
+  <style>
+    :root {
+      --bg: #ffffff; --surface: #f6f8fa; --surface-hover: #eaeef2;
+      --border: #d0d7de; --text: #1f2328; --text-secondary: #656d76;
+      --accent: #0969da; --accent-hover: #0550ae; --code-bg: #f6f8fa;
+      --code-text: #1f2328; --pre-bg: #ffffff; --quote-border: #d0d7de;
+      --quote-bg: #f6f8fa; --table-stripe: #f6f8fa; --link: #0969da;
+      --hr: #d8dee4; --danger: #cf222e; --sidebar-bg: #f6f8fa;
+      --sidebar-border: #d0d7de; --shadow: 0 1px 3px rgba(0,0,0,0.08);
+      --sidebar-width: 260px; --toolbar-height: 48px;
+    }
+    html[data-theme="dark"], html[data-theme="auto"].system-dark {
+      --bg: #0d1117; --surface: #161b22; --surface-hover: #1c2128;
+      --border: #30363d; --text: #e6edf3; --text-secondary: #8b949e;
+      --accent: #58a6ff; --accent-hover: #79c0ff; --code-bg: #161b22;
+      --code-text: #e6edf3; --pre-bg: #0d1117; --quote-border: #30363d;
+      --quote-bg: #161b22; --table-stripe: #161b22; --link: #58a6ff;
+      --hr: #21262d; --danger: #f85149; --sidebar-bg: #161b22;
+      --sidebar-border: #30363d; --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      font-size: 16px; line-height: 1.7; color: var(--text); background: var(--bg);
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    .app-layout { display: flex; flex: 1; min-height: 0; }
+    .sidebar {
+      width: var(--sidebar-width); flex-shrink: 0; background: var(--sidebar-bg);
+      border-right: 1px solid var(--sidebar-border); display: flex; flex-direction: column;
+      overflow: hidden; height: calc(100vh - var(--toolbar-height));
+      position: sticky; top: var(--toolbar-height);
+    }
+    .sidebar-header {
+      padding: 12px 16px; font-size: 13px; font-weight: 600;
+      color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--sidebar-border); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .sidebar-toggle-label { cursor: pointer; color: var(--accent); font-size: 11px; text-transform: none; letter-spacing: normal; font-weight: 500; }
+    .sidebar-toggle-label:hover { text-decoration: underline; }
+    .sidebar-scroll { flex: 1; overflow-y: auto; padding: 8px 0; }
+    .sidebar-scroll::-webkit-scrollbar { width: 6px; }
+    .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .tree-group-label {
+      padding: 4px 16px 2px; font-size: 11px; font-weight: 600;
+      color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 4px;
+    }
+    .tree-item {
+      display: flex; align-items: center; gap: 6px; padding: 5px 16px 5px 24px;
+      font-size: 13px; color: var(--text); text-decoration: none; cursor: pointer;
+      transition: background 0.12s; border: none; background: none; width: 100%;
+      text-align: left; font-family: inherit; line-height: 1.4;
+    }
+    .tree-item:hover { background: var(--surface-hover); }
+    .tree-item.active { background: var(--accent); color: #fff; font-weight: 500; }
+    .tree-item .tree-icon { flex-shrink: 0; opacity: 0.6; }
+    .tree-item.active .tree-icon { opacity: 1; }
+    .tree-item .tree-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .breadcrumb {
+      padding: 8px 24px; font-size: 13px; color: var(--text-secondary);
+      border-bottom: 1px solid var(--border); background: var(--bg);
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0;
+    }
+    .breadcrumb a { color: var(--link); text-decoration: none; cursor: pointer; }
+    .breadcrumb a:hover { text-decoration: underline; }
+    .breadcrumb .separator { color: var(--text-secondary); font-size: 12px; }
+    .breadcrumb .current { color: var(--text); font-weight: 500; }
+    .toolbar {
+      height: var(--toolbar-height); flex-shrink: 0; background: var(--surface);
+      border-bottom: 1px solid var(--border); padding: 0 16px;
+      display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow);
+      position: sticky; top: 0; z-index: 30;
+    }
+    .toolbar .file-name {
+      font-weight: 600; font-size: 13px; color: var(--text);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
+    }
+    .toolbar button {
+      background: var(--accent); color: #fff; border: none; border-radius: 6px;
+      padding: 5px 12px; font-size: 12px; font-weight: 500; cursor: pointer;
+      transition: background 0.15s; white-space: nowrap;
+    }
+    .toolbar button:hover { background: var(--accent-hover); }
+    .toolbar .nav-btn {
+      background: none; color: var(--text); border: 1px solid var(--border);
+      padding: 4px 8px; display: flex; align-items: center; gap: 2px; font-size: 13px;
+    }
+    .toolbar .nav-btn:hover { background: var(--surface-hover); }
+    .toolbar .nav-btn:disabled { opacity: 0.35; cursor: default; background: none; }
+    .theme-toggle {
+      background: none !important; color: var(--text) !important;
+      border: 1px solid var(--border) !important; padding: 4px 7px !important;
+      display: flex; align-items: center; gap: 4px; font-size: 13px !important;
+      border-radius: 6px; cursor: pointer; flex-shrink: 0;
+    }
+    .theme-toggle:hover { background: var(--surface-hover) !important; }
+    .theme-toggle svg { width: 15px; height: 15px; }
+    .container {
+      flex: 1; overflow-y: auto; padding: 32px 40px 80px;
+      max-width: 960px; margin: 0 auto; width: 100%;
+    }
+    .container::-webkit-scrollbar { width: 8px; }
+    .container::-webkit-scrollbar-track { background: transparent; }
+    .container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .md-body h1,.md-body h2,.md-body h3,.md-body h4,.md-body h5,.md-body h6 { margin-top: 24px; margin-bottom: 16px; font-weight: 600; line-height: 1.25; }
+    .md-body h1 { font-size: 2em; padding-bottom: 0.3em; border-bottom: 1px solid var(--hr); }
+    .md-body h2 { font-size: 1.5em; padding-bottom: 0.3em; border-bottom: 1px solid var(--hr); }
+    .md-body h3 { font-size: 1.25em; }
+    .md-body h4 { font-size: 1em; }
+    .md-body h5 { font-size: 0.875em; }
+    .md-body h6 { font-size: 0.85em; color: var(--text-secondary); }
+    .md-body p { margin-bottom: 16px; }
+    .md-body a { color: var(--link); text-decoration: none; cursor: pointer; }
+    .md-body a:hover { text-decoration: underline; }
+    .md-body strong { font-weight: 600; }
+    .md-body del { text-decoration: line-through; color: var(--text-secondary); }
+    .md-body ul,.md-body ol { margin-bottom: 16px; padding-left: 2em; }
+    .md-body li { margin-bottom: 4px; }
+    .md-body li > p { margin-bottom: 8px; }
+    .md-body blockquote { margin: 0 0 16px; padding: 8px 16px; border-left: 4px solid var(--quote-border); background: var(--quote-bg); color: var(--text-secondary); }
+    .md-body code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 85%; background: var(--code-bg); padding: 0.2em 0.4em; border-radius: 6px; color: var(--code-text); }
+    .md-body pre { margin-bottom: 16px; padding: 16px; overflow: auto; border-radius: 8px; background: var(--pre-bg); line-height: 1.5; }
+    .md-body pre code { display: block; background: none; padding: 0; border-radius: 0; font-size: 13px; white-space: pre; word-wrap: normal; }
+    .md-body table { border-collapse: collapse; width: 100%; margin-bottom: 16px; overflow: auto; }
+    .md-body th,.md-body td { border: 1px solid var(--border); padding: 8px 13px; }
+    .md-body th { font-weight: 600; background: var(--surface); }
+    .md-body tr:nth-child(even) td { background: var(--table-stripe); }
+    .md-body hr { border: none; border-top: 2px solid var(--hr); margin: 24px 0; }
+    .md-body img { max-width: 100%; border-radius: 8px; margin: 8px 0; }
+    .md-body input[type="checkbox"] { margin-right: 6px; accent-color: var(--accent); }
+    .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 20px; gap: 20px; }
+    .loading-state .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top: 3px solid var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-state p { color: var(--text-secondary); font-size: 15px; }
+    .error-banner { background: #ffebe9; border: 1px solid var(--danger); color: var(--danger); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; }
+    html[data-theme="dark"] .error-banner, html[data-theme="auto"].system-dark .error-banner { background: #3d1214; }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .sidebar.show-mobile { display: flex; position: fixed; inset: 0; z-index: 50; width: 100%; height: 100%; top: var(--toolbar-height); }
+      .container { padding: 20px 16px 60px; }
+      .breadcrumb { padding: 6px 16px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar" id="toolbar">
+    <button class="nav-btn" id="backBtn" title="Back" disabled>
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8L2 12L6 16"/><path d="M2 12H22"/></svg>
+    </button>
+    <button class="nav-btn" id="fwdBtn" title="Forward" disabled>
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8L22 12L18 16"/><path d="M2 12H22"/></svg>
+    </button>
+    <span class="file-name" id="fileName">app Wiki</span>
+    <button id="sidebarToggle" title="Toggle sidebar">&#9776;</button>
+    <button id="homeBtn">Home</button>
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        <line x1="1" y1="12" x2="3" y2="12"/><line x21="21" y1="12" x2="23" y2="12"/>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="app-layout">
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <span>Wiki Pages</span>
+        <span class="sidebar-toggle-label" id="closeSidebarBtn">&#215; close</span>
+      </div>
+      <div style="padding:8px 10px;border-bottom:1px solid var(--sidebar-border);flex-shrink:0;">
+        <input id="wikiSearch" type="search" placeholder="Filter pages…" autocomplete="off" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid var(--sidebar-border);background:transparent;color:inherit;font-size:13px;">
+      </div>
+      <div class="sidebar-scroll" id="sidebarScroll"></div>
+    </nav>
+
+    <div class="main-area">
+      <div class="breadcrumb" id="breadcrumb">
+        <a id="breadcrumbHome">Wiki</a>
+        <span class="separator">/</span>
+        <span class="current" id="breadcrumbCurrent">loading...</span>
+      </div>
+      <div class="container" id="container">
+        <article class="md-body" id="output">
+          <div class="loading-state"><div class="spinner"></div><p>Loading wiki...</p></div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <script>
+var WIKI_CONTENT = {
+  "decisions/index.md": `# Decisions
+
+- [monster.work replaces chief as the primary dev-work intake on this machine (port 5190)](./monster-work-primary-intake-port-5190.md) - Cutover on 2026-12-03: chief stopped via its own contract, monster.work always-up on 5190 via Startup .vbs + monster:// + WMI launch
+`,
+  "decisions/monster-work-primary-intake-port-5190.md": `---
+type: Decision
+title: "monster.work replaces chief as the primary dev-work intake on this machine (port 5190)"
+description: "Cutover on 2026-12-03: chief (E:/plugins.monster/chief) was stopped via its own /chief-stop contract and monster.work took over port 5190 as the always-up primary intake — monster:// registered, Startup .vbs installed, server launched outside the session job."
+tags: [monster.work, chief, cutover, always-up, port-5190, adr-0022]
+timestamp: "2026-12-03T20:20:51.696Z"
+---
+
+# monster.work replaces chief as the primary dev-work intake on this machine (port 5190)
+
+**Context.** Chief held port 5190 as the dev-work intake. ADR-0022 (\`scripts/start.mjs\`, \`scripts/install-autostart.mjs\` — referenced in code comments, no on-disk ADR file under docs/adr/) makes monster.work the always-up server: started at every Windows logon via a Startup-folder .vbs, safe to re-run (single-instance guard), clickable from the web via the registered \`monster://\` handler. The user wants monster.work to be the primary intake.
+
+**Decision.** Cut over (done 2026-12-03):
+
+1. Stop chief via its own contract — \`/chief-stop\` (lock-file pid, CommandLine verified, \`taskkill /T /F\` on that pid tree only); never a by-name Node kill.
+2. Serve monster.work on \`127.0.0.1:5190\`, launched **via WMI** so it survives the launching pi session's job object (see the job-object learning), logging to \`~/.monster.work/logs/server.log\`.
+3. Register \`monster://\` (install-launcher.mjs) and install the Startup .vbs (install-autostart.mjs).
+
+**Alternatives rejected.**
+
+- Keep chief on 5190 and run monster.work on another port — two parallel intakes; "primary" becomes meaningless.
+- Keep chief as the always-up server — ADR-0022 is monster.work's contract; chief's parity build exists to be replaced by it.
+
+**Consequences.**
+
+- Chief's lock file still exists at \`~/.chief/data/lock.json\` (its pid is dead) — harmless, but anything reading it should not conclude chief is running.
+- \`npm run start\` from an in-job pi session still yields a session-bound server; the WMI launch (or the logon .vbs) is the reliable path. Follow-up: port chief's \`bin/serve.mjs\` job-escape into start.mjs.
+- The single-instance guard makes any second start a no-op that just opens the browser — duplicated starts are safe by construction.
+`,
+  "entities/index.md": `# Entities
+
+- [scripts/start.mjs](./start-mjs.md) - The always-up entry point: single-instance guard before bind (already-us → browser + exit 0, foreign → named pid + exit 1, free → serve on 127.0.0.1:5190)
+- [scripts/install-autostart.mjs](./install-autostart-mjs.md) - Windows login auto-start: idempotent Startup-folder .vbs running start.mjs hidden with cwd = app root
+- [scripts/launch.mjs](./launch-mjs.md) - monster:// handler target: probe /healthz, spawn start.mjs detached if down, poll, open browser
+- [scripts/install-launcher.mjs](./install-launcher-mjs.md) - Registers monster:// for the current user via HKCU reg.exe writes, idempotent
+`,
+  "entities/install-autostart-mjs.md": `---
+type: Entity
+title: "scripts/install-autostart.mjs"
+description: "Installs Windows login auto-start for monster.work (ADR-0022): an idempotent .vbs in the user's Startup folder that runs \`node <abs>/scripts/start.mjs\` hidden with cwd = app root; uninstall-autostart.mjs deletes it."
+tags: [monster.work, autostart, windows, startup-folder, vbs]
+timestamp: "2026-12-03T20:20:51.696Z"
+resource: scripts/install-autostart.mjs
+---
+
+# scripts/install-autostart.mjs
+
+Makes monster.work always-up **on this machine** (ADR-0022): a \`.vbs\` in the user's Startup folder that runs the server hidden at every logon. \`npm run install-autostart\` writes it, \`npm run uninstall-autostart\` (scripts/uninstall-autostart.mjs) removes it.
+
+## Details
+
+- **File written**: \`%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\start-monster-work.vbs\` (\`startupDir()\` needs \`APPDATA\`; null otherwise → \`unsupported\`).
+- **What the .vbs does**: sets \`WScript.Shell.CurrentDirectory\` to the app root (server + dotenv read \`.env\` from cwd), then \`sh.Run """node.exe"" ""start.mjs""", 0, False\` — window style 0 = hidden, don't wait. Pure ASCII with CRLF (WSH reads .vbs as ANSI).
+- **Idempotent** (\`install()\`): \`created\` / \`unchanged\` (identical text → no timestamp churn) / \`updated\` (stale launcher replaced — app moved or new node — and the old \`sh.Run\` line is printed) / \`unsupported\`.
+- The logon copy is harmless when a server is already up: [[../entities/start-mjs|start.mjs]]'s single-instance guard opens the browser and exits.
+- Precedent: the BrowserClaw and bonsai launchers in the same Startup folder — no admin, no Task Scheduler, one file to delete.
+- Non-Windows: nothing is written; the message points at launchd / systemd user units.
+- Exports (\`SCRIPTS_DIR\`, \`APP_ROOT\`, \`vbsSource()\`, \`install()\`, \`uninstall()\`, \`report()\`) are pinned by \`src/lib/server/autostart.test.ts\`; the flow runs only when invoked directly.
+
+## Related
+
+- [[../entities/start-mjs|start.mjs]] — what the .vbs runs.
+- [[../entities/install-launcher-mjs|install-launcher.mjs]] — the complementary \`monster://\` registration.
+`,
+  "entities/install-launcher-mjs.md": `---
+type: Entity
+title: "scripts/install-launcher.mjs"
+description: "Registers the monster:// URL protocol for the current Windows user (HKCU\\\\Software\\\\Classes\\\\monster → node.exe launch.mjs %1) via three reg.exe writes — HKCU only, no admin, idempotent (/f on every reg add)."
+tags: [monster.work, protocol-handler, registry, windows, monster://]
+timestamp: "2026-12-03T20:20:51.696Z"
+resource: scripts/install-launcher.mjs
+---
+
+# scripts/install-launcher.mjs
+
+Registers the \`monster://\` URL protocol for THIS user on Windows, so a website (the Doorway's Launch button) can start the app. \`npm run install-launcher\`.
+
+## Details
+
+- **Registry shape** (\`registration()\`): under \`HKCU\\Software\\Classes\\monster\` — default value \`URL:monster Protocol\`, the empty \`URL Protocol\` value (what makes it a scheme without a launcher UI), and \`shell\\open\\command\` = \`"<node.exe>" "<launch.mjs>" "%1"\`. HKCU only → no admin.
+- **Idempotent**: every \`reg add\` carries \`/f\`, so re-running after moving the app or upgrading node just updates the values; \`readCommand()\` reads the open command back with \`reg query\` for the report.
+- **Undo**: \`reg delete HKCU\\Software\\Classes\\monster /f\` (printed by the report as \`UNINSTALL_COMMAND\`).
+- \`register()\` stops at the first failing write; the report tells the user to fix and re-run. Each write is a \`spawnSync('reg.exe', …)\` with a 10 s timeout, injectable for tests.
+- Non-Windows: nothing to register — the message says to use \`npm start\`.
+
+## Related
+
+- [[../entities/launch-mjs|launch.mjs]] — the command the registration points at.
+- [[../entities/install-autostart-mjs|install-autostart.mjs]] — the logon-time counterpart.
+`,
+  "entities/launch-mjs.md": `---
+type: Entity
+title: "scripts/launch.mjs"
+description: "The target of the monster:// protocol handler: probe /healthz (2 s) — up opens the browser; down starts \`node scripts/start.mjs\` detached with output appended to $MONSTER_WORK_HOME/logs/server.log, polls up to 30 s, then opens the browser."
+tags: [monster.work, launcher, protocol-handler, monster://]
+timestamp: "2026-12-03T20:20:51.696Z"
+resource: scripts/launch.mjs
+---
+
+# scripts/launch.mjs
+
+The target of the \`monster://\` URL protocol (ADR-0022): \`node scripts/launch.mjs [monster://launch[/path]]\`.
+
+## Details
+
+- **Flow**: probe \`http://127.0.0.1:<PORT>/healthz\` (2 s timeout) → 200 opens the browser, done. Else spawn [[../entities/start-mjs|start.mjs]] detached + hidden, stdout/stderr appended to \`$MONSTER_WORK_HOME/logs/server.log\`, poll /healthz for up to 30 s (\`waitForHealth\`, each probe individually timeboxed), then open the browser and exit 0.
+- **targetPath()**: \`monster://launch\` → \`/\`, \`monster://launch/<safe path>\` → that path (regex-validated \`[A-Za-z0-9_-/]\` only); anything else falls back to \`/\`.
+- **House rules**: never kills anything — a taken port means "already running", decided by the probe, not by us; two racing Launch clicks are harmless (the second child dies of EADDRINUSE while the first answers). The spawned child is detached, hidden, unref'd; a spawn failure degrades to a log message.
+- **Shared helpers** consumed by start.mjs so the entry points cannot disagree: \`resolveTarget()\` (PORT default 5190, HOST default 127.0.0.1, home default \`~/.monster.work\`), \`loadDotEnv()\`, \`openBrowser()\` (cmd.exe \`/c start\` on Windows — no shell needed, empty title keeps \`start\` from eating the URL), \`PROBE_TIMEOUT_MS\`.
+- Pure helpers (\`probeHealth\`, \`waitForHealth\`, \`targetPath\`, \`openBrowserCommand\`, …) are driven by \`src/lib/server/launch.test.ts\` with mocked fetch/spawn — no test starts a real server or browser.
+
+## Related
+
+- [[../entities/install-launcher-mjs|install-launcher.mjs]] — registers this script as the \`monster://\` open command.
+- [[../entities/start-mjs|start.mjs]] — the server it spawns.
+`,
+  "entities/start-mjs.md": `---
+type: Entity
+title: "scripts/start.mjs"
+description: "The always-up entry point of monster.work: a single-instance guard runs before anything binds — already-us opens the browser and exits 0, a foreign listener is named (pid via netstat) and start refuses with exit 1, a free port serves the built app on 127.0.0.1:5190."
+tags: [monster.work, server, startup, single-instance, always-up]
+timestamp: "2026-12-03T20:20:51.696Z"
+resource: scripts/start.mjs
+---
+
+# scripts/start.mjs
+
+The manual start of the built local server — and, since ADR-0022, the **always-up entry point**: the Startup .vbs runs it at every logon and \`monster://\` spawns it on click, so it must be safe to run while a copy is already up.
+
+## Details
+
+- **Single-instance guard, before anything binds** (exported \`guard()\`): probe \`GET /healthz\`.
+  - Answers 200 with \`service === 'monster.work'\` → open the browser at the running copy, exit 0 (a second start is a no-op, never an EADDRINUSE crash).
+  - Anything else answers (foreign service, non-JSON page, hung socket with a netstat listener) → \`foreignMessage()\` names the listening pid (\`findPortOwner\`: netstat -ano on Windows, lsof elsewhere) and exit 1. The script **kills nothing** — stopping a foreign process (chief: /chief-stop) is the user's call.
+  - Connection refused, or a hang with nothing listening → port free → serve.
+- **Pure helpers**, exported for \`src/lib/server/start.test.ts\` with injected fetch/netstat/spawn (no test starts a server or runs netstat): \`probeInstance\`, \`decide\`, \`parseNetstatListening\`, \`findPortOwner\`, \`foreignMessage\`, \`guard\`. The probe URL, \`.env\` load and browser open come from [[../entities/launch-mjs|launch.mjs]] so the two entry points cannot disagree.
+- **Flow only when invoked directly** (realpath comparison of argv[1] vs import.meta.url); importing it touches nothing.
+- **Boot order**: \`loadDotEnv()\` first (never overrides set vars), then \`HOST ??= '127.0.0.1'\`, \`PORT ??= '5190'\`, then \`import('../build/index.js')\` — the built adapter-node app, so no dev server involved.
+- Probe error classification accepts only **string** codes (\`cause.code === 'ECONNREFUSED'\` → refused); a DOMException's numeric \`.code\` (23 = TimeoutError) must never classify — see [[../learnings/domexception-code-numeric|the DOMException learning]].
+
+## Related
+
+- [[../entities/install-autostart-mjs|install-autostart.mjs]] — the Startup .vbs that runs this at logon.
+- [[../entities/launch-mjs|launch.mjs]] — the monster:// handler that spawns this on click; shared probe/browser helpers live there.
+- [[../learnings/always-up-server-job-object-wmi|Job-object learning]] — why an in-session \`npm start\` server is session-bound and the WMI launch recipe used for the cutover.
+`,
+  "learnings/always-up-server-job-object-wmi.md": `---
+type: Learning
+title: "Always-up server launched from a pi session dies with the session's job object — launch via WMI"
+description: "A detached (nohup / detached: true) child of a pi session on this machine runs inside the session's Windows job object (IsProcessInJob=true) and dies when the session closes. To stand up the"
+tags: [windows, job-object, wmi, detachment, monster.work, always-up]
+timestamp: "2026-12-03T20:20:51.696Z"
+resource: scripts/start.mjs
+---
+
+# Always-up server launched from a pi session dies with the session's job object — launch via WMI
+
+A server spawned \`detached: true\` (or nohup'd) from inside a pi session on this machine is still assigned to the **session's Windows job object** (\`IsProcessInJob=true\`) and dies when the session's terminal closes — "detached" does not mean "survives".
+
+**The recipe that works** (used for the 2026-12-03 cutover of monster.work on 127.0.0.1:5190):
+
+- Launch via WMI: \`Invoke-CimMethod Win32_Process Create\` — the child is parented to \`WmiPrvSE\`, outside the job, so it survives the session.
+- Pass the **user's full environment** through \`Win32_ProcessStartup.EnvironmentVariables\`; without it the child loses the user PATH and \`node\` / \`zeroshot\` are not found.
+- Wrap as \`cmd.exe /c node scripts/start.mjs >> log 2>&1\` so stdout/stderr land in \`~/.monster.work/logs/server.log\`.
+
+The Startup-folder \`.vbs\` (scripts/install-autostart.mjs) does **not** have this problem: it runs under explorer at logon, so there is no session job to inherit.
+
+**Follow-up (not done):** \`npm start\` from an in-job pi session still yields a session-bound server. Chief's \`bin/serve.mjs\` job-escape could be ported into start.mjs.
+`,
+  "learnings/delegate-chain-previous-empty.md": `---
+type: Learning
+title: "delegate.chain: a {previous} placeholder in the FIRST step arrives as an empty string"
+description: "Observed on the monster.work chief-parity build: a \`delegate.chain\` was dispatched with Stage B as its first link, its brief saying "read Stage A's report in {p"
+tags: [pi, delegate, chain, orchestration, monster-work]
+timestamp: "2026-12-03T19:57:46.908Z"
+---
+
+# delegate.chain: a {previous} placeholder in the FIRST step arrives as an empty string
+
+Observed on the monster.work chief-parity build: a \`delegate.chain\` was dispatched with Stage B as its first link, its brief saying "read Stage A's report in {previous} first". Because nothing precedes the first step, \`{previous}\` was substituted with **nothing** — the worker received "read Stage A's report in  first", no path, and Stage A had never been dispatched at all (no file on disk).
+
+Rules going forward:
+- Put the producing step BEFORE the consuming step in \`chain\`; never use \`{previous}\` in the first link.
+- When a brief depends on an artefact, name its **exact path** (e.g. \`docs/reports/stage-a.md\`) so a worker can verify it exists; an empty placeholder should read as a red flag.
+- A worker that finds the referenced report missing should check the dispatch (session JSONL shows the chain) and then close the gap itself or stop early — here it built the missing server core and reported the deviation.
+`,
+  "learnings/domexception-code-numeric.md": `---
+type: Learning
+title: "DOMException.code is numeric — only string codes may classify a connect error"
+description: "A fetch AbortError's DOMException has a numeric .code (23 for TimeoutError). A start-up guard that accepted any truthy e.code classified a hung probe as \`reason: 23\`; only \`cause.code\` strings (ECONNREFUSED) may mean refused."
+tags: [domexception, fetch, error-codes, node, monster.work]
+timestamp: "2026-12-03T20:20:51.696Z"
+resource: scripts/start.mjs
+---
+
+# DOMException.code is numeric — only string codes may classify a connect error
+
+A fetch \`AbortError\` carries a \`DOMException\` whose own \`.code\` is **numeric** — \`23\` for TimeoutError. The first version of start.mjs's probe classifier accepted any truthy error code, so a port whose listener hangs (accepts nothing, never resets) was reported as \`reason: 23\` instead of "stuck" — meaningless for the foreign-process decision.
+
+**The rule** (probeInstance in scripts/start.mjs): only **string** codes may classify an error, and the only string that means "refused" is \`ECONNREFUSED\`, which Node attaches as \`e.cause.code\`:
+
+\`\`\`js
+const code = [e?.cause?.code, e?.code].find((c) => typeof c === 'string') ?? null;
+return code === 'ECONNREFUSED' ? { kind: 'refused' } : { kind: 'stuck', reason: code ?? e?.name ?? 'error' };
+\`\`\`
+
+A \`refused\` verdict is what lets the single-instance guard decide the port is free and serve; everything else must be treated as foreign or stuck, never as free.
+`,
+  "learnings/git-bash-taskkill-path-rewrite.md": `---
+type: Learning
+title: "Git Bash rewrites /PID into a path — set MSYS_NO_PATHCONV=1 for taskkill"
+description: "Under Git Bash / MSYS, \`taskkill /PID <pid> /T /F\` has its flag rewritten into a Windows path (C:/Program Files/Git/PID). Run it with MSYS_NO_PATHCONV=1, or double the slashes (//PID)."
+tags: [git-bash, msys, taskkill, windows]
+timestamp: "2026-12-03T20:20:51.696Z"
+---
+
+# Git Bash rewrites /PID into a path — set MSYS_NO_PATHCONV=1 for taskkill
+
+MSYS path conversion turns the \`/PID\` flag of \`taskkill /PID <pid> /T /F\` into a Windows path (\`C:/Program Files/Git/PID\`), and the command fails or misbehaves. Run it as:
+
+\`\`\`bash
+MSYS_NO_PATHCONV=1 taskkill /PID <pid> /T /F
+\`\`\`
+
+or escape each slash as \`//PID\` / \`//T\` / \`//F\`.
+
+House rule that still applies first: never kill Node by name; identify the exact PID (netstat / Win32_Process CommandLine) and kill only that PID tree.
+`,
+  "learnings/index.md": `# Learnings
+
+- [vitest.setup.ts: a static $lib import hoists above the MONSTER_WORK_HOME line and freezes env to the real ledger](./vitest-import-order-freezes-env.md) - $lib/server/env computes its \`env\` singleton at module-evaluation time; the hoisted db import made tests write junk rows into the real ~/.monster.work/monster.db
+- [Always-up server launched from a pi session dies with the session's job object — launch via WMI](./always-up-server-job-object-wmi.md) - detached/nohup children of an in-job session die at session close; WMI Win32_Process.Create escapes the job but needs the user env passed explicitly
+- [DOMException.code is numeric — only string codes may classify a connect error](./domexception-code-numeric.md) - a hung probe reports \`reason: 23\` if a classifier accepts numeric codes; accept only \`cause.code\` strings
+- [Git Bash rewrites /PID into a path — set MSYS_NO_PATHCONV=1 for taskkill](./git-bash-taskkill-path-rewrite.md) - \`taskkill /PID <pid> /T /F\` becomes \`C:/Program Files/Git/PID\` under MSYS path conversion
+- [node:sqlite opens with foreign keys ON — rebuilding a parent table needs the PRAGMA flipped outside the transaction](./node-sqlite-fk-rebuild.md) - Context: monster.work's ledger (app/src/lib/server/db.ts) had to change the work_items status CHECK for the mailbox vocabulary (schema v4). SQLite cannot ALTER
+- [A <p> that contains <li> silently breaks Svelte 5 hydration](./svelte-hydration-p-li.md) - Symptom (seen on monster.work's /settings): the server-rendered page looks right, but the browser console shows \`Failed to hydrate: [object DOMException]\` follo
+- [delegate.chain: a {previous} placeholder in the FIRST step arrives as an empty string](./delegate-chain-previous-empty.md) - Observed on the monster.work chief-parity build: a \`delegate.chain\` was dispatched with Stage B as its first link, its brief saying "read Stage A's report in {p
+`,
+  "learnings/node-sqlite-fk-rebuild.md": `---
+type: Learning
+title: "node:sqlite opens with foreign keys ON — rebuilding a parent table needs the PRAGMA flipped outside the transaction"
+resource: src/lib/server/db.ts
+description: "Context: monster.work's ledger (app/src/lib/server/db.ts) had to change the work_items status CHECK for the mailbox vocabulary (schema v4). SQLite cannot ALTER "
+tags: [monster.work, sqlite, node-sqlite, migration, testing]
+timestamp: "2026-12-03T19:57:46.897Z"
+---
+
+# node:sqlite opens with foreign keys ON — rebuilding a parent table needs the PRAGMA flipped outside the transaction
+
+Context: monster.work's ledger (app/src/lib/server/db.ts) had to change the work_items status CHECK for the mailbox vocabulary (schema v4). SQLite cannot ALTER a CHECK, so the table is rebuilt (create new → INSERT…SELECT → DROP old → RENAME). work_items is the parent of runs, chat_messages and item_events.
+
+**Gotcha 1 — the default:** \`new DatabaseSync(path)\` (node:sqlite) enables foreign keys by default (\`enableForeignKeyConstraints: true\`). The old comment in db.test.ts that "freshDb leaves SQLite's default" (off) was wrong: FKs are enforced in every test database too.
+
+**Gotcha 2 — the transaction:** \`PRAGMA foreign_keys\` is a silent no-op inside a transaction. \`DROP TABLE work_items\` with child rows and FKs enforced fails with "FOREIGN KEY constraint failed".
+
+**The recipe that works (migrate()):** read \`PRAGMA foreign_keys\` → if a pending step is flagged \`rebuildsForeignKeyParent\` and FKs were on, \`PRAGMA foreign_keys = OFF\` **before** BEGIN → run the steps → COMMIT → \`PRAGMA foreign_keys = ON\` → \`PRAGMA foreign_key_check\` (throw if any row breaks an FK: fail the boot, not a request). On ROLLBACK, turn FKs back on too. Same ids, same rows; child FK clauses keep pointing at the table by name.
+
+**Companion fix — hermetic tests:** before this, tests that reached \`db()\` unmocked opened and migrated the operator's REAL \`~/.monster.work/monster.db\` and wrote junk items into it (13 test-fixture rows were found and soft-deleted). \`src/vitest.setup.ts\` now gives every test run a private temp home (\`MONSTER_WORK_HOME\`) and sets \`MONSTER_NO_PROCESSOR=1\`; it closes the singleton before removing the folder (Windows refuses to delete an open file).
+`,
+  "learnings/svelte-hydration-p-li.md": `---
+type: Learning
+title: A <p> that contains <li> silently breaks Svelte 5 hydration
+resource: src/routes/settings/+page.svelte
+description: "Symptom (seen on monster.work's /settings): the server-rendered page looks right, but the browser console shows \`Failed to hydrate: [object DOMException]\` follo"
+tags: [svelte, sveltekit, hydration, html, debugging]
+timestamp: "2026-12-03T19:57:46.903Z"
+---
+
+# A <p> that contains <li> silently breaks Svelte 5 hydration
+
+Symptom (seen on monster.work's /settings): the server-rendered page looks right, but the browser console shows \`Failed to hydrate: [object DOMException]\` followed by \`TypeError: Illegal invocation\` at \`Node.prototype.firstChild.call\` (Svelte's node-claim walker landing on a non-Node), and the page ends up blank.
+
+Cause: the HTML parser **closes a \`<p>\` at the first \`<li>\`** (it treats the \`<li>\` as if a list had started). The server string is \`<p class="points"><li>…</li></p>\`, the browser DOM is \`<p></p><li>…</li><p></p>\` — a hydration mismatch that Svelte 5 cannot repair.
+
+Fix: use a \`<div>\` (or a real \`<ul>\`) for any container that holds list items; the \`.points\` styling does not care. The /settings page now carries the comment "A div, not a p: the HTML parser closes a <p> at the first <li>, which breaks hydration." so the rule does not get re-broken. Grep for \`<p[^>]*>[^<]*<(li|ul|ol|div|dl|pre|h[1-6])\` over the .svelte files to find more.
+
+How it was found: headless Chrome via the DevTools protocol (\`--remote-debugging-port\`, \`Page.addScriptToEvaluateOnNewDocument\` with an error listener, then \`Runtime.evaluate\`) — \`--dump-dom\` alone only shows the emptied body, not the stack.
+`,
+  "learnings/vitest-import-order-freezes-env.md": `---
+type: Learning
+title: "vitest.setup.ts: a static $lib import hoists above the MONSTER_WORK_HOME line and freezes env to the real ledger"
+description: "A static \`import { closeDb } from '$lib/server/db'\` in src/vitest.setup.ts was hoisted above the \`process.env.MONSTER_WORK_HOME ??=\` line; because $lib/server/env computes its exported \`env\` singlet"
+tags: [vitest, sveltekit, import-order, env, testing, monster.work]
+timestamp: "2026-12-03T20:20:51.696Z"
+resource: src/vitest.setup.ts
+---
+
+# vitest.setup.ts: a static $lib import hoists above the MONSTER_WORK_HOME line and freezes env to the real ledger
+
+\`$lib/server/env\` computes its exported \`env\` singleton from \`process.env\` **at module-evaluation time**, and \`$lib/server/db\` imports it. So a STATIC \`import { closeDb } from '$lib/server/db'\` at the top of \`src/vitest.setup.ts\` was hoisted above the setup file's \`process.env.MONSTER_WORK_HOME ??= <tempdir>\` line — \`env.dbPath\` froze to the real \`~/.monster.work/monster.db\` before the override could apply.
+
+Consequence: every test that reached the \`db()\` singleton (home.test.ts → the conductor's file_work tool → createWorkItem) wrote junk rows into the **production ledger**, which the always-on processor then classified and auto-ran through real pi sessions. (The earlier FK-rebuild learning found 13 such fixture rows.)
+
+**The rule:** nothing from \`$lib\` may be imported at the top of the setup file. \`closeDb\` is imported dynamically **inside \`afterAll\`**, after the env is set — Windows also refuses to delete an open file, so the singleton must close before the temp home is removed.
+
+**Regression guard:** \`src/lib/server/env.test.ts\` asserts \`env.home\` is under \`os.tmpdir()\`, so the freeze cannot silently return.
+`,
+  "memory.md": `---
+okf_version: "0.2"
+---
+
+<!-- wiki-memory:start -->
+# Memory — the live contract
+
+Auto-generated digest of the most recent conventions, decisions, rules and
+development patterns, plus architecture and global patterns — newest first.
+The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T19:57:46.912Z.
+
+## Recent Learnings — development patterns
+
+- [delegate.chain: a {previous} placeholder in the FIRST step arrives as an empty string](learnings/delegate-chain-a-previous-placeholder-in-the-first-step-arri.md) — Observed on the monster.work chief-parity build: a \`delegate.chain\` was dispatched with Stage B as its first link, its brief saying "read St… (2026-12-03)
+- [A <p> that contains <li> silently breaks Svelte 5 hydration](learnings/a-p-that-contains-li-silently-breaks-svelte-5-hydration.md) — Symptom (seen on monster.work's /settings): the server-rendered page looks right, but the browser console shows \`Failed to hydrate: [object … (2026-12-03)
+- [node:sqlite opens with foreign keys ON — rebuilding a parent table needs the PRAGMA flipped outside the transaction](learnings/node-sqlite-opens-with-foreign-keys-on-rebuilding-a-parent-t.md) — Context: monster.work's ledger (app/src/lib/server/db.ts) had to change the work_items status CHECK for the mailbox vocabulary (schema v4). … (2026-12-03)
+
+<!-- wiki-memory:end -->
+`,
+};
+var WIKI_PAGES = [
+    { path: "memory.md", label: "Memory — the live contract", group: "" },
+    { path: "decisions/index.md", label: "Decisions", group: "Decisions" },
+    { path: "decisions/monster-work-primary-intake-port-5190.md", label: "monster.work replaces chief as the primary dev-work intake on this machine (port 5190)", group: "Decisions" },
+    { path: "entities/index.md", label: "Entities", group: "Entities" },
+    { path: "entities/install-autostart-mjs.md", label: "scripts/install-autostart.mjs", group: "Entities" },
+    { path: "entities/install-launcher-mjs.md", label: "scripts/install-launcher.mjs", group: "Entities" },
+    { path: "entities/launch-mjs.md", label: "scripts/launch.mjs", group: "Entities" },
+    { path: "entities/start-mjs.md", label: "scripts/start.mjs", group: "Entities" },
+    { path: "learnings/svelte-hydration-p-li.md", label: "A <p> that contains <li> silently breaks Svelte 5 hydration", group: "Learnings" },
+    { path: "learnings/always-up-server-job-object-wmi.md", label: "Always-up server launched from a pi session dies with the session's job object — launch via WMI", group: "Learnings" },
+    { path: "learnings/delegate-chain-previous-empty.md", label: "delegate.chain: a {previous} placeholder in the FIRST step arrives as an empty string", group: "Learnings" },
+    { path: "learnings/domexception-code-numeric.md", label: "DOMException.code is numeric — only string codes may classify a connect error", group: "Learnings" },
+    { path: "learnings/git-bash-taskkill-path-rewrite.md", label: "Git Bash rewrites /PID into a path — set MSYS_NO_PATHCONV=1 for taskkill", group: "Learnings" },
+    { path: "learnings/index.md", label: "Learnings", group: "Learnings" },
+    { path: "learnings/node-sqlite-fk-rebuild.md", label: "node:sqlite opens with foreign keys ON — rebuilding a parent table needs the PRAGMA flipped outside the transaction", group: "Learnings" },
+    { path: "learnings/vitest-import-order-freezes-env.md", label: "vitest.setup.ts: a static $lib import hoists above the MONSTER_WORK_HOME line and freezes env to the real ledger", group: "Learnings" }
+];
+(function(){
+var a=document.getElementById("hljs-light"),d=document.getElementById("hljs-dark"),t=document.getElementById("themeToggle"),i=document.getElementById("themeIcon");
+function g(){try{return localStorage.getItem("mdv-theme")||"auto"}catch(e){return"auto"}}
+function l(o){var h=document.documentElement;h.setAttribute("data-theme",o);var k=o==="dark"||(o==="auto"&&window.matchMedia("(prefers-color-scheme: dark)").matches);h.classList.toggle("system-dark",o==="auto"&&window.matchMedia("(prefers-color-scheme: dark)").matches);a.disabled=k;d.disabled=!k;i.innerHTML=k?'<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>':'<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>';t.title=k?"Switch to light mode":"Switch to dark mode"}
+l(g());t.addEventListener("click",function(){var o=g(),h=o==="auto"?"light":o==="light"?"dark":"auto";try{localStorage.setItem("mdv-theme",h)}catch(e){}l(h)});window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){if(g()==="auto")l("auto")});
+var s=document.getElementById("sidebar"),sc=document.getElementById("sidebarScroll"),o=document.getElementById("output"),fn=document.getElementById("fileName"),bc=document.getElementById("breadcrumbCurrent"),bh=document.getElementById("breadcrumbHome"),bb=document.getElementById("backBtn"),fb=document.getElementById("fwdBtn"),hm=document.getElementById("homeBtn"),st=document.getElementById("sidebarToggle"),cs=document.getElementById("closeSidebarBtn"),cp="index.md",hs=[],hi=-1;
+function es(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function at(s){return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function rl(fp,ln){if(/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(ln))return null;if(ln.startsWith("#"))return null;var d=fp.lastIndexOf("/"),r=d>=0?fp.substring(0,d)+"/"+ln:ln;r=r.replace(/^\.\//,"");if(r.endsWith("/"))r+="index.md";if(!r.endsWith(".md"))r+="/index.md";r=r.replace(/\/\//g,"/");var p=r.split("/"),o=[];for(var i=0;i<p.length;i++){if(p[i]===".")continue;if(p[i]===".."&&o.length>0)o.pop();else if(p[i]!=="")o.push(p[i])}return o.join("/")}
+function fm(p){return WIKI_CONTENT[p]?Promise.resolve(WIKI_CONTENT[p]):Promise.reject(new Error('Page "'+p+'" not found'))}
+function rm(t,p){var c=t.replace(/^---[\s\S]*?---\s*/,""),h;if(typeof marked!=="undefined"){marked.setOptions({gfm:true,breaks:false});h=marked.parse(c)}else{h="<pre>"+es(c)+"</pre>"}o.innerHTML=h;if(typeof hljs!=="undefined"){o.querySelectorAll("pre code").forEach(function(b){hljs.highlightElement(b)})}o.querySelectorAll("a").forEach(function(a){var h=a.getAttribute("href");if(!h)return;if(/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(h)){a.setAttribute("target","_blank");a.setAttribute("rel","noopener noreferrer");return}if(h.startsWith("#")){a.addEventListener("click",function(e){e.preventDefault();var el=document.getElementById(h.substring(1));if(el)el.scrollIntoView({behavior:"smooth"})});return}a.addEventListener("click",function(e){e.preventDefault();var r=rl(p,h);if(r)nn(r)})});var h1=o.querySelector("h1");return h1?h1.textContent:p.replace(/\.md$/,"").split("/").pop()}
+function nn(p,ph){if(ph===undefined)ph=true;p=p.replace(/^\.\//,"");if(p.endsWith("/"))p+="index.md";if(!p.endsWith(".md"))p+="/index.md";var pp=cp;cp=p;us(p);o.innerHTML='<div class="loading-state"><div class="spinner"></div><p>Loading '+es(p)+'...</p></div>';fm(p).then(function(t){var ti=rm(t,p);fn.textContent=ti;bc.textContent=ti;if(ph){hs=hs.slice(0,hi+1);hs.push(p);hi=hs.length-1;ub();try{window.history.pushState({path:p},"","#"+p)}catch(e){}}}).catch(function(e){o.innerHTML='<div class="error-banner">Could not load <strong>'+es(p)+"</strong>: "+es(e.message)+"</div>";fn.textContent="Error";bc.textContent="Error loading page";cp=pp;us(cp)})}
+function us(p){sc.querySelectorAll(".tree-item").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-path")===p)})}
+function ub(){bb.disabled=hi<=0;fb.disabled=hi>=hs.length-1}
+function gb(){if(hi>0){hi--;nn(hs[hi],false);ub();try{window.history.replaceState({path:hs[hi]},"","#"+hs[hi])}catch(e){}}}
+function gf(){if(hi<hs.length-1){hi++;nn(hs[hi],false);ub();try{window.history.replaceState({path:hs[hi]},"","#"+hs[hi])}catch(e){}}}
+function gh(){nn("index.md")}
+function bt(){var g={};WIKI_PAGES.forEach(function(p){var gr=p.group||"";if(!g[gr])g[gr]=[];g[gr].push(p)});var gn=Object.keys(g).sort(function(a,b){if(a===""||a==="Architecture")return -1;if(b===""||b==="Architecture")return 1;return a.localeCompare(b)});var h="";gn.forEach(function(gr){if(gr)h+='<div class="tree-group-label">'+es(gr)+"</div>";g[gr].forEach(function(p){h+='<button class="tree-item'+(p.path===cp?" active":"")+'" data-path="'+at(p.path)+'"><svg class="tree-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="tree-label">'+es(p.label)+"</span></button>"})});sc.innerHTML=h;sc.querySelectorAll(".tree-item").forEach(function(b){b.addEventListener("click",function(){nn(b.getAttribute("data-path"));if(window.innerWidth<=768)s.classList.remove("show-mobile")})})}
+bb.addEventListener("click",gb);fb.addEventListener("click",gf);hm.addEventListener("click",gh);bh.addEventListener("click",gh);st.addEventListener("click",function(){if(window.innerWidth<=768){s.classList.toggle("show-mobile")}else{s.style.display=s.style.display==="none"?"flex":"none"}});cs.addEventListener("click",function(){s.style.display="none"});window.addEventListener("popstate",function(e){if(e.state&&e.state.path){var idx=hs.indexOf(e.state.path);if(idx>=0){hi=idx;nn(e.state.path,false);ub()}else{nn(e.state.path)}}});
+bt();var ip="index.md";if(window.location.hash){var hp=window.location.hash.substring(1);if(hp.endsWith(".md")||hp.endsWith("/")){ip=hp.replace(/^\.\//,"");if(ip.endsWith("/"))ip+="index.md"}}nn(ip,true);
+})();
+  </script>
+<script>
+(function(){
+  var inp=document.getElementById("wikiSearch");
+  if(!inp)return;
+  inp.addEventListener("input",function(){
+    var q=inp.value.toLowerCase().trim();
+    var shown=0;
+    document.querySelectorAll(".tree-item").forEach(function(b){
+      var hit=!q||b.textContent.toLowerCase().indexOf(q)>=0;
+      b.style.display=hit?"":"none";
+      if(hit)shown++;
+    });
+    document.querySelectorAll(".tree-group-label").forEach(function(l){
+      l.style.display=q?"none":"";
+    });
+  });
+})();
+</script>
+</body>
+</html>

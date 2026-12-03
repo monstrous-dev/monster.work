@@ -1,0 +1,11 @@
+---
+type: Learning
+title: SvelteKit resolve typing; pass base path instead
+description: "SvelteKit's `resolve` is a generic function that TS won't unify with `(p: string) => string`; cleanest fix is to design APIs to take the plain `base` string fro"
+tags: [sveltekit, typescript]
+timestamp: "2026-12-03T18:49:00.783Z"
+---
+
+# SvelteKit resolve typing; pass base path instead
+
+SvelteKit's `resolve` is a generic function that TS won't unify with `(p: string) => string`; cleanest fix is to design APIs to take the plain `base` string from `$app/paths` and join paths manually rather than accepting a resolver function.

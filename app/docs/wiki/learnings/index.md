@@ -1,0 +1,9 @@
+# Learnings
+
+- [vitest.setup.ts: a static $lib import hoists above the MONSTER_WORK_HOME line and freezes env to the real ledger](./vitest-import-order-freezes-env.md) - $lib/server/env computes its `env` singleton at module-evaluation time; the hoisted db import made tests write junk rows into the real ~/.monster.work/monster.db
+- [Always-up server launched from a pi session dies with the session's job object — launch via WMI](./always-up-server-job-object-wmi.md) - detached/nohup children of an in-job session die at session close; WMI Win32_Process.Create escapes the job but needs the user env passed explicitly
+- [DOMException.code is numeric — only string codes may classify a connect error](./domexception-code-numeric.md) - a hung probe reports `reason: 23` if a classifier accepts numeric codes; accept only `cause.code` strings
+- [Git Bash rewrites /PID into a path — set MSYS_NO_PATHCONV=1 for taskkill](./git-bash-taskkill-path-rewrite.md) - `taskkill /PID <pid> /T /F` becomes `C:/Program Files/Git/PID` under MSYS path conversion
+- [node:sqlite opens with foreign keys ON — rebuilding a parent table needs the PRAGMA flipped outside the transaction](./node-sqlite-fk-rebuild.md) - Context: monster.work's ledger (app/src/lib/server/db.ts) had to change the work_items status CHECK for the mailbox vocabulary (schema v4). SQLite cannot ALTER
+- [A <p> that contains <li> silently breaks Svelte 5 hydration](./svelte-hydration-p-li.md) - Symptom (seen on monster.work's /settings): the server-rendered page looks right, but the browser console shows `Failed to hydrate: [object DOMException]` follo
+- [delegate.chain: a {previous} placeholder in the FIRST step arrives as an empty string](./delegate-chain-previous-empty.md) - Observed on the monster.work chief-parity build: a `delegate.chain` was dispatched with Stage B as its first link, its brief saying "read Stage A's report in {p

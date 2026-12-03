@@ -1,5 +1,4 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
-import { z } from 'zod';
 import { db } from '$lib/server/db';
 import {
 	ChatError,
@@ -7,7 +6,6 @@ import {
 	EventQueue,
 	runTurn,
 	sseResponse,
-	type ChatDeps,
 	type PiSessionLike,
 	type StreamDeps
 } from '$lib/server/chat';
@@ -38,18 +36,16 @@ function toMessage(r: Row): ChatMessage {
 
 export function appendHomeMessage(role: ChatRole, content: string, database: DatabaseSync = db()): ChatMessage {
 	const createdAt = new Date().toISOString();
-	const r = database.prepare('INSERT INTO home_messages (role, content, createdAt) VALUES (?, ?, ?)').run(role, content, createdAt);
+	const r = database
+		.prepare('INSERT INTO home_messages (role, content, createdAt) VALUES (?, ?, ?)')
+		.run(role, content, createdAt);
 	const row = database.prepare('SELECT * FROM home_messages WHERE id = ?').get(Number(r.lastInsertRowid));
 	if (!row) throw new Error(`home message #${Number(r.lastInsertRowid)} vanished right after insert`);
 	return toMessage(row);
 }
 
 export function listHomeMessages(database: DatabaseSync = db(), limit = HOME_REPLAY_LIMIT): ChatMessage[] {
-	return database
-		.prepare('SELECT * FROM home_messages ORDER BY id DESC LIMIT ?')
-		.all(limit)
-		.map(toMessage)
-		.reverse();
+	return database.prepare('SELECT * FROM home_messages ORDER BY id DESC LIMIT ?').all(limit).map(toMessage).reverse();
 }
 
 // ——— fan-out: one channel for the one conversation ———
@@ -85,8 +81,7 @@ export interface HomeDeps {
 }
 
 export type HomeSendOutcome =
-	| { ok: true; message: ChatMessage }
-	| { ok: false; status: number; error: string; code?: string };
+	{ ok: true; message: ChatMessage } | { ok: false; status: number; error: string; code?: string };
 
 /** Accept one message for the conductor: validate, check pi, persist, publish, hand the turn to the background (202). */
 export async function sendHomeMessage(body: unknown, deps: HomeDeps): Promise<HomeSendOutcome> {
@@ -118,7 +113,11 @@ async function runHomeTurn(text: string, deps: HomeDeps): Promise<void> {
 		try {
 			session = await deps.getSession();
 		} catch (e) {
-			emit({ type: 'error', message: e instanceof Error ? e.message : String(e), code: e instanceof ChatError ? e.code : undefined });
+			emit({
+				type: 'error',
+				message: e instanceof Error ? e.message : String(e),
+				code: e instanceof ChatError ? e.code : undefined
+			});
 			emit({ type: 'done', aborted: false });
 			return;
 		}
@@ -131,7 +130,11 @@ async function runHomeTurn(text: string, deps: HomeDeps): Promise<void> {
 		}
 		const result = next.value;
 		if (result.text || result.error) {
-			const content = result.error ? (result.text ? `${result.text}\n\n⚠ ${result.error}` : `⚠ ${result.error}`) : result.text;
+			const content = result.error
+				? result.text
+					? `${result.text}\n\n⚠ ${result.error}`
+					: `⚠ ${result.error}`
+				: result.text;
 			const message = appendHomeMessage('assistant', content, deps.database);
 			emit({ type: 'assistant', message });
 		}

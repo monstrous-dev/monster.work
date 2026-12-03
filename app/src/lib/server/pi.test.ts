@@ -57,7 +57,7 @@ vi.mock('@earendil-works/pi-coding-agent', () => ({
 	},
 	SettingsManager: { inMemory: vi.fn((settings: unknown, options: unknown) => ({ settings, options })) },
 	// home-tools.ts (imported by pi.ts for the conductor's tools) calls defineTool at module load.
-	defineTool: vi.fn(<T,>(tool: T) => tool)
+	defineTool: vi.fn(<T>(tool: T) => tool)
 }));
 
 import {
@@ -286,7 +286,7 @@ describe('getItemSession — the factory and its cache', () => {
 			title: 'Fix login',
 			spec: 'Button does nothing.',
 			targetProject: null,
-			status: 'intake',
+			status: 'captured',
 			profile: null
 		});
 		expect(prompt.length).toBeLessThan(1200);

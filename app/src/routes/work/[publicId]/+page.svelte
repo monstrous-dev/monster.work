@@ -1,19 +1,36 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { api } from '$lib/client/api';
-	import { fmtDuration, timeAgo } from '$lib/client/format';
-	import type { WorkItemDetail } from '$lib/types';
+	import { DELIVERY_LABEL, EVENT_LABEL, profileLabel, statusLabel, timeAgo } from '$lib/client/format';
+	import ApprovalGate from '$lib/components/ApprovalGate.svelte';
+	import ClassificationPanel from '$lib/components/ClassificationPanel.svelte';
+	import Dependencies from '$lib/components/Dependencies.svelte';
+	import RecapCard from '$lib/components/RecapCard.svelte';
+	import RunLedger from '$lib/components/RunLedger.svelte';
+	import { DELIVERY_LEVELS, type BoardItem, type DeliveryLevel, type WorkItemDetail } from '$lib/types';
 	import ChatPanel from './ChatPanel.svelte';
 
-	let { data }: { data: { item: WorkItemDetail } } = $props();
+	// The work page: what the item is, what it waits for, what its runs amounted to. The panels
+	// come and go with the item's state — classification while captured/classifying, the approval
+	// gate in review, the recap once a run settled. A poll follows the item while work is live
+	// (and for a moment after, so the recap lands without a reload).
 
-	// Writable derived: the load's data is the base; starting a run or a poll overrides it, the next
-	// navigation resets it.
+	let { data }: { data: { item: WorkItemDetail; open: BoardItem[] } } = $props();
+
+	// Writable derived: the load's data is the base; an action or a poll overrides it, the next navigation resets it.
 	let item = $derived(data.item);
 	let error = $state<string | null>(null);
+	let notice = $state<{ text: string; ok: boolean } | null>(null);
 	let starting = $state(false);
+	let deliveryBusy = $state(false);
+	let dropBusy = $state(false);
 
 	const running = $derived(item.status === 'running' || starting);
+	const classifying = $derived(item.status === 'captured' || item.status === 'classifying');
+	const settled = $derived(item.status === 'done' || item.status === 'dropped');
+
+	const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 	// POST /api/items/:id/run — spawns one zeroshot cluster; the ledger row exists before the child does.
 	async function run() {
@@ -23,19 +40,64 @@
 			const r = await api.runItem(item.publicId);
 			item = r.item;
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
+			error = message(e);
 		} finally {
 			starting = false;
 		}
 	}
 
-	// While a run is live, follow it.
+	async function setDelivery(e: Event) {
+		const level = (e.currentTarget as HTMLSelectElement).value as DeliveryLevel;
+		deliveryBusy = true;
+		error = null;
+		try {
+			item = (await api.setDelivery(item.publicId, level)).item;
+			notice = { text: `Delivery set to ${DELIVERY_LABEL[level]}.`, ok: true };
+		} catch (err) {
+			error = message(err);
+		} finally {
+			deliveryBusy = false;
+		}
+	}
+
+	async function drop() {
+		if (!confirm('Close this item? It moves to the Inbox’s Closed tab; it can be read, not run.')) return;
+		dropBusy = true;
+		error = null;
+		try {
+			item = (await api.dropItem(item.publicId)).item;
+		} catch (e) {
+			error = message(e);
+		} finally {
+			dropBusy = false;
+		}
+	}
+
+	/** A panel changed the item — it is the new truth. */
+	function changed(next: WorkItemDetail) {
+		item = next;
+	}
+
+	function result(text: string) {
+		notice = { text, ok: true };
+	}
+
+	const LIVE_STATUSES = ['captured', 'classifying', 'queued', 'running'];
+	const SETTLE_MS = 90_000;
+
 	onMount(() => {
 		let alive = true;
+		let settleUntil = 0;
+		let wasLive = false;
 		const t = setInterval(async () => {
-			if (item.status !== 'running') return;
+			if (document.visibilityState === 'hidden') return;
+			const isLive = LIVE_STATUSES.includes(item.status);
+			// The recap and the gate's note land a moment after the run settles — keep following for a while.
+			if (!isLive && wasLive) settleUntil = Date.now() + SETTLE_MS;
+			wasLive = isLive;
+			if (!isLive && Date.now() > settleUntil) return;
 			try {
-				const fresh = await api.item(item.publicId);
+				const fresh = await api.item(item.publicId, { pair: false });
 				if (alive) item = fresh;
 			} catch {
 				/* the next tick retries */
@@ -56,49 +118,43 @@
 	<span class="kicker">Work item</span>
 	<h1 class="page-title">{item.title}</h1>
 	<p class="page-sub">
-		<span class="badge st-{item.status}">{item.status}</span>
-		<span class="muted">filed {timeAgo(item.createdAt)} · updated {timeAgo(item.updatedAt)}</span>
+		<span class="badge st-{item.status}">{statusLabel(item.status)}</span>
+		<span class="pchip">{profileLabel(item.profile)}</span>
+		<span class="pchip">delivery · {DELIVERY_LABEL[item.deliveryLevel]}</span>
+		{#if item.targetProject}<span class="mono">{item.targetProject}</span>{:else}<span class="muted">
+				no target project
+			</span>{/if}
+		<span class="muted">· filed {timeAgo(item.createdAt)} · updated {timeAgo(item.updatedAt)}</span>
 	</p>
 </header>
 
 {#if error}
 	<p class="notice error" role="alert">{error}</p>
 {/if}
+{#if notice}
+	<p class="notice ok" role="status">{notice.text}</p>
+{/if}
+{#if item.lastRunNote && !classifying}
+	<p class="notice warn">{item.lastRunNote}</p>
+{/if}
 
 <div class="grid-2">
 	<section class="stack">
+		<ApprovalGate {item} onchange={changed} onresult={result} />
+		{#if classifying}
+			<ClassificationPanel {item} onchange={changed} />
+		{/if}
+		{#if item.recap}
+			<RecapCard recap={item.recap} />
+		{/if}
 		<div class="card card-pad">
 			<span class="kicker card-kicker">Spec</span>
 			<pre class="spec">{item.spec}</pre>
 		</div>
+		<RunLedger {item} onchange={changed} />
 		<div class="card card-pad">
 			<span class="kicker card-kicker">Conversation</span>
 			<ChatPanel publicId={item.publicId} />
-		</div>
-		<div class="card card-pad">
-			<span class="kicker card-kicker">Runs</span>
-			{#if item.runs.length === 0}
-				<p class="muted" style="margin:0">No zeroshot run yet.</p>
-			{:else}
-				<div class="list">
-					{#each item.runs as run (run.id)}
-						<div class="card card-pad" style="box-shadow:none">
-							<div class="inline" style="justify-content:space-between">
-								<span class="badge st-{run.status}">{run.status}</span>
-								<span class="muted mono">
-									#{run.id}{#if run.runId}
-										· {run.runId}{/if} · {timeAgo(run.startedAt)} · {fmtDuration(run.startedAt, run.finishedAt)}
-								</span>
-							</div>
-							{#if run.error}
-								<p class="notice error" style="margin-top:10px">{run.error}</p>
-							{:else if run.summary}
-								<p class="spec" style="margin-top:10px;background:var(--sand)">{run.summary}</p>
-							{/if}
-						</div>
-					{/each}
-				</div>
-			{/if}
 		</div>
 	</section>
 
@@ -106,29 +162,75 @@
 		<div class="card card-pad">
 			<span class="kicker card-kicker">Execute</span>
 			<div class="inline">
-				<button class="btn primary" onclick={run} disabled={running}>Run with zeroshot</button>
+				<button class="btn primary" onclick={run} disabled={running}>
+					{item.status === 'running' ? 'A run is live' : starting ? 'Starting…' : 'Run with zeroshot'}
+				</button>
 			</div>
 			<p class="muted" style="margin:10px 0 0;font-size:13px">
 				Spawns <code>zeroshot run spec.md --no-isolation --provider pi</code> with a 20-minute rope. Zeroshot's own review
-				gates and verdicts apply; the outcome lands in Runs.
+				gates and verdicts apply; the outcome lands in the run ledger and the feed.
+			</p>
+			<label class="field" style="margin-top:14px">
+				Delivery
+				<select value={item.deliveryLevel} disabled={running || settled || deliveryBusy} onchange={setDelivery}>
+					{#each DELIVERY_LEVELS as level (level)}
+						<option value={level}>{DELIVERY_LABEL[level]}</option>
+					{/each}
+				</select>
+			</label>
+			<p class="muted" style="margin:8px 0 0;font-size:13px">
+				Leave local keeps the work in the project. Push, pull request and ship wait for your approval after a passing
+				run.
 			</p>
 		</div>
+
+		<Dependencies {item} open={data.open} onchange={changed} />
+
 		<dl class="rows card card-pad">
 			<span class="kicker card-kicker" style="grid-column:1/-1">Item</span>
-			<dt>Target project</dt>
-			<dd>
-				{#if item.targetProject}<span class="mono">{item.targetProject}</span>
-				{:else}<span class="muted">none</span>{/if}
-			</dd>
-			<dt>Profile</dt>
-			<dd><span class="mono">{item.profile ?? 'default'}</span></dd>
 			<dt>Latest run id</dt>
 			<dd>
-				{#if item.runId}<span class="mono">{item.runId}</span>
-				{:else}<span class="muted">—</span>{/if}
+				{#if item.runId}<span class="mono">{item.runId}</span>{:else}<span class="muted">—</span>{/if}
+			</dd>
+			<dt>Runs</dt>
+			<dd>{item.runs.length}</dd>
+			<dt>Updates</dt>
+			<dd>
+				{item.events.length}{#if item.unread}<span class="muted"> · unread</span>{/if}
 			</dd>
 			<dt>Public id</dt>
 			<dd><span class="mono">{item.publicId}</span></dd>
 		</dl>
+
+		<div class="card card-pad">
+			<span class="kicker card-kicker">Close</span>
+			<button
+				class="btn danger"
+				type="button"
+				onclick={drop}
+				disabled={dropBusy || item.status === 'dropped' || item.status === 'running'}
+			>
+				{dropBusy ? 'Closing…' : 'Close item'}
+			</button>
+			<p class="muted" style="margin:10px 0 0;font-size:13px">
+				A closed item lives in the Inbox’s Closed tab — readable, never run.
+			</p>
+		</div>
 	</aside>
 </div>
+
+{#if item.events.length > 0}
+	<section class="card card-pad" style="margin-top:20px" aria-label="Updates">
+		<span class="kicker card-kicker">Updates</span>
+		<ul class="feed">
+			{#each item.events as ev (ev.id)}
+				<li>
+					<span class="ev ev-{ev.kind}">{EVENT_LABEL[ev.kind] ?? ev.kind}</span> <span>{ev.text}</span>
+					<span class="muted mono">{timeAgo(ev.createdAt)}</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+<p class="muted" style="margin-top:20px;font-size:13px"><a href={resolve('/inbox')}>← Back to the Inbox</a></p>

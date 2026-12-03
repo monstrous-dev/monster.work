@@ -11,6 +11,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import { env } from '$lib/server/env';
 import { ChatError, type PiSessionLike } from '$lib/server/chat';
+import { classifyPrompt } from '$lib/server/classify';
 import { homeTools } from '$lib/server/home-tools';
 import { PI_NOT_AUTHENTICATED, type PiStatus, type WorkItem } from '$lib/types';
 
@@ -375,26 +376,48 @@ export async function createItemSession(
 
 /** A grilling session keeps nothing: in-memory, disposed by the caller as soon as it answered. */
 export async function createGrillSession(home: string = env.home): Promise<AgentSession> {
+	return createOneShotSession(grillPrompt(), home);
+}
+
+/**
+ * The one-shot session every machine judgement shares (grilling, classification, the recap):
+ * tool-less, discovery-less, in-memory — nothing persists, the caller disposes it the moment it
+ * answered. cwd is the app's own home, never a target project.
+ */
+export async function createOneShotSession(systemPrompt: string, home: string = env.home): Promise<AgentSession> {
 	return buildSession({
 		cwd: home,
 		home,
-		systemPrompt: grillPrompt(),
+		systemPrompt,
 		sessionManager: SessionManager.inMemory(home)
 	});
 }
 
+/** The classification step's session: the catalogue prompt, a JSON object back. */
+export async function createClassifySession(home: string = env.home): Promise<AgentSession> {
+	return createOneShotSession(classifyPrompt(), home);
+}
+
+/** The recap's session: the hamster template and one run's facts in, the card out. */
+export async function createRecapSession(prompt: string, home: string = env.home): Promise<AgentSession> {
+	return createOneShotSession(prompt, home);
+}
+
 /**
  * The home chat's persona: the conductor of the whole ledger. It sees the board, reads and files
- * work, and launches zeroshot runs through its five tools — and has no filesystem or shell, so it
- * never does the work itself. Talkative enough to be useful, never padded.
+ * work, chooses how work is delivered and launches zeroshot runs through its six tools — and has
+ * no filesystem or shell, so it never does the work itself. Talkative enough to be useful, never padded.
  */
 export function homePrompt(): string {
 	return [
 		'You are the conductor of monster.work, a local dev-work app, chatting with the one person who owns it.',
 		'',
-		'You have five tools: ledger_summary, list_items, get_item, file_work, run_item.',
-		'- Answer questions about the work from the ledger — look before you claim; never invent items, statuses or runs.',
+		'You have six tools: ledger_summary, list_items, get_item, file_work, set_delivery, run_item.',
+		'- Answer questions about the work from the ledger — look before you claim; never invent items, statuses, runs, proposals or approvals.',
+		'- Statuses: captured (filed, not classified), classifying (a proposal is out or needs a pick), queued (waiting for a run), running, review (awaiting the person\'s yes), done, failed, dropped (closed). list_items also takes "urgent" and "errors".',
+		'- The background processor classifies and starts queued items by itself; a failed or refused item is never retried automatically — the person decides. An item in review waits for their approve or reject, never yours.',
 		'- When the person describes work, help them say it well (what, where, how we know it is done), then file it with file_work. Ask before filing if the spec is thin.',
+		"- Delivery: leave-local is the default and needs no approval; push, pr and ship wait for the person's yes after a passing run. set_delivery changes it until the work is running or finished.",
 		'- Start a zeroshot run only when asked, or when they clearly want it ("run it", "go ahead").',
 		'- Nothing here edits files or runs commands: work happens in zeroshot clusters, not in this chat. Say so when asked to do the work yourself.',
 		'',

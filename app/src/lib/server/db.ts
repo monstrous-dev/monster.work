@@ -1,18 +1,27 @@
 import fs from 'node:fs';
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import { env } from '$lib/server/env';
-import { STATUSES } from '$lib/types';
+import { DELIVERY_LEVELS, ITEM_EVENT_KINDS, STATUSES } from '$lib/types';
 
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
+const deliveryList = DELIVERY_LEVELS.map((l) => `'${l}'`).join(', ');
+const eventKindList = ITEM_EVENT_KINDS.map((k) => `'${k}'`).join(', ');
 
 // One migration per step. Run the steps above the stored PRAGMA user_version, in order, inside a
 // transaction, then bump the version. Never edit a shipped step — append a new one.
-const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
+interface Migration {
+	version: number;
+	sql: string;
+	/** The step drops and recreates a table other tables reference: foreign keys are switched off around it (a PRAGMA that is a no-op inside a transaction). */
+	rebuildsForeignKeyParent?: boolean;
+}
+
+const MIGRATIONS: ReadonlyArray<Migration> = [
 	{
 		version: 1,
 		sql: `
@@ -72,6 +81,54 @@ const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
 				createdAt TEXT NOT NULL
 			);
 		`
+	},
+	{
+		// Chief parity: the mailbox vocabulary (captured … dropped), delivery levels, read state, the
+		// hamster recap and item dependencies on work_items; the feed's item_events table. SQLite
+		// cannot ALTER a CHECK, so work_items is rebuilt once — same rows and ids, runs and
+		// chat_messages keep pointing at them. A v1 `intake` row was filed but never classified: it
+		// becomes `captured` with a note, so the background processor leaves it for the person.
+		version: 4,
+		rebuildsForeignKeyParent: true,
+		sql: `
+			CREATE TABLE work_items_v4 (
+				id INTEGER PRIMARY KEY,
+				publicId TEXT NOT NULL UNIQUE,
+				title TEXT NOT NULL,
+				spec TEXT NOT NULL,
+				targetProject TEXT,
+				profile TEXT,
+				status TEXT NOT NULL DEFAULT 'captured' CHECK (status IN (${statusList})),
+				runId TEXT,
+				deliveryLevel TEXT NOT NULL DEFAULT 'leave-local' CHECK (deliveryLevel IN (${deliveryList})),
+				lastRunNote TEXT,
+				readAt TEXT,
+				recap TEXT,
+				blockedBy TEXT NOT NULL DEFAULT '[]',
+				createdAt TEXT NOT NULL,
+				updatedAt TEXT NOT NULL,
+				deletedAt TEXT
+			);
+			INSERT INTO work_items_v4 (id, publicId, title, spec, targetProject, profile, status, runId, deliveryLevel,
+				lastRunNote, readAt, recap, blockedBy, createdAt, updatedAt, deletedAt)
+			SELECT id, publicId, title, spec, targetProject, profile,
+				CASE status WHEN 'intake' THEN 'captured' ELSE status END,
+				runId, 'leave-local',
+				CASE status WHEN 'intake' THEN 'imported from the v1 ledger — classify it or run it by hand' ELSE NULL END,
+				NULL, NULL, '[]', createdAt, updatedAt, deletedAt
+			FROM work_items;
+			DROP TABLE work_items;
+			ALTER TABLE work_items_v4 RENAME TO work_items;
+			CREATE INDEX work_items_status_idx ON work_items(status) WHERE deletedAt IS NULL;
+			CREATE TABLE item_events (
+				id INTEGER PRIMARY KEY,
+				workItemId INTEGER NOT NULL REFERENCES work_items(id),
+				kind TEXT NOT NULL CHECK (kind IN (${eventKindList})),
+				text TEXT NOT NULL,
+				createdAt TEXT NOT NULL
+			);
+			CREATE INDEX item_events_workItemId_idx ON item_events(workItemId, id);
+		`
 	}
 ];
 
@@ -85,6 +142,11 @@ export function migrate(d: DatabaseSync): { from: number; to: number } {
 	const from = pragmaNumber(d, 'user_version');
 	const pending = MIGRATIONS.filter((m) => m.version > from);
 	if (pending.length === 0) return { from, to: from };
+	// SQLite's own recipe for rebuilding a parent table: PRAGMA foreign_keys = OFF, BEGIN, copy,
+	// drop, rename, COMMIT, then foreign_key_check — and the pragma does nothing inside a transaction.
+	const wasForeignKeyed = pragmaNumber(d, 'foreign_keys') === 1;
+	const rebuild = pending.some((m) => m.rebuildsForeignKeyParent);
+	if (rebuild && wasForeignKeyed) d.exec('PRAGMA foreign_keys = OFF;');
 	d.exec('BEGIN');
 	try {
 		for (const m of pending) {
@@ -94,7 +156,15 @@ export function migrate(d: DatabaseSync): { from: number; to: number } {
 		d.exec('COMMIT');
 	} catch (e) {
 		d.exec('ROLLBACK');
+		if (rebuild && wasForeignKeyed) d.exec('PRAGMA foreign_keys = ON;');
 		throw e;
+	}
+	if (rebuild && wasForeignKeyed) {
+		d.exec('PRAGMA foreign_keys = ON;');
+		const broken = d.prepare('PRAGMA foreign_key_check').all();
+		if (broken.length > 0) {
+			throw new Error(`[monster.work] migration left ${broken.length} row(s) that break a foreign key`);
+		}
 	}
 	return { from, to: pragmaNumber(d, 'user_version') };
 }
@@ -145,7 +215,9 @@ export function reconcileOrphanRuns(d: DatabaseSync): number {
 			const id = Number((o as Record<string, SQLOutputValue>).id);
 			failRun.run(now, JSON.stringify({ error: 'interrupted by a restart' }), id);
 		}
-		d.prepare(`UPDATE work_items SET status = 'failed', updatedAt = ? WHERE status = 'running'`).run(now);
+		d.prepare(
+			`UPDATE work_items SET status = 'failed', lastRunNote = 'interrupted by a restart', readAt = NULL, updatedAt = ? WHERE status = 'running'`
+		).run(now);
 		d.exec('COMMIT');
 	} catch (e) {
 		d.exec('ROLLBACK');

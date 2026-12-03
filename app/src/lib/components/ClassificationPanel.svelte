@@ -1,0 +1,135 @@
+<script lang="ts">
+	import { api } from '$lib/client/api';
+	import { profileLabel } from '$lib/client/format';
+	import { ZEROSHOT_PROFILES, type WorkItemDetail, type ZeroshotProfile } from '$lib/types';
+
+	// The classification step, while the item is captured or classifying (chief parity): what the
+	// model proposed, a one-click Confirm, or a manual pick. Confirm queues the item for a run.
+	let { item, onchange }: { item: WorkItemDetail; onchange: (item: WorkItemDetail) => void } = $props();
+
+	let picking = $state(false);
+	let pickProfile = $state<ZeroshotProfile>('default');
+	let pickTarget = $state('');
+	let busy = $state(false);
+	let error = $state<string | null>(null);
+
+	const proposal = $derived(item.proposal);
+
+	function manual() {
+		picking = true;
+		pickProfile = proposal?.profile ?? ((profileLabel(item.profile) as ZeroshotProfile) || 'default');
+		pickTarget = proposal?.targetProject ?? item.targetProject ?? '';
+	}
+
+	const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+	async function confirm(profile: ZeroshotProfile, target?: string) {
+		busy = true;
+		error = null;
+		try {
+			const r = await api.classify(item.publicId, { profile, targetProject: target || undefined });
+			picking = false;
+			onchange(r.item);
+		} catch (e) {
+			error = message(e);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function propose() {
+		busy = true;
+		error = null;
+		try {
+			const r = await api.propose(item.publicId);
+			onchange(r.item);
+		} catch (e) {
+			error = message(e);
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<section class="card card-pad panel" aria-label="Classification">
+	<span class="kicker card-kicker">Classification</span>
+
+	{#if item.proposing}
+		<p class="muted" style="margin:0">
+			<span class="typing" aria-hidden="true"></span> Classifying — a proposal is on its way.
+		</p>
+	{:else if proposal && proposal.profile}
+		<div class="inline">
+			<span class="badge st-classifying">proposed</span>
+			<strong>{proposal.profile}</strong>
+			{#if proposal.targetProject}<span class="mono">→ {proposal.targetProject}</span>{:else}<span class="muted">
+					→ no target project
+				</span>{/if}
+		</div>
+		{#if proposal.rationale}<p class="muted" style="margin:8px 0 0">{proposal.rationale}</p>{/if}
+		<div class="inline" style="margin-top:12px">
+			<button
+				class="btn primary"
+				type="button"
+				disabled={busy}
+				onclick={() => confirm(proposal!.profile!, proposal!.targetProject ?? undefined)}
+			>
+				Confirm — queue for a run
+			</button>
+			<button class="btn" type="button" disabled={busy} onclick={manual}>Pick manually</button>
+		</div>
+	{:else if proposal}
+		<div class="inline">
+			<span class="badge st-review">needs a pick</span>
+			<span>{proposal.error ?? 'The classifier could not settle this one.'}</span>
+		</div>
+	{:else}
+		<p class="muted" style="margin:0">
+			No proposal yet. {#if item.lastRunNote}<span class="notice warn" style="display:inline-block;padding:2px 8px">
+					{item.lastRunNote}
+				</span>{/if}
+		</p>
+		<div class="inline" style="margin-top:10px">
+			<button class="btn" type="button" disabled={busy} onclick={propose}>Classify now</button>
+			<button class="btn" type="button" disabled={busy} onclick={manual}>Pick manually</button>
+		</div>
+	{/if}
+
+	{#if picking || (proposal && !proposal.profile)}
+		<form
+			class="pick"
+			onsubmit={(e) => {
+				e.preventDefault();
+				confirm(pickProfile, pickTarget);
+			}}
+		>
+			<span class="kicker">{proposal && !proposal.profile ? 'Your pick' : 'Pick manually'}</span>
+			<div class="grid-2-col">
+				<label>
+					Profile
+					<select bind:value={pickProfile} disabled={busy}>
+						{#each ZEROSHOT_PROFILES as name (name)}
+							<option value={name}>{name}</option>
+						{/each}
+					</select>
+				</label>
+				<label>
+					Target project <span class="muted">(optional)</span>
+					<input bind:value={pickTarget} placeholder="E:/path/to/repo" disabled={busy} />
+				</label>
+			</div>
+			<div class="inline" style="margin-top:10px">
+				<button class="btn primary" type="submit" disabled={busy}>
+					{busy ? 'Confirming…' : 'Confirm — queue for a run'}
+				</button>
+				{#if picking}<button class="btn" type="button" onclick={() => (picking = false)} disabled={busy}>
+						Cancel
+					</button>{/if}
+			</div>
+		</form>
+	{/if}
+
+	{#if error}
+		<p class="notice error" role="alert" style="margin-top:12px">{error}</p>
+	{/if}
+</section>

@@ -1,12 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
+import { listEventsForItem, recordEvent } from '$lib/server/events';
+import { forgetProposal, getProposal, isDirectory, isProposing, needsPick } from '$lib/server/proposals';
 import { parseReceipt, receiptError, receiptSummary } from '$lib/server/receipt';
 import {
+	DELIVERY_LEVELS,
 	STATUSES,
 	type BoardCounts,
+	type BoardItem,
+	type DeliveryLevel,
+	type ErrorReason,
+	type ItemPhase,
 	type RunStatus,
 	type RunSummary,
+	type UrgentReason,
 	type WorkItem,
 	type WorkItemDetail,
 	type WorkItemStatus,
@@ -16,14 +24,26 @@ import {
 } from '$lib/types';
 
 // ——— Work items and their run ledger ———
-// Thin rows over the three tables in db.ts. Every function takes the database so tests run on
+// Thin rows over the tables in db.ts. Every function takes the database so tests run on
 // :memory: and never touch ~/.monster.work. Soft deletes: `deletedAt` is set, rows never go.
+//
+// One pass "enriches" items into the Inbox's board rows (read state, urgency, phase, proposal),
+// so every tab, the counts, the work page and the conductor's get_item read the same truth.
 
 type Row = Record<string, SQLOutputValue>;
 
 const str = (v: SQLOutputValue | undefined): string => String(v ?? '');
 const num = (v: SQLOutputValue | undefined): number => Number(v);
 const nullable = (v: SQLOutputValue | undefined): string | null => (v === null || v === undefined ? null : String(v));
+
+/** Classifying this long with no proposal at all → attention (ADR-0010). */
+export const STALLED_CLASSIFY_MS = 5 * 60_000;
+
+/** How a refusal is written on the item; the Errors tab keys on the prefix. */
+export const REFUSAL_PREFIX = 'run refused:';
+
+const ACTIVE: ReadonlySet<string> = new Set(['captured', 'classifying', 'queued', 'running', 'review']);
+const FINISHED: ReadonlySet<string> = new Set(['done', 'dropped']);
 
 /** The latest run of each item, joined with an r_ prefix so nothing clashes with work_items. */
 const LATEST_RUN_SELECT = `SELECT w.*, r.id AS r_id, r.runId AS r_runId, r.status AS r_status, r.receipt AS r_receipt,
@@ -32,7 +52,7 @@ const LATEST_RUN_SELECT = `SELECT w.*, r.id AS r_id, r.runId AS r_runId, r.statu
 	LEFT JOIN runs r ON r.id = (SELECT MAX(id) FROM runs WHERE workItemId = w.id)`;
 
 function toRun(r: Row): RunSummary {
-	const receipt: ZeroshotReceipt | null = parseReceipt(nullable(r.receipt));
+	const receipt = parseReceipt(nullable(r.receipt));
 	return {
 		id: num(r.id),
 		workItemId: num(r.workItemId),
@@ -41,7 +61,8 @@ function toRun(r: Row): RunSummary {
 		summary: receiptSummary(receipt),
 		error: receiptError(receipt),
 		startedAt: str(r.startedAt),
-		finishedAt: nullable(r.finishedAt)
+		finishedAt: nullable(r.finishedAt),
+		receipt
 	};
 }
 
@@ -58,6 +79,26 @@ function toRunFromJoin(r: Row): RunSummary | null {
 	});
 }
 
+/** `["a","b"]` (JSON) → ['a', 'b']; anything unreadable reads as no dependencies. */
+export function parseIdList(s: string | null | undefined): string[] {
+	if (!s) return [];
+	try {
+		const p: unknown = JSON.parse(s);
+		return Array.isArray(p) ? p.filter((v): v is string => typeof v === 'string' && v !== '') : [];
+	} catch {
+		return [];
+	}
+}
+
+export function formatIdList(ids: ReadonlyArray<string>): string {
+	return JSON.stringify([...new Set(ids.map((p) => p.trim()).filter(Boolean))]);
+}
+
+function deliveryLevelOf(v: SQLOutputValue | undefined): DeliveryLevel {
+	const s = str(v) || 'leave-local';
+	return (DELIVERY_LEVELS as readonly string[]).includes(s) ? (s as DeliveryLevel) : 'leave-local';
+}
+
 function toWorkItem(r: Row): WorkItem {
 	return {
 		id: num(r.id),
@@ -69,6 +110,11 @@ function toWorkItem(r: Row): WorkItem {
 		profile: nullable(r.profile) as ZeroshotProfile | null,
 		status: str(r.status) as WorkItemStatus,
 		runId: nullable(r.runId),
+		deliveryLevel: deliveryLevelOf(r.deliveryLevel),
+		lastRunNote: nullable(r.lastRunNote),
+		readAt: nullable(r.readAt),
+		recap: nullable(r.recap),
+		blockedBy: parseIdList(nullable(r.blockedBy)),
 		createdAt: str(r.createdAt),
 		updatedAt: str(r.updatedAt)
 	};
@@ -83,22 +129,47 @@ function itemWhere(where: string, param: string | number, database: DatabaseSync
 	return r ? toWorkItemWithRun(r) : null;
 }
 
-export function createWorkItem(
-	input: {
-		title: string;
-		spec: string;
-		targetProject?: string | undefined;
-		profile?: string | undefined;
-	},
-	database: DatabaseSync = db()
-): WorkItem {
+export interface CreateWorkItemInput {
+	title: string;
+	spec: string;
+	targetProject?: string | undefined;
+	profile?: string | undefined;
+	deliveryLevel?: string | undefined;
+	/** publicIds of items this one waits on; unknown ids are refused here too. */
+	blockedBy?: ReadonlyArray<string> | undefined;
+}
+
+/** A new item is `captured`: filed, unread, not classified — the processor takes it from there. */
+export function createWorkItem(input: CreateWorkItemInput, database: DatabaseSync = db()): WorkItem {
 	const now = new Date().toISOString();
+	const publicId = randomUUID();
+	const blockedBy = input.blockedBy ? formatIdList(input.blockedBy) : '[]';
+	if (input.blockedBy && input.blockedBy.length > 0) {
+		const known = new Set(
+			database
+				.prepare(`SELECT publicId FROM work_items WHERE deletedAt IS NULL`)
+				.all()
+				.map((r) => str((r as Row).publicId))
+		);
+		const unknown = input.blockedBy.filter((p) => !known.has(p));
+		if (unknown.length > 0) throw new Error(`unknown work item(s) in blockedBy: ${unknown.join(', ')}`);
+	}
 	const r = database
 		.prepare(
-			`INSERT INTO work_items (publicId, title, spec, targetProject, profile, status, createdAt, updatedAt)
-			 VALUES (?, ?, ?, ?, ?, 'intake', ?, ?)`
+			`INSERT INTO work_items (publicId, title, spec, targetProject, profile, status, deliveryLevel, blockedBy, createdAt, updatedAt)
+			 VALUES (?, ?, ?, ?, ?, 'captured', ?, ?, ?, ?)`
 		)
-		.run(randomUUID(), input.title, input.spec, input.targetProject ?? null, input.profile ?? null, now, now);
+		.run(
+			publicId,
+			input.title,
+			input.spec,
+			input.targetProject ?? null,
+			input.profile ?? null,
+			deliveryLevelOf(input.deliveryLevel),
+			blockedBy,
+			now,
+			now
+		);
 	const item = itemWhere('id', Number(r.lastInsertRowid), database);
 	if (!item) throw new Error(`work item #${Number(r.lastInsertRowid)} vanished right after insert`);
 	return item;
@@ -115,13 +186,6 @@ export function listWorkItems(database: DatabaseSync = db(), limit = 200): WorkI
 		.map(toWorkItemWithRun);
 }
 
-export function getWorkItemDetail(publicId: string, database: DatabaseSync = db()): WorkItemDetail | null {
-	const item = getWorkItemByPublicId(publicId, database);
-	if (!item) return null;
-	return { ...item, runs: listRunsForItem(item.id, database) };
-}
-
-/** Soft delete: the row stays, every read hides it. Returns the item as it was, or null when unknown. */
 export function softDeleteWorkItem(publicId: string, database: DatabaseSync = db()): WorkItemWithRun | null {
 	const item = getWorkItemByPublicId(publicId, database);
 	if (!item) return null;
@@ -131,19 +195,261 @@ export function softDeleteWorkItem(publicId: string, database: DatabaseSync = db
 	return item;
 }
 
+// ——— the board: every live item as the Inbox sees it ———
+
+/** Every non-deleted item with its latest run, newest first (createdAt, then id). One query each. */
+export function readItems(database: DatabaseSync = db(), limit = 500): WorkItemWithRun[] {
+	return database
+		.prepare(`${LATEST_RUN_SELECT} WHERE w.deletedAt IS NULL ORDER BY w.createdAt DESC, w.id DESC LIMIT ?`)
+		.all(limit)
+		.map(toWorkItemWithRun);
+}
+
+/**
+ * The Inbox's row: read state, why the item is urgent or in error, its live phase, the remembered
+ * proposal and who it holds up. Pure over the items it is given — the server's tabs and the
+ * client's derive from the same fields (tabs.ts). `now` is injectable so the 5-minute rule is
+ * tested against fixed timestamps.
+ */
+export function enrichBoard(items: ReadonlyArray<WorkItemWithRun>, now: () => number = Date.now): BoardItem[] {
+	const byPublicId = new Map(items.map((i) => [i.publicId, i] as const));
+	// Dependencies: who is waited on by an active item (→ blocking).
+	const blocking = new Set<string>();
+	for (const i of items) {
+		if (!ACTIVE.has(i.status)) continue;
+		for (const target of i.blockedBy) blocking.add(target);
+	}
+	return items.map((item): BoardItem => {
+		const urgent: UrgentReason[] = [];
+		const errors: ErrorReason[] = [];
+		if (item.status === 'review') urgent.push('awaiting-approval');
+		if (item.status === 'failed') errors.push('run-failed');
+		if (item.lastRunNote?.startsWith(REFUSAL_PREFIX)) errors.push('run-refused');
+		if (item.status === 'classifying' && needsPick(item.id)) urgent.push('needs-pick');
+		if (
+			item.status === 'classifying' &&
+			!getProposal(item.id) &&
+			now() - Date.parse(item.updatedAt) > STALLED_CLASSIFY_MS
+		) {
+			urgent.push('classifying-stalled');
+		}
+		if (item.blockedBy.some((p) => !FINISHED.has(byPublicId.get(p)?.status ?? 'dropped'))) urgent.push('blocked');
+		if (blocking.has(item.publicId) && !FINISHED.has(item.status)) urgent.push('blocking');
+		const phase: ItemPhase | null =
+			item.status === 'running' ? 'running' : item.status === 'review' ? 'awaiting-approval' : null;
+		return {
+			...item,
+			unread: item.status !== 'dropped' && item.readAt === null,
+			urgent,
+			errors,
+			phase,
+			proposal: item.status === 'captured' || item.status === 'classifying' ? getProposal(item.id) : null,
+			blocks: items.filter((i) => ACTIVE.has(i.status) && i.blockedBy.includes(item.publicId)).map((i) => i.publicId)
+		};
+	});
+}
+
+/** One item, enriched, with its ledger, its Updates and whether a proposal is out. */
+export function getWorkItemDetail(publicId: string, database: DatabaseSync = db()): WorkItemDetail | null {
+	const item = getWorkItemByPublicId(publicId, database);
+	if (!item) return null;
+	const board = enrichBoard([item])[0];
+	return {
+		...board,
+		blocks: readItems(database)
+			.filter((i) => ACTIVE.has(i.status) && i.blockedBy.includes(item.publicId))
+			.map((i) => i.publicId),
+		runs: listRunsForItem(item.id, database),
+		events: listEventsForItem(item.id, database),
+		proposing: isProposing(item.id)
+	};
+}
+
+/** Counts by status, plus the nav badge: every unread item that is not closed. */
 export function boardCounts(database: DatabaseSync = db()): BoardCounts {
-	const counts: BoardCounts = { intake: 0, running: 0, review: 0, done: 0, failed: 0, total: 0 };
-	for (const row of database
-		.prepare(`SELECT status, COUNT(*) AS n FROM work_items WHERE deletedAt IS NULL GROUP BY status`)
-		.all()) {
-		const status = str(row.status) as WorkItemStatus;
+	const counts: BoardCounts = {
+		captured: 0,
+		classifying: 0,
+		queued: 0,
+		running: 0,
+		review: 0,
+		done: 0,
+		failed: 0,
+		dropped: 0,
+		total: 0,
+		unread: 0
+	};
+	const rows = database
+		.prepare(
+			`SELECT status, COUNT(*) AS n, SUM(CASE WHEN readAt IS NULL AND status != 'dropped' THEN 1 ELSE 0 END) AS u
+			 FROM work_items WHERE deletedAt IS NULL GROUP BY status`
+		)
+		.all();
+	for (const row of rows) {
+		const status = str(row.status);
+		counts.unread += num(row.u);
 		if ((STATUSES as readonly string[]).includes(status)) {
 			const n = num(row.n);
-			counts[status] = n;
+			counts[status as WorkItemStatus] = n;
 			counts.total += n;
 		}
 	}
 	return counts;
+}
+
+// ——— item setters (each one bumps updatedAt) ———
+
+function touch(database: DatabaseSync, id: number): void {
+	database.prepare('UPDATE work_items SET updatedAt = ? WHERE id = ?').run(new Date().toISOString(), id);
+}
+
+/** Mark an item read — the work page load calls this. Only ever sets: an item already read keeps its readAt. */
+export function markRead(publicId: string, database: DatabaseSync = db()): void {
+	database
+		.prepare('UPDATE work_items SET readAt = COALESCE(readAt, ?) WHERE publicId = ?')
+		.run(new Date().toISOString(), publicId);
+}
+
+export function setItemStatus(workItemId: number, status: WorkItemStatus, database: DatabaseSync = db()): void {
+	database.prepare('UPDATE work_items SET status = ? WHERE id = ?').run(status, workItemId);
+	touch(database, workItemId);
+}
+
+/** Why the last run ended without a pass, a refusal, or a gate decision. */
+export function setLastRunNote(workItemId: number, note: string | null, database: DatabaseSync = db()): void {
+	database.prepare('UPDATE work_items SET lastRunNote = ? WHERE id = ?').run(note, workItemId);
+	touch(database, workItemId);
+}
+
+/** The processor could not start a run (no CLI, a bad target): said on the item, which stays queued for the person. */
+export function refuseRun(workItemId: number, reason: string, database: DatabaseSync = db()): void {
+	setLastRunNote(workItemId, `${REFUSAL_PREFIX} ${reason}`, database);
+}
+
+export function setRecap(workItemId: number, recap: string, database: DatabaseSync = db()): void {
+	database.prepare('UPDATE work_items SET recap = ? WHERE id = ?').run(recap, workItemId);
+	touch(database, workItemId);
+}
+
+/**
+ * Choose the delivery level (intake, the work page, the conductor). Allowed until the work is
+ * running or finished. Setting `leave-local` on an item parked at the delivery gate ends the
+ * gate: nothing leaves the machine, so there is nothing to approve.
+ */
+export function setDeliveryLevel(
+	publicId: string,
+	level: DeliveryLevel,
+	database: DatabaseSync = db()
+): WorkItemWithRun {
+	if (!(DELIVERY_LEVELS as readonly string[]).includes(level))
+		throw new Error(`unknown delivery level "${level}" — one of ${DELIVERY_LEVELS.join(', ')}`);
+	const item = getWorkItemByPublicId(publicId, database);
+	if (!item) throw new WorkItemNotFound(publicId);
+	if (item.status === 'running') throw new Error(`"${item.title}" is running — wait for the run to finish`);
+	if (item.status === 'done' || item.status === 'dropped') throw new Error(`"${item.title}" is already ${item.status}`);
+	database.exec('BEGIN');
+	try {
+		database.prepare('UPDATE work_items SET deliveryLevel = ? WHERE id = ?').run(level, item.id);
+		touch(database, item.id);
+		if (item.status === 'review' && item.latestRun?.status === 'done' && level === 'leave-local') {
+			database.prepare(`UPDATE work_items SET status = 'done', lastRunNote = NULL WHERE id = ?`).run(item.id);
+			recordEvent(item.id, 'note', 'delivery set to leave-local — nothing leaves the machine', { database });
+		}
+		database.exec('COMMIT');
+	} catch (e) {
+		database.exec('ROLLBACK');
+		throw e;
+	}
+	return getWorkItemByPublicId(publicId, database)!;
+}
+
+/**
+ * Make this item wait on `blockedBy` (publicIds). Unknown or deleted publicIds and the item
+ * itself are refused. An item with unfinished targets is never auto-started (ADR-0010).
+ */
+export function setDependencies(
+	publicId: string,
+	blockedBy: ReadonlyArray<string>,
+	database: DatabaseSync = db()
+): WorkItemWithRun {
+	const item = getWorkItemByPublicId(publicId, database);
+	if (!item) throw new WorkItemNotFound(publicId);
+	const wanted = [...new Set(blockedBy.map((p) => p.trim()).filter(Boolean))];
+	if (wanted.includes(publicId)) throw new Error('an item cannot block itself');
+	if (wanted.length > 0) {
+		const known = new Set(
+			database
+				.prepare(`SELECT publicId FROM work_items WHERE deletedAt IS NULL`)
+				.all()
+				.map((r) => str((r as Row).publicId))
+		);
+		const unknown = wanted.filter((p) => !known.has(p));
+		if (unknown.length > 0) throw new Error(`unknown work item(s): ${unknown.join(', ')}`);
+	}
+	database.prepare('UPDATE work_items SET blockedBy = ? WHERE id = ?').run(formatIdList(wanted), item.id);
+	touch(database, item.id);
+	return getWorkItemByPublicId(publicId, database)!;
+}
+
+/**
+ * The yes on a classification — the person's (the work page) or the processor's: pin the
+ * profile and the target, queue the item, forget the proposal. Only a captured/classifying item
+ * can be confirmed; a target that is not a folder is refused before it can become a run's cwd.
+ */
+export function confirmClassification(
+	publicId: string,
+	profile: ZeroshotProfile,
+	targetProject: string | null | undefined,
+	database: DatabaseSync = db()
+): WorkItemWithRun {
+	const item = getWorkItemByPublicId(publicId, database);
+	if (!item) throw new WorkItemNotFound(publicId);
+	if (item.status !== 'captured' && item.status !== 'classifying') {
+		throw new Error(`"${item.title}" is already ${item.status}`);
+	}
+	const target = targetProject?.trim() || item.targetProject || null;
+	if (target && !isDirectory(target)) throw new Error(`target project is not a directory: ${target}`);
+	database.exec('BEGIN');
+	try {
+		database
+			.prepare(
+				`UPDATE work_items SET profile = ?, targetProject = ?, status = 'queued', lastRunNote = NULL WHERE id = ?`
+			)
+			.run(profile, target, item.id);
+		touch(database, item.id);
+		database.exec('COMMIT');
+	} catch (e) {
+		database.exec('ROLLBACK');
+		throw e;
+	}
+	forgetProposal(item.id);
+	return getWorkItemByPublicId(publicId, database)!;
+}
+
+/** Close an item by hand: status `dropped` (closed). Refused while a run is live — finishRun would overwrite it. */
+export function dropItem(publicId: string, database: DatabaseSync = db()): WorkItemWithRun {
+	const item = getWorkItemByPublicId(publicId, database);
+	if (!item) throw new WorkItemNotFound(publicId);
+	if (item.status === 'running') throw new Error(`"${item.title}" is running — stop the run first`);
+	database.exec('BEGIN');
+	try {
+		database
+			.prepare(`UPDATE work_items SET status = 'dropped', lastRunNote = 'dropped by hand' WHERE id = ?`)
+			.run(item.id);
+		touch(database, item.id);
+		database.exec('COMMIT');
+	} catch (e) {
+		database.exec('ROLLBACK');
+		throw e;
+	}
+	return getWorkItemByPublicId(publicId, database)!;
+}
+
+export class WorkItemNotFound extends Error {
+	constructor(publicId: string) {
+		super(`work item ${publicId} not found`);
+		this.name = 'WorkItemNotFound';
+	}
 }
 
 // ——— runs ———
@@ -167,7 +473,9 @@ export function startRun(workItemId: number, database: DatabaseSync = db()): Run
 	const r = database
 		.prepare(`INSERT INTO runs (workItemId, status, startedAt) VALUES (?, 'running', ?)`)
 		.run(workItemId, now);
-	database.prepare(`UPDATE work_items SET status = 'running', updatedAt = ? WHERE id = ?`).run(now, workItemId);
+	database
+		.prepare(`UPDATE work_items SET status = 'running', lastRunNote = NULL, updatedAt = ? WHERE id = ?`)
+		.run(now, workItemId);
 	return getRun(num(r.lastInsertRowid), database)!;
 }
 
@@ -179,20 +487,68 @@ export interface RunOutcome {
 	receipt: unknown;
 }
 
-/** Record how a run ended and let the item's status mirror it. */
+/** What a run's verdict means for the item: a pass beyond leave-local waits at the delivery gate. */
+export function statusForRun(runStatus: RunStatus, deliveryLevel: DeliveryLevel): WorkItemStatus {
+	if (runStatus === 'done') return deliveryLevel === 'leave-local' ? 'done' : 'review';
+	return runStatus; // 'review' | 'failed'
+}
+
+/**
+ * Record how a run ended: the ledger row, the item's status and note, and the one feed row the
+ * milestone deserves (passed, failed, or the gate). A run that is written twice (stopped by the
+ * shutdown, then by its own executor) keeps its first milestone — the ledger row still takes the
+ * latest receipt.
+ */
 export function finishRun(runId: number, outcome: RunOutcome, database: DatabaseSync = db()): RunSummary | null {
 	const now = new Date().toISOString();
+	const receipt =
+		typeof outcome.receipt === 'object' && outcome.receipt !== null ? (outcome.receipt as ZeroshotReceipt) : null;
 	database.exec('BEGIN');
 	try {
+		const row = database
+			.prepare(
+				`SELECT r.status, r.workItemId, w.deliveryLevel FROM runs r JOIN work_items w ON w.id = r.workItemId WHERE r.id = ?`
+			)
+			.get(runId) as Row | undefined;
+		if (!row) {
+			database.exec('ROLLBACK');
+			return null;
+		}
+		const wasLive = str(row.status) === 'running';
 		database
 			.prepare(`UPDATE runs SET status = ?, runId = ?, receipt = ?, finishedAt = ? WHERE id = ?`)
 			.run(outcome.status, outcome.runId, JSON.stringify(outcome.receipt ?? null), now, runId);
-		database
-			.prepare(
-				`UPDATE work_items SET status = ?, runId = ?, updatedAt = ?
-			 WHERE id = (SELECT workItemId FROM runs WHERE id = ?)`
-			)
-			.run(outcome.status, outcome.runId, now, runId);
+		if (wasLive) {
+			const workItemId = num(row.workItemId);
+			const level = deliveryLevelOf(row.deliveryLevel);
+			const itemStatus = statusForRun(outcome.status, level);
+			const summary = receiptSummary(receipt);
+			const error = receiptError(receipt) ?? 'zeroshot reported a failure';
+			const label = `run #${runId}`;
+			const note =
+				outcome.status === 'failed' ? error : outcome.status === 'review' ? 'the run paused for a review' : null;
+			database
+				.prepare(`UPDATE work_items SET status = ?, runId = ?, lastRunNote = ?, updatedAt = ? WHERE id = ?`)
+				.run(itemStatus, outcome.runId, note, now, workItemId);
+			if (outcome.status === 'done' && itemStatus === 'review') {
+				recordEvent(workItemId, 'awaiting-approval', `delivery ${level} awaits your approval — ${label} passed`, {
+					database
+				});
+			} else if (outcome.status === 'done') {
+				recordEvent(workItemId, 'passed', summary ? `${label} passed — ${summary}` : `${label} passed`, { database });
+			} else if (outcome.status === 'review') {
+				recordEvent(
+					workItemId,
+					'awaiting-approval',
+					summary ? `${label} paused for review — ${summary}` : `${label} paused for review`,
+					{
+						database
+					}
+				);
+			} else if (outcome.status === 'failed') {
+				recordEvent(workItemId, 'failed', `${label} failed: ${error}`, { database });
+			}
+		}
 		database.exec('COMMIT');
 	} catch (e) {
 		database.exec('ROLLBACK');

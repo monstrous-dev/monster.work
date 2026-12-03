@@ -5,7 +5,9 @@ import { env } from '$lib/server/env';
 import { gateRequest, tokenFromQuery } from '$lib/server/gate';
 import { getPairingToken } from '$lib/server/pairing';
 import { disposeAllSessions } from '$lib/server/pi';
-import { stopAllRuns } from '$lib/server/zeroshot';
+import { startProcessor, stopProcessor } from '$lib/server/processor';
+import { writeRecapForRun } from '$lib/server/recap';
+import { setRecapWriter, stopAllRuns } from '$lib/server/zeroshot';
 
 // ——— The W3 seam (ADR-0017): every browser-origin request is gated; same-origin local traffic is not ———
 // The rules live in gate.ts (pure, unit-tested); this hook maps decisions onto HTTP:
@@ -21,7 +23,8 @@ const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 };
 
 const CORS_METHODS = 'GET, POST, OPTIONS';
-const CORS_HEADERS = 'content-type, x-monster-token';
+// x-monster-ui: the webapp's own polls carry it — the browser presence signal (ADR-0010 presence).
+const CORS_HEADERS = 'content-type, x-monster-token, x-monster-ui';
 
 function cors(origin: string, withRequestHeaders: boolean): Record<string, string> {
 	const h: Record<string, string> = {
@@ -119,8 +122,15 @@ if (!building && !dev) {
 	getPairingToken(database); // generated at first boot, surfaced at /settings
 	const orphans = reconcileOrphanRuns(database);
 	if (orphans > 0) console.warn(`[monster.work] ${orphans} run(s) were interrupted by a restart and have been failed.`);
+	// The background processor (ADR-0010): classify, queue, start one run at a time — unless the
+	// test seam MONSTER_NO_PROCESSOR keeps it off. It never starts a second run behind a gate.
+	startProcessor();
 	wireShutdown();
 }
+
+// A settled run gets its hamster recap (ADR-0014). Wired here, at module load, so zeroshot.ts
+// never imports the pi runtime; in tests the writer stays unset and runs simply get no recap.
+if (!building) setRecapWriter((runId, database) => writeRecapForRun(runId, database));
 
 /** Ctrl+C / SIGTERM: stop every live cluster by its recorded pid, dispose the pi sessions, close the ledger, exit. Guarded against dev HMR re-evaluation. */
 function wireShutdown(): void {
@@ -131,6 +141,12 @@ function wireShutdown(): void {
 	const shutdown = () => {
 		if (closing) return;
 		closing = true;
+		// Stop the processor first: no new run may start while the ledger is being closed.
+		try {
+			stopProcessor();
+		} catch {
+			/* its timer is unref'd — nothing keeps the process alive on its own */
+		}
 		try {
 			disposeAllSessions();
 		} catch {

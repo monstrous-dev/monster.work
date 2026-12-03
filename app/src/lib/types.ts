@@ -1,19 +1,100 @@
 // Shared between server and client — plain data shapes only, no node imports.
 
-/** Work-item statuses; the CHECK constraint in db.ts is generated from this list. */
-export const STATUSES = ['intake', 'running', 'review', 'done', 'failed'] as const;
+// ——— Statuses (the chief-parity vocabulary; ADR-0021 thin manager) ———
+
+/**
+ * Work-item statuses; the CHECK constraint in db.ts is generated from this list.
+ *   captured     filed, not classified yet
+ *   classifying  a classification proposal is out, or waits for a manual pick
+ *   queued       classified, waiting for a run slot
+ *   running      a zeroshot run is live
+ *   review       awaiting the person's yes — a delivery beyond leave-local, or a run that paused for review
+ *   done/failed  the run's verdict
+ *   dropped      closed by hand
+ */
+export const STATUSES = [
+	'captured',
+	'classifying',
+	'queued',
+	'running',
+	'review',
+	'done',
+	'failed',
+	'dropped'
+] as const;
 export type WorkItemStatus = (typeof STATUSES)[number];
 
 /** Run statuses in the ledger. An item's status mirrors its latest run once one exists. */
 export const RUN_STATUSES = ['running', 'done', 'review', 'failed'] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];
 
+/** How finished work leaves the machine (ADR-0008). `leave-local` needs no approval; every other level parks the item in `review` after a passing run. */
+export const DELIVERY_LEVELS = ['leave-local', 'push', 'pr', 'ship'] as const;
+export type DeliveryLevel = (typeof DELIVERY_LEVELS)[number];
+
 /**
- * Named zeroshot profiles offered at intake (ADR-0021). `default` is zeroshot's own default
- * cluster config (no flag passed); the other names are the extension point — see zeroshot.ts.
+ * Named zeroshot profiles offered at intake (ADR-0021) — and the taxonomy the classifier picks
+ * from, so one field is both chief's "archetype" and its zeroshot profile. `default` is zeroshot's
+ * own default cluster config (no flag passed); the other names are the extension point — see zeroshot.ts.
  */
 export const ZEROSHOT_PROFILES = ['default', 'bugfix', 'feature', 'chore'] as const;
 export type ZeroshotProfile = (typeof ZEROSHOT_PROFILES)[number];
+
+// ——— The feed (ADR-0010 + ADR-0012): milestones only ———
+
+/**
+ * What kind of Update an item_events row is: the steps and gates of the run (passed, failed,
+ * awaiting-approval) plus operator notes. Capture, classification, queueing and run starts are
+ * plumbing and never land here.
+ */
+export const ITEM_EVENT_KINDS = [
+	'node-passed',
+	'node-rejected',
+	'repair',
+	'awaiting-approval',
+	'passed',
+	'failed',
+	'note'
+] as const;
+export type ItemEventKind = (typeof ITEM_EVENT_KINDS)[number];
+
+/** An Update's text is never longer than this — recordEvent truncates at write. */
+export const ITEM_EVENT_TEXT_MAX = 200;
+
+export interface ItemEvent {
+	id: number;
+	workItemId: number;
+	kind: ItemEventKind;
+	/** ≤ ITEM_EVENT_TEXT_MAX characters. */
+	text: string;
+	createdAt: string;
+}
+
+/** One row of the feed: an Update plus the item it is about — and whether that item is still unread. */
+export interface FeedEntry extends ItemEvent {
+	publicId: string;
+	title: string;
+	status: WorkItemStatus;
+	targetProject: string | null;
+	unread: boolean;
+}
+
+// ——— Urgency (ADR-0010 as amended): urgent = needs your input, errors = went wrong ———
+
+export const URGENT_REASONS = [
+	'awaiting-approval',
+	'needs-pick',
+	'classifying-stalled',
+	'blocked',
+	'blocking'
+] as const;
+export type UrgentReason = (typeof URGENT_REASONS)[number];
+
+export const ERROR_REASONS = ['run-failed', 'run-refused'] as const;
+export type ErrorReason = (typeof ERROR_REASONS)[number];
+
+/** The item's phase while work is live or parked at a gate; null otherwise. */
+export type ItemPhase = 'running' | 'awaiting-approval';
 
 /** The subset of a zeroshot result receipt the app reads — tolerant, the CLI owns the shape. */
 export interface ZeroshotReceipt {
@@ -30,6 +111,7 @@ export interface ZeroshotReceipt {
 	summary?: string;
 	result?: string;
 	error?: string;
+	[key: string]: unknown;
 }
 
 export interface WorkItem {
@@ -42,6 +124,16 @@ export interface WorkItem {
 	profile: ZeroshotProfile | null;
 	status: WorkItemStatus;
 	runId: string | null;
+	/** Chosen at intake or from chat; anything beyond leave-local waits for an approval after a passing run. */
+	deliveryLevel: DeliveryLevel;
+	/** Why the last run ended without a pass, a refusal, or a gate decision — plain words; null when nothing to say. */
+	lastRunNote: string | null;
+	/** Mailbox semantics: set when the item was last viewed, cleared by every new Update. Null = unread. */
+	readAt: string | null;
+	/** The hamster-notes recap (ADR-0014), written when a run settles. */
+	recap: string | null;
+	/** publicIds of the open items this one waits on. */
+	blockedBy: string[];
 	createdAt: string;
 	updatedAt: string;
 }
@@ -56,23 +148,178 @@ export interface RunSummary {
 	error: string | null;
 	startedAt: string;
 	finishedAt: string | null;
+	/** The parsed zeroshot receipt, for the ledger's readable block. */
+	receipt: ZeroshotReceipt | null;
 }
 
 export interface WorkItemWithRun extends WorkItem {
 	latestRun: RunSummary | null;
 }
 
-export interface WorkItemDetail extends WorkItemWithRun {
-	runs: RunSummary[];
+/** A work item as the Inbox sees it: the row plus read state, urgency, the live proposal and who it holds up. */
+export interface BoardItem extends WorkItemWithRun {
+	/** Closed items are never unread. */
+	unread: boolean;
+	/** Why the item needs your input; empty when it does not. Several can hold at once. */
+	urgent: UrgentReason[];
+	/** Why the item sits in the Errors tab — a failed or refused latest run. */
+	errors: ErrorReason[];
+	/** `running` while a run is live, `awaiting-approval` while the item is in review; null otherwise. */
+	phase: ItemPhase | null;
+	/** The remembered classification proposal while the item is captured/classifying. */
+	proposal: ClassificationProposal | null;
+	/** publicIds of the unfinished items waiting on this one. */
+	blocks: string[];
 }
 
+/** Everything the work page and the conductor's get_item read. */
+export interface WorkItemDetail extends BoardItem {
+	runs: RunSummary[];
+	/** Newest first. */
+	events: ItemEvent[];
+	/** True while a classification one-shot is out for this item. */
+	proposing: boolean;
+}
+
+/** The classification step's proposal: a profile (= chief's archetype) and a target project, or a manual pick. */
+export interface ClassificationProposal {
+	/** The zeroshot profile proposed; null = the item needs a manual pick. */
+	profile: ZeroshotProfile | null;
+	targetProject: string | null;
+	rationale: string | null;
+	/** Set when the proposal fell back to a manual pick — the reason, for the UI. */
+	error: string | null;
+}
+
+// ——— Tabs and counts ———
+
+/** The tab bar, left to right. `feed` lists events; every other tab lists items. The default tab is `urgent`. */
+export const INBOX_TABS = ['urgent', 'errors', 'feed', 'open', 'in-progress', 'in-review', 'done', 'closed'] as const;
+export type InboxTab = (typeof INBOX_TABS)[number];
+export type ItemTab = Exclude<InboxTab, 'feed'>;
+export const DEFAULT_INBOX_TAB: InboxTab = 'urgent';
+
+export interface TabCount {
+	total: number;
+	unread: number;
+}
+
+export interface InboxCounts {
+	tabs: Record<InboxTab, TabCount>;
+	/** The nav badge: every unread item that is not closed. */
+	unreadInbox: number;
+}
+
+/** One of the project filter's options: a target path and how many live items name it. */
+export interface ProjectCount {
+	project: string;
+	items: number;
+}
+
+/** GET /api/inbox — one tab of the mailbox plus the counts and the processor state, so one poll keeps the page honest. */
+export type InboxResponse =
+	| {
+			tab: 'feed';
+			project: string | null;
+			events: FeedEntry[];
+			counts: InboxCounts;
+			processor: ProcessorState;
+			projects: ProjectCount[];
+	  }
+	| {
+			tab: ItemTab;
+			project: string | null;
+			items: BoardItem[];
+			counts: InboxCounts;
+			processor: ProcessorState;
+			projects: ProjectCount[];
+	  };
+
+/** Counts by status — the rail and the conductor's ledger_summary. */
 export interface BoardCounts {
-	intake: number;
+	captured: number;
+	classifying: number;
+	queued: number;
 	running: number;
 	review: number;
 	done: number;
 	failed: number;
+	dropped: number;
 	total: number;
+	/** Every unread item that is not closed. */
+	unread: number;
+}
+
+// ——— The background processor (ADR-0010) and the harness ———
+
+export type ProcessorPhase = 'classifying' | 'running';
+
+export interface ProcessorState {
+	/** The processor is started — its timer is armed. */
+	started: boolean;
+	/** True while a background agent is at work: a classification one-shot is out, or a run is live (whoever started it). */
+	active: boolean;
+	currentPublicId: string | null;
+	currentTitle: string | null;
+	phase: ProcessorPhase | null;
+	/** Items the processor will still pick up: classifications it may settle + queued items it may start. */
+	queueDepth: number;
+	/** When the current activity began. Null when idle. */
+	startedAt: string | null;
+	lastTickAt: string | null;
+	ticks: number;
+	/** The last error a tick hit — shown, never thrown. */
+	lastError: string | null;
+}
+
+export interface LiveRun {
+	/** The ledger run id. */
+	id: number;
+	publicId: string;
+	title: string;
+	startedAt: string;
+}
+
+/** GET /api/harness — what runs the work, as the settings page shows it. */
+export interface HarnessInfo {
+	zeroshot: { version: string | null; onPath: boolean };
+	pi: PiStatus;
+	processor: ProcessorState;
+	/** True when the boot environment keeps the processor off (MONSTER_NO_PROCESSOR); the toggle is then inert. */
+	processorDisabled: boolean;
+	liveRuns: LiveRun[];
+}
+
+/** GET /api/presence — is the webapp open in a browser? The Inbox poll carries `x-monster-ui`; a poll within the window means open. */
+export interface UiPresence {
+	uiOpen: boolean;
+	lastUiPollAt: number | null;
+	ageMs: number | null;
+}
+
+// ——— Search ———
+
+export interface SearchHit {
+	publicId: string;
+	title: string;
+	subtitle: string;
+	status: WorkItemStatus;
+}
+
+export interface SearchResult {
+	query: string;
+	items: SearchHit[];
+	total: number;
+}
+
+// ——— Delivery (ADR-0008, thin) ———
+
+export interface DeliveryResult {
+	level: DeliveryLevel;
+	ok: boolean;
+	/** True when the level is recorded but its adapter is not wired — nothing left the machine. */
+	stub: boolean;
+	summary: string;
 }
 
 // ——— Work-item conversations (the in-process pi runtime, ADR-0020) ———
@@ -140,9 +387,12 @@ export interface CapabilityReport {
 }
 
 export const STATUS_LABEL: Record<WorkItemStatus, string> = {
-	intake: 'intake',
+	captured: 'captured',
+	classifying: 'classifying',
+	queued: 'queued',
 	running: 'running',
-	review: 'review',
+	review: 'in review',
 	done: 'done',
-	failed: 'failed'
+	failed: 'failed',
+	dropped: 'closed'
 };

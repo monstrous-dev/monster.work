@@ -29,7 +29,9 @@ const schema = z.object({
 		.trim()
 		.refine(isAllowedOrigin, 'APP_ORIGIN must be an https origin (or a loopback http origin for local testing)')
 		.transform((v) => v.replace(/\/+$/, ''))
-		.optional()
+		.optional(),
+	/** A test seam (like chief's CHIEF_NO_PROCESSOR): keeps the background processor from ever starting — never set it for a real run. */
+	MONSTER_NO_PROCESSOR: z.enum(['1', 'true', '0', 'false']).optional()
 });
 
 export interface MonsterEnv {
@@ -43,6 +45,8 @@ export interface MonsterEnv {
 	itemsDir: string;
 	/** env.APP_ORIGIN, or null when no cross-origin access is allowed at all. */
 	appOrigin: string | null;
+	/** True when MONSTER_NO_PROCESSOR is set — the processor never starts (tests, smoke scripts). */
+	noProcessor: boolean;
 }
 
 /** Validate a raw environment (exported so tests can feed it fixtures). */
@@ -60,7 +64,8 @@ export function parseEnv(src: NodeJS.ProcessEnv): MonsterEnv {
 		home,
 		dbPath: path.join(home, 'monster.db'),
 		itemsDir: path.join(home, 'items'),
-		appOrigin: parsed.APP_ORIGIN ?? null
+		appOrigin: parsed.APP_ORIGIN ?? null,
+		noProcessor: parsed.MONSTER_NO_PROCESSOR === '1' || parsed.MONSTER_NO_PROCESSOR === 'true'
 	};
 }
 

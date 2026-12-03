@@ -13,6 +13,8 @@ export default defineConfig({
 	preview: { host: '127.0.0.1', port: 5190 },
 	test: {
 		include: ['src/**/*.{test,spec}.ts'],
+		// A private temp home and a silent processor for every test: see the file for why.
+		setupFiles: ['./src/vitest.setup.ts'],
 		environment: 'node'
 	}
 });
