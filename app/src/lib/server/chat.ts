@@ -1,9 +1,9 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import type { AgentSessionEvent } from '@earendil-works/pi-coding-agent'; // types only — erased at runtime, so tests never load the SDK
-import type { ZodIssue } from 'zod';
 import { z } from 'zod';
 import { db } from '$lib/server/db';
 import { getWorkItemByPublicId } from '$lib/server/workitems';
+import { describeZodIssues } from '$lib/server/validation';
 import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole, type WorkItem } from '$lib/types';
 
 // ——— Work-item conversations over the in-process pi runtime (ADR-0020) ———
@@ -70,11 +70,6 @@ export function listChatMessages(
 export const ChatMessageInput = z.object({
 	text: z.string().trim().min(1).max(CHAT_TEXT_MAX)
 });
-
-/** `text: Too big` — the field first, like the intake contract, so a 400 says what to fix. */
-function describe(issues: ZodIssue[]): string {
-	return issues.map((i) => (i.path.length ? `${i.path.map(String).join('.')}: ${i.message}` : i.message)).join('; ');
-}
 
 export class ChatError extends Error {
 	constructor(
@@ -269,7 +264,7 @@ export type SendOutcome =
  */
 export async function sendChatMessage(publicId: string, body: unknown, deps: ChatDeps): Promise<SendOutcome> {
 	const parsed = ChatMessageInput.safeParse(body);
-	if (!parsed.success) return { ok: false, status: 400, error: describe(parsed.error.issues) };
+	if (!parsed.success) return { ok: false, status: 400, error: describeZodIssues(parsed.error.issues) };
 	const database = deps.database ?? db();
 	const item = getWorkItemByPublicId(publicId, database);
 	if (!item) return { ok: false, status: 404, error: 'work item not found' };

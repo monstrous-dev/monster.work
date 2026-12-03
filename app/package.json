@@ -12,6 +12,8 @@
 		"build": "vite build && node scripts/postbuild.mjs",
 		"preview": "node scripts/start.mjs",
 		"start": "node scripts/start.mjs",
+		"launch": "node scripts/launch.mjs",
+		"install-launcher": "node scripts/install-launcher.mjs",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",

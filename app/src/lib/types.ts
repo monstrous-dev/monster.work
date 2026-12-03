@@ -116,6 +116,28 @@ export interface PiStatus {
 
 export const PI_NOT_AUTHENTICATED = 'PI_NOT_AUTHENTICATED';
 
+// ——— System check (GET /api/capabilities) ———
+
+/** One line of the system check: a pass/fail badge, a label and the detail under it (null = nothing to say). */
+export interface CapabilityCheck {
+	key: string;
+	label: string;
+	ok: boolean;
+	detail: string | null;
+}
+
+/**
+ * "Is everything installed?" — built from timeboxed probes (each capped at 2 s), cached 30 s on
+ * the server. Never carries the pairing token — only whether one exists.
+ */
+export interface CapabilityReport {
+	ok: boolean;
+	platform: string;
+	checks: CapabilityCheck[];
+	generatedAt: string;
+	cached: boolean;
+}
+
 export const STATUS_LABEL: Record<WorkItemStatus, string> = {
 	intake: 'intake',
 	running: 'running',

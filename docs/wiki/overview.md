@@ -2,26 +2,39 @@
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-03T12:33:46.031Z"
+timestamp: "2026-12-03T16:49:44.253Z"
 ---
 
 # Overview
 
-This is a freshly bootstrapped workspace. As of this snapshot it contains **no
-application code, no package manifest, no README, and no git history** — only
-the agent knowledge bundle at `docs/wiki/`, agent session state under `.pi/`,
-and a `.wiki_ignore` file. This document describes what actually exists; as the
-project takes shape it should be rewritten to describe the real codebase.
+This workspace is **monster.work** — a git monorepo that turns the chief
+concept into a product: a local-first work manager whose intelligence runs on
+an embedded pi runtime and whose execution runs through the zeroshot CLI. It
+splits into three top-level pieces:
 
-The substantive content today is `docs/wiki/`, an OKF (Open Knowledge Format)
-wiki. It holds this overview, a glossary, a per-file tree under
-`architecture/`, and reference templates under `pages/` for documenting
-concepts, entities, and artifacts. The wiki is the authoritative index of the
-project: every session's system prompt injects `overview.md`, `index.md`, and
-`memory.md`, so keeping those three current is the maintenance priority.
+- **`app/`** — the product. A SvelteKit app serving two ways: a **local
+  server** on loopback (port 5190, SQLite ledger under `~/.monster.work`,
+  in-process pi runtime per ADR-0020, zeroshot runs per ADR-0021) and a
+  **hosted static SPA** (adapter-static build served by nginx on Railway) that
+  pairs back to a user's local server with the pairing token. Key surfaces:
+  intake → grill → work-item board, per-item chat, system check
+  (GET /api/capabilities), settings. `app/scripts/install-launcher.mjs` +
+  `launch.mjs` register the `monster://` protocol so the website's Launch
+  button can start the local app (ADR-0022).
+- **`site/`** — the Doorway: a static marketing/landing page (nginx on
+  Railway at the `monster.work` apex) with the Launch button that fires
+  `monster://`.
+- **`docs/wiki/`** — the OKF knowledge bundle: this overview, a glossary, the
+  ADR/decision chain (ADR-0017…0022), active rules, learnings, and a per-file
+  tree under `architecture/`. Every session's system prompt injects
+  `overview.md`, `index.md`, and `memory.md`, so keeping those three current
+  is the maintenance priority.
 
-The workspace is driven by the **pi** coding agent harness. `.pi/todos/` is pi's
-per-project session state directory (currently empty), and `.wiki_ignore`
-excludes paths from wiki staleness detection — wiki edits themselves
-(`docs/wiki/`) plus conventional build/dependency/cache directories such as
-`node_modules/` and `dist/`.
+Deployment is Railway with two services (`site` at the apex, `app` at
+`app.monster.work`) wired to GoDaddy DNS; the hosted app surface is a
+pairing-token client of a local server, never the API itself (see
+rules/railway-app-service-serves-static-spa-only).
+
+The workspace is driven by the **pi** coding agent harness (`.pi/todos/` is
+its per-project session state). `.wiki_ignore` excludes wiki internals and
+conventional build/cache dirs from staleness detection.

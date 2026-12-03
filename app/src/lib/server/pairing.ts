@@ -19,6 +19,11 @@ export function getPairingToken(database: DatabaseSync = db()): string {
 	return token;
 }
 
+/** True when a token is stored — reads only; never generates one (the system check must not create state). */
+export function hasPairingToken(database: DatabaseSync = db()): boolean {
+	return database.prepare('SELECT 1 FROM settings WHERE key = ?').get(PAIRING_TOKEN_KEY) !== undefined;
+}
+
 /** Replace the token; the old one stops working at once (every paired SPA gets a 401). */
 export function regeneratePairingToken(database: DatabaseSync = db()): string {
 	const token = randomUUID();

@@ -593,3 +593,110 @@ pre {
 	margin: 10px 0 0;
 	font-size: 12px;
 }
+
+/* system check — the settings card and the inbox strip */
+
+.syscheck-card {
+	grid-column: 1 / -1;
+}
+
+.syscheck-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 8px;
+}
+
+.syscheck-rows {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.syscheck-row {
+	display: grid;
+	grid-template-columns: 14px 170px 1fr;
+	gap: 10px;
+	align-items: baseline;
+	padding: 9px 0;
+	border-top: 1px solid var(--line);
+	font-size: 14px;
+}
+
+.syscheck-label {
+	font-weight: 600;
+}
+
+.syscheck-detail {
+	color: var(--ink-2);
+	word-break: break-word;
+}
+
+.dot {
+	display: inline-block;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: var(--ink-3);
+	flex: none;
+}
+
+.dot.ok {
+	background: var(--ok);
+}
+
+.dot.fail {
+	background: var(--danger);
+}
+
+.syscheck {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 9px 14px;
+	border-radius: 8px;
+	border: 1px solid var(--line);
+	background: var(--paper);
+	font-size: 14px;
+	margin: 0 0 16px;
+}
+
+.syscheck.good {
+	background: var(--ok-soft);
+	border-color: #cfe3d3;
+	color: var(--ok);
+}
+
+.syscheck.warn {
+	background: var(--warn-soft);
+	border-color: #ecdcae;
+	color: var(--warn);
+}
+
+.syscheck.bad {
+	background: var(--danger-soft);
+	border-color: #f0cbc6;
+	color: var(--danger);
+}
+
+.syscheck a {
+	margin-left: auto;
+	color: inherit;
+	text-decoration: underline;
+	white-space: nowrap;
+}
+
+.syscheck-age {
+	color: var(--ink-3);
+}
+
+@media (max-width: 600px) {
+	.syscheck-row {
+		grid-template-columns: 14px 1fr;
+	}
+
+	.syscheck-detail {
+		grid-column: 2;
+	}
+}

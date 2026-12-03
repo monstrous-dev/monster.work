@@ -1,279 +1,436 @@
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>monster.work — dev-work intake that runs through zeroshot</title>
-		<meta name="description" content="monster.work is a local-first dev-work intake: file the work, zeroshot runs it, you review the verdict. This page is the Doorway to the server on your machine." />
-		<meta name="color-scheme" content="light" />
-		<style>
-			:root {
-				--ivory: #faf9f5;
-				--slate: #141413;
-				--clay: #d97757;
-				--clay-dark: #c2643f;
-				--ink-2: #4a4945;
-				--ink-3: #8a8880;
-				--line: #e6e3dc;
-				--display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif;
-				--body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-				--mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-			}
-			* {
-				box-sizing: border-box;
-			}
-			html,
-			body {
-				margin: 0;
-				padding: 0;
-			}
-			body {
-				background: var(--ivory);
-				color: var(--slate);
-				font: 16px/1.6 var(--body);
-				-webkit-font-smoothing: antialiased;
-			}
-			a {
-				color: inherit;
-			}
-			.wrap {
-				max-width: 880px;
-				margin: 0 auto;
-				padding: 0 28px 72px;
-			}
-			header {
-				display: flex;
-				justify-content: space-between;
-				align-items: baseline;
-				padding: 26px 0 18px;
-				border-bottom: 1px solid var(--line);
-				font-size: 14px;
-			}
-			header a {
-				text-decoration: none;
-				color: var(--ink-2);
-			}
-			header a:hover {
-				color: var(--slate);
-			}
-			.brand {
-				font-family: var(--display);
-				font-size: 22px;
-				color: var(--slate);
-			}
-			.brand i {
-				font-style: normal;
-				color: var(--clay);
-			}
-			.hero {
-				padding: 72px 0 40px;
-			}
-			.kicker {
-				font-size: 12px;
-				letter-spacing: 0.16em;
-				text-transform: uppercase;
-				color: var(--ink-3);
-			}
-			h1 {
-				font-family: var(--display);
-				font-weight: 500;
-				font-size: clamp(48px, 9vw, 88px);
-				line-height: 1;
-				letter-spacing: -0.02em;
-				margin: 14px 0 22px;
-			}
-			h1 i {
-				font-style: normal;
-				color: var(--clay);
-			}
-			.pitch {
-				font-family: var(--display);
-				font-size: clamp(19px, 2.4vw, 24px);
-				line-height: 1.5;
-				max-width: 34em;
-				margin: 0 0 34px;
-				color: var(--ink-2);
-			}
-			.cta {
-				display: inline-block;
-				background: var(--clay);
-				color: #fff;
-				text-decoration: none;
-				font: 600 16px var(--body);
-				padding: 14px 26px;
-				border-radius: 10px;
-				transition: background 0.15s, opacity 0.15s;
-			}
-			.cta:hover {
-				background: var(--clay-dark);
-			}
-			.cta[aria-disabled='true'] {
-				opacity: 0.6;
-			}
-			.status {
-				display: inline-flex;
-				align-items: center;
-				gap: 9px;
-				margin-left: 18px;
-				font-size: 14px;
-				color: var(--ink-3);
-				vertical-align: middle;
-			}
-			.status::before {
-				content: '';
-				width: 9px;
-				height: 9px;
-				border-radius: 50%;
-				background: var(--ink-3);
-				flex: none;
-			}
-			.status.up {
-				color: #3d7a4e;
-			}
-			.status.up::before {
-				background: #3d7a4e;
-			}
-			.status.down {
-				color: var(--clay-dark);
-			}
-			.status.down::before {
-				background: var(--clay);
-			}
-			.how {
-				display: grid;
-				grid-template-columns: repeat(3, 1fr);
-				gap: 22px;
-				padding: 36px 0 0;
-				border-top: 1px solid var(--line);
-			}
-			.how h2 {
-				font-family: var(--display);
-				font-weight: 500;
-				font-size: 20px;
-				margin: 0 0 6px;
-			}
-			.how code {
-				font-family: var(--mono);
-				font-size: 13px;
-			}
-			.how p {
-				margin: 0;
-				color: var(--ink-2);
-				font-size: 15px;
-			}
-			.how .n {
-				display: block;
-				font-family: var(--display);
-				color: var(--clay);
-				font-size: 14px;
-				margin-bottom: 6px;
-			}
-			.note {
-				margin-top: 44px;
-				padding: 18px 20px;
-				border: 1px solid var(--line);
-				border-radius: 10px;
-				background: #fff;
-				font-size: 14px;
-				color: var(--ink-2);
-			}
-			.note code {
-				font-family: var(--mono);
-				font-size: 13px;
-			}
-			footer {
-				margin-top: 48px;
-				font-size: 13px;
-				color: var(--ink-3);
-			}
-			@media (max-width: 720px) {
-				.how {
-					grid-template-columns: 1fr;
-				}
-				.cta-row {
-					display: flex;
-					flex-direction: column;
-					align-items: flex-start;
-					gap: 10px;
-				}
-				.status {
-					margin-left: 0;
-				}
-			}
-		</style>
-	</head>
-	<body>
-		<div class="wrap">
-			<header>
-				<span class="brand">monster<i>.work</i></span>
-				<a href="https://github.com/monstrous-dev/monster.work">the monorepo →</a>
-			</header>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>monster.work — dev-work intake that runs through zeroshot</title>
+<meta name="description" content="Describe the work once. zeroshot runs it. pi helps you say it better. Everything runs on your machine — the website is only a doorway.">
+<style>
+  :root {
+    --ivory: #FAF9F5; --slate: #141413; --clay: #D97757;
+    --oat: #E3DACC; --olive: #788C5D; --rust: #B04A3F;
+    --gray-100: #F0EEE6; --gray-300: #D1CFC5; --gray-500: #87867F; --gray-700: #3D3D3A;
+    --white: #FFFFFF;
+    --serif: ui-serif, Georgia, serif;
+    --sans: system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+    --border: 1.5px solid var(--gray-300);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ivory:#191817; --slate:#F0EEE6; --gray-100:#232220; --gray-300:#3D3D3A;
+            --gray-500:#A5A39B; --gray-700:#D6D4CC; --oat:#4A4438; --white:#201F1D; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:0 24px 80px; background:var(--ivory); color:var(--slate);
+         font-family:var(--sans); font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  a { color: inherit; }
+  .mono { font-family: var(--mono); }
+  code, .code { font-family: var(--mono); font-size: .92em; background: var(--gray-100);
+                border: 1px solid var(--gray-300); border-radius: 6px; padding: 1px 6px; }
 
-			<section class="hero">
-				<span class="kicker">Local-first dev-work intake · runs through zeroshot</span>
-				<h1>monster<i>.work</i></h1>
-				<p class="pitch">
-					Describe the work once. monster.work files it, hands it to a zeroshot cluster —
-					conductor, workers, verifier — and shows you the verdict and the receipt. Everything
-					runs on your machine, against your own folders, through your own pi.
-				</p>
-				<div class="cta-row">
-					<a class="cta" id="launch" href="http://127.0.0.1:5190" aria-disabled="true">Launch monster.work →</a>
-					<span class="status" id="status" role="status" aria-live="polite">Checking your local server…</span>
-				</div>
-			</section>
+  /* header */
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+           padding: 36px 0 20px; border-bottom: var(--border); flex-wrap: wrap; }
+  .logo { font-family: var(--serif); font-size: 26px; }
+  .logo b { color: var(--clay); font-weight: 600; }
+  nav { display:flex; gap: 18px; font-family: var(--mono); font-size: 12px; text-transform: uppercase;
+        letter-spacing: .08em; }
+  nav a { text-decoration: none; color: var(--gray-700); }
+  nav a:hover { color: var(--clay); }
 
-			<section class="how" aria-label="How it works">
-				<div>
-					<span class="n">01</span>
-					<h2>File it</h2>
-					<p>A title and the work in plain words, plus the folder it belongs to. Every item enters through one intake contract — from the app or from a pi session.</p>
-				</div>
-				<div>
-					<span class="n">02</span>
-					<h2>Run it</h2>
-					<p>One click spawns <code>zeroshot run</code> with the pi provider. Zeroshot's own review gates and verdicts apply; nothing is faked in the middle.</p>
-				</div>
-				<div>
-					<span class="n">03</span>
-					<h2>Read the receipt</h2>
-					<p>The run id, the outcome and zeroshot's receipt land on the item. You review; zeroshot's per-run records stay the source of truth.</p>
-				</div>
-			</section>
+  /* announcement pill */
+  .pillbar { display:flex; justify-content:center; padding: 18px 0 0; }
+  .pill { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+          color: var(--gray-700); background: var(--gray-100); border: var(--border);
+          border-radius: 999px; padding: 6px 14px; display:inline-flex; align-items:center; gap:8px; }
+  .dot { width:7px; height:7px; border-radius:999px; background: var(--olive); display:inline-block; }
 
-			<aside class="note">
-				<strong>This page is only the Doorway.</strong> The app lives on your machine at
-				<code>http://127.0.0.1:5190</code> and keeps its data under <code>~/.monster.work</code>.
-				The hosted copy of the app can drive that local server too, but only with the pairing token
-				from its Settings page — every other website is turned away.
-			</aside>
+  /* hero */
+  .hero { padding: 72px 0 8px; }
+  .kicker { font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+            letter-spacing: .18em; color: var(--gray-500); }
+  h1 { font-family: var(--serif); font-weight:500; font-size: clamp(40px, 6vw, 76px);
+       line-height:1.05; letter-spacing:-.01em; margin: 18px 0 0; max-width: 800px; }
+  h1 em { font-style: italic; color: var(--clay); }
+  .hero p.lede { font-size: 19px; color: var(--gray-700); max-width: 640px; margin: 22px 0 0; }
+  .cta-row { display:flex; align-items:center; gap: 18px; flex-wrap: wrap; margin-top: 30px; }
+  .btn { font-family: var(--sans); font-weight:600; font-size:15px; color:#fff; background: var(--clay);
+         border:none; border-radius: 12px; padding: 14px 22px; cursor:pointer; text-decoration:none;
+         display:inline-flex; align-items:center; gap:8px; }
+  .btn:hover { filter: brightness(1.05); }
+  .btn.ghost { background: transparent; color: var(--clay); border: 1.5px solid var(--clay); }
+  .status { font-family: var(--mono); font-size: 12px; color: var(--gray-700); display:inline-flex;
+            align-items:center; gap:8px; }
+  .status .dot { background: var(--gray-500); }
+  .status.up .dot { background: var(--olive); }
+  .hint { font-size: 12.5px; color: var(--gray-500); margin-top: 10px; }
+  .hint code { background: transparent; border: none; padding: 0; }
 
-			<footer>monster.work · a fresh rebuild of chief, with zeroshot as the execution core.</footer>
-		</div>
+  /* tabs */
+  section { margin-top: 72px; }
+  h2 { font-family: var(--serif); font-weight:500; font-size: 30px; letter-spacing:-.01em; margin: 8px 0 0; }
+  .sec-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase;
+               letter-spacing: .18em; color: var(--clay); }
+  .tabs { display:flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+  .tab-btn { font-family: var(--serif); font-size: 17px; background: transparent; color: var(--gray-700);
+             border: var(--border); border-radius: 999px; padding: 9px 20px; cursor:pointer; }
+  .tab-btn[aria-selected="true"] { background: var(--slate); color: var(--ivory); border-color: var(--slate); }
+  .panel { display:none; margin-top: 22px; }
+  .panel.on { display:block; }
+  .panel h3 { font-family: var(--serif); font-size: 21px; margin: 0 0 8px; }
+  .panel p { color: var(--gray-700); max-width: 680px; margin: 10px 0; }
+  .cols { display:grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 18px; }
+  @media (max-width: 720px) { .cols { grid-template-columns: 1fr; } }
+  .card { background: var(--white); border: var(--border); border-radius: 12px; padding: 18px 20px; }
+  .card h4 { margin: 0 0 6px; font-size: 14px; }
+  .card ul { margin: 0; padding-left: 18px; color: var(--gray-700); font-size: 14px; }
+  .steps { counter-reset: step; list-style:none; padding:0; margin: 14px 0 0; }
+  .steps li { counter-increment: step; padding: 8px 0 8px 40px; position:relative; color:var(--gray-700); }
+  .steps li::before { content: counter(step, decimal-leading-zero); position:absolute; left:0; top:8px;
+                      font-family:var(--mono); font-size:11px; color:var(--clay); }
+  .block { display:block; background: var(--gray-100); border: var(--border); border-radius: 10px;
+           padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; margin: 10px 0;
+           white-space: pre-wrap; word-break: break-all; color: var(--slate); }
 
-		<script>
-			// Liveness only: the local server answers /healthz cross-origin with a one-bit "ok".
-			(function () {
-				var status = document.getElementById('status');
-				var launch = document.getElementById('launch');
-				function set(up, text) {
-					status.className = 'status ' + (up ? 'up' : 'down');
-					status.textContent = text;
-					launch.setAttribute('aria-disabled', up ? 'false' : 'true');
-				}
-				function probe() {
-					fetch('http://127.0.0.1:5190/healthz', { mode: 'cors', cache: 'no-store' })
-						.then(function (res) {
-							if (!res.ok) throw new Error('status ' + res.status);
-							set(true, 'Running — your local monster.work server is up.');
-						})
-						.catch(function () {
-							set(false, 'Not running — start it locally (it auto-starts at login).');
-						});
-				}
-				probe();
-				setInterval(probe, 10000);
-			})();
-		</script>
-	</body>
+  /* positioning + chips */
+  .positioning { font-family: var(--serif); font-size: clamp(22px, 3vw, 32px); line-height: 1.3;
+                 max-width: 760px; margin-top: 8px; }
+  .positioning em { color: var(--clay); }
+  .chips { display:flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .chip { font-family: var(--mono); font-size: 12px; border: var(--border); border-radius: 999px;
+          padding: 6px 14px; color: var(--gray-700); background: var(--white); }
+
+  /* feature cards */
+  .cards { display:grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 28px; }
+  @media (max-width: 720px) { .cards { grid-template-columns: 1fr; } }
+  .fcard { background: var(--white); border: var(--border); border-radius: 12px; padding: 22px; }
+  .fcard .num { font-family: var(--mono); font-size: 11px; color: var(--clay); letter-spacing: .1em; }
+  .fcard .aud { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .14em;
+                color: var(--gray-500); border: var(--border); border-radius: 999px; padding: 3px 10px;
+                display:inline-block; margin-bottom: 12px; }
+  .fcard h3 { font-family: var(--serif); font-size: 21px; margin: 8px 0 8px; }
+  .fcard p { margin: 0; color: var(--gray-700); font-size: 14px; }
+  .fcard .meta { margin-top: 14px; font-family: var(--mono); font-size: 11px; color: var(--gray-500); }
+  .fcard a { color: var(--clay); }
+
+  /* walkthrough */
+  .walk { margin-top: 26px; }
+  .walk .steps li { padding: 10px 0 10px 44px; }
+  .walk b { color: var(--slate); }
+
+  /* system check preview */
+  .checkgrid { display:grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin-top: 22px; }
+  @media (max-width: 720px) { .checkgrid { grid-template-columns: 1fr; } }
+  .check { display:flex; align-items:baseline; gap: 10px; font-size: 14px; color: var(--gray-700); }
+  .check .mark { color: var(--olive); font-weight: 700; }
+
+  /* use cases */
+  .ucase { background: var(--white); border: var(--border); border-radius: 12px; padding: 18px 20px;
+           margin-top: 14px; }
+  .ucase .top { display:flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .ucase h3 { font-family: var(--serif); font-size: 18px; margin: 0; }
+  .copy { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing:.08em;
+          background: transparent; border: var(--border); border-radius: 8px; padding: 5px 12px;
+          cursor: pointer; color: var(--clay); }
+  .copy:hover { background: var(--gray-100); }
+
+  /* faq */
+  details { border-bottom: 1px solid var(--gray-300); padding: 14px 4px; }
+  summary { cursor: pointer; font-family: var(--serif); font-size: 17px; }
+  details p { color: var(--gray-700); margin: 10px 0 4px; max-width: 680px; }
+
+  footer { margin-top: 80px; padding-top: 24px; border-top: var(--border); color: var(--gray-500);
+           font-size: 13px; display:flex; justify-content:space-between; gap: 14px; flex-wrap: wrap; }
+  footer a { color: var(--gray-700); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="pillbar"><span class="pill"><span class="dot"></span> chief continues as monster.work &mdash; fresh rebuild, same idea, live at app.monster.work</span></div>
+
+  <header>
+    <div class="logo">monster<b>.work</b></div>
+    <nav>
+      <a href="#chief-users">continue from chief</a>
+      <a href="https://app.monster.work" target="_blank" rel="noopener">open the app</a>
+      <a href="https://github.com/monstrous-dev/monster.work" target="_blank" rel="noopener">the monorepo &#8599;</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div class="kicker">Local-first dev-work intake &middot; runs through zeroshot</div>
+    <h1>Describe the work once.<br/>zeroshot <em>runs</em> it.</h1>
+    <p class="lede">pi helps you say it better. A zeroshot cluster &mdash; conductor, workers,
+    verifier &mdash; does the work with engine-enforced gates, and you read the receipt.
+    Everything runs on your machine, against your own folders, through your own pi.</p>
+    <div class="cta-row">
+      <button class="btn" id="launch" type="button">Launch monster.work &rarr;</button>
+      <a class="btn ghost" href="#chief-users">Continue from chief</a>
+      <span class="status" id="status"><span class="dot"></span><span id="status-text">checking local server&hellip;</span></span>
+    </div>
+    <div class="hint" id="hint">First time? Run <code>npm run install-launcher</code> inside <code>app/</code> once &mdash;
+    then this button starts the app from any website. Without it, you go straight to
+    <code>http://127.0.0.1:5190</code>.</div>
+  </div>
+
+  <section id="how">
+    <div class="sec-label">how it works</div>
+    <h2>Pick your door in.</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab-btn" role="tab" aria-selected="true" data-panel="p-chief">hi, chief user</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-panel="p-new">hi, newcomer</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-panel="p-agent">hi, agent</button>
+    </div>
+
+    <div class="panel on" id="p-chief" role="tabpanel">
+      <h3>monster.work is chief&rsquo;s continuation &mdash; and your work is not lost.</h3>
+      <p>Chief was always three ideas: one intake contract, an inbox that shows you the run,
+      and receipts you can trust because zeroshot&rsquo;s own records are the source of truth.
+      monster.work keeps all three &mdash; rebuilt fresh on the stack you standardized, with
+      chief&rsquo;s ADRs as its behavior spec.</p>
+      <div class="cols">
+        <div class="card">
+          <h4>What carries over</h4>
+          <ul>
+            <li>The intake contract &mdash; same fields, same validation</li>
+            <li>Inbox, feed and the human approval gate</li>
+            <li>zeroshot runs the work; its receipts stay the truth</li>
+            <li>Chief&rsquo;s ADRs 0001&ndash;0022 as the behavior spec</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>What deliberately doesn&rsquo;t</h4>
+          <ul>
+            <li>No data migration &mdash; a fresh home at <code>~/.monster.work</code></li>
+            <li>No chief graph machinery &mdash; zeroshot profiles are the graph language</li>
+            <li>Chief keeps working until parity, then retires (ADR-0018)</li>
+          </ul>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><b>Clone the monorepo</b> &mdash; <code>git clone https://github.com/monstrous-dev/monster.work</code></li>
+        <li><b>Run it</b> &mdash; <code>cd app && npm install && npm start</code> &rarr; http://127.0.0.1:5190</li>
+        <li><b>One-time launcher</b> &mdash; <code>npm run install-launcher</code> so the website can start it</li>
+        <li><b>Pair the hosted surface</b> &mdash; copy the token from Settings into app.monster.work once</li>
+      </ol>
+    </div>
+
+    <div class="panel" id="p-new" role="tabpanel">
+      <h3>Fifteen minutes to a self-running work queue.</h3>
+      <p>You need Node 22+, git, and your pi credentials. Install the zeroshot CLI
+      (<code>npm i -g @the-open-engine/zeroshot</code>) &mdash; it is the engine that runs the work.
+      Then clone, start, and the app auto-starts at login from then on.</p>
+      <ol class="steps">
+        <li><b>Get the code</b> &mdash; <code>git clone https://github.com/monstrous-dev/monster.work</code></li>
+        <li><b>Start</b> &mdash; <code>cd app && npm install && npm start</code></li>
+        <li><b>Register the launcher</b> &mdash; <code>npm run install-launcher</code> (the Launch button on this page then starts the app)</li>
+        <li><b>Add pi credentials</b> &mdash; under <code>~/.monster.work/pi-agent</code>; the System check tells you what&rsquo;s missing</li>
+      </ol>
+    </div>
+
+    <div class="panel" id="p-agent" role="tabpanel">
+      <h3>File work from a pi session &mdash; the same contract as the UI.</h3>
+      <p>Any pi session can capture work through THE intake contract. Provenance is recorded,
+      the item enters the same inbox, and the run ledger treats it identically.</p>
+      <span class="block">curl -X POST http://127.0.0.1:5190/api/intake \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Fix the flaky login test",
+       "rawText":"auth.spec.ts fails 1-in-5 on CI; likely a race on the session stub",
+       "targetProject":"E:/my.app",
+       "provenance":"pi-session"}'</span>
+      <p>Grilling is the session&rsquo;s job; the app records what it is given and kicks the
+      classification exactly like the capture form does.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-label">the one-liner</div>
+    <p class="positioning">monster.work is dev-work intake that runs through zeroshot &mdash;
+    so verdicts are <em>earned</em>, not claimed.</p>
+    <div class="chips">
+      <span class="chip">zeroshot runs</span>
+      <span class="chip">engine-enforced verdicts</span>
+      <span class="chip">in-process pi</span>
+      <span class="chip">pairing-token remote control</span>
+      <span class="chip">always-up at login</span>
+      <span class="chip">one port &mdash; 5190</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-label">explore the build</div>
+    <h2>Built for the machine you already own.</h2>
+    <div class="cards">
+      <div class="fcard">
+        <span class="aud">For chief users</span>
+        <div class="num">feature 01</div>
+        <h3>Continue with monster.work</h3>
+        <p>The same intake contract, inbox and receipts &mdash; fresh code, your stack preferences,
+        chief&rsquo;s ADRs as the spec. Chief stays usable until the rebuild reaches parity, then
+        retires on schedule.</p>
+        <div class="meta">retirement plan &middot; <a href="https://github.com/monstrous-dev/monster.work" target="_blank" rel="noopener">ADR-0018 in the repo</a></div>
+      </div>
+      <div class="fcard">
+        <span class="aud">For operators</span>
+        <div class="num">feature 02</div>
+        <h3>Always-up local server</h3>
+        <p>The server starts at login and stays up &mdash; loopback only, one instance, one port.
+        A chief that died silently for an hour is the reason this is a rule, not a preference.</p>
+        <div class="meta">auto-start &middot; lock.json &middot; ADR-0022</div>
+      </div>
+      <div class="fcard">
+        <span class="aud">For the web</span>
+        <div class="num">feature 03</div>
+        <h3>Remote control, fail closed</h3>
+        <p>app.monster.work serves the same UI from Railway &mdash; and drives your local server
+        only with the pairing token from its Settings page. Every other website is turned away.
+        Nothing stateful lives online.</p>
+        <div class="meta">origin allowlist &middot; host check &middot; ADR-0017</div>
+      </div>
+      <div class="fcard">
+        <span class="aud">For agents</span>
+        <div class="num">feature 04</div>
+        <h3>File work from a session</h3>
+        <p>pi sessions capture work through the same intake endpoint as the UI &mdash; provenance
+        recorded, classification kicked, receipts identical. Your agent files it; zeroshot runs it.</p>
+        <div class="meta">POST /api/intake &middot; provenance: pi-session</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-label">the launch</div>
+    <h2>What happens when you launch.</h2>
+    <div class="walk">
+      <ol class="steps">
+        <li><b>Your browser asks permission</b> &mdash; once per browser &mdash; to open the
+            <code>monster://</code> launcher. That is the website&rsquo;s whole reach.</li>
+        <li><b>The launcher checks the server</b> &mdash; if it is already up (it auto-starts at
+            login), it skips ahead; if not, it starts it and waits for the health check.</li>
+        <li><b>The app opens</b> at <code>http://127.0.0.1:5190</code> &mdash; the same UI the
+            hosted surface mirrors, now on your machine.</li>
+        <li><b>Your data stays home</b> &mdash; everything lands under
+            <code>~/.monster.work</code>, on your disk, in your repos.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-label">system check</div>
+    <h2>Is everything installed?</h2>
+    <p style="color:var(--gray-700); max-width:640px;">Inside the app, the System check probes your
+    machine and shows exactly what is missing &mdash; the same rows you will see on the Settings page:</p>
+    <div class="checkgrid">
+      <div class="check"><span class="mark">&#10003;</span> Node.js 22 or newer</div>
+      <div class="check"><span class="mark">&#10003;</span> git on PATH</div>
+      <div class="check"><span class="mark">&#10003;</span> zeroshot CLI on PATH</div>
+      <div class="check"><span class="mark">&#10003;</span> pi credentials under ~/.monster.work</div>
+      <div class="check"><span class="mark">&#10003;</span> Ledger readable + work-item count</div>
+      <div class="check"><span class="mark">&#10003;</span> APP_ORIGIN set for the hosted surface</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-label">real use cases</div>
+    <h2>File one of these right now.</h2>
+    <div class="ucase">
+      <div class="top"><h3>Bug fix &mdash; the flaky login test</h3><button class="copy" data-copy='{"title":"Fix the flaky login test","rawText":"auth.spec.ts fails 1-in-5 on CI; likely a race on the session stub. Reproduce locally, fix the race, add a regression test.","targetProject":"E:/my.app"}'>copy intake</button></div>
+      <p style="color:var(--gray-700); font-size:14px; margin:8px 0 0;">A title and the work in plain
+      words, plus the folder it belongs to. Paste it into the app&rsquo;s intake form &mdash; or POST it
+      from a session.</p>
+    </div>
+    <div class="ucase">
+      <div class="top"><h3>Small feature &mdash; CSV export for the reports table</h3><button class="copy" data-copy='{"title":"Add CSV export to reports","rawText":"Reports table gets an Export CSV button: current filtered view, RFC 4180 quoting, filename reports-YYYY-MM-DD.csv. Wire an approval gate before any push.","targetProject":"E:/my.app"}'>copy intake</button></div>
+      <p style="color:var(--gray-700); font-size:14px; margin:8px 0 0;">Named profiles decide how the
+      zeroshot cluster runs it &mdash; workers build, reviewers judge, nothing is faked in the middle.</p>
+    </div>
+    <div class="ucase">
+      <div class="top"><h3>Chore &mdash; retire the double config</h3><button class="copy" data-copy='{"title":"Consolidate duplicate config loading","rawText":"config.ts and settings.ts both read .env with slightly different defaults. One module, one schema, migration of the three call sites.","targetProject":"E:/my.app"}'>copy intake</button></div>
+      <p style="color:var(--gray-700); font-size:14px; margin:8px 0 0;">Every item enters through one
+      intake contract &mdash; from the app or from a pi session.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-label">security</div>
+    <h2>The door only opens with the token.</h2>
+    <p style="color:var(--gray-700); max-width:680px;">The local server binds to 127.0.0.1 and refuses
+    any other Host. Browser-origin requests must come from the app surface&rsquo;s exact origin
+    <em>and</em> carry the pairing token &mdash; fail closed. The token never appears in URLs, nothing
+    stateful is hosted, and the website you are reading processes nothing at all.</p>
+  </section>
+
+  <section>
+    <div class="sec-label">faq</div>
+    <h2>Short answers.</h2>
+    <details><summary>Is my code uploaded anywhere?</summary><p>No. Work runs locally through your
+    zeroshot and your pi, inside the target project&rsquo;s own folder. The only online pieces are
+    this static page and the hosted copy of the app&rsquo;s UI.</p></details>
+    <details><summary>Does the website see my files?</summary><p>No. The website can start the
+    launcher and probe one public health endpoint. Everything else needs the pairing token that only
+    you hold.</p></details>
+    <details><summary>What actually runs online?</summary><p>Nothing that matters. app.monster.work
+    serves the UI&rsquo;s static files; every API call goes to your machine. If your laptop is off,
+    the hosted page says so.</p></details>
+    <details><summary>Windows-only?</summary><p>The one-click launcher is Windows (it registers
+    <code>monster://</code>). The server itself is plain Node and runs wherever your pi and zeroshot
+    do.</p></details>
+    <details><summary>How do I remove the launcher?</summary><p><code>reg delete HKCU\Software\Classes\monster /f</code>
+    &mdash; the installer prints this when it runs.</p></details>
+  </section>
+
+  <footer>
+    <span>monster.work &middot; a fresh rebuild of chief, with zeroshot as the execution core.</span>
+    <span><a href="https://github.com/monstrous-dev/monster.work" target="_blank" rel="noopener">monorepo &#8599;</a>
+    &nbsp;&middot;&nbsp; <a href="https://app.monster.work" target="_blank" rel="noopener">app.monster.work &#8599;</a></span>
+  </footer>
+
+</div>
+<script>
+  // Status line: one public probe, honest result.
+  (function () {
+    var s = document.getElementById('status'), t = document.getElementById('status-text');
+    function probe() {
+      fetch('http://127.0.0.1:5190/healthz', { mode: 'cors' }).then(function (r) {
+        if (r.ok) { s.classList.add('up'); t.textContent = 'running on your machine'; }
+        else throw 0;
+      }).catch(function () {
+        s.classList.remove('up'); t.textContent = 'not running \u2014 press Launch, or it starts at login';
+      });
+    }
+    probe(); setInterval(probe, 10000);
+  })();
+  // Launch: try the monster:// handler; if nothing took over, go straight to the app.
+  document.getElementById('launch').addEventListener('click', function () {
+    var left = false;
+    var onHide = function () { left = true; };
+    window.addEventListener('blur', onHide);
+    window.location.href = 'monster://launch';
+    setTimeout(function () {
+      window.removeEventListener('blur', onHide);
+      if (!left && !document.hidden) window.location.href = 'http://127.0.0.1:5190';
+    }, 1500);
+  });
+  // Tabs.
+  document.querySelectorAll('.tab-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.tab-btn').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
+      document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('on'); });
+      b.setAttribute('aria-selected', 'true');
+      document.getElementById(b.dataset.panel).classList.add('on');
+    });
+  });
+  // Copy buttons.
+  document.querySelectorAll('.copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      navigator.clipboard.writeText(b.dataset.copy).then(function () {
+        var old = b.textContent; b.textContent = 'copied \u2713';
+        setTimeout(function () { b.textContent = old; }, 1200);
+      });
+    });
+  });
+</script>
+</body>
 </html>

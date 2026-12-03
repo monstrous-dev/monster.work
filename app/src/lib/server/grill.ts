@@ -1,7 +1,7 @@
-import type { ZodIssue } from 'zod';
 import { z } from 'zod';
 import { ChatError, type PiSessionLike } from '$lib/server/chat';
 import { PI_NOT_AUTHENTICATED } from '$lib/types';
+import { describeZodIssues } from '$lib/server/validation';
 
 // ——— Intake grilling (ADR-0020) ———
 // "Grill it first": a rough request goes through a short-lived pi session whose only job is to
@@ -30,10 +30,6 @@ export function extractJsonArray(text: string): unknown {
 	}
 }
 
-function describe(issues: ZodIssue[]): string {
-	return issues.map((i) => (i.path.length ? `${i.path.map(String).join('.')}: ${i.message}` : i.message)).join('; ');
-}
-
 export interface GrillDeps {
 	/** A fresh, short-lived session (pi.ts createGrillSession). */
 	createSession: () => Promise<PiSessionLike>;
@@ -53,7 +49,7 @@ export const GRILL_TIMEOUT_MS = 60_000;
 /** Grill a rough request: validate, ask pi, parse 3–5 questions out of the answer. Never throws. */
 export async function grillSpec(body: unknown, deps: GrillDeps): Promise<GrillOutcome> {
 	const parsed = GrillInput.safeParse(body);
-	if (!parsed.success) return { ok: false, status: 400, error: describe(parsed.error.issues) };
+	if (!parsed.success) return { ok: false, status: 400, error: describeZodIssues(parsed.error.issues) };
 	if (!(await deps.isReady())) {
 		return { ok: false, status: 503, error: deps.notAuthenticatedMessage, code: PI_NOT_AUTHENTICATED };
 	}

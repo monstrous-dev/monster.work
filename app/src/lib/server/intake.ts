@@ -1,9 +1,9 @@
-import type { ZodIssue } from 'zod';
 import { z } from 'zod';
 import type { DatabaseSync } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { createWorkItem } from '$lib/server/workitems';
 import { ZEROSHOT_PROFILES, type WorkItem } from '$lib/types';
+import { describeZodIssues } from '$lib/server/validation';
 
 // ——— THE INTAKE CONTRACT ———
 // The single validated schema every work item enters through, whatever the surface (the webapp's
@@ -23,11 +23,6 @@ export type IntakeInput = z.infer<typeof IntakeInput>;
 
 export type IntakeOutcome = { ok: true; item: WorkItem } | { ok: false; error: string };
 
-/** `title: title needs at least 3 characters` — the field first, so a caller reading a 400 knows what to fix. */
-function describe(issues: ZodIssue[]): string {
-	return issues.map((i) => (i.path.length ? `${i.path.map(String).join('.')}: ${i.message}` : i.message)).join('; ');
-}
-
 /** Validate an unknown body against the contract and create the item in status `intake`. Never throws on bad input. */
 export function acceptIntake(body: unknown, database: DatabaseSync = db()): IntakeOutcome {
 	// undefined is how an empty or unparseable body arrives here.
@@ -37,6 +32,6 @@ export function acceptIntake(body: unknown, database: DatabaseSync = db()): Inta
 	const raw = body as Record<string, unknown>;
 	const candidate = { ...raw, spec: raw.spec ?? (typeof raw.rawText === 'string' ? raw.rawText : undefined) };
 	const parsed = IntakeInput.safeParse(candidate);
-	if (!parsed.success) return { ok: false, error: describe(parsed.error.issues) };
+	if (!parsed.success) return { ok: false, error: describeZodIssues(parsed.error.issues) };
 	return { ok: true, item: createWorkItem(parsed.data, database) };
 }

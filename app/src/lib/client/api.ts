@@ -1,5 +1,6 @@
 import type {
 	BoardCounts,
+	CapabilityReport,
 	ChatMessage,
 	PiStatus,
 	RunSummary,
@@ -37,6 +38,8 @@ export interface RequestOptions {
 	/** kit's load-event fetch during SSR (resolves relative URLs); the global fetch otherwise. */
 	fetch?: typeof fetch;
 	signal?: AbortSignal;
+	/** False = never prompt for the pairing token on a 401 (background calls that would nag). Default true. */
+	pair?: boolean;
 }
 
 export interface IntakeBody {
@@ -60,6 +63,11 @@ export interface SettingsInfo {
 
 export function apiUrl(path: string): string {
 	return PREFIX + path;
+}
+
+/** Where the local server lives from this page's point of view: the API prefix in the hosted SPA, this page's own origin locally. */
+export function serverUrl(): string {
+	return PREFIX || (isBrowser ? window.location.origin : 'http://127.0.0.1:5190');
 }
 
 export function pairingToken(): string | null {
@@ -117,7 +125,7 @@ async function request<T>(path: string, init: RequestInit, opts: RequestOptions,
 	return body as T;
 }
 
-const get = <T>(path: string, opts: RequestOptions) => request<T>(path, { method: 'GET' }, opts, true);
+const get = <T>(path: string, opts: RequestOptions) => request<T>(path, { method: 'GET' }, opts, opts.pair !== false);
 const post = <T>(path: string, body: unknown, opts: RequestOptions) =>
 	request<T>(
 		path,
@@ -141,5 +149,8 @@ export const api = {
 	grill: (body: { spec: string; title?: string }, opts: RequestOptions = {}) =>
 		post<{ questions: string[] }>('/api/grill', body, opts),
 	settings: (opts: RequestOptions = {}) => get<SettingsInfo>('/api/settings', opts),
+	/** The system check; `fresh` bypasses the server's 30 s cache. */
+	capabilities: (opts: RequestOptions & { fresh?: boolean } = {}) =>
+		get<CapabilityReport>(`/api/capabilities${opts.fresh ? '?fresh=1' : ''}`, opts),
 	regenerateToken: (opts: RequestOptions = {}) => post<{ token: string }>('/api/settings/token', {}, opts)
 };

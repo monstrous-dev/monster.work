@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SystemCheck from '$lib/components/SystemCheck.svelte';
 	import { api, type SettingsInfo } from '$lib/client/api';
 
 	let { data }: { data: SettingsInfo } = $props();
@@ -51,6 +52,8 @@
 {/if}
 
 <div class="grid-2">
+	<SystemCheck />
+
 	<section class="card card-pad">
 		<span class="kicker card-kicker">Pairing token</span>
 		<p class="muted" style="margin:0 0 12px">

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import SystemCheck from '$lib/components/SystemCheck.svelte';
 	import { api } from '$lib/client/api';
 	import { fmtDuration, timeAgo } from '$lib/client/format';
 	import type { WorkItemWithRun } from '$lib/types';
@@ -44,6 +45,9 @@
 		<em>intake</em> until you run it with zeroshot.
 	</p>
 </header>
+
+<!-- Only once the call has an answer: a one-line verdict, or that the local server is unreachable. -->
+<SystemCheck variant="strip" />
 
 {#if error}
 	<p class="notice error" role="alert">Lost the local server: {error}</p>
