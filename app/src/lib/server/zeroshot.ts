@@ -6,7 +6,10 @@ import { db } from '$lib/server/db';
 import { env } from '$lib/server/env';
 import { classifyRun, parseReceipt, receiptRunId, receiptSummary } from '$lib/server/receipt';
 import { finishRun, startRun, type RunOutcome } from '$lib/server/workitems';
-import type { LiveRun as LiveRunInfo, RunSummary, WorkItem, ZeroshotReceipt } from '$lib/types';
+import type { LiveRun as LiveRunInfo, RunSummary, WorkItem, ZeroshotProfile, ZeroshotReceipt } from '$lib/types';
+import bugfixProfile from '$lib/server/profiles/bugfix.json';
+import featureProfile from '$lib/server/profiles/feature.json';
+import choreProfile from '$lib/server/profiles/chore.json';
 
 // ——— The zeroshot execution core (ADR-0019) ———
 // A work item runs as one zeroshot cluster:
@@ -137,32 +140,77 @@ export const defaultRunner: ZeroshotRunner = (args, opts) =>
  *      absolute path as-is, and this folder survives `zeroshot update`;
  *   2. else `default` means zeroshot's own default config (its `settings.defaultConfig`, today
  *      `conductor-bootstrap`) and no flag is passed at all;
- *   3. else the bare name is handed to zeroshot, which resolves it inside its own package's
- *      cluster-templates/ — so `bugfix` / `feature` / `chore` run only once that config exists
- *      there (or as an authored file, see 1). Until then zeroshot's own error lands in the ledger.
+ *   3. else an archetype's bundled config (BUNDLED_PROFILE — the app ships one per name, see
+ *      src/lib/server/profiles/) is materialized into the item's run dir and passed by path;
+ *   4. else the bare name is handed to zeroshot, which resolves it inside its own package's
+ *      cluster-templates/ — for a config it ships later. Not found there either → zeroshot's own
+ *      error lands in the ledger.
  *
  * Only a plain lowercase name is honoured — it must start with a letter, so nothing can read as a
  * CLI option or a path; anything else means "no flag".
  */
-export function profileConfigArg(profile: string | null | undefined, home: string = env.home): string | null {
-	if (!profile || !/^[a-z][a-z0-9-]*$/.test(profile)) return null;
+
+/**
+ * The archetypes (ADR-0021) as standalone cluster configs, bundled at build time. zeroshot 7.0.1
+ * resolves a bare `--config <name>` only inside cluster-templates/, where no bugfix/feature/chore
+ * exists, and its base templates under base-templates/ need a `task_type` only its conductor
+ * supplies — so before these, every non-default classification died before any agent ran
+ * (ENOENT, then `Missing required params`). Each file is that base shape with the default filled in.
+ */
+const BUNDLED_PROFILE: Readonly<Record<Exclude<ZeroshotProfile, 'default'>, object>> = {
+	bugfix: bugfixProfile,
+	feature: featureProfile,
+	chore: choreProfile
+};
+
+/** Rule 1: the person's $MONSTER_WORK_HOME/profiles/<name>.json, or null. */
+function authoredProfile(profile: string | null | undefined, home: string): string | null {
+	if (!isPlainName(profile)) return null;
 	const authored = path.join(home, 'profiles', `${profile}.json`);
-	if (fs.existsSync(authored)) return authored;
-	return profile === 'default' ? null : profile;
+	return fs.existsSync(authored) ? authored : null;
+}
+
+/** Rule 4: the bare name for zeroshot to resolve itself — nothing for `default` or odd input. */
+function bareProfile(profile: string | null | undefined): string | null {
+	return isPlainName(profile) && profile !== 'default' ? profile : null;
+}
+
+function isPlainName(profile: string | null | undefined): profile is string {
+	return typeof profile === 'string' && /^[a-z][a-z0-9-]*$/.test(profile);
+}
+
+/** The home-only composition (authored, else bare) — for callers that know nothing bundled. */
+export function profileConfigArg(profile: string | null | undefined, home: string = env.home): string | null {
+	return authoredProfile(profile, home) ?? bareProfile(profile);
+}
+
+/**
+ * Write the archetype's bundled config into `dir` for one run and return its path, or null when the
+ * profile has no bundled shape. Overwrites freely: this file is the app's, never a person's.
+ */
+export function writeBundledProfile(profile: string | null | undefined, dir: string): string | null {
+	if (!isPlainName(profile)) return null;
+	const config = (BUNDLED_PROFILE as Readonly<Record<string, object>>)[profile];
+	if (!config) return null;
+	const file = path.join(dir, `profile-${profile}.json`);
+	fs.writeFileSync(file, JSON.stringify(config, null, '\t') + '\n');
+	return file;
 }
 
 /**
  * The argv for one run: file-based input, no isolation, pi provider, atomic receipt, and the
- * profile's `--config` when one is named. No delivery flags.
+ * profile's `--config` when one is named — the person's authored file, else the bundled config
+ * materialized for this run, else the bare name. No delivery flags.
  */
 export function buildZeroshotArgs(
 	specFile: string,
 	resultFile: string,
 	profile?: string | null,
-	home: string = env.home
+	home: string = env.home,
+	bundled: string | null = null
 ): string[] {
 	const args = ['run', specFile, '--no-isolation', '--provider', 'pi', '--quiet', '--result-file', resultFile];
-	const config = profileConfigArg(profile, home);
+	const config = authoredProfile(profile, home) ?? bundled ?? bareProfile(profile);
 	return config ? [...args, '--config', config] : args;
 }
 
@@ -308,14 +356,23 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 			return settled(finishRun(runId, { status: 'failed', runId: null, receipt: { error: cwd.error } }, database));
 		}
 
-		const r = await runner(buildZeroshotArgs(specFile, resultFile, item.profile, deps.home ?? env.home), {
-			cwd: cwd.cwd,
-			timeoutMs,
-			onSpawn: (pid, kill) => {
-				entry.pid = pid;
-				entry.kill = kill;
+		const r = await runner(
+			buildZeroshotArgs(
+				specFile,
+				resultFile,
+				item.profile,
+				deps.home ?? env.home,
+				writeBundledProfile(item.profile, dir)
+			),
+			{
+				cwd: cwd.cwd,
+				timeoutMs,
+				onSpawn: (pid, kill) => {
+					entry.pid = pid;
+					entry.kill = kill;
+				}
 			}
-		});
+		);
 		const receipt = fs.existsSync(resultFile) ? parseReceipt(fs.readFileSync(resultFile, 'utf8')) : null;
 		const outcome: RunOutcome = entry.abortReason
 			? { status: 'failed', runId: receiptRunId(receipt), receipt: withError(receipt, entry.abortReason) }

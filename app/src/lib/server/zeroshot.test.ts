@@ -12,7 +12,8 @@ import {
 	startZeroshotRun,
 	stopAllRuns,
 	type RunOptions,
-	type ZeroshotRunner
+	type ZeroshotRunner,
+	writeBundledProfile
 } from '$lib/server/zeroshot';
 import { createWorkItem, getWorkItemByPublicId } from '$lib/server/workitems';
 import { freshDb } from '$lib/server/testing';
@@ -238,9 +239,49 @@ describe('profiles (ADR-0021) — buildZeroshotArgs / profileConfigArg', () => {
 		expect(buildZeroshotArgs('in.md', 'out.json', 'default', TMP)).toEqual(BASE);
 	});
 
-	it('a named profile rides as --config <name> — zeroshot 7.0.1 has no --profile flag', () => {
-		for (const name of ['bugfix', 'feature', 'chore']) {
-			expect(buildZeroshotArgs('in.md', 'out.json', name, TMP)).toEqual([...BASE, '--config', name]);
+	it('a named profile with nothing authored or bundled rides bare — zeroshot 7.0.1 has no --profile flag', () => {
+		expect(buildZeroshotArgs('in.md', 'out.json', 'bugfix', TMP)).toEqual([...BASE, '--config', 'bugfix']);
+		expect(profileConfigArg('bugfix', TMP)).toBe('bugfix');
+		// A plain name with no bundled shape passes through bare, for a config zeroshot ships later.
+		expect(profileConfigArg('refactor', TMP)).toBe('refactor');
+	});
+
+	it('the bundled archetype config rides by path: the person’s file wins, else the one written for this run, else bare', () => {
+		expect(buildZeroshotArgs('in.md', 'out.json', 'chore', TMP, '/run/profile-chore.json')).toEqual([
+			...BASE,
+			'--config',
+			'/run/profile-chore.json'
+		]);
+		fs.mkdirSync(path.join(TMP, 'profiles'));
+		fs.writeFileSync(path.join(TMP, 'profiles', 'chore.json'), '{}');
+		expect(buildZeroshotArgs('in.md', 'out.json', 'chore', TMP, '/run/profile-chore.json')).toEqual([
+			...BASE,
+			'--config',
+			path.join(TMP, 'profiles', 'chore.json')
+		]);
+		fs.rmSync(path.join(TMP, 'profiles'), { recursive: true, force: true });
+	});
+
+	it('writeBundledProfile materializes the archetype with every param defaulted; nothing for other names', () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'monster-profile-'));
+		try {
+			for (const name of ['bugfix', 'feature', 'chore'] as const) {
+				const file = writeBundledProfile(name, dir);
+				expect(file).toBe(path.join(dir, `profile-${name}.json`));
+				const config = JSON.parse(fs.readFileSync(file!, 'utf8')) as {
+					params: Record<string, { default?: unknown }>;
+					agents: unknown[];
+				};
+				expect(config.agents.length).toBeGreaterThan(0);
+				// zeroshot refuses a standalone --config whose params lack defaults (task_type came from its conductor).
+				for (const [key, param] of Object.entries(config.params)) expect(param.default, `${name}.${key}`).toBeDefined();
+			}
+			expect(writeBundledProfile('default', dir)).toBeNull();
+			expect(writeBundledProfile('refactor', dir)).toBeNull();
+			expect(writeBundledProfile(null, dir)).toBeNull();
+			expect(fs.readdirSync(dir).sort()).toEqual(['profile-bugfix.json', 'profile-chore.json', 'profile-feature.json']);
+		} finally {
+			fs.rmSync(dir, { recursive: true, force: true });
 		}
 	});
 
@@ -285,6 +326,18 @@ describe('profiles (ADR-0021) — buildZeroshotArgs / profileConfigArg', () => {
 			const legacy = createWorkItem({ title: 'Legacy', spec: 'Filed before profiles existed.', targetProject: TMP }, d);
 			await startZeroshotRun(legacy, { runner: plain, database: d, itemsDir: TMP, home: authoredHome }).done;
 			expect(plain.mock.calls[0][0]).not.toContain('--config');
+
+			// Nothing authored: the bundled archetype is written into the item's run dir and passed by path.
+			const bare = okRunner();
+			const emptyHome = fs.mkdtempSync(path.join(os.tmpdir(), 'monster-home-'));
+			const feature = createWorkItem(
+				{ title: 'Ship it', spec: 'Add the thing and check it.', targetProject: TMP, profile: 'feature' },
+				d
+			);
+			await startZeroshotRun(feature, { runner: bare, database: d, itemsDir: TMP, home: emptyHome }).done;
+			const configArg = bare.mock.calls[0][0].at(-1);
+			expect(configArg).toBe(path.join(TMP, feature.publicId, 'profile-feature.json'));
+			expect(JSON.parse(fs.readFileSync(configArg!, 'utf8')).params.task_type.default).toBe('TASK');
 		} finally {
 			fs.rmSync(authoredHome, { recursive: true, force: true });
 		}
