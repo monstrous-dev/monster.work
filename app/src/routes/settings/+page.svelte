@@ -1,6 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import Skeleton from '$lib/components/ui/Skeleton.svelte';
+	import Switch from '$lib/components/ui/Switch.svelte';
+	import type { Tone } from '$lib/components/ui/tones';
 	import SystemCheck from '$lib/components/SystemCheck.svelte';
 	import { api, type SettingsInfo } from '$lib/client/api';
 	import { timeAgo } from '$lib/client/format';
@@ -19,6 +26,11 @@
 	// The System view follows the processor and the live runs every 5 s while the tab is visible.
 	let sysError = $state<string | null>(null);
 	let toggleBusy = $state(false);
+
+	// How the processor's state reads: green while it works, grey when idle, amber when it is off.
+	const processorTone = $derived<Tone>(
+		harness?.processor.active ? 'ok' : harness?.processor.started ? 'neutral' : 'warn'
+	);
 
 	async function refreshSystem() {
 		if (document.visibilityState === 'hidden') return;
@@ -89,78 +101,71 @@
 </header>
 
 {#if error}
-	<p class="notice error" role="alert">{error}</p>
+	<Alert variant="destructive" role="alert">{error}</Alert>
 {/if}
 
 <div class="grid-2">
 	<SystemCheck />
 
-	<section class="card card-pad sysview" style="grid-column:1/-1" aria-label="System">
-		<span class="kicker card-kicker">System</span>
+	<Card kicker="System" class="span-all" aria-label="System">
 		{#if sysError}
-			<p class="notice error" role="alert">
+			<Alert variant="destructive" role="alert">
 				Could not read the harness: {sysError}
-				<button class="btn" type="button" onclick={refreshSystem}>Retry</button>
-			</p>
+				<Button variant="outline" size="sm" type="button" onclick={refreshSystem}>Retry</Button>
+			</Alert>
 		{:else if !harness}
-			<p class="muted">Reading the harness…</p>
+			<p class="muted" aria-busy="true">Reading the harness…</p>
+			<Skeleton class="ui-skeleton-text" />
+			<Skeleton class="ui-skeleton-text" />
 		{:else}
 			<dl class="rows sys-rows">
 				<dt>zeroshot</dt>
 				<dd>
 					{#if harness.zeroshot.onPath}<span class="mono">{harness.zeroshot.version}</span> on PATH
-					{:else}<span class="badge st-failed">not found</span>{/if}
+					{:else}<Badge variant="tag" tone="danger">not found</Badge>{/if}
 				</dd>
 				<dt>pi runtime</dt>
 				<dd>
 					{#if harness.pi.authenticated}authenticated — <span class="mono">{harness.pi.model}</span>
-					{:else}<span class="badge st-failed">not authenticated</span>{/if}
+					{:else}<Badge variant="tag" tone="danger">not authenticated</Badge>{/if}
 				</dd>
 				<dt>Background processor</dt>
 				<dd>
-					<span
-						class="proc-strip {harness.processor.active ? 'active' : harness.processor.started ? '' : 'off'}"
-						style="margin:0;display:inline-flex"
-					>
-						<span class="proc-dot" aria-hidden="true"></span>
+					<Switch
+						checked={harness.processor.started}
+						disabled={toggleBusy || harness.processorDisabled}
+						onchange={toggleProcessor}
+						label="Background processor"
+						description="Every 5 s: classify the newest item, confirm a sound proposal, start one run at a time. It never approves a delivery and never retries a failed run."
+					/>
+					<p class="muted" style="margin:10px 0 0">
+						<span class="ui-dot ui-dot-{processorTone}" aria-hidden="true"></span>
 						{#if !harness.processor.started}
-							off — nothing starts on its own
+							Off — nothing starts on its own.
 						{:else if harness.processor.active}
-							working on <strong>{harness.processor.currentTitle}</strong>
+							Working on <strong>{harness.processor.currentTitle}</strong>
 							· {harness.processor.phase === 'classifying' ? 'classifying' : 'a zeroshot run'}
 							· {harness.processor.queueDepth} more waiting · since {harness.processor.startedAt
 								? timeAgo(harness.processor.startedAt)
 								: 'just now'}
 						{:else}
-							idle{harness.processor.queueDepth > 0 ? ` · ${harness.processor.queueDepth} waiting` : ''}
+							Idle{harness.processor.queueDepth > 0 ? ` · ${harness.processor.queueDepth} waiting` : ''}
 						{/if}
-					</span>
-					<div class="inline" style="margin-top:6px">
-						<button
-							class="btn"
-							type="button"
-							disabled={toggleBusy || harness.processorDisabled}
-							onclick={toggleProcessor}
-						>
-							{toggleBusy ? '…' : harness.processor.started ? 'Stop the processor' : 'Start the processor'}
-						</button>
-						<span class="muted mono">
-							{harness.processor.ticks} ticks{#if harness.processor.lastTickAt}
+						<span class="ui-num">
+							· {harness.processor.ticks} ticks{#if harness.processor.lastTickAt}
 								· last {timeAgo(harness.processor.lastTickAt)}{/if}
 						</span>
-					</div>
-					{#if harness.processorDisabled}
-						<p class="notice warn" style="margin-top:8px">
-							Switched off by <code>MONSTER_NO_PROCESSOR</code> — the toggle is inert.
-						</p>
-					{/if}
-					{#if harness.processor.lastError}
-						<p class="notice error" style="margin-top:8px">{harness.processor.lastError}</p>
-					{/if}
-					<p class="muted" style="margin:8px 0 0;font-size:13px">
-						Every 5 s: classify the newest item, confirm a sound proposal, start one run at a time. It never approves a
-						delivery and never retries a failed run.
 					</p>
+					{#if harness.processorDisabled || harness.processor.lastError}
+						<div class="stack" style="margin-top:10px">
+							{#if harness.processorDisabled}
+								<Alert variant="warn">Switched off by <code>MONSTER_NO_PROCESSOR</code> — the toggle is inert.</Alert>
+							{/if}
+							{#if harness.processor.lastError}
+								<Alert variant="destructive">{harness.processor.lastError}</Alert>
+							{/if}
+						</div>
+					{/if}
 				</dd>
 				<dt>Live runs</dt>
 				<dd>
@@ -171,7 +176,7 @@
 							{#each harness.liveRuns as run (run.id)}
 								<li>
 									<a href={resolve(`/work/${run.publicId}`)}>{run.title}</a>
-									<span class="muted mono"> · #{run.id} · since {timeAgo(run.startedAt)}</span>
+									<span class="muted mono ui-num"> · #{run.id} · since {timeAgo(run.startedAt)}</span>
 								</li>
 							{/each}
 						</ul>
@@ -193,55 +198,56 @@
 				</dd>
 			</dl>
 		{/if}
-	</section>
+	</Card>
 
-	<section class="card card-pad">
-		<span class="kicker card-kicker">Pairing token</span>
+	<Card kicker="Pairing token">
 		<p class="muted" style="margin:0 0 12px">
 			Generated at first boot. The hosted app at <span class="mono">{info.appOrigin ?? '(no APP_ORIGIN set)'}</span>
 			must present it on every cross-origin call; anything else is refused. Same-origin local traffic never needs it.
 		</p>
 		<div class="token">{info.token}</div>
 		<div class="inline" style="margin-top:12px">
-			<button class="btn" onclick={copy}>{copied ? 'Copied' : 'Copy'}</button>
-			<button class="btn danger" onclick={regenerate} disabled={busy}>Regenerate</button>
+			<Button variant="outline" type="button" onclick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
+			<Button variant="destructive-outline" type="button" onclick={regenerate} disabled={busy}>Regenerate</Button>
 		</div>
-	</section>
+	</Card>
 
-	<dl class="rows card card-pad">
-		<span class="kicker card-kicker" style="grid-column:1/-1">Storage</span>
-		<dt>Home</dt>
-		<dd><span class="mono">{info.home}</span></dd>
-		<dt>SQLite</dt>
-		<dd><span class="mono">{info.dbPath}</span></dd>
-		<dt>Items</dt>
-		<dd><span class="mono">{info.itemsDir}</span></dd>
-		<dt>Port</dt>
-		<dd><span class="mono">{info.port}</span></dd>
-		<dt>zeroshot</dt>
-		<dd>
-			{#if info.zeroshotVersion}<span class="mono">{info.zeroshotVersion}</span> on PATH
-			{:else}<span class="badge st-failed">not found</span>{/if}
-		</dd>
-	</dl>
+	<Card kicker="Storage" compact>
+		<dl class="rows">
+			<dt>Home</dt>
+			<dd><span class="mono">{info.home}</span></dd>
+			<dt>SQLite</dt>
+			<dd><span class="mono">{info.dbPath}</span></dd>
+			<dt>Items</dt>
+			<dd><span class="mono">{info.itemsDir}</span></dd>
+			<dt>Port</dt>
+			<dd><span class="mono">{info.port}</span></dd>
+			<dt>zeroshot</dt>
+			<dd>
+				{#if info.zeroshotVersion}<span class="mono">{info.zeroshotVersion}</span> on PATH
+				{:else}<Badge variant="tag" tone="danger">not found</Badge>{/if}
+			</dd>
+		</dl>
+	</Card>
 
-	<section class="card card-pad" style="grid-column:1/-1">
-		<span class="kicker card-kicker">pi runtime</span>
+	<Card kicker="pi runtime" class="span-all">
 		{#if info.pi.authenticated}
-			<p class="notice ok">Authenticated — a new conversation uses <span class="mono">{info.pi.model}</span>.</p>
+			<Alert variant="ok">Authenticated — a new conversation uses <span class="mono">{info.pi.model}</span>.</Alert>
 		{:else}
-			<p class="notice error">
+			<Alert variant="destructive">
 				pi is not authenticated — chat, grilling and classification answer with an error until credentials are added
 				below.
-			</p>
+			</Alert>
 		{/if}
-		{#if info.pi.error}
-			<p class="notice error">{info.pi.error}</p>
+		{#if info.pi.error || info.pi.warnings.length > 0}
+			<div class="stack" style="margin-top:8px">
+				{#if info.pi.error}<Alert variant="destructive">{info.pi.error}</Alert>{/if}
+				{#each info.pi.warnings as warning (warning)}
+					<Alert variant="warn">{warning}</Alert>
+				{/each}
+			</div>
 		{/if}
-		{#each info.pi.warnings as warning (warning)}
-			<p class="notice warn">{warning}</p>
-		{/each}
-		<dl class="rows">
+		<dl class="rows" style="margin-top:14px">
 			<dt>Agent dir</dt>
 			<dd><span class="mono">{info.pi.agentDir}</span></dd>
 			<dt>auth.json</dt>
@@ -250,7 +256,7 @@
 			<dd><span class="mono">{info.pi.modelsPath}</span></dd>
 		</dl>
 		<!-- A div, not a p: the HTML parser closes a <p> at the first <li>, which breaks hydration. -->
-		<div class="points" style="margin-top:12px">
+		<div class="points" style="margin-top:14px">
 			<li>
 				Quickest: copy a working pi setup in (PowerShell) —
 				<code>
@@ -270,10 +276,9 @@
 			</li>
 			<li>The server notices a changed file on the next message — no restart.</li>
 		</div>
-	</section>
+	</Card>
 
-	<section class="card card-pad" style="grid-column:1/-1">
-		<span class="kicker card-kicker">Trust model</span>
+	<Card kicker="Trust model" class="span-all">
 		<ul class="points">
 			<li>
 				The server binds loopback only and answers only <code>127.0.0.1:{info.port}</code> /
@@ -288,5 +293,5 @@
 				localStorage.
 			</li>
 		</ul>
-	</section>
+	</Card>
 </div>

@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-	<rect width="32" height="32" rx="7" fill="#141413"/>
-	<text x="16" y="22" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-weight="600" fill="#FAF9F5">m</text>
-	<circle cx="25" cy="22.5" r="2.6" fill="#D97757"/>
+	<!-- monster.work: the ink square, a sans "m", and the muted dot of ".work" -->
+	<rect x="0.5" y="0.5" width="31" height="31" rx="7" fill="#18181b" stroke="#52525b"/>
+	<text x="16" y="22" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="19" font-weight="500" letter-spacing="-0.5" fill="#fafafa">m</text>
+	<circle cx="25" cy="21.5" r="2.4" fill="#878787"/>
 </svg>

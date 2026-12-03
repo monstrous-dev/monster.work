@@ -1,6 +1,15 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import Input from '$lib/components/ui/Input.svelte';
+	import Select from '$lib/components/ui/Select.svelte';
+	import Spinner from '$lib/components/ui/Spinner.svelte';
+	import Textarea from '$lib/components/ui/Textarea.svelte';
+	import { statusBadge } from '$lib/components/ui/tones';
 	import { api } from '$lib/client/api';
 	import { DELIVERY_LABEL, profileLabel, statusLabel } from '$lib/client/format';
 	import {
@@ -98,27 +107,30 @@
 	</p>
 </header>
 
-<form class="card card-pad form" onsubmit={submit}>
-	<label>
-		Title
-		<input bind:value={title} required minlength={3} maxlength={200} placeholder="Fix the login button on Safari" />
+<Card as="form" class="ui-form" onsubmit={submit}>
+	<label class="ui-field">
+		<span class="ui-field-label">Title</span>
+		<Input bind:value={title} required minlength={3} maxlength={200} placeholder="Fix the login button on Safari" />
 	</label>
-	<label>
-		Spec
-		<textarea
+	<label class="ui-field">
+		<span class="ui-field-label">Spec</span>
+		<Textarea
 			bind:value={spec}
 			required
 			minlength={10}
-			rows="12"
-			placeholder="What is wrong, what should change, how to verify it. Markdown is fine."></textarea>
+			rows={12}
+			class="ui-textarea-mono"
+			placeholder="What is wrong, what should change, how to verify it. Markdown is fine."
+		/>
 	</label>
 
 	<div class="grill">
 		<div class="inline" style="justify-content:space-between">
 			<span class="kicker">Not sure it is sharp enough?</span>
-			<button class="btn" type="button" onclick={grill} disabled={!canGrill}>
-				{grilling ? 'Grilling…' : 'Grill it first'}
-			</button>
+			<Button variant="outline" type="button" onclick={grill} disabled={!canGrill}>
+				{grilling ? 'Grilling' : 'Grill it first'}
+				{#if grilling}<Spinner variant="dots" label="Grilling" />{/if}
+			</Button>
 		</div>
 		<p class="muted" style="margin:0;font-size:13px">
 			Asks the pi runtime what is missing or vague, before anything is filed.
@@ -129,34 +141,40 @@
 					<li>
 						<label>
 							{q}
-							<textarea bind:value={answers[i]} rows="2" placeholder="Your answer"></textarea>
+							<Textarea bind:value={answers[i]} rows={2} placeholder="Your answer" />
 						</label>
 					</li>
 				{/each}
 			</ol>
 			<div class="inline">
-				<button class="btn primary" type="button" onclick={keepAnswers}>Add answers to the spec</button>
-				<button class="btn" type="button" onclick={dropQuestions}>Discard</button>
+				<Button type="button" onclick={keepAnswers}>Add answers to the spec</Button>
+				<Button variant="outline" type="button" onclick={dropQuestions}>Discard</Button>
 			</div>
 		{/if}
 	</div>
 
 	<div class="grid-2-col">
-		<label>
-			Profile <span class="muted">(the zeroshot cluster config; <code>default</code> lets the classifier choose)</span>
-			<select bind:value={profile}>
+		<label class="ui-field">
+			<span class="ui-field-label">
+				Profile
+				<span class="ui-hint">(the zeroshot cluster config; <code>default</code> lets the classifier choose)</span>
+			</span>
+			<Select bind:value={profile}>
 				{#each ZEROSHOT_PROFILES as name (name)}
 					<option value={name}>{name}</option>
 				{/each}
-			</select>
+			</Select>
 		</label>
-		<label>
-			Delivery <span class="muted">(how finished work leaves the machine)</span>
-			<select bind:value={deliveryLevel}>
+		<label class="ui-field">
+			<span class="ui-field-label">
+				Delivery
+				<span class="ui-hint">(how finished work leaves the machine)</span>
+			</span>
+			<Select bind:value={deliveryLevel}>
 				{#each DELIVERY_LEVELS as level (level)}
 					<option value={level}>{DELIVERY_LABEL[level]}</option>
 				{/each}
-			</select>
+			</Select>
 		</label>
 	</div>
 	<p class="muted" style="margin:0;font-size:13px">
@@ -165,33 +183,40 @@
 		local keeps the work in the project; push, pull request and ship wait for your approval after a passing run.
 	</p>
 
-	<label>
-		Target project <span class="muted">(optional — the folder the cluster works in)</span>
-		<input bind:value={targetProject} placeholder="E:/path/to/repo" />
+	<label class="ui-field">
+		<span class="ui-field-label">
+			Target project
+			<span class="ui-hint">(optional — the folder the cluster works in)</span>
+		</span>
+		<Input bind:value={targetProject} placeholder="E:/path/to/repo" />
 	</label>
 
 	{#if data.open.length > 0}
 		<fieldset class="deps">
 			<legend>
 				<span class="kicker">Blocked by</span>
-				<span class="muted">(optional — this item waits for those; it is never auto-started until they finish)</span>
+				<span class="ui-hint">(optional — this item waits for those; it is never auto-started until they finish)</span>
 			</legend>
 			{#each data.open as item (item.publicId)}
+				{@const badge = statusBadge(item.status)}
 				<label class="dep">
-					<input type="checkbox" bind:group={blockedBy} value={item.publicId} />
-					<span class="badge st-{item.status}">{statusLabel(item.status)}</span>
-					<span>{item.title}</span>
-					<span class="muted mono">{profileLabel(item.profile)}</span>
+					<input type="checkbox" class="ui-check" bind:group={blockedBy} value={item.publicId} />
+					<Badge variant={badge.variant} tone={badge.tone} class="dep-slot">{statusLabel(item.status)}</Badge>
+					<span class="dep-title">{item.title}</span>
+					<span class="muted mono dep-meta">{profileLabel(item.profile)}</span>
 				</label>
 			{/each}
 		</fieldset>
 	{/if}
 
 	{#if error}
-		<p class="notice error" role="alert">{error}</p>
+		<Alert variant="destructive" role="alert">{error}</Alert>
 	{/if}
 	<div class="inline">
-		<button class="btn primary" type="submit" disabled={submitting}>{submitting ? 'Filing…' : 'File work item'}</button>
-		<a class="btn" href={resolve('/inbox')}>Cancel</a>
+		<Button type="submit" disabled={submitting}>
+			{submitting ? 'Filing' : 'File work item'}
+			{#if submitting}<Spinner variant="dots" label="Filing" />{/if}
+		</Button>
+		<Button variant="outline" href={resolve('/inbox')}>Cancel</Button>
 	</div>
-</form>
+</Card>

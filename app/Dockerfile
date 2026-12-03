@@ -12,6 +12,9 @@ COPY . .
 # The local server the hosted SPA calls, baked at build time (vite reads $PUBLIC_API_ORIGIN).
 ARG PUBLIC_API_ORIGIN=http://127.0.0.1:5190
 ENV PUBLIC_API_ORIGIN=$PUBLIC_API_ORIGIN
+# The self-hosted Geist + Geist Mono fonts (OFL-1.1, from @fontsource-variable) ride in the client
+# bundle: Vite hashes the woff2 files into build/client/_app/immutable/assets/, which this image copies
+# wholesale and adapter-node serves as-is — so nginx's immutable /_app/ rule already covers them.
 RUN ADAPTER=static npm run build
 
 FROM nginx:alpine

@@ -1,6 +1,13 @@
 <script lang="ts">
 	import { api } from '$lib/client/api';
 	import { profileLabel } from '$lib/client/format';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import Input from '$lib/components/ui/Input.svelte';
+	import Select from '$lib/components/ui/Select.svelte';
+	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import { ZEROSHOT_PROFILES, type WorkItemDetail, type ZeroshotProfile } from '$lib/types';
 
 	// The classification step, while the item is captured or classifying (chief parity): what the
@@ -51,16 +58,14 @@
 	}
 </script>
 
-<section class="card card-pad panel" aria-label="Classification">
-	<span class="kicker card-kicker">Classification</span>
-
+<Card kicker="Classification" class="panel" aria-label="Classification">
 	{#if item.proposing}
-		<p class="muted" style="margin:0">
-			<span class="typing" aria-hidden="true"></span> Classifying — a proposal is on its way.
+		<p class="muted" style="margin:0;display:flex;align-items:center;gap:8px">
+			<Spinner /> Classifying — a proposal is on its way.
 		</p>
 	{:else if proposal && proposal.profile}
 		<div class="inline">
-			<span class="badge st-classifying">proposed</span>
+			<Badge variant="tag" tone="neutral">proposed</Badge>
 			<strong>{proposal.profile}</strong>
 			{#if proposal.targetProject}<span class="mono">→ {proposal.targetProject}</span>{:else}<span class="muted">
 					→ no target project
@@ -68,30 +73,28 @@
 		</div>
 		{#if proposal.rationale}<p class="muted" style="margin:8px 0 0">{proposal.rationale}</p>{/if}
 		<div class="inline" style="margin-top:12px">
-			<button
-				class="btn primary"
+			<Button
 				type="button"
 				disabled={busy}
 				onclick={() => confirm(proposal!.profile!, proposal!.targetProject ?? undefined)}
 			>
 				Confirm — queue for a run
-			</button>
-			<button class="btn" type="button" disabled={busy} onclick={manual}>Pick manually</button>
+			</Button>
+			<Button variant="outline" type="button" disabled={busy} onclick={manual}>Pick manually</Button>
 		</div>
 	{:else if proposal}
 		<div class="inline">
-			<span class="badge st-review">needs a pick</span>
+			<Badge variant="tag" tone="warn">needs a pick</Badge>
 			<span>{proposal.error ?? 'The classifier could not settle this one.'}</span>
 		</div>
 	{:else}
-		<p class="muted" style="margin:0">
-			No proposal yet. {#if item.lastRunNote}<span class="notice warn" style="display:inline-block;padding:2px 8px">
-					{item.lastRunNote}
-				</span>{/if}
-		</p>
+		<p class="muted" style="margin:0">No proposal yet.</p>
+		{#if item.lastRunNote}
+			<div style="margin:8px 0 0"><Alert variant="warn">{item.lastRunNote}</Alert></div>
+		{/if}
 		<div class="inline" style="margin-top:10px">
-			<button class="btn" type="button" disabled={busy} onclick={propose}>Classify now</button>
-			<button class="btn" type="button" disabled={busy} onclick={manual}>Pick manually</button>
+			<Button variant="outline" type="button" disabled={busy} onclick={propose}>Classify now</Button>
+			<Button variant="outline" type="button" disabled={busy} onclick={manual}>Pick manually</Button>
 		</div>
 	{/if}
 
@@ -105,31 +108,29 @@
 		>
 			<span class="kicker">{proposal && !proposal.profile ? 'Your pick' : 'Pick manually'}</span>
 			<div class="grid-2-col">
-				<label>
-					Profile
-					<select bind:value={pickProfile} disabled={busy}>
+				<label class="ui-field">
+					<span class="ui-field-label">Profile</span>
+					<Select bind:value={pickProfile} disabled={busy}>
 						{#each ZEROSHOT_PROFILES as name (name)}
 							<option value={name}>{name}</option>
 						{/each}
-					</select>
+					</Select>
 				</label>
-				<label>
-					Target project <span class="muted">(optional)</span>
-					<input bind:value={pickTarget} placeholder="E:/path/to/repo" disabled={busy} />
+				<label class="ui-field">
+					<span class="ui-field-label">Target project <span class="ui-hint">(optional)</span></span>
+					<Input bind:value={pickTarget} placeholder="E:/path/to/repo" disabled={busy} />
 				</label>
 			</div>
 			<div class="inline" style="margin-top:10px">
-				<button class="btn primary" type="submit" disabled={busy}>
-					{busy ? 'Confirming…' : 'Confirm — queue for a run'}
-				</button>
-				{#if picking}<button class="btn" type="button" onclick={() => (picking = false)} disabled={busy}>
+				<Button type="submit" disabled={busy}>{busy ? 'Confirming…' : 'Confirm — queue for a run'}</Button>
+				{#if picking}<Button variant="outline" type="button" onclick={() => (picking = false)} disabled={busy}>
 						Cancel
-					</button>{/if}
+					</Button>{/if}
 			</div>
 		</form>
 	{/if}
 
 	{#if error}
-		<p class="notice error" role="alert" style="margin-top:12px">{error}</p>
+		<Alert variant="destructive" role="alert" style="margin-top:12px">{error}</Alert>
 	{/if}
-</section>
+</Card>

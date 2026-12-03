@@ -2,6 +2,12 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount, tick } from 'svelte';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Select from '$lib/components/ui/Select.svelte';
+	import Tabs from '$lib/components/ui/Tabs.svelte';
+	import { eventTone, statusBadge } from '$lib/components/ui/tones';
 	import SystemCheck from '$lib/components/SystemCheck.svelte';
 	import { api } from '$lib/client/api';
 	import {
@@ -33,6 +39,16 @@
 	const tab = $derived(inbox.tab);
 	const rows = $derived(inbox.tab === 'feed' ? [] : inbox.items);
 	const titles = $derived(new Map(rows.map((i) => [i.publicId, i.title])));
+
+	// One entry per tab for the tab bar: its label, its count, its unread dot.
+	const tabs = $derived(
+		INBOX_TABS.map((t) => ({
+			value: t,
+			label: TAB_LABEL[t],
+			count: inbox.counts.tabs[t].total,
+			unread: inbox.counts.tabs[t].unread
+		}))
+	);
 
 	function go(state: InboxUrlState) {
 		// resolve() gives the base; the route types do not model a query string, so it is appended here.
@@ -99,14 +115,17 @@
 <header class="page-head">
 	<span class="kicker">Inbox</span>
 	<h1 class="page-title">{TAB_LABEL[tab]}</h1>
-	<p class="page-sub">
+	<div class="page-sub">
 		{#if inbox.counts.unreadInbox > 0}
-			<strong>{inbox.counts.unreadInbox}</strong> unread. Reading an item marks it read; a new milestone makes it unread again.
+			<span>
+				<strong>{inbox.counts.unreadInbox}</strong> unread. Reading an item marks it read; a new milestone makes it unread
+				again.
+			</span>
 		{:else}
-			Nothing unread. New milestones and anything that needs you land here.
+			<span>Nothing unread. New milestones and anything that needs you land here.</span>
 		{/if}
 		<a href={resolve('/inbox/new')}>File a new item</a>
-	</p>
+	</div>
 </header>
 
 <!-- Only once the call has an answer: a one-line verdict, or that the local server is unreachable. -->
@@ -138,32 +157,21 @@
 </div>
 
 {#if error}
-	<p class="notice error" role="alert">Lost the local server: {error}</p>
+	<Alert variant="destructive" role="alert">Lost the local server: {error}</Alert>
 {/if}
 
-<div class="tabs" role="tablist" aria-label="Inbox tabs">
-	{#each INBOX_TABS as t (t)}
-		{@const n = inbox.counts.tabs[t]}
-		<button
-			id="tab-{t}"
-			class="tab"
-			class:active={t === tab}
-			type="button"
-			role="tab"
-			aria-selected={t === tab}
-			aria-controls="inbox-panel"
-			onclick={() => go(withTab({ project: inbox.project }, t))}
-		>
-			{TAB_LABEL[t]}
-			<span class="tab-count">{n.total}</span>
-			{#if n.unread > 0}<span class="unread-dot" title="{n.unread} unread" aria-label="{n.unread} unread"></span>{/if}
-		</button>
-	{/each}
-</div>
+<Tabs
+	class="inbox-tabs"
+	label="Inbox tabs"
+	controls="inbox-panel"
+	value={tab}
+	items={tabs}
+	onselect={(next) => go(withTab({ project: inbox.project }, next))}
+/>
 
 <div class="scope">
 	<span class="kicker">Project</span>
-	<select
+	<Select
 		aria-label="Project scope"
 		value={inbox.project ?? ''}
 		onchange={(e) => go(withProject({ tab }, (e.currentTarget as HTMLSelectElement).value || null))}
@@ -175,9 +183,9 @@
 		{#if inbox.project && !inbox.projects.some((p) => p.project === inbox.project)}
 			<option value={inbox.project}>{inbox.project} (0)</option>
 		{/if}
-	</select>
+	</Select>
 	{#if inbox.project}
-		<button class="btn" type="button" onclick={() => go(withProject({ tab }, null))}>Clear</button>
+		<Button variant="outline" size="sm" type="button" onclick={() => go(withProject({ tab }, null))}>Clear</Button>
 	{/if}
 </div>
 
@@ -199,22 +207,23 @@
 			</div>
 		{:else}
 			{#each inbox.events as ev (ev.id)}
+				{@const tone = eventTone(ev.kind)}
 				<a
 					class="row card feed-row"
 					class:unread={ev.unread}
 					href={resolve(`/work/${ev.publicId}`)}
 					data-id={ev.publicId}
 				>
-					<span class="ev ev-{ev.kind}">{EVENT_LABEL[ev.kind] ?? ev.kind}</span>
+					<Badge variant="tag" {tone}>{EVENT_LABEL[ev.kind] ?? ev.kind}</Badge>
 					<div class="feed-main">
 						<div class="feed-text">{ev.text}</div>
 						<div class="row-meta">
-							{ev.title}{#if ev.targetProject}<span class="mono"> · {ev.targetProject}</span>{/if} · {timeAgo(
-								ev.createdAt
-							)}
+							<span>{ev.title}</span>
+							{#if ev.targetProject}<span class="mono">· {ev.targetProject}</span>{/if}
+							<span>· {timeAgo(ev.createdAt)}</span>
 						</div>
 					</div>
-					{#if ev.unread}<span class="unread-dot" title="unread" aria-label="unread"></span>{/if}
+					{#if ev.unread}<span class="unread-dot ui-tip" data-tip="unread" aria-label="unread"></span>{/if}
 				</a>
 			{/each}
 		{/if}
@@ -240,6 +249,7 @@
 		{#each rows as item (item.publicId)}
 			{@const urgent = urgentLine(item, titles)}
 			{@const problem = errorLine(item)}
+			{@const badge = statusBadge(item.status)}
 			<a
 				class="row card mail-row"
 				class:unread={item.unread}
@@ -249,22 +259,27 @@
 			>
 				<div>
 					<div class="mail-top">
-						<span class="badge st-{item.status}">{statusLabel(item.status)}</span>
+						<Badge variant={badge.variant} tone={badge.tone}>{statusLabel(item.status)}</Badge>
 						<span class="row-title">{item.title}</span>
-						{#if item.unread}<span class="unread-dot" title="unread" aria-label="unread"></span>{/if}
+						{#if item.unread}<span class="unread-dot ui-tip" data-tip="unread" aria-label="unread"></span>{/if}
 					</div>
 					<div class="row-meta">
-						<span class="pchip">{profileLabel(item.profile)}</span>
+						<Badge variant="outline" class="ui-mono">{profileLabel(item.profile)}</Badge>
 						{#if item.targetProject}<span class="mono">· {item.targetProject}</span>{/if}
-						· {timeAgo(item.updatedAt)}
+						<span>· {timeAgo(item.updatedAt)}</span>
 						{#if item.latestRun && item.latestRun.finishedAt}
-							· run {item.latestRun.status} {fmtDuration(item.latestRun.startedAt, item.latestRun.finishedAt)}
+							<span>
+								· run {item.latestRun.status}
+								{fmtDuration(item.latestRun.startedAt, item.latestRun.finishedAt)}
+							</span>
 						{/if}
 					</div>
 					{#if urgent}<div class="mail-line urgent">↳ {urgent}</div>{/if}
 					{#if problem}<div class="mail-line error">↳ {problem}</div>{/if}
 				</div>
-				{#if item.deliveryLevel !== 'leave-local'}<span class="pchip">{item.deliveryLevel}</span>{/if}
+				{#if item.deliveryLevel !== 'leave-local'}
+					<Badge variant="outline" class="ui-mono">{item.deliveryLevel}</Badge>
+				{/if}
 			</a>
 		{/each}
 	{/if}

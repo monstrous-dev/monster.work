@@ -5,5 +5,7 @@ FROM nginx:alpine
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY index.html /usr/share/nginx/html/index.html
+# The self-hosted fonts — Geist + Geist Mono (SIL OFL 1.1; the licence files ship beside them).
+COPY fonts/ /usr/share/nginx/html/fonts/
 
 EXPOSE 80

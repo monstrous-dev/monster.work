@@ -3,6 +3,13 @@
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/client/api';
 	import { DELIVERY_LABEL, EVENT_LABEL, profileLabel, statusLabel, timeAgo } from '$lib/client/format';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import Select from '$lib/components/ui/Select.svelte';
+	import Separator from '$lib/components/ui/Separator.svelte';
+	import { eventTone, statusBadge } from '$lib/components/ui/tones';
 	import ApprovalGate from '$lib/components/ApprovalGate.svelte';
 	import ClassificationPanel from '$lib/components/ClassificationPanel.svelte';
 	import Dependencies from '$lib/components/Dependencies.svelte';
@@ -29,6 +36,9 @@
 	const running = $derived(item.status === 'running' || starting);
 	const classifying = $derived(item.status === 'captured' || item.status === 'classifying');
 	const settled = $derived(item.status === 'done' || item.status === 'dropped');
+
+	// How the item's status reads in the header.
+	const badge = $derived(statusBadge(item.status));
 
 	const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -117,25 +127,23 @@
 <header class="page-head">
 	<span class="kicker">Work item</span>
 	<h1 class="page-title">{item.title}</h1>
-	<p class="page-sub">
-		<span class="badge st-{item.status}">{statusLabel(item.status)}</span>
-		<span class="pchip">{profileLabel(item.profile)}</span>
-		<span class="pchip">delivery · {DELIVERY_LABEL[item.deliveryLevel]}</span>
+	<div class="page-sub">
+		<Badge variant={badge.variant} tone={badge.tone}>{statusLabel(item.status)}</Badge>
+		<Badge variant="outline" class="ui-mono">{profileLabel(item.profile)}</Badge>
+		<Badge variant="outline" class="ui-mono">delivery · {DELIVERY_LABEL[item.deliveryLevel]}</Badge>
 		{#if item.targetProject}<span class="mono">{item.targetProject}</span>{:else}<span class="muted">
 				no target project
 			</span>{/if}
 		<span class="muted">· filed {timeAgo(item.createdAt)} · updated {timeAgo(item.updatedAt)}</span>
-	</p>
+	</div>
 </header>
 
-{#if error}
-	<p class="notice error" role="alert">{error}</p>
-{/if}
-{#if notice}
-	<p class="notice ok" role="status">{notice.text}</p>
-{/if}
-{#if item.lastRunNote && !classifying}
-	<p class="notice warn">{item.lastRunNote}</p>
+{#if error || notice || (item.lastRunNote && !classifying)}
+	<div class="stack" style="margin-bottom:16px">
+		{#if error}<Alert variant="destructive" role="alert">{error}</Alert>{/if}
+		{#if notice}<Alert variant="ok" role="status">{notice.text}</Alert>{/if}
+		{#if item.lastRunNote && !classifying}<Alert variant="warn">{item.lastRunNote}</Alert>{/if}
+	</div>
 {/if}
 
 <div class="grid-2">
@@ -147,90 +155,86 @@
 		{#if item.recap}
 			<RecapCard recap={item.recap} />
 		{/if}
-		<div class="card card-pad">
-			<span class="kicker card-kicker">Spec</span>
+		<Card kicker="Spec">
 			<pre class="spec">{item.spec}</pre>
-		</div>
+		</Card>
 		<RunLedger {item} onchange={changed} />
-		<div class="card card-pad">
-			<span class="kicker card-kicker">Conversation</span>
+		<Card kicker="Conversation">
 			<ChatPanel publicId={item.publicId} />
-		</div>
+		</Card>
 	</section>
 
 	<aside class="stack">
-		<div class="card card-pad">
-			<span class="kicker card-kicker">Execute</span>
-			<div class="inline">
-				<button class="btn primary" onclick={run} disabled={running}>
-					{item.status === 'running' ? 'A run is live' : starting ? 'Starting…' : 'Run with zeroshot'}
-				</button>
-			</div>
+		<Card kicker="Execute" compact>
+			<Button type="button" onclick={run} disabled={running}>
+				{item.status === 'running' ? 'A run is live' : starting ? 'Starting…' : 'Run with zeroshot'}
+			</Button>
 			<p class="muted" style="margin:10px 0 0;font-size:13px">
 				Spawns <code>zeroshot run spec.md --no-isolation --provider pi</code> with a 20-minute rope. Zeroshot's own review
 				gates and verdicts apply; the outcome lands in the run ledger and the feed.
 			</p>
-			<label class="field" style="margin-top:14px">
-				Delivery
-				<select value={item.deliveryLevel} disabled={running || settled || deliveryBusy} onchange={setDelivery}>
+			<Separator style="margin-top:14px" />
+			<label class="ui-field" style="margin-top:14px">
+				<span class="ui-field-label">Delivery</span>
+				<Select value={item.deliveryLevel} disabled={running || settled || deliveryBusy} onchange={setDelivery}>
 					{#each DELIVERY_LEVELS as level (level)}
 						<option value={level}>{DELIVERY_LABEL[level]}</option>
 					{/each}
-				</select>
+				</Select>
 			</label>
 			<p class="muted" style="margin:8px 0 0;font-size:13px">
 				Leave local keeps the work in the project. Push, pull request and ship wait for your approval after a passing
 				run.
 			</p>
-		</div>
+		</Card>
 
 		<Dependencies {item} open={data.open} onchange={changed} />
 
-		<dl class="rows card card-pad">
-			<span class="kicker card-kicker" style="grid-column:1/-1">Item</span>
-			<dt>Latest run id</dt>
-			<dd>
-				{#if item.runId}<span class="mono">{item.runId}</span>{:else}<span class="muted">—</span>{/if}
-			</dd>
-			<dt>Runs</dt>
-			<dd>{item.runs.length}</dd>
-			<dt>Updates</dt>
-			<dd>
-				{item.events.length}{#if item.unread}<span class="muted"> · unread</span>{/if}
-			</dd>
-			<dt>Public id</dt>
-			<dd><span class="mono">{item.publicId}</span></dd>
-		</dl>
+		<Card kicker="Item" compact>
+			<dl class="rows">
+				<dt>Latest run id</dt>
+				<dd>
+					{#if item.runId}<span class="mono">{item.runId}</span>{:else}<span class="muted">—</span>{/if}
+				</dd>
+				<dt>Runs</dt>
+				<dd class="ui-num">{item.runs.length}</dd>
+				<dt>Updates</dt>
+				<dd class="ui-num">
+					{item.events.length}{#if item.unread}<span class="muted"> · unread</span>{/if}
+				</dd>
+				<dt>Public id</dt>
+				<dd><span class="mono">{item.publicId}</span></dd>
+			</dl>
+		</Card>
 
-		<div class="card card-pad">
-			<span class="kicker card-kicker">Close</span>
-			<button
-				class="btn danger"
+		<Card kicker="Close" compact>
+			<Button
+				variant="destructive-outline"
 				type="button"
 				onclick={drop}
 				disabled={dropBusy || item.status === 'dropped' || item.status === 'running'}
 			>
 				{dropBusy ? 'Closing…' : 'Close item'}
-			</button>
+			</Button>
 			<p class="muted" style="margin:10px 0 0;font-size:13px">
 				A closed item lives in the Inbox’s Closed tab — readable, never run.
 			</p>
-		</div>
+		</Card>
 	</aside>
 </div>
 
 {#if item.events.length > 0}
-	<section class="card card-pad" style="margin-top:20px" aria-label="Updates">
-		<span class="kicker card-kicker">Updates</span>
+	<Card kicker="Updates" class="span-all" style="margin-top:20px" aria-label="Updates">
 		<ul class="feed">
 			{#each item.events as ev (ev.id)}
 				<li>
-					<span class="ev ev-{ev.kind}">{EVENT_LABEL[ev.kind] ?? ev.kind}</span> <span>{ev.text}</span>
-					<span class="muted mono">{timeAgo(ev.createdAt)}</span>
+					<Badge variant="tag" tone={eventTone(ev.kind)}>{EVENT_LABEL[ev.kind] ?? ev.kind}</Badge>
+					<span>{ev.text}</span>
+					<span class="muted mono ui-num">{timeAgo(ev.createdAt)}</span>
 				</li>
 			{/each}
 		</ul>
-	</section>
+	</Card>
 {/if}
 
 <p class="muted" style="margin-top:20px;font-size:13px"><a href={resolve('/inbox')}>← Back to the Inbox</a></p>

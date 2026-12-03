@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { api } from '$lib/client/api';
 	import { approvalPanel, DELIVERY_LABEL } from '$lib/client/format';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 	import type { WorkItemDetail } from '$lib/types';
 
 	// The approval gate (ADR-0008): when the item sits in review, this says what waits and takes
@@ -66,18 +69,25 @@
 </script>
 
 {#if panel}
-	<section class="card card-pad gate" class:delivery={panel.kind === 'delivery'} aria-label="Approval gate">
-		<span class="kicker card-kicker">Approval gate</span>
-		<h2 class="gate-head">{panel.kind === 'delivery' ? `Delivery ${level} awaits your yes` : panel.headline}</h2>
-		<p class="muted" style="margin:6px 0 14px">{panel.detail}</p>
-		<div class="inline">
-			<button class="btn primary" type="button" disabled={busy !== null} onclick={approve}>
-				{busy === 'approve' ? 'Delivering…' : 'Approve'}
-			</button>
-			<button class="btn danger" type="button" disabled={busy !== null} onclick={reject}>
-				{busy === 'reject' ? 'Rejecting…' : 'Reject'}
-			</button>
+	<Card class="gate" kicker="Approval gate" tone={panel.kind === 'delivery' ? 'ok' : 'warn'} aria-label="Approval gate">
+		{#snippet title()}
+			<h2 class="gate-head">
+				{panel.kind === 'delivery' ? `Delivery ${level} awaits your yes` : panel.headline}
+			</h2>
+		{/snippet}
+		<div class="stack">
+			<p class="muted" style="margin:0">{panel.detail}</p>
+			<div class="inline">
+				<Button type="button" disabled={busy !== null} onclick={approve}>
+					{busy === 'approve' ? 'Delivering…' : 'Approve'}
+				</Button>
+				<Button variant="destructive-outline" type="button" disabled={busy !== null} onclick={reject}>
+					{busy === 'reject' ? 'Rejecting…' : 'Reject'}
+				</Button>
+			</div>
+			{#if error}
+				<Alert variant="destructive" role="alert">{error}</Alert>
+			{/if}
 		</div>
-		{#if error}<p class="notice error" role="alert" style="margin-top:12px">{error}</p>{/if}
-	</section>
+	</Card>
 {/if}

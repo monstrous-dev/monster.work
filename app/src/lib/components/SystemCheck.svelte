@@ -3,6 +3,11 @@
 	import { onMount } from 'svelte';
 	import { ApiError, api, serverUrl } from '$lib/client/api';
 	import { timeAgo } from '$lib/client/format';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import Skeleton from '$lib/components/ui/Skeleton.svelte';
+	import Table from '$lib/components/ui/Table.svelte';
 	import type { CapabilityReport } from '$lib/types';
 
 	// The system check, in two looks: the full card on /settings and a compact strip on /inbox.
@@ -64,7 +69,7 @@
 {#if variant === 'strip'}
 	{#if failure}
 		<div class="syscheck bad" role="status">
-			<span class="dot fail"></span>
+			<span class="ui-dot ui-dot-danger" aria-hidden="true"></span>
 			<span>{failure}</span>
 			{#if unreachable}
 				<a href={serverUrl()}>Open it →</a>
@@ -72,7 +77,7 @@
 		</div>
 	{:else if report}
 		<div class="syscheck {report.ok ? 'good' : 'warn'}" role="status">
-			<span class="dot {report.ok ? 'ok' : 'fail'}"></span>
+			<span class="ui-dot {report.ok ? 'ui-dot-ok' : 'ui-dot-warn'}" aria-hidden="true"></span>
 			<span>
 				System check: <strong>{summary}</strong>{#if failed.length > 0}
 					— {failed.map((c) => c.label).join(', ')}{/if}
@@ -82,40 +87,47 @@
 		</div>
 	{/if}
 {:else}
-	<section class="card card-pad syscheck-card" aria-busy={busy}>
-		<div class="syscheck-head">
-			<span class="kicker card-kicker" style="margin:0">System check</span>
-			<button class="btn" onclick={() => check(true)} disabled={busy}>Re-check</button>
+	<Card
+		class="syscheck-card"
+		kicker="System check"
+		description="Is everything installed? Each line is a timeboxed probe of this machine — nothing leaves it."
+		aria-busy={busy}
+		aria-label="System check"
+	>
+		{#snippet actions()}
+			<Button variant="outline" size="sm" type="button" onclick={() => check(true)} disabled={busy}>Re-check</Button>
+		{/snippet}
+		<div class="stack">
+			{#if failure}
+				<Alert variant="destructive" role="alert">
+					{failure}
+					{#if unreachable}
+						<a href={serverUrl()}>Open the local server</a>
+					{/if}
+				</Alert>
+			{:else if report}
+				<Alert variant={report.ok ? 'ok' : 'warn'}>
+					{summary}. Checked {timeAgo(report.generatedAt)}.
+					{#if failed.length > 0}
+						Needs attention: {failed.map((c) => c.label).join(', ')}.
+					{/if}
+				</Alert>
+				<Table caption="System check results" columns={['Check', 'Detail']}>
+					{#each report.checks as c (c.key)}
+						<tr>
+							<th scope="row">
+								<span class="ui-dot {c.ok ? 'ui-dot-ok' : 'ui-dot-danger'}" aria-hidden="true"></span>
+								{c.label}
+							</th>
+							<td class="mono">{c.detail}</td>
+						</tr>
+					{/each}
+				</Table>
+			{:else}
+				<p class="muted" aria-busy="true">Probing…</p>
+				<Skeleton class="ui-skeleton-text" />
+				<Skeleton class="ui-skeleton-text" />
+			{/if}
 		</div>
-		<p class="muted" style="margin:0 0 12px">
-			Is everything installed? Each line is a timeboxed probe of this machine — nothing leaves it.
-		</p>
-
-		{#if failure}
-			<p class="notice error" role="alert">
-				{failure}
-				{#if unreachable}
-					<a href={serverUrl()}>Open the local server</a>
-				{/if}
-			</p>
-		{:else if report}
-			<p class="notice {report.ok ? 'ok' : 'warn'}">
-				{summary}. Checked {timeAgo(report.generatedAt)}.
-				{#if failed.length > 0}
-					Needs attention: {failed.map((c) => c.label).join(', ')}.
-				{/if}
-			</p>
-			<ul class="syscheck-rows">
-				{#each report.checks as c (c.key)}
-					<li class="syscheck-row">
-						<span class="dot {c.ok ? 'ok' : 'fail'}" aria-hidden="true"></span>
-						<span class="syscheck-label">{c.label}</span>
-						<span class="syscheck-detail mono">{c.detail}</span>
-					</li>
-				{/each}
-			</ul>
-		{:else}
-			<p class="muted">Probing…</p>
-		{/if}
-	</section>
+	</Card>
 {/if}

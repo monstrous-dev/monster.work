@@ -2,6 +2,10 @@
 	import { onMount } from 'svelte';
 	import { ApiError, api, chatStreamUrl, pairingToken } from '$lib/client/api';
 	import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Spinner from '$lib/components/ui/Spinner.svelte';
+	import Textarea from '$lib/components/ui/Textarea.svelte';
 
 	// The work-item conversation (ADR-0020). One EventSource per mount carries everything: the
 	// stored history, live deltas, the final reply, errors. A send is optimistic — the line appears
@@ -176,28 +180,36 @@
 				{#if draft}
 					<p class="msg-body">{draft}</p>
 				{:else}
-					<span class="typing" aria-label="thinking"></span>
+					<Spinner label="thinking" />
 				{/if}
 			</div>
 		{/if}
 	</div>
 
 	{#if blocked}
-		<p class="notice error" role="alert">{blocked}</p>
-		<div class="inline" style="margin-top:10px">
-			<button class="btn" onclick={connect}>Reconnect</button>
+		<div class="stack">
+			<Alert variant="destructive" role="alert">{blocked}</Alert>
+			<div class="inline">
+				<Button variant="outline" type="button" onclick={connect}>Reconnect</Button>
+			</div>
 		</div>
 	{:else if error}
-		<p class="notice error" role="alert">{error}</p>
+		<Alert variant="destructive" role="alert">{error}</Alert>
 	{/if}
 
 	<form class="chat-composer" onsubmit={send}>
-		<textarea bind:value={text} rows="2" placeholder="Ask about this item, or sharpen the spec…" onkeydown={key}
-		></textarea>
+		<Textarea
+			variant="bare"
+			bind:value={text}
+			rows={2}
+			placeholder="Ask about this item, or sharpen the spec…"
+			aria-label="Message the manager"
+			onkeydown={key}
+		></Textarea>
 		{#if busy}
-			<button class="btn" type="button" onclick={stop}>Stop</button>
+			<Button variant="outline" type="button" onclick={stop}>Stop</Button>
 		{:else}
-			<button class="btn primary" type="submit" disabled={!text.trim() || !connected}>Send</button>
+			<Button type="submit" disabled={!text.trim() || !connected}>Send</Button>
 		{/if}
 	</form>
 	<p class="chat-foot muted">

@@ -1,6 +1,13 @@
 <script lang="ts">
 	import { api } from '$lib/client/api';
 	import { fmtDuration, receiptRows, timeAgo } from '$lib/client/format';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import Input from '$lib/components/ui/Input.svelte';
+	import Table from '$lib/components/ui/Table.svelte';
+	import { statusBadge } from '$lib/components/ui/tones';
 	import type { WorkItemDetail, ZeroshotReceipt } from '$lib/types';
 
 	// The run ledger: every zeroshot run of the item — status, when, how long, what it amounted to
@@ -28,52 +35,58 @@
 		}
 	}
 
+	/** The verdict in words: a finished run passed or paused for review; anything else is its status. */
 	const verdict = (run: WorkItemDetail['runs'][number]): string =>
 		run.status === 'done' ? 'passed' : run.status === 'review' ? 'paused for review' : run.status;
 </script>
 
-<section class="card card-pad" aria-label="Run ledger">
-	<span class="kicker card-kicker">Run ledger</span>
+<Card kicker="Run ledger" aria-label="Run ledger">
 	{#if item.runs.length === 0}
 		<p class="muted" style="margin:0">No zeroshot run yet.</p>
 	{:else}
-		<div class="list">
+		<Table caption="Zeroshot runs" columns={['Run', 'Status', 'Started', 'Duration']}>
 			{#each item.runs as run (run.id)}
-				<div class="card card-pad run" class:live={run.status === 'running'}>
-					<div class="inline" style="justify-content:space-between">
-						<span class="inline">
-							<span class="badge st-{run.status}">{run.status}</span>
-							<strong>{verdict(run)}</strong>
-						</span>
-						<span class="muted mono">
-							#{run.id}{#if run.runId}
-								· {run.runId}{/if} · {timeAgo(run.startedAt)} · {fmtDuration(run.startedAt, run.finishedAt)}
-						</span>
-					</div>
-					{#if run.error}
-						<p class="notice error" style="margin-top:10px">{run.error}</p>
-					{:else if run.summary}
-						<p class="spec" style="margin-top:10px;background:var(--sand)">{run.summary}</p>
-					{/if}
-					{#if run.receipt}
-						<details class="receipt">
-							<summary>Receipt</summary>
-							<dl class="rows receipt-rows">
-								{#each receiptRows(run.receipt as ZeroshotReceipt) as [label, value] (label)}
-									<dt>{label}</dt>
-									<dd>{value}</dd>
-								{/each}
-							</dl>
-						</details>
-					{/if}
-				</div>
+				{@const badge = statusBadge(run.status)}
+				<tr class:run-live={run.status === 'running'}>
+					<td class="ui-num">
+						#{run.id}{#if run.runId}
+							<span class="muted"> · {run.runId}</span>{/if}
+					</td>
+					<td><Badge variant={badge.variant} tone={badge.tone}>{verdict(run)}</Badge></td>
+					<td class="ui-num">{timeAgo(run.startedAt)}</td>
+					<td class="ui-num">{fmtDuration(run.startedAt, run.finishedAt)}</td>
+				</tr>
+				{#if run.error || run.summary || run.receipt}
+					<tr class="run-detail">
+						<td colspan="4">
+							{#if run.error}
+								<Alert variant="destructive">{run.error}</Alert>
+							{:else if run.summary}
+								<pre class="spec">{run.summary}</pre>
+							{/if}
+							{#if run.receipt}
+								<details class="receipt">
+									<summary>Receipt</summary>
+									<dl class="rows receipt-rows">
+										{#each receiptRows(run.receipt as ZeroshotReceipt) as [label, value] (label)}
+											<dt>{label}</dt>
+											<dd>{value}</dd>
+										{/each}
+									</dl>
+								</details>
+							{/if}
+						</td>
+					</tr>
+				{/if}
 			{/each}
-		</div>
+		</Table>
 	{/if}
 
 	<form class="inline note-form" onsubmit={addNote} style="margin-top:14px">
-		<input bind:value={note} maxlength="2000" placeholder="Add a note — it lands in the feed" aria-label="Note" />
-		<button class="btn" type="submit" disabled={busyNote || !note.trim()}>{busyNote ? 'Adding…' : 'Add note'}</button>
+		<Input bind:value={note} maxlength={2000} placeholder="Add a note — it lands in the feed" aria-label="Note" />
+		<Button variant="outline" type="submit" disabled={busyNote || !note.trim()}>
+			{busyNote ? 'Adding…' : 'Add note'}
+		</Button>
 	</form>
-	{#if error}<p class="notice error" role="alert" style="margin-top:10px">{error}</p>{/if}
-</section>
+	{#if error}<Alert variant="destructive" role="alert" style="margin-top:10px">{error}</Alert>{/if}
+</Card>

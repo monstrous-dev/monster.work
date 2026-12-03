@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { api } from '$lib/client/api';
 	import { profileLabel, statusLabel } from '$lib/client/format';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import { statusBadge } from '$lib/components/ui/tones';
 	import type { BoardItem, WorkItemDetail } from '$lib/types';
 
 	// The dependencies editor: the open items this one waits on. An item with unfinished targets
@@ -46,33 +51,35 @@
 	}
 </script>
 
-<section class="card card-pad" aria-label="Dependencies">
-	<span class="kicker card-kicker">Blocked by</span>
+<Card kicker="Blocked by" compact aria-label="Dependencies">
 	{#if open.length === 0 && item.blockedBy.length === 0}
 		<p class="muted" style="margin:0">Nothing else is open — nothing to wait on.</p>
 	{:else}
 		<div class="dep-list">
 			{#each item.blockedBy.filter((id) => !known.has(id)) as id (id)}
 				<label class="dep">
-					<input type="checkbox" bind:group={chosen} value={id} />
-					<span class="mono">{id.slice(0, 8)}</span>
-					<span class="muted">(not open any more)</span>
+					<input type="checkbox" class="ui-check" bind:group={chosen} value={id} />
+					<span class="mono dep-slot">{id.slice(0, 8)}</span>
+					<span class="muted dep-body">(not open any more)</span>
 				</label>
 			{/each}
 			{#each open as other (other.publicId)}
+				{@const badge = statusBadge(other.status)}
 				<label class="dep">
-					<input type="checkbox" bind:group={chosen} value={other.publicId} />
-					<span class="badge st-{other.status}">{statusLabel(other.status)}</span>
-					<span>{other.title}</span>
-					<span class="muted mono">{profileLabel(other.profile)}</span>
+					<input type="checkbox" class="ui-check" bind:group={chosen} value={other.publicId} />
+					<Badge variant={badge.variant} tone={badge.tone} class="dep-slot">{statusLabel(other.status)}</Badge>
+					<span class="dep-title">{other.title}</span>
+					<span class="muted mono dep-meta">{profileLabel(other.profile)}</span>
 				</label>
 			{/each}
 		</div>
 		<div class="inline" style="margin-top:10px">
-			<button class="btn" type="button" disabled={busy || !dirty} onclick={save}>
+			<Button variant="outline" type="button" disabled={busy || !dirty} onclick={save}>
 				{busy ? 'Saving…' : 'Save dependencies'}
-			</button>
-			{#if dirty}<button class="btn" type="button" onclick={() => (chosen = [...item.blockedBy])}>Undo</button>{/if}
+			</Button>
+			{#if dirty}<Button variant="outline" type="button" onclick={() => (chosen = [...item.blockedBy])}>
+					Undo
+				</Button>{/if}
 		</div>
 	{/if}
 	{#if item.blocks.length > 0}
@@ -80,5 +87,5 @@
 			Holds up {item.blocks.length === 1 ? 'one open item' : `${item.blocks.length} open items`} until it is done or closed.
 		</p>
 	{/if}
-	{#if error}<p class="notice error" role="alert" style="margin-top:10px">{error}</p>{/if}
-</section>
+	{#if error}<Alert variant="destructive" role="alert" style="margin-top:10px">{error}</Alert>{/if}
+</Card>

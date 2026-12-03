@@ -4,6 +4,12 @@
 	import { ApiError, api, homeStreamUrl, pairingToken } from '$lib/client/api';
 	import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
 	import { renderLite } from '$lib/client/markdown';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Spinner from '$lib/components/ui/Spinner.svelte';
+	import Textarea from '$lib/components/ui/Textarea.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 
 	// The chat-first homepage: one persistent conversation with the conductor — pi running inside
 	// this server with five tools (ledger, list, read, file, run). Every tool call is an action chip
@@ -280,7 +286,7 @@
 					</p>
 					<div class="starters">
 						{#each STARTERS as s (s.label)}
-							<button class="starter" type="button" onclick={() => starter(s.prompt)}>{s.label}</button>
+							<Button variant="outline" size="sm" type="button" onclick={() => starter(s.prompt)}>{s.label}</Button>
 						{/each}
 					</div>
 				</div>
@@ -308,11 +314,10 @@
 			{#if chips.length > 0}
 				<div class="chips">
 					{#each chips as c (c.key)}
-						<span class="chip tool {c.phase} {c.ok ? '' : 'bad'}">
-							<span class="chip-dot" aria-hidden="true"></span>
+						<Badge variant="tag" tone={c.phase === 'start' ? 'active' : c.ok ? 'ok' : 'danger'} class="tool-chip">
 							{#if c.href}<a href={c.href}>{c.text}</a>{:else}{c.text}{/if}
 							{#if c.short}<span class="chip-short">{c.short}</span>{/if}
-						</span>
+						</Badge>
 					{/each}
 				</div>
 			{/if}
@@ -326,32 +331,37 @@
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
 						<div class="msg-body lite">{@html renderLite(draft, base)}</div>
 					{:else}
-						<span class="typing" aria-label="thinking"></span>
+						<Spinner label="thinking" />
 					{/if}
 				</div>
 			{/if}
 		</div>
 
 		{#if blocked}
-			<p class="notice error" role="alert">{blocked}</p>
-			<div class="inline" style="margin:8px 0 0">
-				<button class="btn" onclick={connect}>Reconnect</button>
+			<div class="stack">
+				<Alert variant="destructive" role="alert">{blocked}</Alert>
+				<div class="inline">
+					<Button variant="outline" type="button" onclick={connect}>Reconnect</Button>
+				</div>
 			</div>
 		{:else if error}
-			<p class="notice error" role="alert">{error}</p>
+			<Alert variant="destructive" role="alert">{error}</Alert>
 		{/if}
 
 		<form class="home-composer" onsubmit={send}>
-			<textarea
-				bind:this={taEl}
+			<Textarea
+				variant="bare"
+				bind:ref={taEl}
 				bind:value={text}
-				rows="1"
+				rows={1}
 				placeholder="Describe work, ask about the board, or say “run it”…"
-				onkeydown={key}></textarea>
+				aria-label="Message the conductor"
+				onkeydown={key}
+			></Textarea>
 			{#if busy}
-				<button class="btn" type="button" onclick={stop}>Stop</button>
+				<Button variant="outline" type="button" onclick={stop}>Stop</Button>
 			{:else}
-				<button class="btn primary" type="submit" disabled={!text.trim() || !connected}>Send</button>
+				<Button type="submit" disabled={!text.trim() || !connected}>Send</Button>
 			{/if}
 		</form>
 		<p class="home-foot muted">
@@ -362,22 +372,29 @@
 	</section>
 
 	<aside class="home-rail">
-		<div class="rail-block">
-			<div class="rail-kicker">Inbox</div>
-			<a class="rail-row" href={resolve('/inbox')}>Mailbox <span class="chip">{board.unread}</span></a>
+		<Card kicker="Inbox" compact>
+			<a class="rail-row" href={resolve('/inbox')}>
+				Mailbox
+				{#if board.unread > 0}
+					<span class="chip" title="{board.unread} unread">{board.unread}</span>
+				{:else}
+					<span class="ui-num muted">{board.unread}</span>
+				{/if}
+			</a>
 			<div class="rail-grid">
-				<a href={resolve('/inbox?tab=open')}>open <b>{board.captured + board.classifying + board.queued}</b></a>
-				<a href={resolve('/inbox?tab=in-progress')}>running <b>{board.running}</b></a>
-				<a href={resolve('/inbox?tab=in-review')}>in review <b>{board.review}</b></a>
-				<a href={resolve('/inbox?tab=errors')}>errors <b>{board.failed}</b></a>
-				<a href={resolve('/inbox?tab=done')}>done <b>{board.done}</b></a>
-				<a href={resolve('/inbox?tab=closed')}>closed <b>{board.dropped}</b></a>
+				<a href={resolve('/inbox?tab=open')}>
+					open <b class="ui-num">{board.captured + board.classifying + board.queued}</b>
+				</a>
+				<a href={resolve('/inbox?tab=in-progress')}>running <b class="ui-num">{board.running}</b></a>
+				<a href={resolve('/inbox?tab=in-review')}>in review <b class="ui-num">{board.review}</b></a>
+				<a href={resolve('/inbox?tab=errors')}>errors <b class="ui-num">{board.failed}</b></a>
+				<a href={resolve('/inbox?tab=done')}>done <b class="ui-num">{board.done}</b></a>
+				<a href={resolve('/inbox?tab=closed')}>closed <b class="ui-num">{board.dropped}</b></a>
 			</div>
-		</div>
-		<div class="rail-block">
-			<div class="rail-kicker">Shortcuts</div>
+		</Card>
+		<Card kicker="Shortcuts" compact>
 			<a class="rail-row" href={resolve('/inbox/new')}>New item</a>
 			<a class="rail-row" href={resolve('/settings')}>Settings &amp; system check</a>
-		</div>
+		</Card>
 	</aside>
 </div>
