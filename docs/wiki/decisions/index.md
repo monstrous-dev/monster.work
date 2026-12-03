@@ -1,0 +1,7 @@
+# Decisions
+
+- [Planned Railway wiring: Doorway at apex, App at app.monster.work](./planned-railway-wiring-doorway-at-apex-app-at-app-monster-wo.md) - Domain plan: `monster.work` apex → Doorway (site service), `app.monster.work` → App service. Note the App surface will deploy as a page that loads but cannot re
+- [Monorepo hosts monster.work as the product home (site/ + app/)](./monorepo-hosts-monster-work-as-the-product-home-site-app.md) - The monorepo splits into `site/` (Doorway) and `app/` — a complete rebuild of chief, renamed **monster.work**, per the user's stack preferences file (`E:\stack-
+- [monster.work app core: zeroshot execution + in-process pi runtime, fresh start](./monster-work-app-core-zeroshot-execution-in-process-pi-runti.md) - Refined during the grill-docs session (2026-12-03): the `app/` rebuild is a **fresh app with no history** — no migration of `~/.chief/data`. Its execution core
+- [In-process pi embed (Jantje pattern) for backend intelligence](./in-process-pi-embed-jantje-pattern-for-backend-intelligence.md) - Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\.dev-patterns\pi-dev-in-process-ag
+- [Zeroshot-native thin manager for monster.work webapp](./zeroshot-native-thin-manager-for-monster-work-webapp.md) - Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed and approvals are zeroshot eve

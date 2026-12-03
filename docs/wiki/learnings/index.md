@@ -1,0 +1,9 @@
+# Learnings
+
+- [monster.work repo & Railway project are empty shells; domain parked at GoDaddy](./monster-work-repo-railway-project-are-empty-shells-domain-pa.md) - `monstrous-dev/monster.work` on GitHub and the existing `monster.work` Railway project both exist but contain nothing. The domain `monster.work` is owned and pa
+- [Chief SPA build provenance has no natural source in the monorepo](./chief-spa-build-provenance-has-no-natural-source-in-the-mono.md) - Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's `apps/app` must serve its adapter-static SPA build. Three options exist: (a) manual sync r
+- [ADR numbering for chief/new-project chain](./adr-numbering-for-chief-new-project-chain.md) - Chief's ADR chain sits at 0018; the two new decisions land as ADR-0019 (zeroshot as core) and ADR-0020 (in-process pi embed). Scout showed 0021/0023 elsewhere —
+- [Chief vs zeroshot domain gap](./chief-vs-zeroshot-domain-gap.md) - Zeroshot natively provides JSON graph profiles, per-run records, verdicts, human approvals, and Active Memory, but has no counterpart to chief's archetypes, ver
+- [Chief process died silently for an hour; server availability cannot rely on manual starts](./chief-process-died-silently-for-an-hour-server-availability-.md) - A real incident: the chief process died silently and the DB was dead for an hour before anyone noticed. Any remote-control surface (monster.work) must not assum
+- [Grill session settled six chief ADRs (0017–0022)](./grill-session-settled-six-chief-adrs-0017-0022.md) - The grill-with-docs session produced settled ADRs 0017–0022 covering: pairing token auth, fresh rebuild as monorepo, zeroshot core, in-process pi, thin manager,
+- [Pairing token seam for local vs hosted build](./pairing-token-seam-for-local-vs-hosted-build.md) - The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build without redesign. Deploy

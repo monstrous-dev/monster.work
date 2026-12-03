@@ -1,0 +1,225 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	RUN_TIMEOUT_MS,
+	buildZeroshotArgs,
+	composeSpec,
+	liveRunCount,
+	resolveCwd,
+	startZeroshotRun,
+	stopAllRuns,
+	type RunOptions,
+	type ZeroshotRunner
+} from '$lib/server/zeroshot';
+import { createWorkItem, getWorkItemByPublicId } from '$lib/server/workitems';
+import { freshDb } from '$lib/server/testing';
+import type { WorkItem } from '$lib/types';
+
+// ——— the execution core, with the CLI behind an injectable runner ———
+
+let TMP = '';
+beforeEach(() => {
+	TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'monster-zeroshot-'));
+});
+afterEach(() => {
+	fs.rmSync(TMP, { recursive: true, force: true });
+	vi.restoreAllMocks();
+});
+
+const V7_RECEIPT = JSON.parse(
+	fs.readFileSync(new URL('./__fixtures__/receipt-v7.json', import.meta.url), 'utf8')
+) as Record<string, unknown>;
+
+const item = (over: Partial<Parameters<typeof createWorkItem>[0]> = {}, d = freshDb()): WorkItem =>
+	createWorkItem(
+		{
+			title: 'Fix the login button',
+			spec: 'The login button never submits on Safari 17.',
+			targetProject: TMP,
+			...over
+		},
+		d
+	);
+
+/** Like the real runner: reports the child pid, writes the atomic receipt where the adapter asked. */
+const okRunner = (receipt: unknown = V7_RECEIPT) =>
+	vi.fn(async (args: string[], opts: RunOptions) => {
+		opts.onSpawn?.(4321, () => {});
+		const resultFile = args[args.indexOf('--result-file') + 1] as string;
+		fs.writeFileSync(resultFile, JSON.stringify(receipt), 'utf8');
+		return { code: 0, stdout: 'cluster complete\n', stderr: '' };
+	});
+
+const failRunner = (code: number, stderr: string, timedOut = false) =>
+	vi.fn(async (_args: string[], opts: RunOptions) => {
+		opts.onSpawn?.(4321, () => {});
+		return { code, stdout: '', stderr, timedOut };
+	});
+
+describe('buildZeroshotArgs / composeSpec', () => {
+	it('the argv is file-based, isolation off, pi provider, quiet, with the receipt path — no delivery flags', () => {
+		const args = buildZeroshotArgs('in.md', 'out.json');
+		expect(args).toEqual([
+			'run',
+			'in.md',
+			'--no-isolation',
+			'--provider',
+			'pi',
+			'--quiet',
+			'--result-file',
+			'out.json'
+		]);
+		expect(args).not.toContain('--pr');
+		expect(args).not.toContain('--ship');
+		expect(RUN_TIMEOUT_MS).toBeGreaterThanOrEqual(20 * 60_000);
+	});
+
+	it('spec.md carries the title, the spec, the target and how to finish', () => {
+		const md = composeSpec({
+			publicId: 'pub-1',
+			title: 'Fix login',
+			spec: 'Button does nothing on Safari.',
+			targetProject: 'E:/repo'
+		});
+		expect(md).toContain('# Fix login');
+		expect(md).toContain('Button does nothing on Safari.');
+		expect(md).toContain('E:/repo');
+		expect(md).toContain('Finish with a short summary');
+		expect(composeSpec({ publicId: 'pub-1', title: 't', spec: 's', targetProject: null })).toContain('(none');
+	});
+});
+
+describe('resolveCwd', () => {
+	it('is the target when it is a directory, the home when there is no target, an error otherwise', () => {
+		expect(resolveCwd(TMP, 'E:/home')).toEqual({ cwd: TMP });
+		expect(resolveCwd(null, 'E:/home')).toEqual({ cwd: 'E:/home' });
+		expect(resolveCwd(path.join(TMP, 'nope'), 'E:/home')).toMatchObject({
+			error: expect.stringContaining('not a directory')
+		});
+		const file = path.join(TMP, 'file.txt');
+		fs.writeFileSync(file, 'x');
+		expect(resolveCwd(file, 'E:/home')).toMatchObject({ error: expect.stringContaining('not a directory') });
+	});
+});
+
+describe('startZeroshotRun', () => {
+	it("writes spec.md under items/<publicId>, runs the CLI in the target project, and lands the run as done with zeroshot's run id", async () => {
+		const d = freshDb();
+		const it_ = item({}, d);
+		const runner = okRunner();
+		const { run, done } = startZeroshotRun(it_, { runner, database: d, itemsDir: TMP });
+
+		// The ledger row exists before the child does.
+		expect(run.status).toBe('running');
+		expect(getWorkItemByPublicId(it_.publicId, d)?.status).toBe('running');
+
+		const finished = await done;
+		const [args, opts] = runner.mock.calls[0];
+		const specFile = path.join(TMP, it_.publicId, 'spec.md');
+		expect(args).toEqual([
+			'run',
+			specFile,
+			'--no-isolation',
+			'--provider',
+			'pi',
+			'--quiet',
+			'--result-file',
+			path.join(TMP, it_.publicId, `run-${run.id}.zsresult.json`)
+		]);
+		expect(fs.existsSync(specFile)).toBe(true); // the spec stays: it is the item's, not engine text
+		expect(fs.existsSync(args[7] as string)).toBe(true); // the receipt stays for the ledger
+		expect(opts.cwd).toBe(TMP);
+		expect(opts.timeoutMs).toBe(RUN_TIMEOUT_MS);
+
+		expect(finished).toMatchObject({
+			id: run.id,
+			status: 'done',
+			runId: 'flaming-falcon-53',
+			summary: 'cluster complete',
+			error: null
+		});
+		expect(getWorkItemByPublicId(it_.publicId, d)).toMatchObject({
+			status: 'done',
+			runId: 'flaming-falcon-53',
+			latestRun: { status: 'done' }
+		});
+		expect(liveRunCount()).toBe(0);
+	});
+
+	it('falls back to the home directory when the item names no target project', async () => {
+		const d = freshDb();
+		const runner = okRunner();
+		const { done } = startZeroshotRun(item({ targetProject: undefined }, d), {
+			runner,
+			database: d,
+			itemsDir: TMP,
+			home: TMP
+		});
+		await done;
+		expect(runner.mock.calls[0][1].cwd).toBe(TMP);
+	});
+
+	it('fails the run when the CLI exits non-zero, keeping the stderr tail as the reason and the item as failed', async () => {
+		const d = freshDb();
+		const it_ = item({}, d);
+		const runner = failRunner(1, 'Error: provider "pi" is not configured\n');
+		const { done } = startZeroshotRun(it_, { runner, database: d, itemsDir: TMP });
+		expect(await done).toMatchObject({
+			status: 'failed',
+			runId: null,
+			error: 'Error: provider "pi" is not configured'
+		});
+		expect(getWorkItemByPublicId(it_.publicId, d)).toMatchObject({ status: 'failed', runId: null });
+	});
+
+	it('labels a timeout', async () => {
+		const d = freshDb();
+		const { done } = startZeroshotRun(item({}, d), { runner: failRunner(-1, '', true), database: d, itemsDir: TMP });
+		expect(await done).toMatchObject({ status: 'failed', error: 'timed out after 20 min' });
+	});
+
+	it('resolves a spawn failure (ENOENT) as a failed step, never a throw', async () => {
+		const d = freshDb();
+		const { done } = startZeroshotRun(item({}, d), {
+			runner: failRunner(-1, 'spawn zeroshot.cmd ENOENT'),
+			database: d,
+			itemsDir: TMP
+		});
+		expect(await done).toMatchObject({ status: 'failed', error: 'spawn zeroshot.cmd ENOENT' });
+	});
+
+	it('refuses a target project that is not a directory without spawning', async () => {
+		const d = freshDb();
+		const runner = okRunner();
+		const { done } = startZeroshotRun(item({ targetProject: path.join(TMP, 'gone') }, d), {
+			runner,
+			database: d,
+			itemsDir: TMP
+		});
+		expect(await done).toMatchObject({ status: 'failed', error: expect.stringContaining('not a directory') });
+		expect(runner).not.toHaveBeenCalled();
+	});
+});
+
+describe('stopAllRuns', () => {
+	it("kills only the recorded child (through the runner's own handle) and fails the ledger with the reason", async () => {
+		const d = freshDb();
+		let killed = false;
+		const runner: ZeroshotRunner = async (_args, opts) => {
+			opts.onSpawn?.(9999, () => {
+				killed = true;
+			});
+			await new Promise((r) => setTimeout(r, 40));
+			return { code: -1, stdout: '', stderr: '' };
+		};
+		const { done } = startZeroshotRun(item({}, d), { runner, database: d, itemsDir: TMP });
+		await new Promise((r) => setTimeout(r, 10));
+		expect(liveRunCount()).toBe(1);
+		expect(stopAllRuns('server shutdown')).toBe(1);
+		expect(killed).toBe(true);
+		expect(await done).toMatchObject({ status: 'failed', error: 'server shutdown' });
+		expect(liveRunCount()).toBe(0);
+	});
+});

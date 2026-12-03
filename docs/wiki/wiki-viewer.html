@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>monster.work Wiki Viewer</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github.min.css" media="all" id="hljs-light" disabled />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css" media="all" id="hljs-dark" disabled />
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/highlight.min.js"></script>
+  <style>
+    :root {
+      --bg: #ffffff; --surface: #f6f8fa; --surface-hover: #eaeef2;
+      --border: #d0d7de; --text: #1f2328; --text-secondary: #656d76;
+      --accent: #0969da; --accent-hover: #0550ae; --code-bg: #f6f8fa;
+      --code-text: #1f2328; --pre-bg: #ffffff; --quote-border: #d0d7de;
+      --quote-bg: #f6f8fa; --table-stripe: #f6f8fa; --link: #0969da;
+      --hr: #d8dee4; --danger: #cf222e; --sidebar-bg: #f6f8fa;
+      --sidebar-border: #d0d7de; --shadow: 0 1px 3px rgba(0,0,0,0.08);
+      --sidebar-width: 260px; --toolbar-height: 48px;
+    }
+    html[data-theme="dark"], html[data-theme="auto"].system-dark {
+      --bg: #0d1117; --surface: #161b22; --surface-hover: #1c2128;
+      --border: #30363d; --text: #e6edf3; --text-secondary: #8b949e;
+      --accent: #58a6ff; --accent-hover: #79c0ff; --code-bg: #161b22;
+      --code-text: #e6edf3; --pre-bg: #0d1117; --quote-border: #30363d;
+      --quote-bg: #161b22; --table-stripe: #161b22; --link: #58a6ff;
+      --hr: #21262d; --danger: #f85149; --sidebar-bg: #161b22;
+      --sidebar-border: #30363d; --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      font-size: 16px; line-height: 1.7; color: var(--text); background: var(--bg);
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    .app-layout { display: flex; flex: 1; min-height: 0; }
+    .sidebar {
+      width: var(--sidebar-width); flex-shrink: 0; background: var(--sidebar-bg);
+      border-right: 1px solid var(--sidebar-border); display: flex; flex-direction: column;
+      overflow: hidden; height: calc(100vh - var(--toolbar-height));
+      position: sticky; top: var(--toolbar-height);
+    }
+    .sidebar-header {
+      padding: 12px 16px; font-size: 13px; font-weight: 600;
+      color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--sidebar-border); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .sidebar-toggle-label { cursor: pointer; color: var(--accent); font-size: 11px; text-transform: none; letter-spacing: normal; font-weight: 500; }
+    .sidebar-toggle-label:hover { text-decoration: underline; }
+    .sidebar-scroll { flex: 1; overflow-y: auto; padding: 8px 0; }
+    .sidebar-scroll::-webkit-scrollbar { width: 6px; }
+    .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .tree-group-label {
+      padding: 4px 16px 2px; font-size: 11px; font-weight: 600;
+      color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 4px;
+    }
+    .tree-item {
+      display: flex; align-items: center; gap: 6px; padding: 5px 16px 5px 24px;
+      font-size: 13px; color: var(--text); text-decoration: none; cursor: pointer;
+      transition: background 0.12s; border: none; background: none; width: 100%;
+      text-align: left; font-family: inherit; line-height: 1.4;
+    }
+    .tree-item:hover { background: var(--surface-hover); }
+    .tree-item.active { background: var(--accent); color: #fff; font-weight: 500; }
+    .tree-item .tree-icon { flex-shrink: 0; opacity: 0.6; }
+    .tree-item.active .tree-icon { opacity: 1; }
+    .tree-item .tree-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .breadcrumb {
+      padding: 8px 24px; font-size: 13px; color: var(--text-secondary);
+      border-bottom: 1px solid var(--border); background: var(--bg);
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0;
+    }
+    .breadcrumb a { color: var(--link); text-decoration: none; cursor: pointer; }
+    .breadcrumb a:hover { text-decoration: underline; }
+    .breadcrumb .separator { color: var(--text-secondary); font-size: 12px; }
+    .breadcrumb .current { color: var(--text); font-weight: 500; }
+    .toolbar {
+      height: var(--toolbar-height); flex-shrink: 0; background: var(--surface);
+      border-bottom: 1px solid var(--border); padding: 0 16px;
+      display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow);
+      position: sticky; top: 0; z-index: 30;
+    }
+    .toolbar .file-name {
+      font-weight: 600; font-size: 13px; color: var(--text);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
+    }
+    .toolbar button {
+      background: var(--accent); color: #fff; border: none; border-radius: 6px;
+      padding: 5px 12px; font-size: 12px; font-weight: 500; cursor: pointer;
+      transition: background 0.15s; white-space: nowrap;
+    }
+    .toolbar button:hover { background: var(--accent-hover); }
+    .toolbar .nav-btn {
+      background: none; color: var(--text); border: 1px solid var(--border);
+      padding: 4px 8px; display: flex; align-items: center; gap: 2px; font-size: 13px;
+    }
+    .toolbar .nav-btn:hover { background: var(--surface-hover); }
+    .toolbar .nav-btn:disabled { opacity: 0.35; cursor: default; background: none; }
+    .theme-toggle {
+      background: none !important; color: var(--text) !important;
+      border: 1px solid var(--border) !important; padding: 4px 7px !important;
+      display: flex; align-items: center; gap: 4px; font-size: 13px !important;
+      border-radius: 6px; cursor: pointer; flex-shrink: 0;
+    }
+    .theme-toggle:hover { background: var(--surface-hover) !important; }
+    .theme-toggle svg { width: 15px; height: 15px; }
+    .container {
+      flex: 1; overflow-y: auto; padding: 32px 40px 80px;
+      max-width: 960px; margin: 0 auto; width: 100%;
+    }
+    .container::-webkit-scrollbar { width: 8px; }
+    .container::-webkit-scrollbar-track { background: transparent; }
+    .container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .md-body h1,.md-body h2,.md-body h3,.md-body h4,.md-body h5,.md-body h6 { margin-top: 24px; margin-bottom: 16px; font-weight: 600; line-height: 1.25; }
+    .md-body h1 { font-size: 2em; padding-bottom: 0.3em; border-bottom: 1px solid var(--hr); }
+    .md-body h2 { font-size: 1.5em; padding-bottom: 0.3em; border-bottom: 1px solid var(--hr); }
+    .md-body h3 { font-size: 1.25em; }
+    .md-body h4 { font-size: 1em; }
+    .md-body h5 { font-size: 0.875em; }
+    .md-body h6 { font-size: 0.85em; color: var(--text-secondary); }
+    .md-body p { margin-bottom: 16px; }
+    .md-body a { color: var(--link); text-decoration: none; cursor: pointer; }
+    .md-body a:hover { text-decoration: underline; }
+    .md-body strong { font-weight: 600; }
+    .md-body del { text-decoration: line-through; color: var(--text-secondary); }
+    .md-body ul,.md-body ol { margin-bottom: 16px; padding-left: 2em; }
+    .md-body li { margin-bottom: 4px; }
+    .md-body li > p { margin-bottom: 8px; }
+    .md-body blockquote { margin: 0 0 16px; padding: 8px 16px; border-left: 4px solid var(--quote-border); background: var(--quote-bg); color: var(--text-secondary); }
+    .md-body code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 85%; background: var(--code-bg); padding: 0.2em 0.4em; border-radius: 6px; color: var(--code-text); }
+    .md-body pre { margin-bottom: 16px; padding: 16px; overflow: auto; border-radius: 8px; background: var(--pre-bg); line-height: 1.5; }
+    .md-body pre code { display: block; background: none; padding: 0; border-radius: 0; font-size: 13px; white-space: pre; word-wrap: normal; }
+    .md-body table { border-collapse: collapse; width: 100%; margin-bottom: 16px; overflow: auto; }
+    .md-body th,.md-body td { border: 1px solid var(--border); padding: 8px 13px; }
+    .md-body th { font-weight: 600; background: var(--surface); }
+    .md-body tr:nth-child(even) td { background: var(--table-stripe); }
+    .md-body hr { border: none; border-top: 2px solid var(--hr); margin: 24px 0; }
+    .md-body img { max-width: 100%; border-radius: 8px; margin: 8px 0; }
+    .md-body input[type="checkbox"] { margin-right: 6px; accent-color: var(--accent); }
+    .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 20px; gap: 20px; }
+    .loading-state .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top: 3px solid var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-state p { color: var(--text-secondary); font-size: 15px; }
+    .error-banner { background: #ffebe9; border: 1px solid var(--danger); color: var(--danger); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; }
+    html[data-theme="dark"] .error-banner, html[data-theme="auto"].system-dark .error-banner { background: #3d1214; }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .sidebar.show-mobile { display: flex; position: fixed; inset: 0; z-index: 50; width: 100%; height: 100%; top: var(--toolbar-height); }
+      .container { padding: 20px 16px 60px; }
+      .breadcrumb { padding: 6px 16px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar" id="toolbar">
+    <button class="nav-btn" id="backBtn" title="Back" disabled>
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8L2 12L6 16"/><path d="M2 12H22"/></svg>
+    </button>
+    <button class="nav-btn" id="fwdBtn" title="Forward" disabled>
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8L22 12L18 16"/><path d="M2 12H22"/></svg>
+    </button>
+    <span class="file-name" id="fileName">monster.work Wiki</span>
+    <button id="sidebarToggle" title="Toggle sidebar">&#9776;</button>
+    <button id="homeBtn">Home</button>
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        <line x1="1" y1="12" x2="3" y2="12"/><line x21="21" y1="12" x2="23" y2="12"/>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="app-layout">
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <span>Wiki Pages</span>
+        <span class="sidebar-toggle-label" id="closeSidebarBtn">&#215; close</span>
+      </div>
+      <div style="padding:8px 10px;border-bottom:1px solid var(--sidebar-border);flex-shrink:0;">
+        <input id="wikiSearch" type="search" placeholder="Filter pages…" autocomplete="off" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid var(--sidebar-border);background:transparent;color:inherit;font-size:13px;">
+      </div>
+      <div class="sidebar-scroll" id="sidebarScroll"></div>
+    </nav>
+
+    <div class="main-area">
+      <div class="breadcrumb" id="breadcrumb">
+        <a id="breadcrumbHome">Wiki</a>
+        <span class="separator">/</span>
+        <span class="current" id="breadcrumbCurrent">loading...</span>
+      </div>
+      <div class="container" id="container">
+        <article class="md-body" id="output">
+          <div class="loading-state"><div class="spinner"></div><p>Loading wiki...</p></div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <script>
+var WIKI_CONTENT = {
+  "architecture/file-tree.md": `---
+type: Artifact
+title: File tree
+description: Complete project file listing with per-file descriptions.
+timestamp: "2026-12-03T12:33:24.040Z"
+---
+
+# File tree — generated 2026-12-03T12:33:24.060Z
+# Respects .wiki_ignore exclusions.
+# [description] — shorthand summary of each file's function
+
+.
+├── .pi/ [pi coding-agent harness's per-project state directory]
+│   └── todos/ [pi session todo/state files; currently empty]
+├── docs/ [documentation root; currently holds only the wiki]
+│   └── wiki/ [OKF knowledge wiki: overview, glossary, index, memory, concepts]
+└── .wiki_ignore [exclude list for wiki staleness detection (wiki itself, node_modules/, dist/, caches)]
+`,
+  "decisions/index.md": `# Decisions
+
+- [Planned Railway wiring: Doorway at apex, App at app.monster.work](./planned-railway-wiring-doorway-at-apex-app-at-app-monster-wo.md) - Domain plan: \`monster.work\` apex → Doorway (site service), \`app.monster.work\` → App service. Note the App surface will deploy as a page that loads but cannot re
+- [Monorepo hosts monster.work as the product home (site/ + app/)](./monorepo-hosts-monster-work-as-the-product-home-site-app.md) - The monorepo splits into \`site/\` (Doorway) and \`app/\` — a complete rebuild of chief, renamed **monster.work**, per the user's stack preferences file (\`E:\\stack-
+- [monster.work app core: zeroshot execution + in-process pi runtime, fresh start](./monster-work-app-core-zeroshot-execution-in-process-pi-runti.md) - Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`. Its execution core 
+`,
+  "decisions/monorepo-hosts-monster-work-as-the-product-home-site-app.md": `---
+type: Decision
+title: Monorepo hosts monster.work as the product home (site/ + app/)
+description: "The monorepo splits into \`site/\` (Doorway) and \`app/\` — a complete rebuild of chief, renamed **monster.work**, per the user's stack preferences file (\`E:\\stack-"
+tags: [monorepo, monster.work, chief, architecture]
+timestamp: "2026-12-03T13:06:59.746Z"
+---
+
+# Monorepo hosts monster.work as the product home (site/ + app/)
+
+The monorepo splits into \`site/\` (Doorway) and \`app/\` — a complete rebuild of chief, renamed **monster.work**, per the user's stack preferences file (\`E:\\stack-preferences-smb.md\`). This supersedes the earlier "convert all 4 superforms routes" plan: a fresh UI speaks REST from day one.
+
+Scope settled on option (a): full product port — UI **and** local server (intake→classify→delegate→finalize pipeline, board/inbox/projects/work APIs, store, on-demand lifecycle with lock.json + serve launcher, /healthz, W3 CORS/token hardening). Dual-adapter: \`adapter-node\` locally (127.0.0.1:5190), \`adapter-static\` to Railway. Fresh app with NO history (no \`~/.chief/data\` migration); chief stays working until parity, then retires; chief's ADRs are the behavior spec, its code only reference. Execution core: zeroshot (ADR-0019); webapp agent intelligence: pi embedded in-process per the dev-patterns Jantje pattern (ADR-0020); prefs §22 (SvelteKit handles server+UI) holds.
+`,
+  "decisions/monster-work-app-core-zeroshot-execution-in-process-pi-runti.md": `---
+type: Decision
+title: "monster.work app core: zeroshot execution + in-process pi runtime, fresh start"
+description: "Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`. Its execution core "
+tags: [monster.work, zeroshot, pi, architecture, rebuild]
+status: accepted
+timestamp: "2026-12-03T13:24:15.693Z"
+---
+
+# monster.work app core: zeroshot execution + in-process pi runtime, fresh start
+
+Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`. Its execution core is **zeroshot** (\`the-open-engine/zeroshot\`): work items run as zeroshot runs through native JSON graph profiles; the webapp consumes zeroshot programmatically (JSON-RPC \`target serve\`, \`--result-file\` receipts, per-run records) and manages work on top (intake, board/inbox/feed, approvals, delivery). The webapp's own agent intelligence (grilling, classification chat, work-item conversations) embeds **pi in-process** via the SDK per \`E:\\.dev-patterns\\pi-dev-in-process-agent-runtime\` (Jantje production pattern). Zeroshot nodes keep zeroshot's own pi CLI adapter. Chief ADRs: 0018 (fresh rebuild + retirement), 0019 (zeroshot core), 0020 (in-process pi).
+`,
+  "decisions/planned-railway-wiring-doorway-at-apex-app-at-app-monster-wo.md": `---
+type: Decision
+title: "Planned Railway wiring: Doorway at apex, App at app.monster.work"
+description: "Domain plan: \`monster.work\` apex → Doorway (site service), \`app.monster.work\` → App service. Note the App surface will deploy as a page that loads but cannot re"
+tags: [railway, dns, architecture]
+timestamp: "2026-12-03T13:03:13.015Z"
+---
+
+# Planned Railway wiring: Doorway at apex, App at app.monster.work
+
+Domain plan: \`monster.work\` apex → Doorway (site service), \`app.monster.work\` → App service. Note the App surface will deploy as a page that loads but cannot reach the local monster.work server until W3 (CORS allowlist + pairing token, chief ADR-0017) lands in the rebuilt local server; Doorway ships fully day one.
+`,
+  "glossary.md": `---
+type: Glossary
+title: Glossary
+description: Key terms for this project.
+timestamp: "2026-12-03T12:33:46.031Z"
+---
+
+# Glossary
+
+This workspace has no application code yet, so the current vocabulary is the
+wiki/harness terminology itself. Project-domain terms should be added here as
+they are introduced.
+
+| Term | Definition |
+|------|------------|
+| OKF | Open Knowledge Format — the file layout used by \`docs/wiki/\`: Markdown files with YAML frontmatter (\`type\`, \`title\`, \`description\`, \`timestamp\`) plus cross-links. |
+| OKF concept | One self-contained Markdown page in \`docs/wiki/\` describing a single fact, decision, entity, or artifact. |
+| \`docs/wiki/\` | The project's knowledge wiki; the authoritative index of the codebase and the injected context for every agent session. |
+| Injected surfaces | The three always-loaded wiki files — \`overview.md\`, \`index.md\`, \`memory.md\` — that every session's system prompt carries. |
+| Wikilink | A cross-link between concepts (e.g. \`[[id]]\` or relative Markdown links); broken targets are flagged as lint warnings. |
+| \`.wiki_ignore\` | Root-level exclude list for wiki staleness detection (e.g. \`docs/wiki/\` itself, \`node_modules/\`, \`dist/\`). |
+| Staleness | A wiki footer shown when tracked project files changed after the last \`wiki_mark_synced\`. |
+| \`wiki_mark_synced\` | Operation that clears the staleness footer and regenerates \`index.md\` and \`memory.md\` digests. |
+| pi | The coding-agent harness driving this workspace; its per-project state lives under \`.pi/\`. |
+| Session state | pi's per-project data under \`.pi/todos/\` (empty today); ephemeral runtime state, excluded from the wiki. |
+`,
+  "index.md": `---
+okf_version: "0.2"
+---
+
+# Project Knowledge Wiki
+
+<!-- wiki-nav:start -->
+## Navigation map
+
+Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 4 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-03T12:33:58.280Z.
+
+Each entry: [title](concept-id.md) — description. Links are clickable in /wiki; pass the concept-id (link target minus .md) to wiki_get.
+
+### Core concepts
+
+- [Glossary](glossary.md) — Key terms for this project.
+- [Overview](overview.md) — What this project contains and its structure.
+
+### Architecture
+
+- [File tree](architecture/file-tree.md) — Complete project file listing with per-file descriptions.
+
+### Pages
+
+- [Page Templates](pages/TEMPLATES.md) — Reference templates for Concept, Entity, and Artifact pages. Follow these when using wiki_note_page.
+<!-- wiki-nav:end -->
+
+An [OKF](https://github.com/earendil-works/okf) bundle documenting this project.
+
+- [Overview](./overview.md) — What this project contains and its structure
+- [File tree](./architecture/file-tree.md) — Complete project file listing
+- [Glossary](./glossary.md) — Key terms for this project
+- [Pages](./pages/) — Concepts, entities, and artifacts of this project
+`,
+  "learnings/chief-spa-build-provenance-has-no-natural-source-in-the-mono.md": `---
+type: Learning
+title: Chief SPA build provenance has no natural source in the monorepo
+description: "Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's \`apps/app\` must serve its adapter-static SPA build. Three options exist: (a) manual sync r"
+tags: [chief, ci, monorepo]
+timestamp: "2026-12-03T13:03:13.013Z"
+---
+
+# Chief SPA build provenance has no natural source in the monorepo
+
+Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's \`apps/app\` must serve its adapter-static SPA build. Three options exist: (a) manual sync ritual from chief sessions, (b) monster.work CI checking out a private chief repo with a PAT, (c) chief-side CI pushing the artifact. Recommended: (a) now, upgrade to (b) once chief lands on GitHub — avoids publishing chief source prematurely.
+`,
+  "learnings/index.md": `# Learnings
+
+- [monster.work repo & Railway project are empty shells; domain parked at GoDaddy](./monster-work-repo-railway-project-are-empty-shells-domain-pa.md) - \`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.work\` is owned and pa
+- [Chief SPA build provenance has no natural source in the monorepo](./chief-spa-build-provenance-has-no-natural-source-in-the-mono.md) - Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's \`apps/app\` must serve its adapter-static SPA build. Three options exist: (a) manual sync r
+`,
+  "learnings/monster-work-repo-railway-project-are-empty-shells-domain-pa.md": `---
+type: Learning
+title: monster.work repo & Railway project are empty shells; domain parked at GoDaddy
+description: \`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.work\` is owned and pa
+tags: [railway, dns, deployment]
+timestamp: "2026-12-03T13:03:13.010Z"
+---
+
+# monster.work repo & Railway project are empty shells; domain parked at GoDaddy
+
+\`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.work\` is owned and parked (GoDaddy NS / domaincontrol, parking IPs) — unused, so apex and \`app.monster.work\` subdomain are free to wire to Railway services via the GoDaddy→Railway skill.
+`,
+  "memory.md": `---
+okf_version: "0.2"
+---
+
+<!-- wiki-memory:start -->
+# Memory — the live contract
+
+Auto-generated digest of the most recent conventions, decisions, rules and
+development patterns, plus architecture and global patterns — newest first.
+The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T13:24:15.698Z.
+
+## Recent Decisions
+
+- [monster.work app core: zeroshot execution + in-process pi runtime, fresh start](decisions/monster-work-app-core-zeroshot-execution-in-process-pi-runti.md) — Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`.… (2026-12-03)
+- [Monorepo hosts monster.work as the product home (site/ + app/)](decisions/monorepo-hosts-monster-work-as-the-product-home-site-app.md) — The monorepo splits into \`site/\` (Doorway) and \`app/\` — a complete rebuild of chief, renamed **monster.work**, per the user's stack preferen… (2026-12-03)
+- [Planned Railway wiring: Doorway at apex, App at app.monster.work](decisions/planned-railway-wiring-doorway-at-apex-app-at-app-monster-wo.md) — Domain plan: \`monster.work\` apex → Doorway (site service), \`app.monster.work\` → App service. Note the App surface will deploy as a page that… (2026-12-03)
+
+## Preferences & Conventions
+
+- [Stack preferences live at E:\\stack-preferences-smb.md](preferences/stack-preferences-live-at-e-stack-preferences-smb-md.md) — The user maintains canonical stack preferences in \`E:\\stack-preferences-smb.md\`, to be applied "where applicable" to any rebuild. Key deltas… (2026-12-03)
+
+## Recent Learnings — development patterns
+
+- [Chief SPA build provenance has no natural source in the monorepo](learnings/chief-spa-build-provenance-has-no-natural-source-in-the-mono.md) — Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's \`apps/app\` must serve its adapter-static SPA build. Three options exis… (2026-12-03)
+- [monster.work repo & Railway project are empty shells; domain parked at GoDaddy](learnings/monster-work-repo-railway-project-are-empty-shells-domain-pa.md) — \`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.w… (2026-12-03)
+
+## Architecture
+
+- [File tree](architecture/file-tree.md) — Complete project file listing with per-file descriptions. (2026-12-03)
+
+<!-- wiki-memory:end -->
+`,
+  "overview.md": `---
+type: System Overview
+title: Overview
+description: What this project contains and its structure.
+timestamp: "2026-12-03T12:33:46.031Z"
+---
+
+# Overview
+
+This is a freshly bootstrapped workspace. As of this snapshot it contains **no
+application code, no package manifest, no README, and no git history** — only
+the agent knowledge bundle at \`docs/wiki/\`, agent session state under \`.pi/\`,
+and a \`.wiki_ignore\` file. This document describes what actually exists; as the
+project takes shape it should be rewritten to describe the real codebase.
+
+The substantive content today is \`docs/wiki/\`, an OKF (Open Knowledge Format)
+wiki. It holds this overview, a glossary, a per-file tree under
+\`architecture/\`, and reference templates under \`pages/\` for documenting
+concepts, entities, and artifacts. The wiki is the authoritative index of the
+project: every session's system prompt injects \`overview.md\`, \`index.md\`, and
+\`memory.md\`, so keeping those three current is the maintenance priority.
+
+The workspace is driven by the **pi** coding agent harness. \`.pi/todos/\` is pi's
+per-project session state directory (currently empty), and \`.wiki_ignore\`
+excludes paths from wiki staleness detection — wiki edits themselves
+(\`docs/wiki/\`) plus conventional build/dependency/cache directories such as
+\`node_modules/\` and \`dist/\`.
+`,
+  "pages/artifacts/chief-online-surface-handoff-spec-option-a.md": `---
+type: Artifact
+title: Chief online surface handoff spec (option A)
+description: "Approved handoff spec for chief's two-surface architecture: static marketing homepage + hosted static SPA (\`app.<domain>\`) that serves chief's UI and calls the "
+tags: [chief, handoff, spa, cors, security, local-first]
+timestamp: "2026-12-03T12:38:51.567Z"
+---
+
+# Chief online surface handoff spec (option A)
+
+Approved handoff spec for chief's two-surface architecture: static marketing homepage + hosted static SPA (\`app.<domain>\`) that serves chief's UI and calls the **local** chief server (adapter-node, loopback-only) for all APIs — no online processing. Build order: W1 doorway stopgap → W2 dual-adapter SPA build (env-selected \`CHIEF_ADAPTER=static\`, convert 4 superforms routes to REST) → W3 local-server hardening (CORS allowlist, preflight + \`Access-Control-Allow-Private-Network\`, Host/DNS-rebinding check, Jupyter-style pairing token \`X-Chief-Token\`) → W4 launcher/auto-start UX → W5 hosting/domain choice (Cloudflare Pages suggested).
+`,
+  "pages/artifacts/index.md": `# Artifacts
+
+_Documents, diagrams, and deliverables will be listed here._
+- [Chief online surface handoff spec (option A)](./chief-online-surface-handoff-spec-option-a.md) - Approved handoff spec for chief's two-surface architecture: static marketing homepage + hosted static SPA (\`app.<domain>\`) that serves chief's UI and calls the 
+`,
+  "pages/concepts/index.md": `# Concepts
+
+_Abstract ideas and definitions will be listed here._
+`,
+  "pages/entities/index.md": `# Entities
+
+_Concrete named things will be listed here._
+`,
+  "pages/index.md": `# Pages
+
+Knowledge graph: concepts, entities, and artifacts that make up this project.
+
+- [Concepts](./concepts/) — Abstract ideas, definitions, and categories
+- [Entities](./entities/) — Concrete named things, systems, tools, and records
+- [Artifacts](./artifacts/) — Documents, diagrams, code files, and deliverables
+- [Chief online surface handoff spec (option A)](./artifacts/chief-online-surface-handoff-spec-option-a.md) — Approved handoff spec for chief's two-surface architecture: static marketing homepage + hosted static SPA (\`app.<domain>\`) that serves chief's UI and calls the 
+`,
+  "pages/TEMPLATES.md": `---
+type: Concept
+title: Page Templates
+description: Reference templates for Concept, Entity, and Artifact pages. Follow these when using wiki_note_page.
+timestamp: 2026-12-03T12:33:24.040Z
+---
+# Page Templates
+
+Use these when documenting the projectbase with \`wiki_note_page\`. Each type has
+a stable structure so pages are consistent, skimmable, and well-linked.
+
+## Concept (abstract ideas, definitions, patterns, categories)
+
+\`\`\`markdown
+## What is it?
+[One paragraph — clear definition the team can agree on.]
+
+## Why does it matter?
+[What problem it solves, what depends on it, or what would break without it.]
+
+## Key rules / properties
+- [Characteristic or invariant]
+- [Edge case to watch for]
+
+## Relationships
+- [[entity-that-implements-this]] — how
+- [[related-concept]] — how
+
+## Source
+- \\\`path/to/file.ts\\\` — implements or references this concept
+\`\`\`
+
+## Entity (concrete named things: endpoints, services, models, tools)
+
+\`\`\`markdown
+## What is it?
+[Concrete thing — what it IS, where it lives.]
+
+## Why does it matter?
+[Its role in the system, who/what depends on it.]
+
+## Details
+- **Location**: \\\`path/to/file\\\`
+- **Interface / Schema**: [key fields, methods, routes, or shape]
+- **Configuration**: [env vars, flags, settings]
+
+## Relationships
+- [[concept-it-implements]] — what abstract idea this instantiates
+- [[entity-it-depends-on]] — dependency or peer
+
+## Lifecycle
+- First added: [when, why]
+- Significant changes: [date — what changed]
+\`\`\`
+
+## Artifact (deliverables: diagrams, reports, specs, configs, screenshots)
+
+\`\`\`markdown
+## What is it?
+[Document, diagram, report, or file — what it contains.]
+
+## What it documents
+- [[entity-or-concept]] — what this artifact describes or supports
+
+## Details
+- **Format**: [diagram type, file format, tool used]
+- **Location**: \\\`path/to/file\\\`
+
+## Source
+- Generated from: [what data, process, or session produced it]
+\`\`\`
+`,
+  "preferences/index.md": `# Preferences
+
+- [Stack preferences live at E:\\stack-preferences-smb.md](./stack-preferences-live-at-e-stack-preferences-smb-md.md) - The user maintains canonical stack preferences in \`E:\\stack-preferences-smb.md\`, to be applied "where applicable" to any rebuild. Key deltas vs chief: Impeccabl
+`,
+  "preferences/stack-preferences-live-at-e-stack-preferences-smb-md.md": `---
+type: Preference
+title: "Stack preferences live at E:\\stack-preferences-smb.md"
+description: "The user maintains canonical stack preferences in \`E:\\stack-preferences-smb.md\`, to be applied "where applicable" to any rebuild. Key deltas vs chief: Impeccabl"
+tags: [preferences, stack]
+timestamp: "2026-12-03T13:06:59.777Z"
+---
+
+# Stack preferences live at E:\\stack-preferences-smb.md
+
+The user maintains canonical stack preferences in \`E:\\stack-preferences-smb.md\`, to be applied "where applicable" to any rebuild. Key deltas vs chief: Impeccable + Bits UI for UI, Superforms+Zod validation, embedded SQLite local-first, no Better Auth (ADR-0009/0017), Vitest/ESLint/Prettier, Railway deploy target.
+`,
+};
+var WIKI_PAGES = [
+    { path: "index.md", label: "Project Knowledge Wiki", group: "" },
+    { path: "glossary.md", label: "Glossary", group: "" },
+    { path: "memory.md", label: "Memory — the live contract", group: "" },
+    { path: "overview.md", label: "Overview", group: "" },
+    { path: "architecture/file-tree.md", label: "File tree", group: "Architecture" },
+    { path: "decisions/index.md", label: "Decisions", group: "Decisions" },
+    { path: "decisions/monorepo-hosts-monster-work-as-the-product-home-site-app.md", label: "Monorepo hosts monster.work as the product home (site/ + app/)", group: "Decisions" },
+    { path: "decisions/monster-work-app-core-zeroshot-execution-in-process-pi-runti.md", label: "monster.work app core: zeroshot execution + in-process pi runtime, fresh start", group: "Decisions" },
+    { path: "decisions/planned-railway-wiring-doorway-at-apex-app-at-app-monster-wo.md", label: "Planned Railway wiring: Doorway at apex, App at app.monster.work", group: "Decisions" },
+    { path: "learnings/chief-spa-build-provenance-has-no-natural-source-in-the-mono.md", label: "Chief SPA build provenance has no natural source in the monorepo", group: "Learnings" },
+    { path: "learnings/index.md", label: "Learnings", group: "Learnings" },
+    { path: "learnings/monster-work-repo-railway-project-are-empty-shells-domain-pa.md", label: "monster.work repo & Railway project are empty shells; domain parked at GoDaddy", group: "Learnings" },
+    { path: "pages/TEMPLATES.md", label: "Page Templates", group: "Pages" },
+    { path: "pages/index.md", label: "Pages", group: "Pages" },
+    { path: "pages/artifacts/index.md", label: "Artifacts", group: "Pages / Artifacts" },
+    { path: "pages/artifacts/chief-online-surface-handoff-spec-option-a.md", label: "Chief online surface handoff spec (option A)", group: "Pages / Artifacts" },
+    { path: "pages/concepts/index.md", label: "Concepts", group: "Pages / Concepts" },
+    { path: "pages/entities/index.md", label: "Entities", group: "Pages / Entities" },
+    { path: "preferences/index.md", label: "Preferences", group: "Preferences" },
+    { path: "preferences/stack-preferences-live-at-e-stack-preferences-smb-md.md", label: "Stack preferences live at E:\\stack-preferences-smb.md", group: "Preferences" }
+];
+(function(){
+var a=document.getElementById("hljs-light"),d=document.getElementById("hljs-dark"),t=document.getElementById("themeToggle"),i=document.getElementById("themeIcon");
+function g(){try{return localStorage.getItem("mdv-theme")||"auto"}catch(e){return"auto"}}
+function l(o){var h=document.documentElement;h.setAttribute("data-theme",o);var k=o==="dark"||(o==="auto"&&window.matchMedia("(prefers-color-scheme: dark)").matches);h.classList.toggle("system-dark",o==="auto"&&window.matchMedia("(prefers-color-scheme: dark)").matches);a.disabled=k;d.disabled=!k;i.innerHTML=k?'<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>':'<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>';t.title=k?"Switch to light mode":"Switch to dark mode"}
+l(g());t.addEventListener("click",function(){var o=g(),h=o==="auto"?"light":o==="light"?"dark":"auto";try{localStorage.setItem("mdv-theme",h)}catch(e){}l(h)});window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){if(g()==="auto")l("auto")});
+var s=document.getElementById("sidebar"),sc=document.getElementById("sidebarScroll"),o=document.getElementById("output"),fn=document.getElementById("fileName"),bc=document.getElementById("breadcrumbCurrent"),bh=document.getElementById("breadcrumbHome"),bb=document.getElementById("backBtn"),fb=document.getElementById("fwdBtn"),hm=document.getElementById("homeBtn"),st=document.getElementById("sidebarToggle"),cs=document.getElementById("closeSidebarBtn"),cp="index.md",hs=[],hi=-1;
+function es(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function at(s){return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function rl(fp,ln){if(/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(ln))return null;if(ln.startsWith("#"))return null;var d=fp.lastIndexOf("/"),r=d>=0?fp.substring(0,d)+"/"+ln:ln;r=r.replace(/^\.\//,"");if(r.endsWith("/"))r+="index.md";if(!r.endsWith(".md"))r+="/index.md";r=r.replace(/\/\//g,"/");var p=r.split("/"),o=[];for(var i=0;i<p.length;i++){if(p[i]===".")continue;if(p[i]===".."&&o.length>0)o.pop();else if(p[i]!=="")o.push(p[i])}return o.join("/")}
+function fm(p){return WIKI_CONTENT[p]?Promise.resolve(WIKI_CONTENT[p]):Promise.reject(new Error('Page "'+p+'" not found'))}
+function rm(t,p){var c=t.replace(/^---[\s\S]*?---\s*/,""),h;if(typeof marked!=="undefined"){marked.setOptions({gfm:true,breaks:false});h=marked.parse(c)}else{h="<pre>"+es(c)+"</pre>"}o.innerHTML=h;if(typeof hljs!=="undefined"){o.querySelectorAll("pre code").forEach(function(b){hljs.highlightElement(b)})}o.querySelectorAll("a").forEach(function(a){var h=a.getAttribute("href");if(!h)return;if(/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(h)){a.setAttribute("target","_blank");a.setAttribute("rel","noopener noreferrer");return}if(h.startsWith("#")){a.addEventListener("click",function(e){e.preventDefault();var el=document.getElementById(h.substring(1));if(el)el.scrollIntoView({behavior:"smooth"})});return}a.addEventListener("click",function(e){e.preventDefault();var r=rl(p,h);if(r)nn(r)})});var h1=o.querySelector("h1");return h1?h1.textContent:p.replace(/\.md$/,"").split("/").pop()}
+function nn(p,ph){if(ph===undefined)ph=true;p=p.replace(/^\.\//,"");if(p.endsWith("/"))p+="index.md";if(!p.endsWith(".md"))p+="/index.md";var pp=cp;cp=p;us(p);o.innerHTML='<div class="loading-state"><div class="spinner"></div><p>Loading '+es(p)+'...</p></div>';fm(p).then(function(t){var ti=rm(t,p);fn.textContent=ti;bc.textContent=ti;if(ph){hs=hs.slice(0,hi+1);hs.push(p);hi=hs.length-1;ub();try{window.history.pushState({path:p},"","#"+p)}catch(e){}}}).catch(function(e){o.innerHTML='<div class="error-banner">Could not load <strong>'+es(p)+"</strong>: "+es(e.message)+"</div>";fn.textContent="Error";bc.textContent="Error loading page";cp=pp;us(cp)})}
+function us(p){sc.querySelectorAll(".tree-item").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-path")===p)})}
+function ub(){bb.disabled=hi<=0;fb.disabled=hi>=hs.length-1}
+function gb(){if(hi>0){hi--;nn(hs[hi],false);ub();try{window.history.replaceState({path:hs[hi]},"","#"+hs[hi])}catch(e){}}}
+function gf(){if(hi<hs.length-1){hi++;nn(hs[hi],false);ub();try{window.history.replaceState({path:hs[hi]},"","#"+hs[hi])}catch(e){}}}
+function gh(){nn("index.md")}
+function bt(){var g={};WIKI_PAGES.forEach(function(p){var gr=p.group||"";if(!g[gr])g[gr]=[];g[gr].push(p)});var gn=Object.keys(g).sort(function(a,b){if(a===""||a==="Architecture")return -1;if(b===""||b==="Architecture")return 1;return a.localeCompare(b)});var h="";gn.forEach(function(gr){if(gr)h+='<div class="tree-group-label">'+es(gr)+"</div>";g[gr].forEach(function(p){h+='<button class="tree-item'+(p.path===cp?" active":"")+'" data-path="'+at(p.path)+'"><svg class="tree-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="tree-label">'+es(p.label)+"</span></button>"})});sc.innerHTML=h;sc.querySelectorAll(".tree-item").forEach(function(b){b.addEventListener("click",function(){nn(b.getAttribute("data-path"));if(window.innerWidth<=768)s.classList.remove("show-mobile")})})}
+bb.addEventListener("click",gb);fb.addEventListener("click",gf);hm.addEventListener("click",gh);bh.addEventListener("click",gh);st.addEventListener("click",function(){if(window.innerWidth<=768){s.classList.toggle("show-mobile")}else{s.style.display=s.style.display==="none"?"flex":"none"}});cs.addEventListener("click",function(){s.style.display="none"});window.addEventListener("popstate",function(e){if(e.state&&e.state.path){var idx=hs.indexOf(e.state.path);if(idx>=0){hi=idx;nn(e.state.path,false);ub()}else{nn(e.state.path)}}});
+bt();var ip="index.md";if(window.location.hash){var hp=window.location.hash.substring(1);if(hp.endsWith(".md")||hp.endsWith("/")){ip=hp.replace(/^\.\//,"");if(ip.endsWith("/"))ip+="index.md"}}nn(ip,true);
+})();
+  </script>
+<script>
+(function(){
+  var inp=document.getElementById("wikiSearch");
+  if(!inp)return;
+  inp.addEventListener("input",function(){
+    var q=inp.value.toLowerCase().trim();
+    var shown=0;
+    document.querySelectorAll(".tree-item").forEach(function(b){
+      var hit=!q||b.textContent.toLowerCase().indexOf(q)>=0;
+      b.style.display=hit?"":"none";
+      if(hit)shown++;
+    });
+    document.querySelectorAll(".tree-group-label").forEach(function(l){
+      l.style.display=q?"none":"";
+    });
+  });
+})();
+</script>
+</body>
+</html>

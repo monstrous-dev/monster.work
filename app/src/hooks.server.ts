@@ -1,0 +1,143 @@
+import type { Handle } from '@sveltejs/kit';
+import { building, dev } from '$app/environment';
+import { closeDb, db, reconcileOrphanRuns } from '$lib/server/db';
+import { env } from '$lib/server/env';
+import { gateRequest } from '$lib/server/gate';
+import { getPairingToken } from '$lib/server/pairing';
+import { stopAllRuns } from '$lib/server/zeroshot';
+
+// ——— The W3 seam (ADR-0017): every browser-origin request is gated; same-origin local traffic is not ———
+// The rules live in gate.ts (pure, unit-tested); this hook maps decisions onto HTTP:
+//   421 non-loopback Host · 403 Origin not APP_ORIGIN · 401 token missing/wrong (readable by the
+//   allowed origin so the hosted SPA can re-pair) · OPTIONS answered with the CORS + private-
+//   network headers · /healthz public (liveness only). Security headers on everything (stack prefs §16).
+
+const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+	'X-Frame-Options': 'DENY',
+	'X-Content-Type-Options': 'nosniff',
+	'Referrer-Policy': 'strict-origin-when-cross-origin'
+};
+
+const CORS_METHODS = 'GET, POST, OPTIONS';
+const CORS_HEADERS = 'content-type, x-monster-token';
+
+function cors(origin: string, withRequestHeaders: boolean): Record<string, string> {
+	const h: Record<string, string> = {
+		'Access-Control-Allow-Origin': origin,
+		Vary: 'Origin',
+		'Access-Control-Allow-Private-Network': 'true'
+	};
+	if (withRequestHeaders) {
+		h['Access-Control-Allow-Methods'] = CORS_METHODS;
+		h['Access-Control-Allow-Headers'] = CORS_HEADERS;
+	}
+	return h;
+}
+
+const PUBLIC_CORS: Record<string, string> = {
+	'Access-Control-Allow-Origin': '*',
+	'Access-Control-Allow-Methods': 'GET, OPTIONS',
+	'Access-Control-Allow-Private-Network': 'true'
+};
+
+function withHeaders(res: Response, headers: Record<string, string>): Response {
+	for (const [k, v] of Object.entries(headers)) res.headers.set(k, v);
+	return res;
+}
+
+const jsonError = (status: number, error: string) =>
+	new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+
+const noContent = () => new Response(null, { status: 204 });
+
+export const handle: Handle = async ({ event, resolve }) => {
+	// Build-time rendering (prerendering, adapter-static's fallback page) is not network traffic: no
+	// browser, no Host to check. The seam guards the running server only.
+	if (building) return withHeaders(await resolve(event), SECURITY_HEADERS);
+	// kit's own SSR fetch (a load function calling fetch('/api/…')) re-enters the server directly, not
+	// over the network, and carries no Host header. It inherits the outer request's verdict.
+	if (event.isSubRequest) return withHeaders(await resolve(event), SECURITY_HEADERS);
+
+	const req = event.request;
+	const origin = req.headers.get('origin');
+	const decision = gateRequest({
+		method: req.method,
+		path: event.url.pathname,
+		host: req.headers.get('host'),
+		origin,
+		appOrigin: env.appOrigin,
+		port: env.port,
+		token: req.headers.get('x-monster-token'),
+		// Only touch the stored token when a browser origin is in play — never for same-origin traffic.
+		expectedToken: origin ? getPairingToken() : null
+	});
+
+	switch (decision.kind) {
+		case 'public': {
+			const headers = { ...SECURITY_HEADERS, ...PUBLIC_CORS };
+			if (req.method === 'OPTIONS') return withHeaders(noContent(), headers);
+			return withHeaders(await resolve(event), headers);
+		}
+		case 'pass':
+			return withHeaders(await resolve(event), SECURITY_HEADERS);
+		case 'preflight': {
+			return withHeaders(noContent(), {
+				...SECURITY_HEADERS,
+				...cors(decision.origin, true),
+				'Access-Control-Max-Age': '600'
+			});
+		}
+		case 'cors':
+			return withHeaders(await resolve(event), { ...SECURITY_HEADERS, ...cors(decision.origin, true) });
+		case 'reject': {
+			const headers: Record<string, string> = { ...SECURITY_HEADERS };
+			// The allowed origin must be able to READ the 401 — ADR-0017: the SPA re-pairs on any 401.
+			// A disallowed origin (403) or a wrong Host (421) gets no CORS headers at all: fail closed.
+			if (decision.readable && origin) Object.assign(headers, cors(origin, false));
+			return withHeaders(jsonError(decision.status, decision.error), headers);
+		}
+	}
+};
+
+// ——— Boot (the local server only; a static build never runs this) ———
+/** The seam's Host check assumes the server is reachable on loopback alone. adapter-node reads HOST itself (unset = every interface), so a bare `node build` must not slip onto the LAN: refuse to boot. */
+export function assertLoopbackBinding(host: string | undefined): void {
+	if (host === '127.0.0.1' || host === 'localhost' || host === '::1') return;
+	throw new Error(
+		`[monster.work] refusing to start: HOST=${host ?? '(unset)'} is not loopback. Use \`npm start\` (scripts/start.mjs binds 127.0.0.1), or set HOST=127.0.0.1.`
+	);
+}
+
+if (!building && !dev) {
+	assertLoopbackBinding(process.env.HOST);
+	const database = db();
+	getPairingToken(database); // generated at first boot, surfaced at /settings
+	const orphans = reconcileOrphanRuns(database);
+	if (orphans > 0) console.warn(`[monster.work] ${orphans} run(s) were interrupted by a restart and have been failed.`);
+	wireShutdown();
+}
+
+/** Ctrl+C / SIGTERM: stop every live cluster by its recorded pid, close the ledger, exit. Guarded against dev HMR re-evaluation. */
+function wireShutdown(): void {
+	const g = globalThis as { __monsterShutdownWired?: boolean };
+	if (g.__monsterShutdownWired) return;
+	g.__monsterShutdownWired = true;
+	let closing = false;
+	const shutdown = () => {
+		if (closing) return;
+		closing = true;
+		try {
+			stopAllRuns('server shutdown');
+		} catch {
+			/* the ledger keeps whatever was written last */
+		}
+		try {
+			closeDb();
+		} catch {
+			/* already closed */
+		}
+		process.exit(0);
+	};
+	process.on('SIGINT', shutdown);
+	process.on('SIGTERM', shutdown);
+}

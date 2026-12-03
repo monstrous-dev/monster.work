@@ -1,0 +1,9 @@
+# One line-ending policy for the whole monorepo: LF in the repo AND in the working tree,
+# even on Windows (core.autocrlf=true machines) — nginx.conf, the Dockerfile and the .mjs
+# launchers must not gain CR bytes that a Linux container or a bash shell would choke on.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary

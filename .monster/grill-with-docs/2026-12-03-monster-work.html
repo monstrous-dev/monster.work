@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>monster.work — Design Dossier</title>
+<style>
+  :root {
+    --ivory: #FAF9F5;
+    --slate: #141413;
+    --clay: #D97757;
+    --oat: #E3DACC;
+    --olive: #788C5D;
+    --rust: #B04A3F;
+    --gray-100: #F0EEE6;
+    --gray-300: #D1CFC5;
+    --gray-500: #87867F;
+    --gray-700: #3D3D3A;
+    --white: #FFFFFF;
+
+    --serif: ui-serif, Georgia, serif;
+    --sans: system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+    --radius-panel: 12px;
+    --border: 1.5px solid var(--gray-300);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 56px 24px 96px;
+    background: var(--ivory);
+    color: var(--slate);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page { max-width: 920px; margin: 0 auto; }
+
+  .display { font-family: var(--serif); }
+  .meta { font-family: var(--mono); }
+
+  /* ---------- Kicker ---------- */
+  .kicker { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .pill {
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--gray-500); background: var(--gray-100);
+    border: var(--border); border-radius: 999px; padding: 5px 11px; white-space: nowrap;
+  }
+  .kicker-meta {
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.18em; color: var(--gray-500);
+  }
+
+  /* ---------- Hero ---------- */
+  h1 {
+    font-family: var(--serif); font-weight: 500;
+    font-size: clamp(44px, 6.5vw, 88px); line-height: 1.05; letter-spacing: -0.01em;
+    margin: 20px 0 0;
+  }
+  h1 em { font-style: italic; color: var(--clay); }
+  .lede {
+    margin: 30px 0 0; font-size: 20px; line-height: 1.6;
+    color: var(--gray-700); max-width: 680px;
+  }
+
+  /* ---------- Sections ---------- */
+  section {
+    margin-top: 56px; padding-top: 40px;
+    border-top: 1px solid var(--gray-300);
+  }
+  .stap-label {
+    font-family: var(--mono); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.18em; color: var(--clay);
+  }
+  .stap-label.neutraal { color: var(--gray-500); }
+  h2 {
+    font-family: var(--serif); font-weight: 500; font-size: 28px;
+    letter-spacing: -0.01em; margin: 8px 0 0;
+  }
+
+  /* ---------- Pillars ---------- */
+  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+  @media (max-width: 720px) { .pillars { grid-template-columns: 1fr; gap: 28px; } }
+  .pillar h3 {
+    font-family: var(--serif); font-weight: 600; font-size: 24px;
+    line-height: 1.25; margin: 8px 0 0;
+  }
+  .pillar p { margin: 12px 0 0; font-size: 14.5px; color: var(--gray-700); }
+
+  /* ---------- Timeline ---------- */
+  .lijst { list-style: none; margin: 32px 0 0; padding: 0; }
+  .lijn-item { position: relative; padding-left: 44px; padding-bottom: 34px; }
+  .lijn-item:last-child { padding-bottom: 0; }
+  .lijn-item::before {
+    content: ""; position: absolute; left: 8px; top: 6px; bottom: -6px;
+    width: 1.5px; background: var(--gray-300);
+  }
+  .lijn-item:last-child::before { display: none; }
+  .lijn-item::after {
+    content: ""; position: absolute; left: 0; top: 3px; width: 17px; height: 17px;
+    border-radius: 9999px; border: 2px solid var(--clay); background: var(--ivory);
+  }
+  .lijn-item.klaar::after { background: var(--clay); }
+  .lijn-item h3 {
+    font-family: var(--serif); font-weight: 600; font-size: 20px; margin: 4px 0 0;
+  }
+  .lijn-item p {
+    margin: 4px 0 0; font-size: 14.5px; color: var(--gray-700); max-width: 620px;
+  }
+
+  /* ---------- Achievement cards ---------- */
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+  @media (max-width: 720px) { .cards { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--white); border: var(--border);
+    border-radius: var(--radius-panel); padding: 20px 22px 18px;
+  }
+  .card svg.icoon { float: right; margin: 0 0 6px 12px; color: var(--clay); }
+  .card p { margin: 0; font-size: 14px; color: var(--gray-700); }
+  .card p strong { color: var(--slate); font-weight: 600; }
+
+  @media print {
+    body { padding: 0; background: var(--white); }
+    section { break-inside: avoid; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ivory: #191817; --slate: #F0EEE6; --gray-100: #232220;
+      --gray-300: #3D3D3A; --gray-500: #A5A39B; --gray-700: #D6D4CC;
+      --oat: #4A4438; --white: #201F1D;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- kicker -->
+  <div class="kicker">
+    <span class="pill">Design Dossier</span>
+    <span class="kicker-meta">monster.work &middot; chief rebuilt as the online-served dev-work webapp &middot; Dec 3, 2026</span>
+  </div>
+
+  <!-- hero -->
+  <h1>From chief to monster.work &mdash;<br/>in one <em>fresh</em> rebuild.</h1>
+
+  <!-- lede -->
+  <p class="lede">
+    You capture work in monster.work; zeroshot runs it through engine-enforced
+    graphs, and pi &mdash; embedded in the app&rsquo;s own process &mdash; grills,
+    classifies and chats with you along the way. The same webapp answers locally
+    at 127.0.0.1:5190 and, through a pairing token, from app.monster.work
+    anywhere. It lives in the monstrous-dev/monster.work monorepo &mdash;
+    <code>site/</code> is the doorway, <code>app/</code> is the product &mdash;
+    and deploys to Railway.
+  </p>
+
+  <!-- three pillars -->
+  <section>
+    <div class="pillars">
+      <article class="pillar">
+        <div class="stap-label">01 &middot; The core</div>
+        <h3>Zeroshot executes,<br/>the app manages.</h3>
+        <p>Work items run as zeroshot runs through its native JSON profiles.
+        The webapp keeps a thin registry &mdash; intake, item, linked run id
+        &mdash; builds its feed from run events and surfaces zeroshot&rsquo;s
+        own approvals. No chief graph machinery.</p>
+      </article>
+      <article class="pillar">
+        <div class="stap-label">02 &middot; The runtime</div>
+        <h3>pi lives<br/>in-process.</h3>
+        <p>Grilling, classification and work-item chat run on pi embedded in
+        the server&rsquo;s own Node process &mdash; the Jantje production
+        pattern &mdash; streaming to the same UI locally and remotely.</p>
+      </article>
+      <article class="pillar">
+        <div class="stap-label">03 &middot; The seam</div>
+        <h3>Local heart,<br/>web face.</h3>
+        <p>The server stays loopback-only. The hosted surface reaches it
+        through an Origin allowlist, a Host check and a pairing token &mdash;
+        and login auto-start keeps it always up.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- timeline -->
+  <section>
+    <div class="stap-label">Timeline</div>
+    <h2>Six moments, first build to cutover.</h2>
+
+    <ol class="lijst">
+      <li class="lijn-item">
+        <div class="stap-label neutraal">Now</div>
+        <h3>Decisions locked.</h3>
+        <p>Chief ADRs 0017&ndash;0022 and the workspace wiki record everything
+        settled here: Railway + monorepo, full-port scope, fresh start,
+        zeroshot core, in-process pi, thin manager, token UX, always-up.</p>
+      </li>
+      <li class="lijn-item">
+        <div class="stap-label neutraal">Day one</div>
+        <h3>Baseline and Doorway.</h3>
+        <p>The monorepo goes live on GitHub and Railway. <code>site/</code>
+        ships as a static doorway with one job: Launch Chief &rarr;
+        127.0.0.1:5190, with honest status when it isn&rsquo;t running.</p>
+      </li>
+      <li class="lijn-item">
+        <div class="stap-label neutraal">First milestone</div>
+        <h3>The loop works locally.</h3>
+        <p><code>app/</code> scaffolds per the stack preferences &mdash;
+        SvelteKit, strict TypeScript, fresh data home at
+        <code>~/.monster.work</code>, port 5190 everywhere. Intake flows into
+        a zeroshot run; inbox, feed and approvals follow the run.</p>
+      </li>
+      <li class="lijn-item">
+        <div class="stap-label neutraal">Second milestone</div>
+        <h3>pi joins the process.</h3>
+        <p>The webapp&rsquo;s own intelligence lands: pi embedded in-process
+        behind the intake grilling and work-item chat, streaming over SSE to
+        the same UI you use in the browser.</p>
+      </li>
+      <li class="lijn-item">
+        <div class="stap-label neutraal">Before public launch</div>
+        <h3>The seam hardens.</h3>
+        <p>Origin allowlist, Host check and the pairing token go in; the
+        hosted static build is verified against a live local server &mdash;
+        the app surface answers from Railway only with your token.</p>
+      </li>
+      <li class="lijn-item klaar">
+        <div class="stap-label">Cutover</div>
+        <h3>Chief retires.</h3>
+        <p>At feature parity, <code>/chief</code> repoints at monster.work,
+        the old plugin steps down, and monster.work is the one dev-work app
+        on this machine and on the web.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- cards -->
+  <section>
+    <div class="stap-label">What the grilling settled</div>
+    <h2>Six things to carry into the build.</h2>
+
+    <div class="cards">
+      <article class="card">
+        <svg class="icoon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+        <p><strong>Fresh start, no history.</strong> Nothing migrates from
+        <code>~/.chief/data</code>: a clean home at
+        <code>~/.monster.work</code>, env-overridable.</p>
+      </article>
+      <article class="card">
+        <svg class="icoon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <p><strong>One port, everywhere.</strong> 5190 becomes the code
+        default in dev and build &mdash; the doorway and launcher can rely on
+        it.</p>
+      </article>
+      <article class="card">
+        <svg class="icoon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2 2 5"/><path d="M22 5l-2-3"/></svg>
+        <p><strong>Always-up, not on-demand.</strong> Auto-start at login;
+        chief&rsquo;s silent-death incident on Dec 3, 2026 is the standing
+        evidence.</p>
+      </article>
+      <article class="card">
+        <svg class="icoon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1 1 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        <p><strong>Fail closed.</strong> Loopback binding, Origin allowlist,
+        Host check, pairing token &mdash; every cross-origin request clears
+        all of them; the token never appears in URLs.</p>
+      </article>
+      <article class="card">
+        <svg class="icoon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+        <p><strong>Windows carried knowingly.</strong> zeroshot
+        <code>--no-isolation</code>, the registry patch re-applied per update,
+        and the job-object-escaping launcher stay on the checklist.</p>
+      </article>
+      <article class="card">
+        <svg class="icoon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+        <p><strong>Open &mdash; deliberate deferrals.</strong> Expiring pairing
+        codes, a <code>monster://</code> protocol handler and per-archetype
+        customization (more profiles) wait for need, not speculation.</p>
+      </article>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

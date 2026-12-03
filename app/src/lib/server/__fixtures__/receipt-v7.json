@@ -1,0 +1,18 @@
+{
+	"schema": "zeroshot-benchmark-result/v1",
+	"runId": "flaming-falcon-53",
+	"outcome": "completed",
+	"terminalOwner": "task",
+	"code": "ok",
+	"kind": "workflow_complete",
+	"retryable": false,
+	"diagnostic": { "byteLength": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+	"provider": null,
+	"event": null,
+	"category": null,
+	"telemetry": {
+		"artifact": "32-build-afd8b117.zsresult.json.telemetry.json",
+		"byteLength": 872,
+		"sha256": "85d8ec4da38d67ed3999b95b39d5613e9a8c045343d3c316b13f65254371c01"
+	}
+}

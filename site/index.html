@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>monster.work — dev-work intake that runs through zeroshot</title>
+		<meta name="description" content="monster.work is a local-first dev-work intake: file the work, zeroshot runs it, you review the verdict. This page is the Doorway to the server on your machine." />
+		<meta name="color-scheme" content="light" />
+		<style>
+			:root {
+				--ivory: #faf9f5;
+				--slate: #141413;
+				--clay: #d97757;
+				--clay-dark: #c2643f;
+				--ink-2: #4a4945;
+				--ink-3: #8a8880;
+				--line: #e6e3dc;
+				--display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif;
+				--body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+				--mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				margin: 0;
+				padding: 0;
+			}
+			body {
+				background: var(--ivory);
+				color: var(--slate);
+				font: 16px/1.6 var(--body);
+				-webkit-font-smoothing: antialiased;
+			}
+			a {
+				color: inherit;
+			}
+			.wrap {
+				max-width: 880px;
+				margin: 0 auto;
+				padding: 0 28px 72px;
+			}
+			header {
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+				padding: 26px 0 18px;
+				border-bottom: 1px solid var(--line);
+				font-size: 14px;
+			}
+			header a {
+				text-decoration: none;
+				color: var(--ink-2);
+			}
+			header a:hover {
+				color: var(--slate);
+			}
+			.brand {
+				font-family: var(--display);
+				font-size: 22px;
+				color: var(--slate);
+			}
+			.brand i {
+				font-style: normal;
+				color: var(--clay);
+			}
+			.hero {
+				padding: 72px 0 40px;
+			}
+			.kicker {
+				font-size: 12px;
+				letter-spacing: 0.16em;
+				text-transform: uppercase;
+				color: var(--ink-3);
+			}
+			h1 {
+				font-family: var(--display);
+				font-weight: 500;
+				font-size: clamp(48px, 9vw, 88px);
+				line-height: 1;
+				letter-spacing: -0.02em;
+				margin: 14px 0 22px;
+			}
+			h1 i {
+				font-style: normal;
+				color: var(--clay);
+			}
+			.pitch {
+				font-family: var(--display);
+				font-size: clamp(19px, 2.4vw, 24px);
+				line-height: 1.5;
+				max-width: 34em;
+				margin: 0 0 34px;
+				color: var(--ink-2);
+			}
+			.cta {
+				display: inline-block;
+				background: var(--clay);
+				color: #fff;
+				text-decoration: none;
+				font: 600 16px var(--body);
+				padding: 14px 26px;
+				border-radius: 10px;
+				transition: background 0.15s, opacity 0.15s;
+			}
+			.cta:hover {
+				background: var(--clay-dark);
+			}
+			.cta[aria-disabled='true'] {
+				opacity: 0.6;
+			}
+			.status {
+				display: inline-flex;
+				align-items: center;
+				gap: 9px;
+				margin-left: 18px;
+				font-size: 14px;
+				color: var(--ink-3);
+				vertical-align: middle;
+			}
+			.status::before {
+				content: '';
+				width: 9px;
+				height: 9px;
+				border-radius: 50%;
+				background: var(--ink-3);
+				flex: none;
+			}
+			.status.up {
+				color: #3d7a4e;
+			}
+			.status.up::before {
+				background: #3d7a4e;
+			}
+			.status.down {
+				color: var(--clay-dark);
+			}
+			.status.down::before {
+				background: var(--clay);
+			}
+			.how {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 22px;
+				padding: 36px 0 0;
+				border-top: 1px solid var(--line);
+			}
+			.how h2 {
+				font-family: var(--display);
+				font-weight: 500;
+				font-size: 20px;
+				margin: 0 0 6px;
+			}
+			.how code {
+				font-family: var(--mono);
+				font-size: 13px;
+			}
+			.how p {
+				margin: 0;
+				color: var(--ink-2);
+				font-size: 15px;
+			}
+			.how .n {
+				display: block;
+				font-family: var(--display);
+				color: var(--clay);
+				font-size: 14px;
+				margin-bottom: 6px;
+			}
+			.note {
+				margin-top: 44px;
+				padding: 18px 20px;
+				border: 1px solid var(--line);
+				border-radius: 10px;
+				background: #fff;
+				font-size: 14px;
+				color: var(--ink-2);
+			}
+			.note code {
+				font-family: var(--mono);
+				font-size: 13px;
+			}
+			footer {
+				margin-top: 48px;
+				font-size: 13px;
+				color: var(--ink-3);
+			}
+			@media (max-width: 720px) {
+				.how {
+					grid-template-columns: 1fr;
+				}
+				.cta-row {
+					display: flex;
+					flex-direction: column;
+					align-items: flex-start;
+					gap: 10px;
+				}
+				.status {
+					margin-left: 0;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<header>
+				<span class="brand">monster<i>.work</i></span>
+				<a href="https://github.com/monstrous-dev/monster.work">the monorepo →</a>
+			</header>
+
+			<section class="hero">
+				<span class="kicker">Local-first dev-work intake · runs through zeroshot</span>
+				<h1>monster<i>.work</i></h1>
+				<p class="pitch">
+					Describe the work once. monster.work files it, hands it to a zeroshot cluster —
+					conductor, workers, verifier — and shows you the verdict and the receipt. Everything
+					runs on your machine, against your own folders, through your own pi.
+				</p>
+				<div class="cta-row">
+					<a class="cta" id="launch" href="http://127.0.0.1:5190" aria-disabled="true">Launch monster.work →</a>
+					<span class="status" id="status" role="status" aria-live="polite">Checking your local server…</span>
+				</div>
+			</section>
+
+			<section class="how" aria-label="How it works">
+				<div>
+					<span class="n">01</span>
+					<h2>File it</h2>
+					<p>A title and the work in plain words, plus the folder it belongs to. Every item enters through one intake contract — from the app or from a pi session.</p>
+				</div>
+				<div>
+					<span class="n">02</span>
+					<h2>Run it</h2>
+					<p>One click spawns <code>zeroshot run</code> with the pi provider. Zeroshot's own review gates and verdicts apply; nothing is faked in the middle.</p>
+				</div>
+				<div>
+					<span class="n">03</span>
+					<h2>Read the receipt</h2>
+					<p>The run id, the outcome and zeroshot's receipt land on the item. You review; zeroshot's per-run records stay the source of truth.</p>
+				</div>
+			</section>
+
+			<aside class="note">
+				<strong>This page is only the Doorway.</strong> The app lives on your machine at
+				<code>http://127.0.0.1:5190</code> and keeps its data under <code>~/.monster.work</code>.
+				The hosted copy of the app can drive that local server too, but only with the pairing token
+				from its Settings page — every other website is turned away.
+			</aside>
+
+			<footer>monster.work · a fresh rebuild of chief, with zeroshot as the execution core.</footer>
+		</div>
+
+		<script>
+			// Liveness only: the local server answers /healthz cross-origin with a one-bit "ok".
+			(function () {
+				var status = document.getElementById('status');
+				var launch = document.getElementById('launch');
+				function set(up, text) {
+					status.className = 'status ' + (up ? 'up' : 'down');
+					status.textContent = text;
+					launch.setAttribute('aria-disabled', up ? 'false' : 'true');
+				}
+				function probe() {
+					fetch('http://127.0.0.1:5190/healthz', { mode: 'cors', cache: 'no-store' })
+						.then(function (res) {
+							if (!res.ok) throw new Error('status ' + res.status);
+							set(true, 'Running — your local monster.work server is up.');
+						})
+						.catch(function () {
+							set(false, 'Not running — start it locally (it auto-starts at login).');
+						});
+				}
+				probe();
+				setInterval(probe, 10000);
+			})();
+		</script>
+	</body>
+</html>
