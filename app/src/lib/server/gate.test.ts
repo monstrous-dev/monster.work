@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gateRequest, isLoopbackHost, type GateInput } from '$lib/server/gate';
+import { gateRequest, isLoopbackHost, tokenFromQuery, type GateInput } from '$lib/server/gate';
 
 const APP = 'https://app.monster.work';
 
@@ -114,5 +114,47 @@ describe('gateRequest — the W3 decision table', () => {
 			kind: 'reject',
 			status: 421
 		});
+	});
+});
+
+describe('same-origin requests — the app’s own page in a browser', () => {
+	// A browser sends an Origin on a same-origin POST. Before this rule the local UI could not
+	// submit anything while APP_ORIGIN was unset: every form answered 403.
+	it('an Origin equal to the server’s own loopback origin passes untouched — no token asked for', () => {
+		expect(gateRequest({ ...base, method: 'POST', origin: 'http://127.0.0.1:5190', token: null })).toEqual({
+			kind: 'pass'
+		});
+		expect(gateRequest({ ...base, host: 'localhost:5190', origin: 'http://localhost:5190' })).toEqual({ kind: 'pass' });
+	});
+
+	it('also when APP_ORIGIN names that very origin — a page is not a guest in its own house', () => {
+		expect(gateRequest({ ...base, appOrigin: 'http://127.0.0.1:5190', origin: 'http://127.0.0.1:5190' })).toEqual({
+			kind: 'pass'
+		});
+	});
+
+	it('a lookalike is not same-origin: https, another port, a suffix, or the other loopback spelling', () => {
+		const lookalikes = [
+			'https://127.0.0.1:5190',
+			'http://127.0.0.1:3000',
+			'http://127.0.0.1:5190.evil.example',
+			'http://localhost:5190'
+		];
+		for (const origin of lookalikes) {
+			expect(gateRequest({ ...base, origin }), origin).toMatchObject({ kind: 'reject', status: 403, readable: false });
+		}
+	});
+});
+
+describe('tokenFromQuery — the one route that may carry the token in its URL', () => {
+	const q = (s: string) => new URLSearchParams(s);
+
+	it('is read on a GET of /api/items/<id>/chat and nowhere else', () => {
+		expect(tokenFromQuery('GET', '/api/items/abc/chat', q('token=t1'))).toBe('t1');
+		expect(tokenFromQuery('POST', '/api/items/abc/chat', q('token=t1'))).toBeNull();
+		expect(tokenFromQuery('GET', '/api/items/abc/chat/stop', q('token=t1'))).toBeNull();
+		expect(tokenFromQuery('GET', '/api/items/abc', q('token=t1'))).toBeNull();
+		expect(tokenFromQuery('GET', '/api/items', q('token=t1'))).toBeNull();
+		expect(tokenFromQuery('GET', '/api/items/abc/chat', q(''))).toBeNull();
 	});
 });

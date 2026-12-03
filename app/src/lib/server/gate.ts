@@ -5,9 +5,12 @@ import { tokenMatches } from '$lib/server/pairing';
 //
 // Every request:   Host must be the loopback origin of this server      -> else 421
 // No Origin:       a same-origin local request (curl, a pi session)     -> passes untouched
+// Same origin:     Origin == http://<this loopback host> — the app's own  -> passes untouched
+//                  page in a browser (a same-origin POST carries an Origin)
 // With an Origin:  it must equal APP_ORIGIN                             -> else 403
 //                  OPTIONS preflight from that origin                   -> answered, never token-checked
 //                  anything else needs the pairing token                -> else 401
+//                  (the one exception: the chat stream's ?token=, below)
 // /healthz is the one exception: the liveness bit is public (the Doorway probes it cross-origin).
 
 export interface GateInput {
@@ -40,6 +43,31 @@ export function isLoopbackHost(host: string | null, port: number): boolean {
 	return host === `127.0.0.1:${port}` || host === `localhost:${port}`;
 }
 
+/**
+ * The server's own origin, exactly as a browser spells it on a same-origin request. Only the
+ * plain-http spelling: this server is loopback http, so an https lookalike is not same-origin.
+ */
+export function isSameOrigin(origin: string | null, host: string | null): boolean {
+	return origin !== null && host !== null && origin === `http://${host}`;
+}
+
+/**
+ * The ONE route that may carry the pairing token as a query parameter.
+ *
+ * Why: EventSource cannot set request headers, and the hosted SPA's chat panel needs the token on
+ * the work-item stream. Tradeoff, accepted narrowly: a URL can leak into proxy logs, browser
+ * extensions and history where a header cannot — so this is limited to a GET of exactly that
+ * route, the Origin allowlist is checked first as for every request, the token is never logged by
+ * this server, and every other route keeps the `x-monster-token` header only.
+ */
+export const SSE_STREAM_ROUTE = /^\/api\/items\/[^/]+\/chat$/;
+
+/** The query-string token when — and only when — the request is the SSE stream route. */
+export function tokenFromQuery(method: string, pathname: string, searchParams: URLSearchParams): string | null {
+	if (method !== 'GET' || !SSE_STREAM_ROUTE.test(pathname)) return null;
+	return searchParams.get('token');
+}
+
 export function gateRequest(i: GateInput): GateDecision {
 	if (!isLoopbackHost(i.host, i.port)) {
 		return {
@@ -50,7 +78,8 @@ export function gateRequest(i: GateInput): GateDecision {
 		};
 	}
 	if (PUBLIC_PATHS.has(i.path)) return { kind: 'public' };
-	if (i.origin === null) return { kind: 'pass' };
+	// Same-origin (no Origin at all, or the server's own loopback origin): not cross-origin traffic.
+	if (i.origin === null || isSameOrigin(i.origin, i.host)) return { kind: 'pass' };
 	if (i.appOrigin === null || i.origin !== i.appOrigin) {
 		return { kind: 'reject', status: 403, readable: false, error: 'origin not allowed' };
 	}

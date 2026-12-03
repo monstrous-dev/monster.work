@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { DatabaseSync } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { createWorkItem } from '$lib/server/workitems';
-import type { WorkItem } from '$lib/types';
+import { ZEROSHOT_PROFILES, type WorkItem } from '$lib/types';
 
 // ——— THE INTAKE CONTRACT ———
 // The single validated schema every work item enters through, whatever the surface (the webapp's
@@ -14,7 +14,9 @@ import type { WorkItem } from '$lib/types';
 export const IntakeInput = z.object({
 	title: z.string().trim().min(3, 'title needs at least 3 characters').max(200),
 	spec: z.string().min(10, 'spec needs at least 10 characters').max(20_000),
-	targetProject: z.string().trim().min(1).optional()
+	targetProject: z.string().trim().min(1).optional(),
+	/** A named zeroshot profile (ADR-0021); omitted = zeroshot's own default cluster config. */
+	profile: z.enum(ZEROSHOT_PROFILES).optional()
 });
 
 export type IntakeInput = z.infer<typeof IntakeInput>;

@@ -2,12 +2,53 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/client/api';
+	import { ZEROSHOT_PROFILES, type ZeroshotProfile } from '$lib/types';
 
 	let title = $state('');
 	let spec = $state('');
 	let targetProject = $state('');
+	let profile = $state<ZeroshotProfile>('default');
 	let submitting = $state(false);
 	let error = $state<string | null>(null);
+
+	// "Grill it first" (ADR-0020): before filing, a short-lived pi session reads the request and
+	// returns 3–5 questions. Answers that get filled in are appended to the spec under "Answers".
+	// Optional, and only once the spec is long enough to file.
+	let grilling = $state(false);
+	let questions = $state<string[] | null>(null);
+	let answers = $state<string[]>([]);
+
+	const canGrill = $derived(spec.trim().length >= 10 && !grilling && !submitting);
+
+	async function grill() {
+		grilling = true;
+		error = null;
+		try {
+			const r = await api.grill({ title: title || undefined, spec });
+			questions = r.questions;
+			answers = r.questions.map(() => '');
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		} finally {
+			grilling = false;
+		}
+	}
+
+	function keepAnswers() {
+		if (!questions) return;
+		const kept = questions.flatMap((q, i) => {
+			const a = (answers[i] ?? '').trim();
+			return a ? [`**${q}**\n${a}`] : [];
+		});
+		if (kept.length > 0) spec = `${spec.trimEnd()}\n\n### Answers from grilling\n\n${kept.join('\n\n')}\n`;
+		questions = null;
+		answers = [];
+	}
+
+	function dropQuestions() {
+		questions = null;
+		answers = [];
+	}
 
 	// POST /api/intake — THE intake contract, validated again on the server (title >= 3, spec >= 10).
 	async function submit(e: SubmitEvent) {
@@ -15,7 +56,7 @@
 		submitting = true;
 		error = null;
 		try {
-			const item = await api.createIntake({ title, spec, targetProject: targetProject || undefined });
+			const item = await api.createIntake({ title, spec, targetProject: targetProject || undefined, profile });
 			await goto(resolve(`/work/${item.publicId}`));
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
@@ -49,10 +90,54 @@
 			rows="12"
 			placeholder="What is wrong, what should change, how to verify it. Markdown is fine."></textarea>
 	</label>
-	<label>
-		Target project <span class="muted">(optional — the folder the cluster works in)</span>
-		<input bind:value={targetProject} placeholder="E:/path/to/repo" />
-	</label>
+
+	<div class="grill">
+		<div class="inline" style="justify-content:space-between">
+			<span class="kicker">Not sure it is sharp enough?</span>
+			<button class="btn" type="button" onclick={grill} disabled={!canGrill}>
+				{grilling ? 'Grilling…' : 'Grill it first'}
+			</button>
+		</div>
+		<p class="muted" style="margin:0;font-size:13px">
+			Asks the pi runtime what is missing or vague, before anything is filed.
+		</p>
+		{#if questions}
+			<ol class="grill-list">
+				{#each questions as q, i (q)}
+					<li>
+						<label>
+							{q}
+							<textarea bind:value={answers[i]} rows="2" placeholder="Your answer"></textarea>
+						</label>
+					</li>
+				{/each}
+			</ol>
+			<div class="inline">
+				<button class="btn primary" type="button" onclick={keepAnswers}>Add answers to the spec</button>
+				<button class="btn" type="button" onclick={dropQuestions}>Discard</button>
+			</div>
+		{/if}
+	</div>
+
+	<div class="grid-2-col">
+		<label>
+			Profile <span class="muted">(the zeroshot cluster config the item runs with)</span>
+			<select bind:value={profile}>
+				{#each ZEROSHOT_PROFILES as name (name)}
+					<option value={name}>{name}</option>
+				{/each}
+			</select>
+		</label>
+		<label>
+			Target project <span class="muted">(optional — the folder the cluster works in)</span>
+			<input bind:value={targetProject} placeholder="E:/path/to/repo" />
+		</label>
+	</div>
+	<p class="muted" style="margin:0;font-size:13px">
+		<code>default</code> is zeroshot's own default cluster config. A named profile must exist as a zeroshot cluster
+		config (<code>zeroshot config list</code>) or as <code>~/.monster.work/profiles/&lt;name&gt;.json</code>.
+	</p>
+
 	{#if error}
 		<p class="notice error" role="alert">{error}</p>
 	{/if}

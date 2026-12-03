@@ -41,7 +41,8 @@
 	<span class="kicker">Config</span>
 	<h1 class="page-title">Settings</h1>
 	<p class="page-sub">
-		Where this monster.work keeps its state, and the one secret that lets the hosted app talk to it.
+		Where this monster.work keeps its state, the one secret that lets the hosted app talk to it, and whether its
+		in-process pi runtime can answer.
 	</p>
 </header>
 
@@ -79,6 +80,51 @@
 			{:else}<span class="badge st-failed">not found</span>{/if}
 		</dd>
 	</dl>
+
+	<section class="card card-pad" style="grid-column:1/-1">
+		<span class="kicker card-kicker">pi runtime</span>
+		{#if info.pi.authenticated}
+			<p class="notice ok">Authenticated — a new conversation uses <span class="mono">{info.pi.model}</span>.</p>
+		{:else}
+			<p class="notice error">
+				pi is not authenticated — chat and grilling answer with an error until credentials are added below.
+			</p>
+		{/if}
+		{#if info.pi.error}
+			<p class="notice error">{info.pi.error}</p>
+		{/if}
+		{#each info.pi.warnings as warning (warning)}
+			<p class="notice warn">{warning}</p>
+		{/each}
+		<dl class="rows">
+			<dt>Agent dir</dt>
+			<dd><span class="mono">{info.pi.agentDir}</span></dd>
+			<dt>auth.json</dt>
+			<dd><span class="mono">{info.pi.authPath}</span></dd>
+			<dt>models.json</dt>
+			<dd><span class="mono">{info.pi.modelsPath}</span></dd>
+		</dl>
+		<p class="points" style="margin-top:12px">
+			<li>
+				Quickest: copy a working pi setup in (PowerShell) —
+				<code>
+					Copy-Item ~\.pi\agent\auth.json, ~\.pi\agent\models.json, ~\.pi\agent\settings.json {info.pi.agentDir}
+				</code>
+				<br />omit the files you do not have.
+			</li>
+			<li>
+				By hand: <span class="mono">auth.json</span> holds a built-in provider's key, e.g.
+				<code>{'{ "anthropic": { "type": "api_key", "key": "…" } }'}</code>; <span class="mono">models.json</span> holds
+				custom OpenAI-compatible providers with an <code>apiKey</code> and a <code>baseUrl</code>.
+			</li>
+			<li>
+				An optional <span class="mono">settings.json</span> in the same folder pins the model (<code>
+					defaultProvider
+				</code>, <code>defaultModel</code>); otherwise the first available model is used.
+			</li>
+			<li>The server notices a changed file on the next message — no restart.</li>
+		</p>
+	</section>
 
 	<section class="card card-pad" style="grid-column:1/-1">
 		<span class="kicker card-kicker">Trust model</span>

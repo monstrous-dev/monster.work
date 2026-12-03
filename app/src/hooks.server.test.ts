@@ -29,6 +29,8 @@ vi.mock('$lib/server/pairing', async (importOriginal) => ({
 	getPairingToken: () => 'secret-token'
 }));
 vi.mock('$lib/server/zeroshot', () => ({ stopAllRuns: () => 0 }));
+// The pi runtime is SDK glue with a half-second import; the hook only calls its teardown.
+vi.mock('$lib/server/pi', () => ({ disposeAllSessions: () => 0 }));
 vi.mock('$lib/server/env', () => ({
 	env: {
 		port: 5190,
@@ -159,6 +161,29 @@ describe('hooks.server.ts — the seam on the wire', () => {
 		const r = await handle(i);
 		expect(r.status).toBe(200);
 		expect(resolve).toHaveBeenCalledTimes(1);
+	});
+
+	it('the app’s own page: a same-origin POST carries an Origin and passes untouched, no token asked for', async () => {
+		const { i, resolve } = input({ host: LOOPBACK, origin: `http://${LOOPBACK}` }, '/api/intake', 'POST');
+		const r = await handle(i);
+		expect(r.status).toBe(200);
+		expect(resolve).toHaveBeenCalledTimes(1);
+		expect(r.headers.get('access-control-allow-origin')).toBeNull();
+	});
+
+	it('the chat stream may present the pairing token as ?token= — the hosted SPA’s EventSource cannot set a header', async () => {
+		const ok = input({ host: LOOPBACK, origin: APP }, '/api/items/abc/chat?token=secret-token');
+		const r = await handle(ok.i);
+		expect(r.status).toBe(200);
+		expect(r.headers.get('access-control-allow-origin')).toBe(APP);
+		const wrong = input({ host: LOOPBACK, origin: APP }, '/api/items/abc/chat?token=nope');
+		expect((await handle(wrong.i)).status).toBe(401);
+	});
+
+	it('but no other route: the same token in a query string is ignored there', async () => {
+		const { i, resolve } = input({ host: LOOPBACK, origin: APP }, '/api/items?token=secret-token');
+		expect((await handle(i)).status).toBe(401);
+		expect(resolve).not.toHaveBeenCalled();
 	});
 
 	describe('assertLoopbackBinding', () => {

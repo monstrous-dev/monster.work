@@ -3,6 +3,7 @@
 	import { api } from '$lib/client/api';
 	import { fmtDuration, timeAgo } from '$lib/client/format';
 	import type { WorkItemDetail } from '$lib/types';
+	import ChatPanel from './ChatPanel.svelte';
 
 	let { data }: { data: { item: WorkItemDetail } } = $props();
 
@@ -71,6 +72,10 @@
 			<pre class="spec">{item.spec}</pre>
 		</div>
 		<div class="card card-pad">
+			<span class="kicker card-kicker">Conversation</span>
+			<ChatPanel publicId={item.publicId} />
+		</div>
+		<div class="card card-pad">
 			<span class="kicker card-kicker">Runs</span>
 			{#if item.runs.length === 0}
 				<p class="muted" style="margin:0">No zeroshot run yet.</p>
@@ -115,6 +120,8 @@
 				{#if item.targetProject}<span class="mono">{item.targetProject}</span>
 				{:else}<span class="muted">none</span>{/if}
 			</dd>
+			<dt>Profile</dt>
+			<dd><span class="mono">{item.profile ?? 'default'}</span></dd>
 			<dt>Latest run id</dt>
 			<dd>
 				{#if item.runId}<span class="mono">{item.runId}</span>

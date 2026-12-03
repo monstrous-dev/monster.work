@@ -48,6 +48,46 @@ describe('migrate', () => {
 				.run()
 		).toThrow(/CHECK/);
 	});
+
+	it('phase 2: work_items carry profile, chat_messages exist, and rows that predate it read null', () => {
+		const d = freshDb();
+		const columns = d
+			.prepare('PRAGMA table_info(work_items)')
+			.all()
+			.map((r) => String(r.name));
+		expect(columns).toContain('profile');
+		const chatColumns = d
+			.prepare('PRAGMA table_info(chat_messages)')
+			.all()
+			.map((r) => String(r.name));
+		expect(chatColumns).toEqual(['id', 'workItemId', 'role', 'content', 'createdAt']);
+
+		// A row written the phase-1 way (no profile) is still a valid row and reads as "no profile".
+		d.prepare(
+			`INSERT INTO work_items (publicId, title, spec, status, createdAt, updatedAt) VALUES ('legacy', 't', 's', 'intake', 'a', 'a')`
+		).run();
+		expect(getWorkItemByPublicId('legacy', d)?.profile).toBeNull();
+	});
+
+	it('phase 2: a chat message belongs to one item, through an enforced foreign key', () => {
+		const d = freshDb();
+		d.exec('PRAGMA foreign_keys = ON'); // what db() does for the real file; freshDb leaves SQLite's default
+		const it = createWorkItem({ title: 'Chat', spec: 'A conversation about this item.' }, d);
+		d.prepare(`INSERT INTO chat_messages (workItemId, role, content, createdAt) VALUES (?, 'user', 'hi', 'now')`).run(
+			it.id
+		);
+		expect(d.prepare('SELECT COUNT(*) AS n FROM chat_messages').get()).toEqual({ n: 1 });
+		expect(() =>
+			d
+				.prepare(`INSERT INTO chat_messages (workItemId, role, content, createdAt) VALUES (9999, 'user', 'hi', 'now')`)
+				.run()
+		).toThrow();
+		expect(() =>
+			d
+				.prepare(`INSERT INTO chat_messages (workItemId, role, content, createdAt) VALUES (?, 'robot', 'hi', 'now')`)
+				.run(it.id)
+		).toThrow(/CHECK/);
+	});
 });
 
 describe('reconcileOrphanRuns', () => {

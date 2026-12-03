@@ -11,6 +11,7 @@ import {
 	type WorkItemDetail,
 	type WorkItemStatus,
 	type WorkItemWithRun,
+	type ZeroshotProfile,
 	type ZeroshotReceipt
 } from '$lib/types';
 
@@ -64,6 +65,8 @@ function toWorkItem(r: Row): WorkItem {
 		title: str(r.title),
 		spec: str(r.spec),
 		targetProject: nullable(r.targetProject),
+		// Added in schema v2: rows that predate it read NULL, which the runner treats as "no flag".
+		profile: nullable(r.profile) as ZeroshotProfile | null,
 		status: str(r.status) as WorkItemStatus,
 		runId: nullable(r.runId),
 		createdAt: str(r.createdAt),
@@ -81,16 +84,21 @@ function itemWhere(where: string, param: string | number, database: DatabaseSync
 }
 
 export function createWorkItem(
-	input: { title: string; spec: string; targetProject?: string | undefined },
+	input: {
+		title: string;
+		spec: string;
+		targetProject?: string | undefined;
+		profile?: string | undefined;
+	},
 	database: DatabaseSync = db()
 ): WorkItem {
 	const now = new Date().toISOString();
 	const r = database
 		.prepare(
-			`INSERT INTO work_items (publicId, title, spec, targetProject, status, createdAt, updatedAt)
-			 VALUES (?, ?, ?, ?, 'intake', ?, ?)`
+			`INSERT INTO work_items (publicId, title, spec, targetProject, profile, status, createdAt, updatedAt)
+			 VALUES (?, ?, ?, ?, ?, 'intake', ?, ?)`
 		)
-		.run(randomUUID(), input.title, input.spec, input.targetProject ?? null, now, now);
+		.run(randomUUID(), input.title, input.spec, input.targetProject ?? null, input.profile ?? null, now, now);
 	const item = itemWhere('id', Number(r.lastInsertRowid), database);
 	if (!item) throw new Error(`work item #${Number(r.lastInsertRowid)} vanished right after insert`);
 	return item;

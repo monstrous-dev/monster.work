@@ -7,3 +7,4 @@ Knowledge graph: concepts, entities, and artifacts that make up this project.
 - [Artifacts](./artifacts/) — Documents, diagrams, code files, and deliverables
 - [Chief online surface handoff spec (option A)](./artifacts/chief-online-surface-handoff-spec-option-a.md) — Approved handoff spec for chief's two-surface architecture: static marketing homepage + hosted static SPA (`app.<domain>`) that serves chief's UI and calls the
 - [Monster Work MVP monorepo](./entities/monster-work-mvp-monorepo.md) — New project structure: `site/` (Doorway marketing site), `app/` (SvelteKit app on loopback port 5190, home dir `~/.monster.work`). Core loop is intake → zerosho
+- [pi in-process runtime (src/lib/server/pi.ts)](./entities/pi-in-process-runtime-src-lib-server-pi-ts.md) — Follows the Jantje pattern doc: `createAgentSession`, app-owned `agentDir` at `~/.monster.work/pi-agent` (auth/models/settings copied from `~/.pi/agent`), `Mode

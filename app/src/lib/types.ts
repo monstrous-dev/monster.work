@@ -8,6 +8,13 @@ export type WorkItemStatus = (typeof STATUSES)[number];
 export const RUN_STATUSES = ['running', 'done', 'review', 'failed'] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];
 
+/**
+ * Named zeroshot profiles offered at intake (ADR-0021). `default` is zeroshot's own default
+ * cluster config (no flag passed); the other names are the extension point — see zeroshot.ts.
+ */
+export const ZEROSHOT_PROFILES = ['default', 'bugfix', 'feature', 'chore'] as const;
+export type ZeroshotProfile = (typeof ZEROSHOT_PROFILES)[number];
+
 /** The subset of a zeroshot result receipt the app reads — tolerant, the CLI owns the shape. */
 export interface ZeroshotReceipt {
 	/** zeroshot v7 names it runId; older shapes said clusterId. */
@@ -31,6 +38,8 @@ export interface WorkItem {
 	title: string;
 	spec: string;
 	targetProject: string | null;
+	/** The named zeroshot profile the item runs with; null (or `default`) = zeroshot's own default. */
+	profile: ZeroshotProfile | null;
 	status: WorkItemStatus;
 	runId: string | null;
 	createdAt: string;
@@ -65,6 +74,47 @@ export interface BoardCounts {
 	failed: number;
 	total: number;
 }
+
+// ——— Work-item conversations (the in-process pi runtime, ADR-0020) ———
+
+export type ChatRole = 'user' | 'assistant';
+
+/** One persisted line of a work item's conversation. */
+export interface ChatMessage {
+	id: number;
+	workItemId: number;
+	role: ChatRole;
+	content: string;
+	createdAt: string;
+}
+
+/** One frame of the chat stream: the SSE `data:` payload, oldest first. */
+export type ChatEvent =
+	| { type: 'history'; messages: ChatMessage[] }
+	| { type: 'ready' }
+	| { type: 'user'; message: ChatMessage }
+	| { type: 'delta'; text: string }
+	| { type: 'status'; text: string }
+	| { type: 'assistant'; message: ChatMessage }
+	| { type: 'error'; message: string; code?: string }
+	| { type: 'done'; aborted: boolean };
+
+/** pi's credential state under ~/.monster.work — what /settings and the stream's error banner show. */
+export interface PiStatus {
+	agentDir: string;
+	authPath: string;
+	modelsPath: string;
+	/** True when at least one model has usable credentials. */
+	authenticated: boolean;
+	/** The model a new session would use, as `provider/id`. */
+	model: string | null;
+	/** A broken models.json / settings.json, in words. */
+	error: string | null;
+	/** Hand-authored config that trips one of the pattern's gotchas (maxTokens floor, baseUrl suffix). */
+	warnings: string[];
+}
+
+export const PI_NOT_AUTHENTICATED = 'PI_NOT_AUTHENTICATED';
 
 export const STATUS_LABEL: Record<WorkItemStatus, string> = {
 	intake: 'intake',

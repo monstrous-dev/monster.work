@@ -223,11 +223,25 @@ timestamp: "2026-12-03T12:33:24.040Z"
 │   └── wiki/ [OKF knowledge wiki: overview, glossary, index, memory, concepts]
 └── .wiki_ignore [exclude list for wiki staleness detection (wiki itself, node_modules/, dist/, caches)]
 `,
+  "decisions/in-process-pi-embed-jantje-pattern-for-backend-intelligence.md": `---
+type: Decision
+title: In-process pi embed (Jantje pattern) for backend intelligence
+description: "ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.dev-patterns\\pi-dev-in-process-ag"
+tags: [pi, architecture, jantje, adr-0020]
+timestamp: "2026-12-03T13:24:37.268Z"
+---
+
+# In-process pi embed (Jantje pattern) for backend intelligence
+
+ADR-0020. Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.dev-patterns\\pi-dev-in-process-agent-runtime. It must seamlessly connect to the online web surface.
+`,
   "decisions/index.md": `# Decisions
 
 - [Planned Railway wiring: Doorway at apex, App at app.monster.work](./planned-railway-wiring-doorway-at-apex-app-at-app-monster-wo.md) - Domain plan: \`monster.work\` apex → Doorway (site service), \`app.monster.work\` → App service. Note the App surface will deploy as a page that loads but cannot re
 - [Monorepo hosts monster.work as the product home (site/ + app/)](./monorepo-hosts-monster-work-as-the-product-home-site-app.md) - The monorepo splits into \`site/\` (Doorway) and \`app/\` — a complete rebuild of chief, renamed **monster.work**, per the user's stack preferences file (\`E:\\stack-
-- [monster.work app core: zeroshot execution + in-process pi runtime, fresh start](./monster-work-app-core-zeroshot-execution-in-process-pi-runti.md) - Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`. Its execution core 
+- [ADR-0019 — monster.work app core: zeroshot execution + in-process pi runtime, fresh start](./monster-work-app-core-zeroshot-execution-in-process-pi-runti.md) - Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`. Its execution core
+- [ADR-0020 — In-process pi embed (Jantje pattern) for backend intelligence](./in-process-pi-embed-jantje-pattern-for-backend-intelligence.md) - Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.dev-patterns\\pi-dev-in-process-ag
+- [ADR-0021 — Zeroshot-native thin manager for monster.work webapp](./zeroshot-native-thin-manager-for-monster-work-webapp.md) - Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed and approvals are zeroshot eve
 `,
   "decisions/monorepo-hosts-monster-work-as-the-product-home-site-app.md": `---
 type: Decision
@@ -246,15 +260,15 @@ Scope settled on option (a): full product port — UI **and** local server (inta
   "decisions/monster-work-app-core-zeroshot-execution-in-process-pi-runti.md": `---
 type: Decision
 title: "monster.work app core: zeroshot execution + in-process pi runtime, fresh start"
-description: "Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`. Its execution core "
-tags: [monster.work, zeroshot, pi, architecture, rebuild]
+description: "ADR-0019 — Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`. Its execution core "
+tags: [monster.work, zeroshot, pi, architecture, rebuild, adr-0019]
 status: accepted
 timestamp: "2026-12-03T13:24:15.693Z"
 ---
 
 # monster.work app core: zeroshot execution + in-process pi runtime, fresh start
 
-Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`. Its execution core is **zeroshot** (\`the-open-engine/zeroshot\`): work items run as zeroshot runs through native JSON graph profiles; the webapp consumes zeroshot programmatically (JSON-RPC \`target serve\`, \`--result-file\` receipts, per-run records) and manages work on top (intake, board/inbox/feed, approvals, delivery). The webapp's own agent intelligence (grilling, classification chat, work-item conversations) embeds **pi in-process** via the SDK per \`E:\\.dev-patterns\\pi-dev-in-process-agent-runtime\` (Jantje production pattern). Zeroshot nodes keep zeroshot's own pi CLI adapter. Chief ADRs: 0018 (fresh rebuild + retirement), 0019 (zeroshot core), 0020 (in-process pi).
+ADR-0019 (zeroshot core; chain continues with ADR-0020 in-process pi, ADR-0021 thin manager). Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`. Its execution core is **zeroshot** (\`the-open-engine/zeroshot\`): work items run as zeroshot runs through native JSON graph profiles; the webapp consumes zeroshot programmatically (JSON-RPC \`target serve\`, \`--result-file\` receipts, per-run records) and manages work on top (intake, board/inbox/feed, approvals, delivery). The webapp's own agent intelligence (grilling, classification chat, work-item conversations) embeds **pi in-process** via the SDK per \`E:\\.dev-patterns\\pi-dev-in-process-agent-runtime\` (Jantje production pattern). Zeroshot nodes keep zeroshot's own pi CLI adapter. Management domain is zeroshot-native thin manager (chief ADR-0021): intake → work item → linked zeroshot run id via named profiles; no chief archetype/graph-version machinery; chief's UX inventions (inbox tabs, milestones feed, approval gate, recap notes) survive as behavior. Chief ADRs: 0018 (fresh rebuild + retirement), 0019 (zeroshot core), 0020 (in-process pi), 0021 (thin manager).
 `,
   "decisions/planned-railway-wiring-doorway-at-apex-app-at-app-monster-wo.md": `---
 type: Decision
@@ -267,6 +281,18 @@ timestamp: "2026-12-03T13:03:13.015Z"
 # Planned Railway wiring: Doorway at apex, App at app.monster.work
 
 Domain plan: \`monster.work\` apex → Doorway (site service), \`app.monster.work\` → App service. Note the App surface will deploy as a page that loads but cannot reach the local monster.work server until W3 (CORS allowlist + pairing token, chief ADR-0017) lands in the rebuilt local server; Doorway ships fully day one.
+`,
+  "decisions/zeroshot-native-thin-manager-for-monster-work-webapp.md": `---
+type: Decision
+title: Zeroshot-native thin manager for monster.work webapp
+description: "ADR-0021 — Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed and approvals are zeroshot eve"
+tags: [zeroshot, chief, architecture, adr-0021]
+timestamp: "2026-12-03T13:24:37.276Z"
+---
+
+# Zeroshot-native thin manager for monster.work webapp
+
+ADR-0021. Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed and approvals are zeroshot events/approvals surfaced. Chief's archetype/versioned-graph machinery is NOT ported — its inventions (inbox tabs, milestones-only feed, approval gate, hamster notes) survive as manager behavior, not data model.
 `,
   "glossary.md": `---
 type: Glossary
@@ -303,7 +329,7 @@ okf_version: "0.2"
 <!-- wiki-nav:start -->
 ## Navigation map
 
-Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 4 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-03T12:33:58.280Z.
+Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 19 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-03T15:01:48.368Z.
 
 Each entry: [title](concept-id.md) — description. Links are clickable in /wiki; pass the concept-id (link target minus .md) to wiki_get.
 
@@ -318,7 +344,31 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 
 ### Pages
 
+- [Chief online surface handoff spec (option A)](pages/artifacts/chief-online-surface-handoff-spec-option-a.md) — Approved handoff spec for chief's two-surface architecture: static marketing homepage + hosted static SPA (\`app.<domain>\`) that serves chief's UI and calls the 
+- [Monster Work MVP monorepo](pages/entities/monster-work-mvp-monorepo.md) — New project structure: \`site/\` (Doorway marketing site), \`app/\` (SvelteKit app on loopback port 5190, home dir \`~/.monster.work\`). Core loop is intake → zerosho
 - [Page Templates](pages/TEMPLATES.md) — Reference templates for Concept, Entity, and Artifact pages. Follow these when using wiki_note_page.
+
+### Decisions
+
+- [In-process pi embed (Jantje pattern) for backend intelligence](decisions/in-process-pi-embed-jantje-pattern-for-backend-intelligence.md) — ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.dev-patterns\\pi-dev-in-process-ag
+- [Monorepo hosts monster.work as the product home (site/ + app/)](decisions/monorepo-hosts-monster-work-as-the-product-home-site-app.md) — The monorepo splits into \`site/\` (Doorway) and \`app/\` — a complete rebuild of chief, renamed **monster.work**, per the user's stack preferences file (\`E:\\stack-
+- [monster.work app core: zeroshot execution + in-process pi runtime, fresh start](decisions/monster-work-app-core-zeroshot-execution-in-process-pi-runti.md) — ADR-0019 — Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`. Its execution core 
+- [Planned Railway wiring: Doorway at apex, App at app.monster.work](decisions/planned-railway-wiring-doorway-at-apex-app-at-app-monster-wo.md) — Domain plan: \`monster.work\` apex → Doorway (site service), \`app.monster.work\` → App service. Note the App surface will deploy as a page that loads but cannot re
+- [Zeroshot-native thin manager for monster.work webapp](decisions/zeroshot-native-thin-manager-for-monster-work-webapp.md) — ADR-0021 — Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed and approvals are zeroshot eve
+
+### Learnings
+
+- [ADR numbering for chief/new-project chain](learnings/adr-numbering-for-chief-new-project-chain.md) — FINAL mapping for the monster.work chain: ADR-0019 zeroshot core, ADR-0020 in-process pi embed, ADR-0021 zeroshot-native thin manager + named profiles
+- [Chief process died silently for an hour; server availability cannot rely on manual starts](learnings/chief-process-died-silently-for-an-hour-server-availability-.md) — A real incident: the chief process died silently and the DB was dead for an hour before anyone noticed. Any remote-control surface (monster.work) must not assum
+- [Chief SPA build provenance has no natural source in the monorepo](learnings/chief-spa-build-provenance-has-no-natural-source-in-the-mono.md) — Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's \`apps/app\` must serve its adapter-static SPA build. Three options exist: (a) manual sync r
+- [Chief vs zeroshot domain gap](learnings/chief-vs-zeroshot-domain-gap.md) — Zeroshot natively provides JSON graph profiles, per-run records, verdicts, human approvals, and Active Memory, but has no counterpart to chief's archetypes, ver
+- [Grill session settled six chief ADRs (0017–0022)](learnings/grill-session-settled-six-chief-adrs-0017-0022.md) — The grill-with-docs session produced settled ADRs 0017–0022 covering: pairing token auth, fresh rebuild as monorepo, zeroshot core, in-process pi, thin manager,
+- [monster.work repo & Railway project are empty shells; domain parked at GoDaddy](learnings/monster-work-repo-railway-project-are-empty-shells-domain-pa.md) — \`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.work\` is owned and pa
+- [Pairing token seam for local vs hosted build](learnings/pairing-token-seam-for-local-vs-hosted-build.md) — The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build without redesign. Deploy
+
+### Preferences
+
+- [Stack preferences live at E:\\stack-preferences-smb.md](preferences/stack-preferences-live-at-e-stack-preferences-smb-md.md) — The user maintains canonical stack preferences in \`E:\\stack-preferences-smb.md\`, to be applied "where applicable" to any rebuild. Key deltas vs chief: Impeccabl
 <!-- wiki-nav:end -->
 
 An [OKF](https://github.com/earendil-works/okf) bundle documenting this project.
@@ -327,6 +377,38 @@ An [OKF](https://github.com/earendil-works/okf) bundle documenting this project.
 - [File tree](./architecture/file-tree.md) — Complete project file listing
 - [Glossary](./glossary.md) — Key terms for this project
 - [Pages](./pages/) — Concepts, entities, and artifacts of this project
+`,
+  "learnings/adr-numbering-for-chief-new-project-chain.md": `---
+type: Learning
+title: ADR numbering for chief/new-project chain
+description: FINAL mapping for the monster.work chain: ADR-0019 zeroshot core, ADR-0020 in-process pi embed, ADR-0021 zeroshot-native thin manager + named profiles
+tags: [adr, numbering, adr-0019, adr-0020, adr-0021]
+timestamp: "2026-12-03T13:24:37.257Z"
+---
+
+# ADR numbering for chief/new-project chain
+
+FINAL mapping (2026-12-03, stamped on the decision records and docs/wiki/decisions/index.md):
+
+- **ADR-0019** — monster.work app core: zeroshot execution core (zeroshot runs, native JSON graph profiles, fresh rebuild). Record: \`docs/wiki/decisions/monster-work-app-core-zeroshot-execution-in-process-pi-runti.md\`.
+- **ADR-0020** — in-process pi embed (Jantje pattern) for backend intelligence. Record: \`docs/wiki/decisions/in-process-pi-embed-jantje-pattern-for-backend-intelligence.md\`; code ref: \`app/src/lib/server/pi.ts\` header.
+- **ADR-0021** — zeroshot-native thin manager + named zeroshot profiles. Record: \`docs/wiki/decisions/zeroshot-native-thin-manager-for-monster-work-webapp.md\`; code ref: \`app/src/lib/server/db.ts:49\` (profile column).
+
+Earlier draft said 0019/0020 only, with 0021 belonging to another chain — superseded: 0021 here is the thin-manager ADR for this project's chain; scout's other-chain 0021/0023 hits were unrelated.
+`,
+  "learnings/chief-process-died-silently-for-an-hour-server-availability-.md": `---
+type: Learning
+title: Chief process died silently for an hour; server availability cannot rely on manual starts
+description: "A real incident: the chief process died silently and the DB was dead for an hour before anyone noticed. Any remote-control surface (monster.work) must not assum"
+tags: [availability, launcher, incident]
+timestamp: "2026-12-03T13:26:52.156Z"
+---
+
+# Chief process died silently for an hour; server availability cannot rely on manual starts
+
+A real incident: the chief process died silently and the DB was dead for an hour before anyone noticed. Any remote-control surface (monster.work) must not assume the local server was remembered-started.
+
+Design implication: availability must come from auto-start at login (Startup-folder launcher or logon scheduled task) plus a single-instance lock (lock.json) and a job-object-escaping serve launcher, reusing BrowserClaw/chief precedents.
 `,
   "learnings/chief-spa-build-provenance-has-no-natural-source-in-the-mono.md": `---
 type: Learning
@@ -340,10 +422,53 @@ timestamp: "2026-12-03T13:03:13.013Z"
 
 Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's \`apps/app\` must serve its adapter-static SPA build. Three options exist: (a) manual sync ritual from chief sessions, (b) monster.work CI checking out a private chief repo with a PAT, (c) chief-side CI pushing the artifact. Recommended: (a) now, upgrade to (b) once chief lands on GitHub — avoids publishing chief source prematurely.
 `,
+  "learnings/chief-vs-zeroshot-domain-gap.md": `---
+type: Learning
+title: Chief vs zeroshot domain gap
+description: Zeroshot natively provides JSON graph profiles, per-run records, verdicts, human approvals, and Active Memory, but has no counterpart to chief's archetypes, ver
+tags: [zeroshot, chief, gap-analysis]
+timestamp: "2026-12-03T13:24:37.280Z"
+---
+
+# Chief vs zeroshot domain gap
+
+Zeroshot natively provides JSON graph profiles, per-run records, verdicts, human approvals, and Active Memory, but has no counterpart to chief's archetypes, versioned process graphs (clone-then-tailor, drafts, version pinning), or its own SQLite run ledger.
+`,
+  "learnings/grill-session-settled-six-chief-adrs-0017-0022.md": `---
+type: Learning
+title: Grill session settled six chief ADRs (0017–0022)
+description: "The grill-with-docs session produced settled ADRs 0017–0022 covering: pairing token auth, fresh rebuild as monorepo, zeroshot core, in-process pi, thin manager,"
+tags: [adr, architecture]
+timestamp: "2026-12-03T13:31:43.491Z"
+---
+
+# Grill session settled six chief ADRs (0017–0022)
+
+The grill-with-docs session produced settled ADRs 0017–0022 covering: pairing token auth, fresh rebuild as monorepo, zeroshot core, in-process pi, thin manager, and always-up auto-start. These are the canonical decisions backing the MVP build.
+`,
+  "learnings/hydra-pattern-readme-md-is-missing-on-disk-recoverable-from-.md": `---
+type: Learning
+title: Hydra pattern README.md is missing on disk — recoverable from the Recycle Bin
+description: "The authoritative pattern document \`E:\\.dev-patterns\\pi-dev-in-process-agent-runtime\\README.md\` does NOT exist on disk (only \`index.md\` and the rendered \`index."
+tags: [dev-patterns, pi, documentation]
+timestamp: "2026-12-03T15:01:56.617Z"
+---
+
+# Hydra pattern README.md is missing on disk — recoverable from the Recycle Bin
+
+The authoritative pattern document \`E:\\.dev-patterns\\pi-dev-in-process-agent-runtime\\README.md\` does NOT exist on disk (only \`index.md\` and the rendered \`index.html\` of that index survive; \`INDEX.md\` still links it). The full pattern (13 acceptance criteria, event mapping, environment table, 7 gotchas, handoff) was recovered from a recycled monster-docs source: \`E:\\$RECYCLE.BIN\\S-1-5-21-3698676761-1973116220-3185173757-1000\\$RVT9K39.monster\\monster-docs\\pi-dev-agent-runtime\\doc.json\` (25 KB, blocks[] of text) plus its \`doc.html\`. **Action for the user:** restore it to the pattern folder as \`README.md\`. Until then, reconstruct the pattern from that file plus the production source \`E:\\jantje.pippeloi.nl\\apps\\jantje-app\\src\\lib\\server\\{agent,models}.ts\`.
+`,
   "learnings/index.md": `# Learnings
 
 - [monster.work repo & Railway project are empty shells; domain parked at GoDaddy](./monster-work-repo-railway-project-are-empty-shells-domain-pa.md) - \`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.work\` is owned and pa
 - [Chief SPA build provenance has no natural source in the monorepo](./chief-spa-build-provenance-has-no-natural-source-in-the-mono.md) - Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's \`apps/app\` must serve its adapter-static SPA build. Three options exist: (a) manual sync r
+- [ADR numbering for chief/new-project chain](./adr-numbering-for-chief-new-project-chain.md) - Chief's ADR chain sits at 0018; the two new decisions land as ADR-0019 (zeroshot as core) and ADR-0020 (in-process pi embed). Scout showed 0021/0023 elsewhere —
+- [Chief vs zeroshot domain gap](./chief-vs-zeroshot-domain-gap.md) - Zeroshot natively provides JSON graph profiles, per-run records, verdicts, human approvals, and Active Memory, but has no counterpart to chief's archetypes, ver
+- [Chief process died silently for an hour; server availability cannot rely on manual starts](./chief-process-died-silently-for-an-hour-server-availability-.md) - A real incident: the chief process died silently and the DB was dead for an hour before anyone noticed. Any remote-control surface (monster.work) must not assum
+- [Grill session settled six chief ADRs (0017–0022)](./grill-session-settled-six-chief-adrs-0017-0022.md) - The grill-with-docs session produced settled ADRs 0017–0022 covering: pairing token auth, fresh rebuild as monorepo, zeroshot core, in-process pi, thin manager,
+- [Pairing token seam for local vs hosted build](./pairing-token-seam-for-local-vs-hosted-build.md) - The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build without redesign. Deploy
+- [Hydra pattern README.md is missing on disk — recoverable from the Recycle Bin](./hydra-pattern-readme-md-is-missing-on-disk-recoverable-from-.md) - The authoritative pattern document \`E:\\.dev-patterns\\pi-dev-in-process-agent-runtime\\README.md\` does NOT exist on disk (only \`index.md\` and the rendered \`index.
+ed
 `,
   "learnings/monster-work-repo-railway-project-are-empty-shells-domain-pa.md": `---
 type: Learning
@@ -357,6 +482,52 @@ timestamp: "2026-12-03T13:03:13.010Z"
 
 \`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.work\` is owned and parked (GoDaddy NS / domaincontrol, parking IPs) — unused, so apex and \`app.monster.work\` subdomain are free to wire to Railway services via the GoDaddy→Railway skill.
 `,
+  "learnings/pairing-token-seam-for-local-vs-hosted-build.md": `---
+type: Learning
+title: Pairing token seam for local vs hosted build
+description: The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build without redesign. Deploy
+tags: [seam, deploy]
+timestamp: "2026-12-03T13:31:43.502Z"
+---
+
+# Pairing token seam for local vs hosted build
+
+The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build without redesign. Deploy target is Railway with GoDaddy domain wiring, deferred to a later phase.
+`,
+  "learnings/pi-sdk-1-8-0-deltas-vs-the-hydra-pattern-1-6-1-that-shaped-m.md": `---
+type: Learning
+title: pi SDK 1.8.0 deltas vs the Hydra pattern (1.6.1) that shaped monster.work's bridge
+description: Pinned \`@earendil-works/pi-coding-agent\` 1.8.0 for monster.work (\`app/src/lib/server/pi.ts\` + \`chat.ts\`). What differs from the 1.6.1 pattern and what it forced
+tags: [pi, monster-work, gotchas]
+timestamp: "2026-12-03T15:01:56.617Z"
+---
+
+# pi SDK 1.8.0 deltas vs the Hydra pattern (1.6.1) that shaped monster.work's bridge
+
+Pinned \`@earendil-works/pi-coding-agent\` 1.8.0 for monster.work (\`app/src/lib/server/pi.ts\` + \`chat.ts\`). What differs from the 1.6.1 pattern and what it forced:
+
+- \`getLastAssistantText()\` skips a failed/aborted reply and returns the PREVIOUS good one (pi #12119). Reading it after a failed turn duplicated the old reply into the failed turn's record — found live. The bridge reads THIS turn's own assistant message (\`session.messages.slice(assistantBefore)\`, text blocks) instead.
+- \`prompt()\` on a busy session REJECTS (needs steer/followUp): one turn per session, a second POST is a 409.
+- \`prompt()\` expands slash commands / prompt templates by default: pass \`expandPromptTemplates: false\` for user-authored chat text.
+- \`createAgentSession\` with boundaries omitted defaults its SessionManager to \`~/.pi/agent/sessions\` and its runtime to \`~/.pi/agent/auth.json\` — always pass \`sessionManager\`, \`settingsManager\`, \`resourceLoader\`, \`modelRuntime\`.
+- \`SessionManager.continueRecent(cwd, sessionDir)\` opens the newest session in a custom dir or starts one: per-item continuity with NO database column. \`SessionManager.open(path, sessionDir?)\` gained \`sessionDir\`.
+- \`ModelRuntime.create\` does no network unless \`allowModelNetwork: true\`; it writes \`models-store.json\` next to \`models.json\`.
+- A mock of the SDK (\`vi.mock\`) is enough to unit-test the factory/cache glue; the real SDK was verified with a local OpenAI-compatible stub provider (no tokens, no network).
+`,
+  "learnings/zeroshot-7-0-1-has-no-profile-flag-profiles-are-cluster-conf.md": `---
+type: Learning
+title: "zeroshot 7.0.1 has no --profile flag: profiles are cluster configs via --config"
+description: ADR-0019/0021 speak of named zeroshot profiles, but \`zeroshot run --help\` (7.0.1) has no \`--profile\`. A profile is a *cluster config*, selected with \`--config <
+tags: [zeroshot, monster-work, adr-0021]
+timestamp: "2026-12-03T15:01:56.617Z"
+---
+
+# zeroshot 7.0.1 has no --profile flag: profiles are cluster configs via --config
+
+ADR-0019/0021 speak of named zeroshot profiles, but \`zeroshot run --help\` (7.0.1) has no \`--profile\`. A profile is a *cluster config*, selected with \`--config <name|path>\` (default \`conductor-bootstrap\`, also \`settings.defaultConfig\`). \`resolveConfigPath\` (lib/start-cluster-config.js): an absolute path or \`./\`/\`../\` is taken as-is; a bare name resolves ONLY inside the package's own \`cluster-templates/\` (today just \`conductor-bootstrap\`); \`zeroshot config list\` shows them. monster.work's \`profileConfigArg\` (app/src/lib/server/zeroshot.ts) therefore: an authored \`~/.monster.work/profiles/<name>.json\` wins (passed as an absolute path, survives \`zeroshot update\`); \`default\` = no flag; otherwise the bare name, which fails honestly until that config exists. Names must match \`^[a-z][a-z0-9-]*$\` so nothing can read as a CLI option.
+
+Also found: phase 1's gate 403'd every same-origin browser POST (browsers send \`Origin\` on same-origin POST/GET-with-mode-cors); \`gate.ts\` now passes \`http://<loopback host>\` as same-origin (\`isSameOrigin\`).
+`,
   "memory.md": `---
 okf_version: "0.2"
 ---
@@ -367,11 +538,13 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T13:24:15.698Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T15:01:56.623Z.
 
 ## Recent Decisions
 
-- [monster.work app core: zeroshot execution + in-process pi runtime, fresh start](decisions/monster-work-app-core-zeroshot-execution-in-process-pi-runti.md) — Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.chief/data\`.… (2026-12-03)
+- [Zeroshot-native thin manager for monster.work webapp](decisions/zeroshot-native-thin-manager-for-monster-work-webapp.md) — ADR-0021 — Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed… (2026-12-03)
+- [In-process pi embed (Jantje pattern) for backend intelligence](decisions/in-process-pi-embed-jantje-pattern-for-backend-intelligence.md) — ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.de… (2026-12-03)
+- [monster.work app core: zeroshot execution + in-process pi runtime, fresh start](decisions/monster-work-app-core-zeroshot-execution-in-process-pi-runti.md) — ADR-0019 — Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.c… (2026-12-03)
 - [Monorepo hosts monster.work as the product home (site/ + app/)](decisions/monorepo-hosts-monster-work-as-the-product-home-site-app.md) — The monorepo splits into \`site/\` (Doorway) and \`app/\` — a complete rebuild of chief, renamed **monster.work**, per the user's stack preferen… (2026-12-03)
 - [Planned Railway wiring: Doorway at apex, App at app.monster.work](decisions/planned-railway-wiring-doorway-at-apex-app-at-app-monster-wo.md) — Domain plan: \`monster.work\` apex → Doorway (site service), \`app.monster.work\` → App service. Note the App surface will deploy as a page that… (2026-12-03)
 
@@ -381,6 +554,14 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T13
 
 ## Recent Learnings — development patterns
 
+- [Hydra pattern README.md is missing on disk — recoverable from the Recycle Bin](learnings/hydra-pattern-readme-md-is-missing-on-disk-recoverable-from-.md) — The authoritative pattern document \`E:\\.dev-patterns\\pi-dev-in-process-agent-runtime\\README.md\` does NOT exist on disk (only \`index.md\` and … (2026-12-03)
+- [pi SDK 1.8.0 deltas vs the Hydra pattern (1.6.1) that shaped monster.work's bridge](learnings/pi-sdk-1-8-0-deltas-vs-the-hydra-pattern-1-6-1-that-shaped-m.md) — Pinned \`@earendil-works/pi-coding-agent\` 1.8.0 for monster.work (\`app/src/lib/server/pi.ts\` + \`chat.ts\`). What differs from the 1.6.1 patter… (2026-12-03)
+- [zeroshot 7.0.1 has no --profile flag: profiles are cluster configs via --config](learnings/zeroshot-7-0-1-has-no-profile-flag-profiles-are-cluster-conf.md) — ADR-0019/0021 speak of named zeroshot profiles, but \`zeroshot run --help\` (7.0.1) has no \`--profile\`. A profile is a *cluster config*, selec… (2026-12-03)
+- [Pairing token seam for local vs hosted build](learnings/pairing-token-seam-for-local-vs-hosted-build.md) — The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build with… (2026-12-03)
+- [Grill session settled six chief ADRs (0017–0022)](learnings/grill-session-settled-six-chief-adrs-0017-0022.md) — The grill-with-docs session produced settled ADRs 0017–0022 covering: pairing token auth, fresh rebuild as monorepo, zeroshot core, in-proce… (2026-12-03)
+- [Chief process died silently for an hour; server availability cannot rely on manual starts](learnings/chief-process-died-silently-for-an-hour-server-availability-.md) — A real incident: the chief process died silently and the DB was dead for an hour before anyone noticed. Any remote-control surface (monster.… (2026-12-03)
+- [Chief vs zeroshot domain gap](learnings/chief-vs-zeroshot-domain-gap.md) — Zeroshot natively provides JSON graph profiles, per-run records, verdicts, human approvals, and Active Memory, but has no counterpart to chi… (2026-12-03)
+- [ADR numbering for chief/new-project chain](learnings/adr-numbering-for-chief-new-project-chain.md) — FINAL mapping for the monster.work chain: ADR-0019 zeroshot core, ADR-0020 in-process pi embed, ADR-0021 zeroshot-native thin manager + name… (2026-12-03)
 - [Chief SPA build provenance has no natural source in the monorepo](learnings/chief-spa-build-provenance-has-no-natural-source-in-the-mono.md) — Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's \`apps/app\` must serve its adapter-static SPA build. Three options exis… (2026-12-03)
 - [monster.work repo & Railway project are empty shells; domain parked at GoDaddy](learnings/monster-work-repo-railway-project-are-empty-shells-domain-pa.md) — \`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.w… (2026-12-03)
 
@@ -442,6 +623,19 @@ _Abstract ideas and definitions will be listed here._
   "pages/entities/index.md": `# Entities
 
 _Concrete named things will be listed here._
+- [Monster Work MVP monorepo](./monster-work-mvp-monorepo.md) - New project structure: \`site/\` (Doorway marketing site), \`app/\` (SvelteKit app on loopback port 5190, home dir \`~/.monster.work\`). Core loop is intake → zerosho
+`,
+  "pages/entities/monster-work-mvp-monorepo.md": `---
+type: Entity
+title: Monster Work MVP monorepo
+description: "New project structure: \`site/\` (Doorway marketing site), \`app/\` (SvelteKit app on loopback port 5190, home dir \`~/.monster.work\`). Core loop is intake → zerosho"
+tags: [monorepo, mvp, sveltekit]
+timestamp: "2026-12-03T13:31:43.496Z"
+---
+
+# Monster Work MVP monorepo
+
+New project structure: \`site/\` (Doorway marketing site), \`app/\` (SvelteKit app on loopback port 5190, home dir \`~/.monster.work\`). Core loop is intake → zeroshot run, with a pairing-token seam designed for later swap to a hosted build. Quality gates: svelte-check, vitest, both adapter builds.
 `,
   "pages/index.md": `# Pages
 
@@ -450,7 +644,8 @@ Knowledge graph: concepts, entities, and artifacts that make up this project.
 - [Concepts](./concepts/) — Abstract ideas, definitions, and categories
 - [Entities](./entities/) — Concrete named things, systems, tools, and records
 - [Artifacts](./artifacts/) — Documents, diagrams, code files, and deliverables
-- [Chief online surface handoff spec (option A)](./artifacts/chief-online-surface-handoff-spec-option-a.md) — Approved handoff spec for chief's two-surface architecture: static marketing homepage + hosted static SPA (\`app.<domain>\`) that serves chief's UI and calls the 
+- [Chief online surface handoff spec (option A)](./artifacts/chief-online-surface-handoff-spec-option-a.md) — Approved handoff spec for chief's two-surface architecture: static marketing homepage + hosted static SPA (\`app.<domain>\`) that serves chief's UI and calls the
+- [Monster Work MVP monorepo](./entities/monster-work-mvp-monorepo.md) — New project structure: \`site/\` (Doorway marketing site), \`app/\` (SvelteKit app on loopback port 5190, home dir \`~/.monster.work\`). Core loop is intake → zerosho
 `,
   "pages/TEMPLATES.md": `---
 type: Concept
@@ -548,18 +743,29 @@ var WIKI_PAGES = [
     { path: "overview.md", label: "Overview", group: "" },
     { path: "architecture/file-tree.md", label: "File tree", group: "Architecture" },
     { path: "decisions/index.md", label: "Decisions", group: "Decisions" },
+    { path: "decisions/in-process-pi-embed-jantje-pattern-for-backend-intelligence.md", label: "In-process pi embed (Jantje pattern) for backend intelligence", group: "Decisions" },
     { path: "decisions/monorepo-hosts-monster-work-as-the-product-home-site-app.md", label: "Monorepo hosts monster.work as the product home (site/ + app/)", group: "Decisions" },
     { path: "decisions/monster-work-app-core-zeroshot-execution-in-process-pi-runti.md", label: "monster.work app core: zeroshot execution + in-process pi runtime, fresh start", group: "Decisions" },
     { path: "decisions/planned-railway-wiring-doorway-at-apex-app-at-app-monster-wo.md", label: "Planned Railway wiring: Doorway at apex, App at app.monster.work", group: "Decisions" },
+    { path: "decisions/zeroshot-native-thin-manager-for-monster-work-webapp.md", label: "Zeroshot-native thin manager for monster.work webapp", group: "Decisions" },
+    { path: "learnings/adr-numbering-for-chief-new-project-chain.md", label: "ADR numbering for chief/new-project chain", group: "Learnings" },
+    { path: "learnings/chief-process-died-silently-for-an-hour-server-availability-.md", label: "Chief process died silently for an hour; server availability cannot rely on manual starts", group: "Learnings" },
     { path: "learnings/chief-spa-build-provenance-has-no-natural-source-in-the-mono.md", label: "Chief SPA build provenance has no natural source in the monorepo", group: "Learnings" },
+    { path: "learnings/chief-vs-zeroshot-domain-gap.md", label: "Chief vs zeroshot domain gap", group: "Learnings" },
+    { path: "learnings/grill-session-settled-six-chief-adrs-0017-0022.md", label: "Grill session settled six chief ADRs (0017–0022)", group: "Learnings" },
+    { path: "learnings/hydra-pattern-readme-md-is-missing-on-disk-recoverable-from-.md", label: "Hydra pattern README.md is missing on disk — recoverable from the Recycle Bin", group: "Learnings" },
     { path: "learnings/index.md", label: "Learnings", group: "Learnings" },
     { path: "learnings/monster-work-repo-railway-project-are-empty-shells-domain-pa.md", label: "monster.work repo & Railway project are empty shells; domain parked at GoDaddy", group: "Learnings" },
+    { path: "learnings/pairing-token-seam-for-local-vs-hosted-build.md", label: "Pairing token seam for local vs hosted build", group: "Learnings" },
+    { path: "learnings/pi-sdk-1-8-0-deltas-vs-the-hydra-pattern-1-6-1-that-shaped-m.md", label: "pi SDK 1.8.0 deltas vs the Hydra pattern (1.6.1) that shaped monster.work's bridge", group: "Learnings" },
+    { path: "learnings/zeroshot-7-0-1-has-no-profile-flag-profiles-are-cluster-conf.md", label: "zeroshot 7.0.1 has no --profile flag: profiles are cluster configs via --config", group: "Learnings" },
     { path: "pages/TEMPLATES.md", label: "Page Templates", group: "Pages" },
     { path: "pages/index.md", label: "Pages", group: "Pages" },
     { path: "pages/artifacts/index.md", label: "Artifacts", group: "Pages / Artifacts" },
     { path: "pages/artifacts/chief-online-surface-handoff-spec-option-a.md", label: "Chief online surface handoff spec (option A)", group: "Pages / Artifacts" },
     { path: "pages/concepts/index.md", label: "Concepts", group: "Pages / Concepts" },
     { path: "pages/entities/index.md", label: "Entities", group: "Pages / Entities" },
+    { path: "pages/entities/monster-work-mvp-monorepo.md", label: "Monster Work MVP monorepo", group: "Pages / Entities" },
     { path: "preferences/index.md", label: "Preferences", group: "Preferences" },
     { path: "preferences/stack-preferences-live-at-e-stack-preferences-smb-md.md", label: "Stack preferences live at E:\\stack-preferences-smb.md", group: "Preferences" }
 ];

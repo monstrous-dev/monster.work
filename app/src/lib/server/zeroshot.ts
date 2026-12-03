@@ -19,6 +19,9 @@ import type { RunSummary, WorkItem, ZeroshotReceipt } from '$lib/types';
 //
 // Machine notes: CLI v7.x on PATH (`zeroshot.cmd` shim on Windows); --quiet because there is no
 // TTY (without it the first-run wizard hangs). Delivery flags (--pr/--ship) are never used here.
+//
+// Profiles (ADR-0021): zeroshot 7.0.1 has no `--profile` flag. Its graph profiles are "cluster
+// configs", selected with `--config <name|path>` (see profileConfigArg below for how a name resolves).
 
 export const RUN_TIMEOUT_MS = 20 * 60_000; // a cluster with its own repair loops needs rope
 const VERSION_PROBE_TIMEOUT_MS = 10_000;
@@ -128,9 +131,39 @@ export const defaultRunner: ZeroshotRunner = (args, opts) =>
 		});
 	});
 
-/** The argv for one run: file-based input, no isolation, pi provider, atomic receipt. No delivery flags. */
-export function buildZeroshotArgs(specFile: string, resultFile: string): string[] {
-	return ['run', specFile, '--no-isolation', '--provider', 'pi', '--quiet', '--result-file', resultFile];
+/**
+ * How a named profile reaches the CLI, as the value of `--config`:
+ *   1. an authored file under $MONSTER_WORK_HOME/profiles/<name>.json wins — zeroshot takes an
+ *      absolute path as-is, and this folder survives `zeroshot update`;
+ *   2. else `default` means zeroshot's own default config (its `settings.defaultConfig`, today
+ *      `conductor-bootstrap`) and no flag is passed at all;
+ *   3. else the bare name is handed to zeroshot, which resolves it inside its own package's
+ *      cluster-templates/ — so `bugfix` / `feature` / `chore` run only once that config exists
+ *      there (or as an authored file, see 1). Until then zeroshot's own error lands in the ledger.
+ *
+ * Only a plain lowercase name is honoured — it must start with a letter, so nothing can read as a
+ * CLI option or a path; anything else means "no flag".
+ */
+export function profileConfigArg(profile: string | null | undefined, home: string = env.home): string | null {
+	if (!profile || !/^[a-z][a-z0-9-]*$/.test(profile)) return null;
+	const authored = path.join(home, 'profiles', `${profile}.json`);
+	if (fs.existsSync(authored)) return authored;
+	return profile === 'default' ? null : profile;
+}
+
+/**
+ * The argv for one run: file-based input, no isolation, pi provider, atomic receipt, and the
+ * profile's `--config` when one is named. No delivery flags.
+ */
+export function buildZeroshotArgs(
+	specFile: string,
+	resultFile: string,
+	profile?: string | null,
+	home: string = env.home
+): string[] {
+	const args = ['run', specFile, '--no-isolation', '--provider', 'pi', '--quiet', '--result-file', resultFile];
+	const config = profileConfigArg(profile, home);
+	return config ? [...args, '--config', config] : args;
 }
 
 /** The markdown file the CLI consumes: the item's spec, its target, and how to finish. */
@@ -235,7 +268,7 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 			return finishRun(runId, { status: 'failed', runId: null, receipt: { error: cwd.error } }, database);
 		}
 
-		const r = await runner(buildZeroshotArgs(specFile, resultFile), {
+		const r = await runner(buildZeroshotArgs(specFile, resultFile, item.profile, deps.home ?? env.home), {
 			cwd: cwd.cwd,
 			timeoutMs,
 			onSpawn: (pid, kill) => {

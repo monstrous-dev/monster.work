@@ -1,0 +1,21 @@
+# monster.work App surface — the hosted SPA (ADR-0018: one codebase, two shapes).
+# Builds the adapter-static output and serves it with nginx. The SPA talks to the
+# operator's LOCAL server (http://127.0.0.1:5190) with the pairing token (ADR-0017);
+# nothing stateful lives here — the API never leaves loopback (fail closed).
+FROM node:22-alpine AS build
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+# The local server the hosted SPA calls, baked at build time (vite reads $PUBLIC_API_ORIGIN).
+ARG PUBLIC_API_ORIGIN=http://127.0.0.1:5190
+ENV PUBLIC_API_ORIGIN=$PUBLIC_API_ORIGIN
+RUN ADAPTER=static npm run build
+
+FROM nginx:alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/build /usr/share/nginx/html
+
+EXPOSE 80

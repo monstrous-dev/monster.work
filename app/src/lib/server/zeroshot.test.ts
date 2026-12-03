@@ -7,6 +7,7 @@ import {
 	buildZeroshotArgs,
 	composeSpec,
 	liveRunCount,
+	profileConfigArg,
 	resolveCwd,
 	startZeroshotRun,
 	stopAllRuns,
@@ -221,5 +222,71 @@ describe('stopAllRuns', () => {
 		expect(killed).toBe(true);
 		expect(await done).toMatchObject({ status: 'failed', error: 'server shutdown' });
 		expect(liveRunCount()).toBe(0);
+	});
+});
+
+describe('profiles (ADR-0021) — buildZeroshotArgs / profileConfigArg', () => {
+	const BASE = ['run', 'in.md', '--no-isolation', '--provider', 'pi', '--quiet', '--result-file', 'out.json'];
+
+	it('no profile is phase 1’s argv, flag for flag — nothing changes for items filed before', () => {
+		expect(buildZeroshotArgs('in.md', 'out.json')).toEqual(BASE);
+		expect(buildZeroshotArgs('in.md', 'out.json', null, TMP)).toEqual(BASE);
+		expect(buildZeroshotArgs('in.md', 'out.json', undefined, TMP)).toEqual(BASE);
+	});
+
+	it('`default` with nothing authored is zeroshot’s own default config: still no flag', () => {
+		expect(buildZeroshotArgs('in.md', 'out.json', 'default', TMP)).toEqual(BASE);
+	});
+
+	it('a named profile rides as --config <name> — zeroshot 7.0.1 has no --profile flag', () => {
+		for (const name of ['bugfix', 'feature', 'chore']) {
+			expect(buildZeroshotArgs('in.md', 'out.json', name, TMP)).toEqual([...BASE, '--config', name]);
+		}
+	});
+
+	it('an authored file under $MONSTER_WORK_HOME/profiles/<name>.json wins: zeroshot takes the path as-is', () => {
+		fs.mkdirSync(path.join(TMP, 'profiles'));
+		fs.writeFileSync(path.join(TMP, 'profiles', 'bugfix.json'), '{}');
+		expect(profileConfigArg('bugfix', TMP)).toBe(path.join(TMP, 'profiles', 'bugfix.json'));
+		// `default` too: an authored default.json is honoured over zeroshot’s built-in default.
+		fs.writeFileSync(path.join(TMP, 'profiles', 'default.json'), '{}');
+		expect(profileConfigArg('default', TMP)).toBe(path.join(TMP, 'profiles', 'default.json'));
+		expect(buildZeroshotArgs('in.md', 'out.json', 'default', TMP)).toEqual([
+			...BASE,
+			'--config',
+			path.join(TMP, 'profiles', 'default.json')
+		]);
+	});
+
+	it('anything that is not a plain name means “no flag”, never a path', () => {
+		for (const odd of ['../escape', 'E:/abs/evil.json', '', 'Bug Fix', 'a/b', '-quiet', '--config', '1st']) {
+			expect(profileConfigArg(odd, TMP), odd).toBeNull();
+		}
+	});
+
+	it('the runner passes the item’s profile, and nothing when it has none', async () => {
+		const d = freshDb();
+		const authoredHome = fs.mkdtempSync(path.join(os.tmpdir(), 'monster-home-'));
+		try {
+			fs.mkdirSync(path.join(authoredHome, 'profiles'));
+			fs.writeFileSync(path.join(authoredHome, 'profiles', 'chore.json'), '{}');
+			const runner = okRunner();
+			const withProfile = createWorkItem(
+				{ title: 'Clean up', spec: 'Remove the dead fixtures folder.', targetProject: TMP, profile: 'chore' },
+				d
+			);
+			await startZeroshotRun(withProfile, { runner, database: d, itemsDir: TMP, home: authoredHome }).done;
+			expect(runner.mock.calls[0][0].slice(-2)).toEqual([
+				'--config',
+				path.join(authoredHome, 'profiles', 'chore.json')
+			]);
+
+			const plain = okRunner();
+			const legacy = createWorkItem({ title: 'Legacy', spec: 'Filed before profiles existed.', targetProject: TMP }, d);
+			await startZeroshotRun(legacy, { runner: plain, database: d, itemsDir: TMP, home: authoredHome }).done;
+			expect(plain.mock.calls[0][0]).not.toContain('--config');
+		} finally {
+			fs.rmSync(authoredHome, { recursive: true, force: true });
+		}
 	});
 });

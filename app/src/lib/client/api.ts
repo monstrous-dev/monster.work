@@ -1,4 +1,13 @@
-import type { BoardCounts, RunSummary, WorkItem, WorkItemDetail, WorkItemWithRun } from '$lib/types';
+import type {
+	BoardCounts,
+	ChatMessage,
+	PiStatus,
+	RunSummary,
+	WorkItem,
+	WorkItemDetail,
+	WorkItemWithRun,
+	ZeroshotProfile
+} from '$lib/types';
 
 // ——— Thin typed fetch wrappers for the REST endpoints ———
 // Locally (adapter-node) the API is same-origin: no prefix, no token. In the hosted SPA
@@ -34,6 +43,7 @@ export interface IntakeBody {
 	title: string;
 	spec: string;
 	targetProject?: string;
+	profile?: ZeroshotProfile;
 }
 
 export interface SettingsInfo {
@@ -44,16 +54,31 @@ export interface SettingsInfo {
 	port: number;
 	appOrigin: string | null;
 	zeroshotVersion: string | null;
+	/** The in-process pi runtime's credential state (ADR-0020). */
+	pi: PiStatus;
 }
 
 export function apiUrl(path: string): string {
 	return PREFIX + path;
 }
 
+export function pairingToken(): string | null {
+	return isBrowser ? window.localStorage.getItem(TOKEN_STORAGE_KEY) : null;
+}
+
 function authHeaders(): Record<string, string> {
-	if (!isBrowser) return {};
-	const token = window.localStorage.getItem(TOKEN_STORAGE_KEY);
+	const token = pairingToken();
 	return token ? { 'x-monster-token': token } : {};
+}
+
+/**
+ * The work-item chat stream. Locally it is same-origin and needs nothing; in the hosted SPA it is
+ * cross-origin and EventSource cannot set a header, so that one route takes the pairing token as
+ * `?token=` (see gate.ts tokenFromQuery for the tradeoff). Empty token -> no parameter.
+ */
+export function chatStreamUrl(publicId: string, opts: { prefix?: string; token?: string | null } = {}): string {
+	const base = `${(opts.prefix ?? PREFIX).replace(/\/+$/, '')}/api/items/${encodeURIComponent(publicId)}/chat`;
+	return opts.token ? `${base}?token=${encodeURIComponent(opts.token)}` : base;
 }
 
 async function request<T>(path: string, init: RequestInit, opts: RequestOptions, allowPair: boolean): Promise<T> {
@@ -109,6 +134,12 @@ export const api = {
 	runItem: (publicId: string, opts: RequestOptions = {}) =>
 		post<{ run: RunSummary; item: WorkItemDetail }>(`/api/items/${encodeURIComponent(publicId)}/run`, {}, opts),
 	board: (opts: RequestOptions = {}) => get<BoardCounts>('/api/board', opts),
+	sendMessage: (publicId: string, body: { text: string }, opts: RequestOptions = {}) =>
+		post<{ message: ChatMessage }>(`/api/items/${encodeURIComponent(publicId)}/chat`, body, opts),
+	stopChat: (publicId: string, opts: RequestOptions = {}) =>
+		post<{ stopped: boolean }>(`/api/items/${encodeURIComponent(publicId)}/chat/stop`, {}, opts),
+	grill: (body: { spec: string; title?: string }, opts: RequestOptions = {}) =>
+		post<{ questions: string[] }>('/api/grill', body, opts),
 	settings: (opts: RequestOptions = {}) => get<SettingsInfo>('/api/settings', opts),
 	regenerateToken: (opts: RequestOptions = {}) => post<{ token: string }>('/api/settings/token', {}, opts)
 };

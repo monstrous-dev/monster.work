@@ -74,4 +74,19 @@ describe('acceptIntake — THE intake contract', () => {
 		expect(o.item.spec).toBe(`  ${SPEC}\n`);
 		expect(acceptIntake(ok(), d)).toMatchObject({ ok: true, item: { targetProject: null } });
 	});
+
+	it('takes a named zeroshot profile, stores it, and leaves it null when none is given', () => {
+		const d = freshDb();
+		const withProfile = acceptIntake(ok({ profile: 'bugfix' }), d);
+		expect(withProfile).toMatchObject({ ok: true, item: { profile: 'bugfix' } });
+		expect(acceptIntake(ok({ profile: 'default' }), d)).toMatchObject({ ok: true, item: { profile: 'default' } });
+		expect(acceptIntake(ok(), d)).toMatchObject({ ok: true, item: { profile: null } }); // the phase-1 body
+	});
+
+	it('refuses a profile outside the fixed set, naming the field', () => {
+		const o = acceptIntake(ok({ profile: 'hotfix' }), freshDb());
+		expect(o.ok).toBe(false);
+		if (o.ok) return;
+		expect(o.error).toMatch(/^profile: /);
+	});
 });

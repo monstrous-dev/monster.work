@@ -1,0 +1,496 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+	createAgentSession,
+	DefaultResourceLoader,
+	ModelRuntime,
+	SessionManager,
+	SettingsManager,
+	type AgentSession
+} from '@earendil-works/pi-coding-agent';
+import { env } from '$lib/server/env';
+import { ChatError, type PiSessionLike } from '$lib/server/chat';
+import { PI_NOT_AUTHENTICATED, type PiStatus, type WorkItem } from '$lib/types';
+
+// ——— The in-process pi runtime (ADR-0020), after the Hydra pattern ———
+// pi.dev embedded in this Node process through its SDK: every boundary of the session factory is
+// supplied explicitly, nothing is discovered from the operator's own ~/.pi/agent.
+//
+//   agentDir     ~/.monster.work/pi-agent   auth.json · models.json · settings.json (all optional)
+//   sessions     ~/.monster.work/pi-sessions/<publicId>/   one pi session file per work item
+//   cwd          ~/.monster.work/items/<publicId>          app-owned; nothing loads from a target project
+//
+// How the pattern's production gotchas land here:
+//   1 settings before the loader   SettingsManager is created first and handed to DefaultResourceLoader.
+//   2 always bindExtensions       session_start is the only attach moment; bound unconditionally, never fatal.
+//   3 maxTokens floor (16384)      pi 1.8's schema default already is 16384 and this app never writes
+//                                  models.json, so the floor is a warning on hand-authored models
+//                                  (inspectModelsJson), not a mutation of operator config.
+//   4 baseUrl normalization        same: a baseUrl ending in /chat/completions is warned about.
+//   6 provider failures            do not throw — read off the assistant message in chat.ts runTurn.
+//   7 silent streams               15 s SSE keepalives, in chat.ts sseResponse.
+//   (5 warm sessions / header escaping were about Jantje's generated per-user models.json.)
+
+/** Everything pi-related lives under the app's home — no env var, no shared ~/.pi/agent. */
+export function piPaths(home: string = env.home) {
+	const agentDir = path.join(home, 'pi-agent');
+	return {
+		agentDir,
+		authPath: path.join(agentDir, 'auth.json'),
+		modelsPath: path.join(agentDir, 'models.json'),
+		settingsPath: path.join(agentDir, 'settings.json'),
+		sessionsDir: path.join(home, 'pi-sessions')
+	};
+}
+
+const AUTH_TEMPLATE = '{}\n';
+const MODELS_TEMPLATE = '{\n\t"providers": {}\n}\n';
+
+/** Seed the empty credential templates on first use. Returns the files it created. */
+export function ensurePiFiles(home: string = env.home): string[] {
+	const p = piPaths(home);
+	fs.mkdirSync(p.agentDir, { recursive: true });
+	const created: string[] = [];
+	if (!fs.existsSync(p.authPath)) {
+		fs.writeFileSync(p.authPath, AUTH_TEMPLATE, 'utf8');
+		created.push(p.authPath);
+	}
+	if (!fs.existsSync(p.modelsPath)) {
+		fs.writeFileSync(p.modelsPath, MODELS_TEMPLATE, 'utf8');
+		created.push(p.modelsPath);
+	}
+	return created;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+	return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function readOrNull(file: string): string | null {
+	try {
+		return fs.readFileSync(file, 'utf8');
+	} catch {
+		return null;
+	}
+}
+
+/** pi's own default output ceiling; below it, reasoning models can spend the whole budget thinking. */
+export const MAX_TOKENS_FLOOR = 16384;
+
+/**
+ * What a hand-written models.json gets wrong most often, in words for /settings. Pure: text in,
+ * findings out. An unusable file is an error; the rest are warnings.
+ */
+export function inspectModelsJson(raw: string | null | undefined): { error: string | null; warnings: string[] } {
+	if (!raw || raw.trim() === '') return { error: null, warnings: [] };
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw.replace(/^\uFEFF/, ''));
+	} catch (e) {
+		return { error: `models.json is not valid JSON: ${e instanceof Error ? e.message : String(e)}`, warnings: [] };
+	}
+	const providers = isRecord(parsed) ? parsed.providers : undefined;
+	if (!isRecord(providers)) return { error: 'models.json must be an object with a "providers" object', warnings: [] };
+	const warnings: string[] = [];
+	for (const [id, provider] of Object.entries(providers)) {
+		if (!isRecord(provider)) continue;
+		if (typeof provider.baseUrl === 'string' && /\/chat\/completions\/?$/i.test(provider.baseUrl.trim())) {
+			warnings.push(
+				`provider "${id}": baseUrl ends in /chat/completions — pi appends that path itself; give the base URL.`
+			);
+		}
+		for (const model of Array.isArray(provider.models) ? provider.models : []) {
+			if (
+				isRecord(model) &&
+				typeof model.id === 'string' &&
+				typeof model.maxTokens === 'number' &&
+				model.maxTokens < MAX_TOKENS_FLOOR
+			) {
+				warnings.push(
+					`model "${id}/${model.id}": maxTokens ${model.maxTokens} is under the ${MAX_TOKENS_FLOOR} floor — reasoning models share one budget for thinking and the answer.`
+				);
+			}
+		}
+	}
+	return { error: null, warnings };
+}
+
+/** The keys SettingsManager.inMemory takes, without importing a type the package does not export. */
+export type SettingsSeed = NonNullable<Parameters<typeof SettingsManager.inMemory>[0]>;
+
+/** An optional pi-agent/settings.json in pi's own format — the way to pin a default model. */
+function loadSettingsSeed(home: string): { seed: SettingsSeed; error: string | null } {
+	const file = piPaths(home).settingsPath;
+	if (!fs.existsSync(file)) return { seed: {}, error: null };
+	try {
+		const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+		if (!isRecord(parsed)) throw new Error('not a JSON object');
+		return { seed: parsed as SettingsSeed, error: null };
+	} catch (e) {
+		return {
+			seed: {},
+			error: `pi-agent/settings.json is unusable (${e instanceof Error ? e.message : String(e)}); fix or remove it`
+		};
+	}
+}
+
+// ——— the model runtime ———
+
+let runtime: ModelRuntime | null = null;
+let runtimeSignature: string | null = null;
+
+function fileSignature(file: string): string {
+	try {
+		const s = fs.statSync(file);
+		return `${Math.floor(s.mtimeMs)}:${s.size}`;
+	} catch {
+		return '-';
+	}
+}
+
+/** Changes whenever a credential or model file does — the "did the harness change?" key. */
+export function configSignature(home: string = env.home): string {
+	const p = piPaths(home);
+	return [fileSignature(p.authPath), fileSignature(p.modelsPath), fileSignature(p.settingsPath)].join('|');
+}
+
+/** One runtime per process, rebuilt the moment auth.json / models.json / settings.json change on disk. */
+export async function getRuntime(home: string = env.home): Promise<ModelRuntime> {
+	ensurePiFiles(home);
+	const signature = configSignature(home);
+	if (runtime && runtimeSignature === signature) return runtime;
+	const p = piPaths(home);
+	// No model-catalog network refresh at create (pi's default): nothing leaves the machine here.
+	runtime = await ModelRuntime.create({ authPath: p.authPath, modelsPath: p.modelsPath });
+	runtimeSignature = signature;
+	return runtime;
+}
+
+type ModelRef = NonNullable<ReturnType<ModelRuntime['getModel']>>;
+
+/**
+ * The model every session uses: the settings' default when that provider is authenticated,
+ * else the first available. Passed to createAgentSession explicitly, so /settings and the
+ * sessions can never disagree about it.
+ */
+export function chooseModel(runtime: ModelRuntime, seed: SettingsSeed): ModelRef | undefined {
+	const { defaultProvider, defaultModel } = seed as { defaultProvider?: string; defaultModel?: string };
+	if (defaultProvider && defaultModel) {
+		const found = runtime.getModel(defaultProvider, defaultModel);
+		if (found && runtime.hasConfiguredAuth(found.provider)) return found;
+	}
+	return runtime.getAvailableSnapshot()[0];
+}
+
+/** The one sentence the UI shows when nothing is configured. */
+export function notAuthenticatedMessage(home: string = env.home): string {
+	return `pi is not authenticated — add credentials under ${path.join(home, 'pi-agent')} (a provider key in auth.json, or a provider with an apiKey in models.json)`;
+}
+
+function notAuthenticated(home: string): ChatError {
+	return new ChatError(503, notAuthenticatedMessage(home), PI_NOT_AUTHENTICATED);
+}
+
+/** True when a session could answer right now. Never throws. */
+export async function piReady(home: string = env.home): Promise<boolean> {
+	try {
+		const settings = loadSettingsSeed(home);
+		if (settings.error) return false;
+		return chooseModel(await getRuntime(home), settings.seed) !== undefined;
+	} catch {
+		return false;
+	}
+}
+
+/** What /settings shows about pi, and what the stream's error banner is built from. Never throws. */
+export async function piStatus(home: string = env.home): Promise<PiStatus> {
+	const p = piPaths(home);
+	ensurePiFiles(home);
+	const status: PiStatus = {
+		agentDir: p.agentDir,
+		authPath: p.authPath,
+		modelsPath: p.modelsPath,
+		authenticated: false,
+		model: null,
+		error: null,
+		warnings: []
+	};
+	const inspected = inspectModelsJson(readOrNull(p.modelsPath));
+	status.warnings.push(...inspected.warnings);
+	if (inspected.error) {
+		status.error = inspected.error;
+		return status;
+	}
+	const settings = loadSettingsSeed(home);
+	if (settings.error) {
+		status.error = settings.error;
+		return status;
+	}
+	try {
+		const rt = await getRuntime(home);
+		const loadError = rt.getError();
+		if (loadError) status.error = loadError;
+		const model = chooseModel(rt, settings.seed);
+		status.model = model ? `${model.provider}/${model.id}` : null;
+		status.authenticated = model !== undefined && model !== null;
+	} catch (e) {
+		status.error = e instanceof Error ? e.message : String(e);
+	}
+	return status;
+}
+
+// ——— sessions ———
+
+/** Gotcha #2: session_start is the only moment extensions attach, and they never retry. */
+async function bindExtensions(session: AgentSession): Promise<void> {
+	try {
+		await session.bindExtensions({});
+	} catch (e) {
+		console.warn(
+			'[monster.work] pi extension bind failed — the chat continues without extensions:',
+			e instanceof Error ? e.message : e
+		);
+	}
+}
+
+/**
+ * The session factory. Settings FIRST (gotcha #1: a loader built before its settings manager
+ * silently makes its own file-based one). Tool-less and discovery-less on purpose: the manager
+ * reasons about the spec, it never reads, runs or edits — a prompt hidden in pasted spec text
+ * cannot turn into a tool call, and nothing loads from a target project's own .pi folder.
+ */
+async function buildSession(input: {
+	cwd: string;
+	home: string;
+	systemPrompt: string;
+	sessionManager: SessionManager;
+}): Promise<AgentSession> {
+	const p = piPaths(input.home);
+	const settings = loadSettingsSeed(input.home);
+	if (settings.error) throw new ChatError(500, settings.error);
+	const runtime = await getRuntime(input.home);
+	const model = chooseModel(runtime, settings.seed);
+	if (!model) throw notAuthenticated(input.home);
+
+	const settingsManager = SettingsManager.inMemory(
+		// cwd is always an app-owned folder, so project trust is never a question worth asking.
+		{ ...settings.seed, defaultProjectTrust: 'always', quietStartup: true },
+		{ projectTrusted: true }
+	);
+	const resourceLoader = new DefaultResourceLoader({
+		cwd: input.cwd,
+		agentDir: p.agentDir,
+		settingsManager,
+		systemPrompt: input.systemPrompt,
+		appendSystemPrompt: [],
+		noExtensions: true,
+		noSkills: true,
+		noPromptTemplates: true,
+		noThemes: true,
+		noContextFiles: true
+	});
+	await resourceLoader.reload();
+
+	// Every boundary explicit. Left out, the factory would default its SessionManager to the
+	// operator's own ~/.pi/agent/sessions and its model runtime to ~/.pi/agent/auth.json.
+	const { session, modelFallbackMessage } = await createAgentSession({
+		cwd: input.cwd,
+		resourceLoader,
+		sessionManager: input.sessionManager,
+		settingsManager,
+		modelRuntime: runtime,
+		model,
+		noTools: 'all'
+	});
+	if (modelFallbackMessage) console.warn(`[monster.work] pi session: ${modelFallbackMessage}`);
+	if (!session.model) {
+		// No usable credentials: the session exists but could never answer.
+		session.dispose();
+		throw notAuthenticated(input.home);
+	}
+	await bindExtensions(session);
+	return session;
+}
+
+/** The manager persona for a work item's conversation — short, no fluff, no tools. */
+export function managerPrompt(item: Pick<WorkItem, 'title' | 'spec' | 'targetProject' | 'status' | 'profile'>): string {
+	return [
+		'You are the work manager of monster.work, a local dev-work app, talking with the one person who filed this work item.',
+		'',
+		'Your job in this conversation:',
+		'- sharpen the spec: say what is vague, missing or contradictory, and propose concrete wording;',
+		'- classify the work (bugfix, feature or chore) and suggest a zeroshot profile when asked;',
+		'- answer questions about this item from the context below.',
+		'',
+		'Be direct and brief. No preamble, no fluff. Plain text or light Markdown.',
+		'You have no tools: never claim to have run, read or changed anything. You do not execute work — zeroshot clusters do.',
+		'',
+		'## The work item',
+		`Title: ${item.title.trim()}`,
+		`Status: ${item.status}`,
+		`Profile: ${item.profile ?? 'default'}`,
+		`Target project: ${item.targetProject ?? '(none — the current directory)'}`,
+		'',
+		'### Spec',
+		item.spec.trim()
+	].join('\n');
+}
+
+/** A short-lived session that only sharpens a rough request before it is filed. */
+export function grillPrompt(): string {
+	return [
+		'You sharpen rough dev-work requests before they are filed as work items.',
+		'Read the request and return the 3 to 5 questions whose answers would most change how the work gets done:',
+		'missing acceptance criteria, ambiguous scope, unstated constraints, wrong assumptions, unverified behaviour.',
+		'Each question is one concrete sentence the person who wrote the request can answer.',
+		'',
+		'Respond with ONLY a JSON array of strings — the questions. No code fence, no commentary.'
+	].join('\n');
+}
+
+/** One session per work item: its pi session file is reopened, so context survives idle disposal and restarts. */
+export async function createItemSession(
+	item: Pick<WorkItem, 'publicId' | 'title' | 'spec' | 'targetProject' | 'status' | 'profile'>,
+	home: string = env.home
+): Promise<AgentSession> {
+	const p = piPaths(home);
+	const cwd = path.join(home, 'items', item.publicId);
+	fs.mkdirSync(cwd, { recursive: true });
+	const sessionDir = path.join(p.sessionsDir, item.publicId);
+	fs.mkdirSync(sessionDir, { recursive: true });
+	return buildSession({
+		cwd,
+		home,
+		systemPrompt: managerPrompt(item),
+		// continueRecent: the newest session file in the item's own folder, or a fresh one.
+		sessionManager: SessionManager.continueRecent(cwd, sessionDir)
+	});
+}
+
+/** A grilling session keeps nothing: in-memory, disposed by the caller as soon as it answered. */
+export async function createGrillSession(home: string = env.home): Promise<AgentSession> {
+	return buildSession({
+		cwd: home,
+		home,
+		systemPrompt: grillPrompt(),
+		sessionManager: SessionManager.inMemory(home)
+	});
+}
+
+// ——— the live-session cache (pattern: bounded, idle-evicted, disposed on teardown) ———
+
+interface LiveSession {
+	session: AgentSession;
+	busy: boolean;
+	lastUsed: number;
+	signature: string;
+}
+
+const live = new Map<string, LiveSession>();
+
+export const MAX_LIVE_SESSIONS = 16;
+export const SESSION_IDLE_MS = 5 * 60_000;
+const SWEEP_INTERVAL_MS = 60_000;
+let sweeper: ReturnType<typeof setInterval> | undefined;
+
+/** Dispose the sessions that sat idle past the TTL, then the oldest ones down to the cap. */
+export function evictIdleSessions(now: number = Date.now()): number {
+	let n = 0;
+	for (const [publicId, entry] of live) {
+		if (!entry.busy && now - entry.lastUsed > SESSION_IDLE_MS) {
+			entry.session.dispose();
+			live.delete(publicId);
+			n++;
+		}
+	}
+	while (live.size > MAX_LIVE_SESSIONS) {
+		let oldestKey: string | null = null;
+		let oldest = Infinity;
+		for (const [publicId, entry] of live) {
+			if (!entry.busy && entry.lastUsed < oldest) {
+				oldest = entry.lastUsed;
+				oldestKey = publicId;
+			}
+		}
+		if (!oldestKey) break;
+		live.get(oldestKey)?.session.dispose();
+		live.delete(oldestKey);
+		n++;
+	}
+	return n;
+}
+
+function ensureSweeper(): void {
+	if (sweeper) return;
+	sweeper = setInterval(() => evictIdleSessions(), SWEEP_INTERVAL_MS);
+	sweeper.unref();
+}
+
+export function liveSessionCount(): number {
+	return live.size;
+}
+
+/**
+ * The item's session, created on first use and reused while warm. Marked busy until
+ * releaseItemSession. Gotcha #5: a warm session keeps whatever config it was built with, so the
+ * harness signature is checked on EVERY reuse and a change disposes the session first — new
+ * credentials apply on the very next message.
+ */
+export async function getItemSession(item: WorkItem, home: string = env.home): Promise<AgentSession> {
+	ensureSweeper();
+	evictIdleSessions();
+	// The templates exist before the signature is taken: a session must not be born "stale".
+	ensurePiFiles(home);
+	const signature = configSignature(home);
+	const existing = live.get(item.publicId);
+	if (existing) {
+		if (existing.busy) throw new ChatError(409, 'this item already has a turn in flight');
+		if (existing.signature === signature) {
+			existing.busy = true;
+			existing.lastUsed = Date.now();
+			return existing.session;
+		}
+		existing.session.dispose();
+		live.delete(item.publicId);
+	}
+	const session = await createItemSession(item, home);
+	live.set(item.publicId, { session, busy: true, lastUsed: Date.now(), signature });
+	evictIdleSessions();
+	return session;
+}
+
+/** The turn is over: the session may be evicted again after the idle TTL. */
+export function releaseItemSession(publicId: string): void {
+	const entry = live.get(publicId);
+	if (!entry) return;
+	entry.busy = false;
+	entry.lastUsed = Date.now();
+}
+
+/** Abort the item's running turn. False when nothing is running for it. */
+export async function abortItemSession(publicId: string): Promise<boolean> {
+	const entry = live.get(publicId);
+	if (!entry?.busy) return false;
+	await entry.session.abort();
+	return true;
+}
+
+/** Server shutdown: dispose every live session (dispose aborts active work). */
+export function disposeAllSessions(): number {
+	const n = live.size;
+	for (const entry of live.values()) {
+		try {
+			entry.session.dispose();
+		} catch {
+			/* already gone */
+		}
+	}
+	live.clear();
+	if (sweeper) clearInterval(sweeper);
+	sweeper = undefined;
+	return n;
+}
+
+// Compile-time proof that the real session is what the bridge talks to.
+const _agentSessionIsBridgeable: (s: AgentSession) => PiSessionLike = (s) => s;
+void _agentSessionIsBridgeable;

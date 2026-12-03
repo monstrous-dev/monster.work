@@ -2,8 +2,9 @@ import type { Handle } from '@sveltejs/kit';
 import { building, dev } from '$app/environment';
 import { closeDb, db, reconcileOrphanRuns } from '$lib/server/db';
 import { env } from '$lib/server/env';
-import { gateRequest } from '$lib/server/gate';
+import { gateRequest, tokenFromQuery } from '$lib/server/gate';
 import { getPairingToken } from '$lib/server/pairing';
+import { disposeAllSessions } from '$lib/server/pi';
 import { stopAllRuns } from '$lib/server/zeroshot';
 
 // ——— The W3 seam (ADR-0017): every browser-origin request is gated; same-origin local traffic is not ———
@@ -11,6 +12,7 @@ import { stopAllRuns } from '$lib/server/zeroshot';
 //   421 non-loopback Host · 403 Origin not APP_ORIGIN · 401 token missing/wrong (readable by the
 //   allowed origin so the hosted SPA can re-pair) · OPTIONS answered with the CORS + private-
 //   network headers · /healthz public (liveness only). Security headers on everything (stack prefs §16).
+// A same-origin request from the app's own page (Origin == http://127.0.0.1:<port>) passes untouched.
 
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 	'X-Frame-Options': 'DENY',
@@ -67,7 +69,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 		origin,
 		appOrigin: env.appOrigin,
 		port: env.port,
-		token: req.headers.get('x-monster-token'),
+		token:
+			req.headers.get('x-monster-token') ??
+			// EventSource cannot set headers: the chat stream alone may present it as ?token=.
+			tokenFromQuery(req.method, event.url.pathname, event.url.searchParams),
 		// Only touch the stored token when a browser origin is in play — never for same-origin traffic.
 		expectedToken: origin ? getPairingToken() : null
 	});
@@ -117,7 +122,7 @@ if (!building && !dev) {
 	wireShutdown();
 }
 
-/** Ctrl+C / SIGTERM: stop every live cluster by its recorded pid, close the ledger, exit. Guarded against dev HMR re-evaluation. */
+/** Ctrl+C / SIGTERM: stop every live cluster by its recorded pid, dispose the pi sessions, close the ledger, exit. Guarded against dev HMR re-evaluation. */
 function wireShutdown(): void {
 	const g = globalThis as { __monsterShutdownWired?: boolean };
 	if (g.__monsterShutdownWired) return;
@@ -126,6 +131,11 @@ function wireShutdown(): void {
 	const shutdown = () => {
 		if (closing) return;
 		closing = true;
+		try {
+			disposeAllSessions();
+		} catch {
+			/* a session that refuses to let go is dropped with the process */
+		}
 		try {
 			stopAllRuns('server shutdown');
 		} catch {

@@ -6,7 +6,7 @@ import { STATUSES } from '$lib/types';
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
 
@@ -43,6 +43,23 @@ const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
 			);
 			CREATE INDEX runs_workItemId_idx ON runs(workItemId);
 			CREATE INDEX work_items_status_idx ON work_items(status) WHERE deletedAt IS NULL;
+		`
+	},
+	{
+		// Phase 2: named zeroshot profiles (ADR-0021) and work-item conversations (ADR-0020).
+		// Appended, never edited: rows that predate it read profile NULL, which the runner takes as
+		// "no flag".
+		version: 2,
+		sql: `
+			ALTER TABLE work_items ADD COLUMN profile TEXT;
+			CREATE TABLE chat_messages (
+				id INTEGER PRIMARY KEY,
+				workItemId INTEGER NOT NULL REFERENCES work_items(id),
+				role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+				content TEXT NOT NULL,
+				createdAt TEXT NOT NULL
+			);
+			CREATE INDEX chat_messages_workItemId_idx ON chat_messages(workItemId, id);
 		`
 	}
 ];
