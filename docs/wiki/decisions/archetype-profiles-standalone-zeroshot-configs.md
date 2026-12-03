@@ -1,0 +1,64 @@
+---
+type: Decision
+title: Archetype profiles ship as standalone zeroshot cluster configs
+description: app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies of zeroshot 7.0.1's base templates (single-worker / worker-validator / debug-workflow, MIT) with task_type defaulted; buildZeroshotArgs resolves authored $MONSTER_WORK_HOME/profiles/<name>.json → bundled → bare name; default passes no flag.
+tags: [zeroshot, profiles, adr-0021, classification, execution]
+status: accepted
+resource: app/src/lib/server/zeroshot.ts
+timestamp: "2026-12-03T21:01:26.255Z"
+---
+
+# Archetype profiles ship as standalone zeroshot cluster configs
+
+The classifier (ADR-0021) names a profile per item — `bugfix`, `feature`, `chore` — but zeroshot
+7.0.1 cannot run any of them out of the box: a bare `--config <name>` resolves only inside its own
+`cluster-templates/` (ENOENT before any agent ran, ~6 s), and its `base-templates/` shapes fail with
+`Missing required params: task_type` because zeroshot's conductor is what supplies that param.
+Found by the Stage D end-to-end run against the real server (item 8612b175).
+
+## The decision
+
+The app ships one standalone cluster config per archetype, bundled at build time:
+
+- `app/src/lib/server/profiles/chore.json` — copy of zeroshot 7.0.1 `single-worker`, `params.task_type.default = "TASK"`
+- `app/src/lib/server/profiles/feature.json` — copy of `worker-validator`, `task_type` defaulted
+- `app/src/lib/server/profiles/bugfix.json` — copy of `debug-workflow` (every param already defaults)
+
+Each file is the base template's shape (source: zeroshot 7.0.1, `@the-open-engine/zeroshot`, MIT)
+with that one default filled in; `profiles/README.md` records the mapping. The JSON is bundled as
+import modules (`BUNDLED_PROFILE` in zeroshot.ts) and materialized per run by `writeBundledProfile`
+into the item's run dir: `~/.monster.work/items/<publicId>/profile-<name>.json` — the app's own
+file, overwritten freely, never a person's.
+
+## Precedence (buildZeroshotArgs)
+
+1. **Authored** — `$MONSTER_WORK_HOME/profiles/<name>.json` wins: zeroshot takes an absolute path
+   as-is, and the folder survives `zeroshot update`.
+2. **Bundled** — the archetype's shipped config, materialized for this run.
+3. **Bare name** — handed to zeroshot to resolve in its own `cluster-templates/` (a config it may
+   ship later; not found → zeroshot's own error lands in the ledger).
+4. **`default`** (and anything that is not a plain lowercase name) — **no `--config` flag at all**;
+   zeroshot uses its own default conductor config.
+
+## Alternatives rejected
+
+- **Bare `--config chore`** — ENOENT: zeroshot resolves names only inside its own
+  `cluster-templates/`, where no chore/bugfix/feature exists.
+- **Pointing at zeroshot's `base-templates/`** — `Missing required params: task_type`; those
+  shapes are written to be driven by its conductor.
+- **Mapping every archetype to the default conductor** — would gut ADR-0021's classification
+  promise: the person picked bugfix/feature/chore for a reason.
+
+Supersedes nothing; refines [[zeroshot-native-thin-manager-for-monster-work]] (ADR-0021), whose
+"named profiles" this makes actually runnable. Items filed before profiles existed are unaffected:
+`default` still passes no flag.
+
+## Relationships
+
+- [[zeroshot-native-thin-manager-for-monster-work]] — refines it: named profiles made standalone.
+- `app/src/lib/server/zeroshot.ts` — `BUNDLED_PROFILE`, `writeBundledProfile`, `buildZeroshotArgs`, `profileConfigArg`.
+
+## Source
+
+- `app/src/lib/server/zeroshot.ts` — precedence logic and materialization
+- `app/src/lib/server/profiles/` — the three configs + README

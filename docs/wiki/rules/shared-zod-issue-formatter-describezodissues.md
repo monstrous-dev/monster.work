@@ -4,7 +4,7 @@ title: "Shared zod-issue formatter: import describeZodIssues from $lib/server/va
 description: 400 error strings from zod safeParse failures must come from describeZodIssues in $lib/server/validation — never a local copy of the formatter.
 tags: [backend, zod, deduplication, sveltekit]
 resource: app/src/lib/server/validation.ts
-timestamp: "2026-12-03T15:17:34.001Z"
+timestamp: "2026-12-03T21:01:26.255Z"
 ---
 
 # Shared zod-issue formatter: import describeZodIssues from $lib/server/validation, never re-implement
@@ -15,7 +15,7 @@ Any route/server module that maps zod `safeParse` failures to a 400 error string
 
 ## Applies to
 
-Every `$lib/server/*` module that parses request bodies with zod (currently intake.ts, grill.ts, chat.ts; future ones too).
+Every `$lib/server/*` module or route that parses request bodies with zod. Currently: intake.ts, grill.ts, chat.ts, home.ts, and the `/api/items/[publicId]` routes (blocked-by, classify, delivery, note) — future ones too.
 
 ## Rationale
 

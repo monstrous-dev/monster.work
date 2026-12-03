@@ -2,7 +2,7 @@
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-03T16:49:44.253Z"
+timestamp: "2026-12-03T21:01:26.255Z"
 ---
 
 # Overview
@@ -17,10 +17,15 @@ splits into three top-level pieces:
   in-process pi runtime per ADR-0020, zeroshot runs per ADR-0021) and a
   **hosted static SPA** (adapter-static build served by nginx on Railway) that
   pairs back to a user's local server with the pairing token. Key surfaces:
-  intake → grill → work-item board, per-item chat, system check
-  (GET /api/capabilities), settings. `app/scripts/install-launcher.mjs` +
-  `launch.mjs` register the `monster://` protocol so the website's Launch
-  button can start the local app (ADR-0022).
+  intake → grill → work-item mailbox, per-item chat, a background processor
+  (classify → queue → run, one run at a time), approval/delivery gates, run
+  ledger + recap, search, presence, system check (GET /api/capabilities),
+  settings. Execution ships one bundled zeroshot cluster config per archetype
+  (`app/src/lib/server/profiles/{bugfix,feature,chore}.json`) so classifier
+  choices actually run; `app/scripts/install-launcher.mjs` + `launch.mjs`
+  register the `monster://` protocol so the website's Launch button can start
+  the local app, and `install-autostart.mjs` makes it always-up at logon
+  (ADR-0022).
 - **`site/`** — the Doorway: a static marketing/landing page (nginx on
   Railway at the `monster.work` apex) with the Launch button that fires
   `monster://`.

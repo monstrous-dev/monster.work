@@ -3,6 +3,7 @@ type: Learning
 title: SSE stream tests need explicit lifecycle cleanup
 description: Test helpers like `collect()` that read a live SSE generator must always `return()`/close, or a module-level `listeners` Set leaks across tests and detached tur
 tags: [testing, sse]
+resource: app/src/lib/server/home.test.ts
 timestamp: "2026-12-03T18:49:00.772Z"
 ---
 

@@ -212,7 +212,7 @@ description: Complete project file listing with per-file descriptions.
 timestamp: "2026-12-03T16:49:44.253Z"
 ---
 
-# File tree — generated 2026-12-03T16:49:44.253Z
+# File tree — generated 2026-12-03T21:01:26.255Z (Stage D, commits 0fcc505 + 1a4e119)
 # Respects .wiki_ignore exclusions (docs/wiki/, node_modules/, build/, dist/, caches).
 # [description] — shorthand summary of each file's function
 
@@ -226,49 +226,125 @@ timestamp: "2026-12-03T16:49:44.253Z"
 │   ├── Dockerfile [multi-stage build for the hosted SPA (nginx serving the adapter-static build)]
 │   ├── nginx.conf [hosted SPA server config (routes, caching, SPA fallback)]
 │   ├── .dockerignore [.prettierignore, .prettierrc, .env.example, eslint.config.js — tooling/config]
-│   ├── package.json [scripts: dev/build/preview/start + launch + install-launcher (monster://); vitest, svelte-check]
+│   ├── package.json [scripts: dev/build/preview/start + launch + install-launcher (monster://) + install/uninstall-autostart; vitest, svelte-check]
 │   ├── svelte.config.js / vite.config.ts / tsconfig.json [SvelteKit + Vite + TS config (allowJs for .mjs scripts)]
 │   ├── scripts/
-│   │   ├── start.mjs [start the local API server]
+│   │   ├── start.mjs [start the local API server (binds 127.0.0.1); safe re-entry — the always-up entry point]
 │   │   ├── postbuild.mjs [build post-processing]
 │   │   ├── launch.mjs [monster:// handler: probe /healthz, start server detached if down, open browser (ADR-0022)]
-│   │   └── install-launcher.mjs [register HKCU\\Software\\Classes\\monster so the website's Launch button works]
+│   │   ├── install-launcher.mjs [register HKCU\\Software\\Classes\\monster so the website's Launch button works]
+│   │   ├── install-autostart.mjs [Startup-folder .vbs running start.mjs hidden at every logon (always-up, ADR-0022)]
+│   │   └── uninstall-autostart.mjs [remove the autostart .vbs]
 │   ├── src/
-│   │   ├── app.css / app.d.ts / app.html [global styles, ambient types, shell]
-│   │   ├── hooks.server.ts [+ .test.ts — origin/CSRF gate, pairing token, Host-header check (421 non-loopback)]
+│   │   ├── app.css / app.d.ts / app.html / vitest.setup.ts [global styles, ambient types, shell, test setup]
+│   │   ├── hooks.server.ts [+ .test.ts — origin/CSRF gate, Host check (421); boot: processor + recap writer + shutdown]
 │   │   ├── lib/
 │   │   │   ├── adapter.ts [local vs hosted build detection (dual-adapter)]
+│   │   │   ├── tabs.ts [isomorphic Inbox tab membership — server counts and client tabs share this truth (ADR-0010)]
 │   │   │   ├── types.ts [shared types: WorkItem, ChatMessage, PiStatus, CapabilityReport…]
-│   │   │   ├── client/api.ts [typed fetch wrapper (pairing token, pair:false for background calls), format.ts]
-│   │   │   ├── components/SystemCheck.svelte [system-check card (/settings) + strip (/inbox)]
+│   │   │   ├── client/ [api.ts typed fetch wrapper (pairing token); format.ts; inbox-url.ts (?tab=/?project= URL state); markdown.ts safe markdown-lite renderer]
+│   │   │   ├── components/ [SystemCheck (card + strip), ClassificationPanel, ApprovalGate, Dependencies, RunLedger, RecapCard]
 │   │   │   └── server/ [API implementation, unit-tested alongside each module]
 │   │   │       ├── db.ts [SQLite ledger (node:sqlite)]
 │   │   │       ├── env.ts [env config: host/port/APP_ORIGIN/home/dbPath]
 │   │   │       ├── gate.ts [start gate — what must be installed before work can run]
-│   │   │       ├── validation.ts [shared describeZodIssues formatter for 400 bodies]
-│   │   │       ├── intake.ts / workitems.ts [intake contract + work-item CRUD]
+│   │   │       ├── validation.ts / http.ts [shared describeZodIssues for 400 bodies; the one 404/409/400 response shape]
+│   │   │       ├── intake.ts / workitems.ts [intake contract + work-item CRUD, runs, verdicts, gates]
 │   │   │       ├── grill.ts [pi-grilled spec questions for a rough request]
-│   │   │       ├── chat.ts [work-item conversations over the in-process pi runtime (ADR-0020)]
+│   │   │       ├── chat.ts / home.ts / home-tools.ts [work-item chats + the home conductor session + its ledger tools]
 │   │   │       ├── pi.ts [in-process pi embed: paths, status, sessions]
-│   │   │       ├── zeroshot.ts [zeroshot CLI runner (named profiles, ADR-0021)]
+│   │   │       ├── classify.ts / proposals.ts [pi one-shot classification; remembered proposals confirmed by person or processor]
+│   │   │       ├── processor.ts [background processor: 5 s tick, one action — classify → queue → run (ADR-0010)]
+│   │   │       ├── zeroshot.ts [zeroshot CLI runner; bundled archetype profiles, buildZeroshotArgs (ADR-0021)]
+│   │   │       ├── profiles/ [bugfix/feature/chore.json + README — standalone cluster configs copied from zeroshot 7.0.1, task_type defaulted]
 │   │   │       ├── receipt.ts [+ __fixtures__/receipt-v7.json — run receipts]
+│   │   │       ├── delivery.ts [the delivery gate: deliver / approve / reject a run beyond leave-local]
+│   │   │       ├── recap.ts [hamster recap for settled runs over the pi runtime (ADR-0014)]
+│   │   │       ├── events.ts [SSE update feed + per-item streams (milestones only, ADR-0010/0012)]
+│   │   │       ├── inbox.ts [board read + tab listing for the mailbox]
+│   │   │       ├── presence.ts [x-monster-ui heartbeat → is a browser tab open?]
+│   │   │       ├── search.ts [search across work items]
 │   │   │       ├── pairing.ts [pairing token get/regenerate/hasPairingToken]
 │   │   │       ├── capabilities.ts [GET /api/capabilities probes: 2 s timebox, 30 s cache]
 │   │   │       └── testing.ts [test helpers]
-│   │   ├── routes/
-│   │   │   ├── api/ [REST surface: board, capabilities, grill, intake, items(+chat/stop/run), settings(+token)]
-│   │   │   ├── healthz/+server.ts [liveness for the launcher's probe]
-│   │   │   ├── inbox/ [+ new/ — work-item list + strip + intake form]
-│   │   │   ├── work/[publicId]/ [work-item detail + ChatPanel]
-│   │   │   └── settings/ [pairing token, system check card]
-│   │   └── static/favicon.svg
-│   └── src (+ tests colocated per module)
+│   │   └── routes/
+│   │       ├── api/ [REST surface: board, capabilities, grill, harness(+processor), home/chat(+stop), inbox(+processor), intake, items (+approve/blocked-by/chat(+stop)/classify/delivery/drop/note/propose/reject/run), presence, search, settings(+token)]
+│   │       ├── healthz/+server.ts [liveness for the launcher's probe]
+│   │       ├── inbox/ [+ new/ — work-item mailbox + strip + intake form]
+│   │       ├── work/[publicId]/ [work-item detail + ChatPanel]
+│   │       └── settings/ [pairing token, system check card]
+│   └── (tests colocated per module — 30 .test.ts files)
 ├── site/ [Doorway marketing site — static index.html served by nginx (Railway site service)]
 │   ├── index.html [the landing page with the Launch monster.work button (monster://)]
 │   └── Dockerfile / nginx.conf [hosting for the apex deploy]
 └── docs/wiki/ [OKF knowledge wiki (ignored from staleness detection)]
 `,
-  "decisions/chat-first-homepage-pi-conductor-with-five-ledger-tools-and-.md": `---
+  "decisions/archetype-profiles-standalone-zeroshot-configs.md": `---
+type: Decision
+title: Archetype profiles ship as standalone zeroshot cluster configs
+description: app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies of zeroshot 7.0.1's base templates (single-worker / worker-validator / debug-workflow, MIT) with task_type defaulted; buildZeroshotArgs resolves authored $MONSTER_WORK_HOME/profiles/<name>.json → bundled → bare name; default passes no flag.
+tags: [zeroshot, profiles, adr-0021, classification, execution]
+status: accepted
+resource: app/src/lib/server/zeroshot.ts
+timestamp: "2026-12-03T21:01:26.255Z"
+---
+
+# Archetype profiles ship as standalone zeroshot cluster configs
+
+The classifier (ADR-0021) names a profile per item — \`bugfix\`, \`feature\`, \`chore\` — but zeroshot
+7.0.1 cannot run any of them out of the box: a bare \`--config <name>\` resolves only inside its own
+\`cluster-templates/\` (ENOENT before any agent ran, ~6 s), and its \`base-templates/\` shapes fail with
+\`Missing required params: task_type\` because zeroshot's conductor is what supplies that param.
+Found by the Stage D end-to-end run against the real server (item 8612b175).
+
+## The decision
+
+The app ships one standalone cluster config per archetype, bundled at build time:
+
+- \`app/src/lib/server/profiles/chore.json\` — copy of zeroshot 7.0.1 \`single-worker\`, \`params.task_type.default = "TASK"\`
+- \`app/src/lib/server/profiles/feature.json\` — copy of \`worker-validator\`, \`task_type\` defaulted
+- \`app/src/lib/server/profiles/bugfix.json\` — copy of \`debug-workflow\` (every param already defaults)
+
+Each file is the base template's shape (source: zeroshot 7.0.1, \`@the-open-engine/zeroshot\`, MIT)
+with that one default filled in; \`profiles/README.md\` records the mapping. The JSON is bundled as
+import modules (\`BUNDLED_PROFILE\` in zeroshot.ts) and materialized per run by \`writeBundledProfile\`
+into the item's run dir: \`~/.monster.work/items/<publicId>/profile-<name>.json\` — the app's own
+file, overwritten freely, never a person's.
+
+## Precedence (buildZeroshotArgs)
+
+1. **Authored** — \`$MONSTER_WORK_HOME/profiles/<name>.json\` wins: zeroshot takes an absolute path
+   as-is, and the folder survives \`zeroshot update\`.
+2. **Bundled** — the archetype's shipped config, materialized for this run.
+3. **Bare name** — handed to zeroshot to resolve in its own \`cluster-templates/\` (a config it may
+   ship later; not found → zeroshot's own error lands in the ledger).
+4. **\`default\`** (and anything that is not a plain lowercase name) — **no \`--config\` flag at all**;
+   zeroshot uses its own default conductor config.
+
+## Alternatives rejected
+
+- **Bare \`--config chore\`** — ENOENT: zeroshot resolves names only inside its own
+  \`cluster-templates/\`, where no chore/bugfix/feature exists.
+- **Pointing at zeroshot's \`base-templates/\`** — \`Missing required params: task_type\`; those
+  shapes are written to be driven by its conductor.
+- **Mapping every archetype to the default conductor** — would gut ADR-0021's classification
+  promise: the person picked bugfix/feature/chore for a reason.
+
+Supersedes nothing; refines [[zeroshot-native-thin-manager-for-monster-work]] (ADR-0021), whose
+"named profiles" this makes actually runnable. Items filed before profiles existed are unaffected:
+\`default\` still passes no flag.
+
+## Relationships
+
+- [[zeroshot-native-thin-manager-for-monster-work]] — refines it: named profiles made standalone.
+- \`app/src/lib/server/zeroshot.ts\` — \`BUNDLED_PROFILE\`, \`writeBundledProfile\`, \`buildZeroshotArgs\`, \`profileConfigArg\`.
+
+## Source
+
+- \`app/src/lib/server/zeroshot.ts\` — precedence logic and materialization
+- \`app/src/lib/server/profiles/\` — the three configs + README
+`,
+  "decisions/chat-first-homepage-pi-conductor-action-chips.md": `---
 type: Decision
 title: "Chat-first homepage: pi conductor with five ledger tools and action chips"
 description: "Built 2026-12-03: the monster.work homepage (\`/\`) is now a **chat-first conductor** — a persistent pi session embedded in-process (ADR-0020 pattern) with exactl"
@@ -280,6 +356,20 @@ timestamp: "2026-12-03T18:48:37.319Z"
 # Chat-first homepage: pi conductor with five ledger tools and action chips
 
 Built 2026-12-03: the monster.work homepage (\`/\`) is now a **chat-first conductor** — a persistent pi session embedded in-process (ADR-0020 pattern) with exactly five custom tools and **no built-in tools**: \`ledger_summary\`, \`list_items\`, \`get_item\`, \`file_work\`, \`run_item\`. Mechanism: \`createAgentSession({ noTools: 'builtin', customTools })\` — \`noTools: 'all'\` would suppress custom tools too; \`'builtin'\` disables read/bash/edit/write while the five register and activate. Tools are defined with \`defineTool\` + TypeBox schemas (\`home-tools.ts\`); \`defineTool<typeof Schema, DetailsType>\` is the typing that works (the first generic is the TypeBox schema type, not the static params). Every tool call surfaces as an **action chip** (start → end, pass/fail dot, one-line detail, auto-link to \`/work/<id>\`) via a new \`tool\` frame in the shared SSE bridge (\`chat.ts runTurn\` forwards \`tool_execution_start/end\`). Replies render through a safe markdown-lite renderer (\`$lib/client/markdown.ts\`: escape first, then grammar; inline code stashed behind NUL placeholders so later passes can't touch it). Persistence: \`home_messages\` table (schema v3), separate from per-item \`chat_messages\`. Verified end-to-end on the real SDK: the conductor ran \`ledger_summary\` and \`file_work\` in parallel and filed a real item from the browser.
+`,
+  "decisions/chief-parity-is-the-bar-for-monster-work.md": `---
+type: Decision
+title: Chief parity is the bar for monster.work; 'thin manager' reinterpreted
+description: ADR-0018 planned a full product port from chief to monster.work, but the Q5 'thin manager' phrasing was misread as license to drop core features. It actually me
+tags: [adr, scope, monster-work, chief-parity]
+timestamp: "2026-12-03T19:05:27.554Z"
+---
+
+# Chief parity is the bar for monster.work; 'thin manager' reinterpreted
+
+ADR-0018 planned a full product port from chief to monster.work, but the Q5 'thin manager' phrasing was misread as license to drop core features. It actually meant only: no versioned graph machinery (zeroshot profiles replace that).
+
+The inbox (7 tabs), feed, background processor (auto-classify, auto-confirm, one-run-at-a-time), grilling in intake, approval gate, run ledger with verdicts/recap, presence/search/harness status, and auto-start + launcher registration are all in scope. Current state is ~25% of chief; remaining work tracked as a nine-item chief parity board, delivered in order with the standard gates (tests, types, both builds, deploy after each).
 `,
   "decisions/in-process-pi-embed-jantje-pattern.md": `---
 type: Decision
@@ -302,7 +392,9 @@ ADR-0020. Per user directive, the backend embeds pi in-process rather than as an
 - [ADR-0021 — Zeroshot-native thin manager for monster.work webapp](./zeroshot-native-thin-manager-for-monster-work.md) - Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed and approvals are zeroshot eve
 - [Launch-from-web via monster:// protocol handler](./launch-from-web-via-monster-protocol-handler.md) - Chose a custom \`monster://\` URL protocol (registered via one-time \`npm run install-launcher\` in \`app/\`) so the Doorway website's **Launch monster.work** button
 - [System-check endpoint GET /api/capabilities](./system-check-endpoint-get-api-capabilities.md) - Added a capabilities endpoint on the local server that runs timeboxed probes for node, git, zeroshot CLI, pi auth, DB, APP_ORIGIN, and token. Rendered as a pass
-- [Chat-first homepage: pi conductor with five ledger tools and action chips](./chat-first-homepage-pi-conductor-with-five-ledger-tools-and-.md) - Built 2026-12-03: the monster.work homepage (\`/\`) is now a **chat-first conductor** — a persistent pi session embedded in-process (ADR-0020 pattern) with exactl
+- [Chat-first homepage: pi conductor with five ledger tools and action chips](./chat-first-homepage-pi-conductor-action-chips.md) - Built 2026-12-03: the monster.work homepage (\`/\`) is now a **chat-first conductor** — a persistent pi session embedded in-process (ADR-0020 pattern) with exactl
+- [Chief parity is the bar for monster.work; 'thin manager' reinterpreted](./chief-parity-is-the-bar-for-monster-work.md) - ADR-0018 planned a full product port from chief to monster.work, but the Q5 'thin manager' phrasing was misread as license to drop core features. It actually me
+- [Archetype profiles ship as standalone zeroshot cluster configs](./archetype-profiles-standalone-zeroshot-configs.md) - profiles/{bugfix,feature,chore}.json are copies of zeroshot 7.0.1's base templates with task_type defaulted; buildZeroshotArgs resolves authored $MONSTER_WORK_HOME/profiles/<name>.json → bundled → bare name; default passes no flag.
 `,
   "decisions/launch-from-web-via-monster-protocol-handler.md": `---
 type: Decision
@@ -373,10 +465,10 @@ The hosted SPA bakes \`PUBLIC_API_ORIGIN=http://127.0.0.1:5190\` at build time (
   "decisions/system-check-endpoint-get-api-capabilities.md": `---
 type: Decision
 title: System-check endpoint GET /api/capabilities
-description: The local server answers GET /api/capabilities with timeboxed pass/fail probes (node, git, zeroshot CLI, pi auth, DB, APP_ORIGIN, token presence) rendered as a System check card/strip in the SPA.
+description: The local server answers GET /api/capabilities with ten timeboxed pass/fail probes — node, platform, git, zeroshot CLI, pi credentials, pi CLI, ledger DB, APP_ORIGIN (the one expected false locally), pairing token, port — rendered as a System check card/strip in the SPA.
 tags: [api, system-check, installer, adr]
 resource: app/src/lib/server/capabilities.ts
-timestamp: "2026-12-03T16:49:44.253Z"
+timestamp: "2026-12-03T21:01:26.255Z"
 ---
 
 # System-check endpoint GET /api/capabilities
@@ -393,8 +485,8 @@ Every probe is injectable, so \`capabilities.test.ts\` drives the table without 
 - **zeroshot CLI** — required (work items cannot run without it).
 - **pi credentials** — the in-process pi runtime's auth state; distinguishes missing auth.json from the empty template.
 - **pi CLI** — optional; only needed to file work items, the embedded runtime does not.
-- **Ledger** — SQLite readable + live work-item count.
-- **APP_ORIGIN** — unset is fine locally, red on a hosted deploy.
+- **Ledger** — SQLite readable + live work-item count (deleted items excluded).
+- **APP_ORIGIN** — the one check expected to be red locally: unset means the hosted app cannot reach this server, but local use is unaffected; red on a hosted deploy is the signal to set it.
 - **Pairing token** — presence only (\`hasPairingToken()\` reads, never generates — the check must not create state).
 - **Port** — the host:port the server is on.
 
@@ -452,7 +544,7 @@ okf_version: "0.2"
 <!-- wiki-nav:start -->
 ## Navigation map
 
-Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 36 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-03T16:51:09.014Z.
+Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 39 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-03T18:48:42.593Z.
 
 Each entry: [title](concept-id.md) — description. Links are clickable in /wiki; pass the concept-id (link target minus .md) to wiki_get.
 
@@ -469,6 +561,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 
 - [Chief online surface handoff spec (option A)](pages/artifacts/chief-online-surface-handoff-spec-option-a.md) — Approved handoff spec for chief's two-surface architecture: static marketing homepage + hosted static SPA (\`app.<domain>\`) that serves chief's UI and calls the 
 - [GalaxyBrain-style landing page content](pages/artifacts/galaxybrain-style-landing-page-content.md) — Website landing page expanded with: "What happens when you launch" walkthrough, how-it-works with mono examples, three copyable real-use-case intakes, a "For AI
+- [monster.work chat-first homepage](pages/artifacts/monster-work-chat-first-homepage.md) — The monster.work homepage was redesigned as a chat UI purpose-built for the pi features and zero-shot capabilities, targeting developer/knowledge-worker workflo
 - [monster.work Railway deployment](pages/artifacts/monster-work-railway-deployment.md) — Project 430e0d67 on Railway with two services: \`site\` (https://monster.work — doorway) and \`app\` (https://app.monster.work — app SPA). Both multi-stage Docker b
 - [Monster Work MVP monorepo](pages/entities/monster-work-mvp-monorepo.md) — New project structure: \`site/\` (Doorway marketing site), \`app/\` (SvelteKit app on loopback port 5190, home dir \`~/.monster.work\`). Core loop is intake → zerosho
 - [pi in-process runtime (src/lib/server/pi.ts)](pages/entities/pi-in-process-runtime-src-lib-server-pi-ts.md) — Follows the Jantje pattern doc: \`createAgentSession\`, app-owned \`agentDir\` at \`~/.monster.work/pi-agent\` (auth/models/settings copied from \`~/.pi/agent\`), \`Mode
@@ -476,6 +569,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 
 ### Decisions
 
+- [Chat-first homepage: pi conductor with five ledger tools and action chips](decisions/chat-first-homepage-pi-conductor-action-chips.md) — Built 2026-12-03: the monster.work homepage (\`/\`) is now a **chat-first conductor** — a persistent pi session embedded in-process (ADR-0020 pattern) with exactl
 - [In-process pi embed (Jantje pattern) for backend intelligence](decisions/in-process-pi-embed-jantje-pattern.md) — ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.dev-patterns\\pi-dev-in-process-ag
 - [Launch-from-web via monster:// protocol handler](decisions/launch-from-web-via-monster-protocol-handler.md) — The monster:// URL protocol (one-time \`npm run install-launcher\`) lets the Doorway's Launch button start the local app: probe /healthz, start the server detached if down, open the browser.
 - [Monorepo hosts monster.work as the product home (site/ + app/)](decisions/monorepo-monster-work-site-app.md) — The monorepo splits into \`site/\` (Doorway) and \`app/\` — a complete rebuild of chief, renamed **monster.work**, per the user's stack preferences file (\`E:\\stack-
@@ -506,6 +600,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Origin header breaks CSRF check on same-origin POSTs](learnings/origin-header-breaks-csrf-check.md) — Browsers send an \`Origin\` header even on same-origin POSTs, so the app's CSRF/origin check was rejecting every local form submit with 403. The check must allow
 - [Pairing token seam for local vs hosted build](learnings/pairing-token-seam-for-local-vs-hosted-build.md) — The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build without redesign. Deploy
 - [pi SDK 1.8.0 deltas vs the Hydra pattern (1.6.1) that shaped monster.work's bridge](learnings/pi-sdk-1-8-0-deltas-vs-the-hydra-pattern-1-6-1.md) — Pinned \`@earendil-works/pi-coding-agent\` 1.8.0 for monster.work (\`app/src/lib/server/pi.ts\` + \`chat.ts\`). What differs from the 1.6.1 pattern and what it forced
+- [pi SDK custom tools: noTools 'builtin' not 'all', defineTool generics, tool events](learnings/pi-sdk-custom-tools-notools-builtin-not-all.md) — Empirically confirmed on pi-coding-agent 1.8.0 while building the monster.work conductor (2026-12-03):
 - [Railway deploys need an explicit target port on custom domains](learnings/railway-deploys-need-an-explicit-target-port.md) — After a successful Railway deployment, custom domains 502'd because the router showed "Target port: -". Railways does not infer the listening port from the Dock
 - [zeroshot 7.0.1 has no --profile flag: profiles are cluster configs via --config](learnings/zeroshot-7-0-1-has-no-profile-flag.md) — ADR-0019/0021 speak of named zeroshot profiles, but \`zeroshot run --help\` (7.0.1) has no \`--profile\`. A profile is a *cluster config*, selected with \`--config <
 
@@ -556,12 +651,31 @@ type: Learning
 title: CapabilityReport/CapabilitiesInfo type-name drift
 description: "Found 2026-12-03 while syncing the wiki to the capabilities feature: \`app/src/lib/types.ts\` exports the system-check payload type as \`CapabilitiesInfo\`, but eve"
 tags: [type-drift, capabilities, svelte-check, gotcha]
+resource: app/src/lib/types.ts
 timestamp: "2026-12-03T16:50:28.992Z"
 ---
 
 # CapabilityReport/CapabilitiesInfo type-name drift
 
-Found 2026-12-03 while syncing the wiki to the capabilities feature: \`app/src/lib/types.ts\` exports the system-check payload type as \`CapabilitiesInfo\`, but every consumer imports \`CapabilityReport\` from \`$lib/types\` — \`src/lib/client/api.ts\`, \`src/lib/components/SystemCheck.svelte\`, \`src/lib/server/capabilities.ts\` (8+ uses). Vitest passes because it never type-checks, but \`npm run check\` (svelte-check) fails on the missing export. Fix direction: 8 uses say \`CapabilityReport\`, 1 says \`CapabilitiesInfo\` — rename in types.ts (or add an alias) and re-run svelte-check. The doc-comment block in types.ts (lines ~118–142) documents the intended contract either way: timeboxed probes, 30 s server cache, never carries the pairing token.
+Found 2026-12-03 while syncing the wiki to the capabilities feature: \`app/src/lib/types.ts\` exported the system-check payload type as \`CapabilitiesInfo\`, but every consumer imported \`CapabilityReport\` from \`$lib/types\` — \`src/lib/client/api.ts\`, \`src/lib/components/SystemCheck.svelte\`, \`src/lib/server/capabilities.ts\` (8+ uses). Vitest passes because it never type-checks, but \`npm run check\` (svelte-check) fails on the missing export.
+
+**Resolved (verified 2026-12-03, Stage D):** types.ts now exports only \`CapabilityReport\` (line ~381) — the rename landed, \`CapabilitiesInfo\` is gone, and svelte-check passes. The durable lessons stand: vitest passing does not mean types line up (it never type-checks), and a type-name drift between a definitions file and its consumers is invisible until \`npm run check\` runs. The types.ts doc-comment block still documents the intended contract: timeboxed probes, 30 s server cache, never carries the pairing token.
+`,
+  "learnings/chief-check-resurrects-chief-re-runs-stale-items.md": `---
+type: Learning
+title: chief_check resurrects chief, re-runs stale items
+description: Calling chief_check (or later, harness hooks with no call at all) can start E:\\plugins.monster\\chief\\bin\\serve.mjs via WMI on port 5191; its processor re-runs already-completed Stage items as zeroshot runs on the repo. Stop only via lock.json pid + taskkill /PID.
+tags: [chief, zombie-process, wmi, windows, taskkill]
+timestamp: "2026-12-03T21:08:26.994Z"
+---
+
+# chief_check resurrects chief, re-runs stale items
+
+Calling \`chief_check\` (contract: "ensures the Chief is running (starts it if needed)") — and, later, harness hooks with no explicit call at all — can **start chief's server on this machine**: \`E:\\plugins.monster\\chief\\bin\\serve.mjs\` gets launched via WMI (parent \`WmiPrvSE\`) on **port 5191 when 5190 is taken**. Its processor then re-dispatches already-completed Stage B/C items (\`queueDepth 9\`) as zeroshot runs with cwd \`E:/monster.work/app\`, silently rebuilding \`build/\` and editing files under the repo.
+
+Symptoms seen during Stage D: unexpected rebuild of \`app/build/\`, files changing, runs attributed to items long settled.
+
+Stop it only through its own contract, never a name-based hunt: read chief's \`lock.json\` for the pid, verify the pid's command line matches serve.mjs, then \`taskkill /PID <pid> /T /F\`. (Global rule: never kill Node by name — pi and orca run on Node.)
 `,
   "learnings/chief-process-died-silently-for-an-hour.md": `---
 type: Learning
@@ -601,6 +715,23 @@ timestamp: "2026-12-03T13:24:37.280Z"
 
 Zeroshot natively provides JSON graph profiles, per-run records, verdicts, human approvals, and Active Memory, but has no counterpart to chief's archetypes, versioned process graphs (clone-then-tailor, drafts, version pinning), or its own SQLite run ledger.
 `,
+  "learnings/ego-browser-notes-for-monster-work-e2e.md": `---
+type: Learning
+title: ego-browser notes for monster.work E2E
+description: "Working notes for driving monster.work E2E through ego-browser (Stage D, 2026-12-03):"
+tags: [ego-browser, e2e, testing, dialog, mailbox]
+timestamp: "2026-12-03T21:08:26.995Z"
+---
+
+# ego-browser notes for monster.work E2E
+
+Working notes for driving monster.work E2E through ego-browser (Stage D, 2026-12-03):
+
+- **Composer before Send**: fill the chat composer before waiting for Send to enable — the button is \`disabled={!text.trim() || !connected}\`, so a premature click never fires.
+- **Reject opens a JS confirm**: arm \`waitForEvent('dialog')\` then accept it. A hung renderer is usually an unanswered confirm modal, not a crash.
+- **Board rows are clickable divs, not links** — click the row element itself; don't look for an \`<a>\` href to navigate.
+- **Mailbox semantics**: \`GET /api/items/:id\` **is** the view that marks the item read. Never GET an item before asserting its unread dot — the assertion will see "read" and pass/fail wrongly. Assert unread state first, then navigate.
+`,
   "learnings/godaddy-parking-auto-restores-the-apex-a-record.md": `---
 type: Learning
 title: GoDaddy parking auto-restores the apex A record
@@ -625,6 +756,19 @@ timestamp: "2026-12-03T13:31:43.491Z"
 
 The grill-with-docs session produced settled ADRs 0017–0022 covering: pairing token auth, fresh rebuild as monorepo, zeroshot core, in-process pi, thin manager, and always-up auto-start. These are the canonical decisions backing the MVP build.
 `,
+  "learnings/home-tools-hit-the-app-s-singleton-db-by-design.md": `---
+type: Learning
+title: home-tools hit the app's singleton DB by design
+description: Tests for pi tools (\`home-tools.ts\`) can't use \`freshDb()\` — the tools operate on the real app's singleton DB, so test them against the real temp home, not an i
+tags: [testing, architecture]
+resource: app/src/lib/server/home-tools.ts
+timestamp: "2026-12-03T18:49:00.791Z"
+---
+
+# home-tools hit the app's singleton DB by design
+
+Tests for pi tools (\`home-tools.ts\`) can't use \`freshDb()\` — the tools operate on the real app's singleton DB, so test them against the real temp home, not an in-memory instance. Also, spying on a module's export doesn't intercept internal calls; use \`vi.mock\` instead.
+`,
   "learnings/hydra-pattern-readme-md-is-missing-on-disk.md": `---
 type: Learning
 title: Hydra pattern README.md is missing on disk — recoverable from the Recycle Bin
@@ -639,23 +783,7 @@ The authoritative pattern document \`E:\\.dev-patterns\\pi-dev-in-process-agent-
 `,
   "learnings/index.md": `# Learnings
 
-- [monster.work repo & Railway project are empty shells; domain parked at GoDaddy](./monster-work-repo-railway-project-are-empty.md) - \`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.work\` is owned and pa
-- [Chief SPA build provenance has no natural source in the monorepo](./chief-spa-build-provenance-has-no-natural-source.md) - Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's \`apps/app\` must serve its adapter-static SPA build. Three options exist: (a) manual sync r
-- [ADR numbering for chief/new-project chain](./adr-numbering-for-chief-new-project-chain.md) - Chief's ADR chain sits at 0018; the two new decisions land as ADR-0019 (zeroshot as core) and ADR-0020 (in-process pi embed). Scout showed 0021/0023 elsewhere —
-- [Chief vs zeroshot domain gap](./chief-vs-zeroshot-domain-gap.md) - Zeroshot natively provides JSON graph profiles, per-run records, verdicts, human approvals, and Active Memory, but has no counterpart to chief's archetypes, ver
-- [Chief process died silently for an hour; server availability cannot rely on manual starts](./chief-process-died-silently-for-an-hour.md) - A real incident: the chief process died silently and the DB was dead for an hour before anyone noticed. Any remote-control surface (monster.work) must not assum
-- [Grill session settled six chief ADRs (0017–0022)](./grill-session-settled-six-chief-adrs-0017-0022.md) - The grill-with-docs session produced settled ADRs 0017–0022 covering: pairing token auth, fresh rebuild as monorepo, zeroshot core, in-process pi, thin manager,
-- [Pairing token seam for local vs hosted build](./pairing-token-seam-for-local-vs-hosted-build.md) - The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build without redesign. Deploy
-- [Hydra pattern README.md is missing on disk — recoverable from the Recycle Bin](./hydra-pattern-readme-md-is-missing-on-disk.md) - The authoritative pattern document \`E:\\.dev-patterns\\pi-dev-in-process-agent-runtime\\README.md\` does NOT exist on disk (only \`index.md\` and the rendered \`index.
-ed
-- [zeroshot 7.0.1 has no --profile flag](./zeroshot-7-0-1-has-no-profile-flag.md) - Zeroshot 7.0.1 does not support \`--profile\`; named profiles must be implemented via \`--config\` pointing at JSON files (stored at \`~/.monster.work/profiles/\`). A
-- [Origin header breaks CSRF check on same-origin POSTs](./origin-header-breaks-csrf-check.md) - Browsers send an \`Origin\` header even on same-origin POSTs, so the app's CSRF/origin check was rejecting every local form submit with 403. The check must allow
-- [node-adapter build tail can show stale/interleaved output](./node-adapter-build-tail-can-show-stale.md) - Tailing a long build can catch interleaved or stale lines that look like crashes; the adapter-node build actually passes clean (\`✓ built in 4.58s\`, \`✔ done\`). T
-- [Railway deploys need an explicit target port on custom domains](./railway-deploys-need-an-explicit-target-port.md) - After a successful Railway deployment, custom domains 502'd because the router showed "Target port: -". Railways does not infer the listening port from the Dock
-- [GoDaddy parking auto-restores the apex A record](./godaddy-parking-auto-restores-the-apex-a-record.md) - When preparing the monster.work apex for Railway, clearing the parked \`A @\` record wasn't enough — GoDaddy automatically restored its parking \`A @\` record. The
-- [ADR-0022 parked the protocol handler, now un-parked](./adr-0022-parked-the-protocol-handler-now-un-parked.md) - ADR-0022 previously parked the custom protocol handler decision; it was un-parked to record the \`monster://\` launcher approach. Check ADR-0022 before touching l
-- [CapabilityReport/CapabilitiesInfo type-name drift](./capabilityreport-capabilitiesinfo-type-name-drift.md) - Found 2026-12-03 while syncing the wiki to the capabilities feature: \`app/src/lib/types.ts\` exports the system-check payload type as \`CapabilitiesInfo\`, but eve
-- [pi SDK custom tools: noTools 'builtin' not 'all', defineTool generics, tool events](./pi-sdk-custom-tools-notools-builtin-not-all-definetool-gener.md) - Empirically confirmed on pi-coding-agent 1.8.0 while building the monster.work conductor (2026-12-03):
+- [Windows node resolves POSIX /tmp to cwd drive](./windows-node-resolves-posix-tmp-to-cwd-drive.md) - Git Bash rewrites \`/tmp\` to a Windows temp path **only in path arguments of the command line itself** — it does not rewrite strings inside a Node script. So whe
 `,
   "learnings/monster-work-repo-railway-project-are-empty.md": `---
 type: Learning
@@ -726,7 +854,7 @@ Pinned \`@earendil-works/pi-coding-agent\` 1.8.0 for monster.work (\`app/src/lib
 - \`ModelRuntime.create\` does no network unless \`allowModelNetwork: true\`; it writes \`models-store.json\` next to \`models.json\`.
 - A mock of the SDK (\`vi.mock\`) is enough to unit-test the factory/cache glue; the real SDK was verified with a local OpenAI-compatible stub provider (no tokens, no network).
 `,
-  "learnings/pi-sdk-custom-tools-notools-builtin-not-all-definetool-gener.md": `---
+  "learnings/pi-sdk-custom-tools-notools-builtin-not-all.md": `---
 type: Learning
 title: "pi SDK custom tools: noTools 'builtin' not 'all', defineTool generics, tool events"
 description: "Empirically confirmed on pi-coding-agent 1.8.0 while building the monster.work conductor (2026-12-03):"
@@ -757,6 +885,60 @@ timestamp: "2026-12-03T15:19:30.310Z"
 
 After a successful Railway deployment, custom domains 502'd because the router showed "Target port: -". Railways does not infer the listening port from the Dockerfile automatically in this setup; you must set each domain's target port explicitly.
 `,
+  "learnings/safe-markdown-lite-placeholder-collision.md": `---
+type: Learning
+title: "Safe markdown-lite renderer: placeholder collision gotcha"
+description: When implementing inline formatting by swapping spans for placeholders then applying later passes (bold/italic/code), placeholder tokens like \`*\` can themselves
+tags: [rendering, security]
+timestamp: "2026-12-03T18:49:00.765Z"
+---
+
+# Safe markdown-lite renderer: placeholder collision gotcha
+
+When implementing inline formatting by swapping spans for placeholders then applying later passes (bold/italic/code), placeholder tokens like \`*\` can themselves match later regexes — e.g. \`*\` inside inline code got italicized. Use non-colliding placeholder characters.
+
+Pattern that worked: HTML-escape everything first, then build output only from escaped text so \`{@html}\` is safe.
+`,
+  "learnings/sse-stream-tests-need-explicit-lifecycle-cleanup.md": `---
+type: Learning
+title: SSE stream tests need explicit lifecycle cleanup
+description: Test helpers like \`collect()\` that read a live SSE generator must always \`return()\`/close, or a module-level \`listeners\` Set leaks across tests and detached tur
+tags: [testing, sse]
+resource: app/src/lib/server/home.test.ts
+timestamp: "2026-12-03T18:49:00.772Z"
+---
+
+# SSE stream tests need explicit lifecycle cleanup
+
+Test helpers like \`collect()\` that read a live SSE generator must always \`return()\`/close, or a module-level \`listeners\` Set leaks across tests and detached turns keep pushing events. For replay tests, read exactly N frames then close instead of reading a never-ending stream with a cap. When \`stream.return()\` races the pump loop, abort via the signal instead — it closes the queue first.
+`,
+  "learnings/sveltekit-resolve-typing-pass-base-path-instead.md": `---
+type: Learning
+title: SvelteKit resolve typing; pass base path instead
+description: "SvelteKit's \`resolve\` is a generic function that TS won't unify with \`(p: string) => string\`; cleanest fix is to design APIs to take the plain \`base\` string fro"
+tags: [sveltekit, typescript]
+resource: app/src/lib/client/api.ts
+timestamp: "2026-12-03T18:49:00.783Z"
+---
+
+# SvelteKit resolve typing; pass base path instead
+
+SvelteKit's \`resolve\` is a generic function that TS won't unify with \`(p: string) => string\`; cleanest fix is to design APIs to take the plain \`base\` string from \`$app/paths\` and join paths manually rather than accepting a resolver function.
+`,
+  "learnings/windows-node-resolves-posix-tmp-to-cwd-drive.md": `---
+type: Learning
+title: Windows node resolves POSIX /tmp to cwd drive
+description: Git Bash rewrites \`/tmp\` to a Windows temp path **only in path arguments of the command line itself** — it does not rewrite strings inside a Node script. So whe
+tags: [windows, git-bash, node, paths]
+timestamp: "2026-12-03T21:08:26.994Z"
+---
+
+# Windows node resolves POSIX /tmp to cwd drive
+
+Git Bash rewrites \`/tmp\` to a Windows temp path **only in path arguments of the command line itself** — it does not rewrite strings inside a Node script. So when a Node process spawned from Git Bash writes to \`"/tmp/..."\`, Windows resolves the POSIX-looking path against the process's cwd **drive** → \`<cwd drive>:\\tmp\` (e.g. \`E:\\tmp\`), silently creating a stray directory.
+
+Working method: inside scripts (test fixtures, spawned helpers), always use explicit Windows paths (\`E:/tmp/...\`, or \`process.env.TEMP\`) for files written by node — never assume the bash \`/tmp\` rewrite carries through.
+`,
   "learnings/zeroshot-7-0-1-has-no-profile-flag.md": `---
 type: Learning
 title: "zeroshot 7.0.1 has no --profile flag: profiles are cluster configs via --config"
@@ -781,13 +963,15 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T18:48:37.360Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T21:08:27.008Z.
 
 ## Recent Decisions
 
-- [Chat-first homepage: pi conductor with five ledger tools and action chips](decisions/chat-first-homepage-pi-conductor-with-five-ledger-tools-and-.md) — Built 2026-12-03: the monster.work homepage (\`/\`) is now a **chat-first conductor** — a persistent pi session embedded in-process (ADR-0020 … (2026-12-03)
+- [Archetype profiles ship as standalone zeroshot cluster configs](decisions/archetype-profiles-standalone-zeroshot-configs.md) — app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies of zeroshot 7.0.1's base templates (single-worker / worker-validator / de… (2026-12-03)
+- [System-check endpoint GET /api/capabilities](decisions/system-check-endpoint-get-api-capabilities.md) — The local server answers GET /api/capabilities with ten timeboxed pass/fail probes — node, platform, git, zeroshot CLI, pi credentials, pi C… (2026-12-03)
+- [Chief parity is the bar for monster.work; 'thin manager' reinterpreted](decisions/chief-parity-is-the-bar-for-monster-work.md) — ADR-0018 planned a full product port from chief to monster.work, but the Q5 'thin manager' phrasing was misread as license to drop core feat… (2026-12-03)
+- [Chat-first homepage: pi conductor with five ledger tools and action chips](decisions/chat-first-homepage-pi-conductor-action-chips.md) — Built 2026-12-03: the monster.work homepage (\`/\`) is now a **chat-first conductor** — a persistent pi session embedded in-process (ADR-0020 … (2026-12-03)
 - [Launch-from-web via monster:// protocol handler](decisions/launch-from-web-via-monster-protocol-handler.md) — The monster:// URL protocol (one-time \`npm run install-launcher\`) lets the Doorway's Launch button start the local app: probe /healthz, star… (2026-12-03)
-- [System-check endpoint GET /api/capabilities](decisions/system-check-endpoint-get-api-capabilities.md) — The local server answers GET /api/capabilities with timeboxed pass/fail probes (node, git, zeroshot CLI, pi auth, DB, APP_ORIGIN, token pres… (2026-12-03)
 - [Zeroshot-native thin manager for monster.work webapp](decisions/zeroshot-native-thin-manager-for-monster-work.md) — ADR-0021 — Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed… (2026-12-03)
 - [In-process pi embed (Jantje pattern) for backend intelligence](decisions/in-process-pi-embed-jantje-pattern.md) — ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.de… (2026-12-03)
 - [monster.work app core: zeroshot execution + in-process pi runtime, fresh start](decisions/monster-work-app-core-zeroshot-execution.md) — ADR-0019 — Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.c… (2026-12-03)
@@ -796,8 +980,10 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T18
 
 ## Active Rules
 
-- [Railway app service serves static SPA only, never the API](rules/railway-app-service-serves-static-spa-only.md) — The Host-header gate in the API server intentionally 421s any non-loopback Host (fail-closed local server). Therefore any public deploy (e.g… (2026-12-03)
+- [Never rebuild under a live adapter-node server — stop, build, start](rules/never-rebuild-under-live-adapter-node-server.md) — SvelteKit hashes every chunk with a per-build seed; the server lazy-imports route chunks from build/ and Node's ESM loader caches failed res… (2026-12-03)
 - [Shared zod-issue formatter: import describeZodIssues from $lib/server/validation, never re-implement](rules/shared-zod-issue-formatter-describezodissues.md) — 400 error strings from zod safeParse failures must come from describeZodIssues in $lib/server/validation — never a local copy of the formatt… (2026-12-03)
+- [Never import types from transitive deps; use SDK re-exports](rules/never-import-types-from-transitive-deps.md) — \`@earendil-works/pi-ai\` is only hoisted transitively, so importing \`JsonValue\` from it is fragile. Prefer types re-exported by the direct de… (2026-12-03)
+- [Railway app service serves static SPA only, never the API](rules/railway-app-service-serves-static-spa-only.md) — The Host-header gate in the API server intentionally 421s any non-loopback Host (fail-closed local server). Therefore any public deploy (e.g… (2026-12-03)
 - [Stop endpoint required to kill runaway pi turns](rules/stop-endpoint-required-to-kill-runaway-pi-turns.md) — When integrating long-running agent turns, always expose an explicit stop/kill endpoint — it is the only reliable way to terminate a runaway… (2026-12-03)
 
 ## Preferences & Conventions
@@ -806,7 +992,14 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T18
 
 ## Recent Learnings — development patterns
 
-- [pi SDK custom tools: noTools 'builtin' not 'all', defineTool generics, tool events](learnings/pi-sdk-custom-tools-notools-builtin-not-all-definetool-gener.md) — Empirically confirmed on pi-coding-agent 1.8.0 while building the monster.work conductor (2026-12-03): (2026-12-03)
+- [ego-browser notes for monster.work E2E](learnings/ego-browser-notes-for-monster-work-e2e.md) — Working notes for driving monster.work E2E through ego-browser (Stage D, 2026-12-03): (2026-12-03)
+- [chief_check resurrects chief, re-runs stale items](learnings/chief-check-resurrects-chief-re-runs-stale-items.md) — Calling \`chief_check\` (contract: "ensures the Chief is running (starts it if needed)") — and, later, harness hooks with no explicit call at … (2026-12-03)
+- [Windows node resolves POSIX /tmp to cwd drive](learnings/windows-node-resolves-posix-tmp-to-cwd-drive.md) — Git Bash rewrites \`/tmp\` to a Windows temp path **only in path arguments of the command line itself** — it does not rewrite strings inside a… (2026-12-03)
+- [home-tools hit the app's singleton DB by design](learnings/home-tools-hit-the-app-s-singleton-db-by-design.md) — Tests for pi tools (\`home-tools.ts\`) can't use \`freshDb()\` — the tools operate on the real app's singleton DB, so test them against the real… (2026-12-03)
+- [SvelteKit resolve typing; pass base path instead](learnings/sveltekit-resolve-typing-pass-base-path-instead.md) — SvelteKit's \`resolve\` is a generic function that TS won't unify with \`(p: string) => string\`; cleanest fix is to design APIs to take the pla… (2026-12-03)
+- [SSE stream tests need explicit lifecycle cleanup](learnings/sse-stream-tests-need-explicit-lifecycle-cleanup.md) — Test helpers like \`collect()\` that read a live SSE generator must always \`return()\`/close, or a module-level \`listeners\` Set leaks across te… (2026-12-03)
+- [Safe markdown-lite renderer: placeholder collision gotcha](learnings/safe-markdown-lite-placeholder-collision.md) — When implementing inline formatting by swapping spans for placeholders then applying later passes (bold/italic/code), placeholder tokens lik… (2026-12-03)
+- [pi SDK custom tools: noTools 'builtin' not 'all', defineTool generics, tool events](learnings/pi-sdk-custom-tools-notools-builtin-not-all.md) — Empirically confirmed on pi-coding-agent 1.8.0 while building the monster.work conductor (2026-12-03): (2026-12-03)
 - [CapabilityReport/CapabilitiesInfo type-name drift](learnings/capabilityreport-capabilitiesinfo-type-name-drift.md) — Found 2026-12-03 while syncing the wiki to the capabilities feature: \`app/src/lib/types.ts\` exports the system-check payload type as \`Capabi… (2026-12-03)
 - [ADR-0022 parked the protocol handler, now un-parked](learnings/adr-0022-parked-the-protocol-handler-now-un-parked.md) — ADR-0022 previously parked the custom protocol handler decision; it was un-parked to record the \`monster://\` launcher approach. Check ADR-00… (2026-12-03)
 - [GoDaddy parking auto-restores the apex A record](learnings/godaddy-parking-auto-restores-the-apex-a-record.md) — When preparing the monster.work apex for Railway, clearing the parked \`A @\` record wasn't enough — GoDaddy automatically restored its parkin… (2026-12-03)
@@ -819,10 +1012,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T18
 - [Pairing token seam for local vs hosted build](learnings/pairing-token-seam-for-local-vs-hosted-build.md) — The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build with… (2026-12-03)
 - [Grill session settled six chief ADRs (0017–0022)](learnings/grill-session-settled-six-chief-adrs-0017-0022.md) — The grill-with-docs session produced settled ADRs 0017–0022 covering: pairing token auth, fresh rebuild as monorepo, zeroshot core, in-proce… (2026-12-03)
 - [Chief process died silently for an hour; server availability cannot rely on manual starts](learnings/chief-process-died-silently-for-an-hour.md) — A real incident: the chief process died silently and the DB was dead for an hour before anyone noticed. Any remote-control surface (monster.… (2026-12-03)
-- [Chief vs zeroshot domain gap](learnings/chief-vs-zeroshot-domain-gap.md) — Zeroshot natively provides JSON graph profiles, per-run records, verdicts, human approvals, and Active Memory, but has no counterpart to chi… (2026-12-03)
-- [ADR numbering for chief/new-project chain](learnings/adr-numbering-for-chief-new-project-chain.md) — FINAL mapping for the monster.work chain: ADR-0019 zeroshot core, ADR-0020 in-process pi embed, ADR-0021 zeroshot-native thin manager + name… (2026-12-03)
-- [Chief SPA build provenance has no natural source in the monorepo](learnings/chief-spa-build-provenance-has-no-natural-source.md) — Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's \`apps/app\` must serve its adapter-static SPA build. Three options exis… (2026-12-03)
-- [monster.work repo & Railway project are empty shells; domain parked at GoDaddy](learnings/monster-work-repo-railway-project-are-empty.md) — \`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.w… (2026-12-03)
 
 ## Architecture
 
@@ -834,7 +1023,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T18
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-03T16:49:44.253Z"
+timestamp: "2026-12-03T21:01:26.255Z"
 ---
 
 # Overview
@@ -849,10 +1038,15 @@ splits into three top-level pieces:
   in-process pi runtime per ADR-0020, zeroshot runs per ADR-0021) and a
   **hosted static SPA** (adapter-static build served by nginx on Railway) that
   pairs back to a user's local server with the pairing token. Key surfaces:
-  intake → grill → work-item board, per-item chat, system check
-  (GET /api/capabilities), settings. \`app/scripts/install-launcher.mjs\` +
-  \`launch.mjs\` register the \`monster://\` protocol so the website's Launch
-  button can start the local app (ADR-0022).
+  intake → grill → work-item mailbox, per-item chat, a background processor
+  (classify → queue → run, one run at a time), approval/delivery gates, run
+  ledger + recap, search, presence, system check (GET /api/capabilities),
+  settings. Execution ships one bundled zeroshot cluster config per archetype
+  (\`app/src/lib/server/profiles/{bugfix,feature,chore}.json\`) so classifier
+  choices actually run; \`app/scripts/install-launcher.mjs\` + \`launch.mjs\`
+  register the \`monster://\` protocol so the website's Launch button can start
+  the local app, and \`install-autostart.mjs\` makes it always-up at logon
+  (ADR-0022).
 - **\`site/\`** — the Doorway: a static marketing/landing page (nginx on
   Railway at the \`monster.work\` apex) with the Launch button that fires
   \`monster://\`.
@@ -961,6 +1155,102 @@ timestamp: "2026-12-03T15:05:32.963Z"
 
 Follows the Jantje pattern doc: \`createAgentSession\`, app-owned \`agentDir\` at \`~/.monster.work/pi-agent\` (auth/models/settings copied from \`~/.pi/agent\`), \`ModelRuntime\` via files not env vars, sessions per work item with idle disposal, and subscribe-before-prompt bridged to SSE. Session continuity survives server restarts.
 `,
+  "pages/entities/zeroshot-profile-configs-src-lib-server-profiles.md": `---
+type: Entity
+title: Zeroshot profile configs (src/lib/server/profiles/)
+description: Three standalone zeroshot cluster configs bundled with the app — bugfix (debug-workflow), feature (worker-validator), chore (single-worker) — copies of zeroshot 7.0.1's base templates with task_type defaulted, so --config works without zeroshot's conductor.
+tags: [zeroshot, profiles, adr-0021]
+resource: app/src/lib/server/profiles/README.md
+timestamp: "2026-12-03T21:01:26.255Z"
+---
+
+# Zeroshot profile configs (src/lib/server/profiles/)
+
+## What is it?
+
+Three standalone zeroshot cluster configs shipped inside the app: \`bugfix.json\`,
+\`feature.json\`, \`chore.json\`, plus a \`README.md\` recording the mapping. Each is a copy of a
+zeroshot 7.0.1 base template (MIT) with one change — \`params.task_type.default\` filled in —
+because zeroshot's own base templates are written to be driven by its conductor, which supplies
+\`task_type\`; behind a bare \`--config\` they fail with \`Missing required params: task_type\`.
+
+| profile | zeroshot 7.0.1 base template | change |
+| ------- | ---------------------------- | ------ |
+| \`chore\` | \`single-worker\` | \`task_type.default = "TASK"\` |
+| \`feature\` | \`worker-validator\` | \`task_type.default = "TASK"\` |
+| \`bugfix\` | \`debug-workflow\` | none (all params already default) |
+
+## Why does it matter?
+
+Without these, every non-\`default\` classification died before any agent ran: zeroshot resolves a
+bare \`--config <name>\` only inside its own \`cluster-templates/\`, where no bugfix/feature/chore
+exists (ENOENT). The bundled configs are what make ADR-0021's classification promise runnable
+end-to-end.
+
+## Details
+
+- **Location**: \`app/src/lib/server/profiles/\`
+- **Interface**: bundled as JSON import modules (\`BUNDLED_PROFILE\` in \`zeroshot.ts\`); materialized
+  per run by \`writeBundledProfile\` into \`~/.monster.work/items/<publicId>/profile-<name>.json\`
+- **Precedence**: a person's \`$MONSTER_WORK_HOME/profiles/<name>.json\` always wins over these
+
+## Relationships
+
+- [[archetype-profiles-standalone-zeroshot-configs]] — the decision that ships them
+- [[zeroshot-run-launcher-src-lib-server-zeroshot-ts]] — consumes them via buildZeroshotArgs
+
+## Lifecycle
+
+- First added: 2026-12-03 (commit 1a4e119) — found by the Stage D end-to-end run (item 8612b175),
+  where every non-default classification ENOENT'd in ~6 s.
+`,
+  "pages/entities/zeroshot-run-launcher-src-lib-server-zeroshot-ts.md": `---
+type: Entity
+title: Zeroshot run launcher (src/lib/server/zeroshot.ts)
+description: The zeroshot execution core — buildZeroshotArgs (file-based input, --no-isolation, pi provider, receipt, profile precedence), writeBundledProfile, profileConfigArg, live-run registry with kill-by-recorded-pid, and the receipt parser bridging runs to the ledger.
+tags: [zeroshot, execution, adr-0019, adr-0021, windows]
+resource: app/src/lib/server/zeroshot.ts
+timestamp: "2026-12-03T21:01:26.255Z"
+---
+
+# Zeroshot run launcher (src/lib/server/zeroshot.ts)
+
+## What is it?
+
+The app's zeroshot execution core (ADR-0019): it turns a work item into one zeroshot cluster run —
+\`zeroshot run <spec.md> --no-isolation --provider pi --quiet --result-file <receipt.json>\` — and
+bridges the settled receipt back into the ledger.
+
+## Why does it matter?
+
+It is the only path by which work actually runs: processor, run button and home conductor all land
+here. It owns the argv contract, the profile precedence (ADR-0021), the single live-run registry,
+and the Windows spawn hygiene (\`.cmd\` shim through cmd.exe, hidden window, spawn failure resolves
+as a failed step — never unwinds; only recorded pids are ever killed).
+
+## Details
+
+- **Location**: \`app/src/lib/server/zeroshot.ts\`
+- **Interface**: \`buildZeroshotArgs(spec, resultFile, profile?, home?, bundled?)\` — argv builder
+  with profile precedence (authored \`$MONSTER_WORK_HOME/profiles/<name>.json\` → bundled config →
+  bare name; \`default\`/odd input → no flag); \`writeBundledProfile(profile, dir)\` — materializes a
+  bundled archetype config into the run dir; \`profileConfigArg(profile, home)\` — home-only
+  composition for callers that know nothing bundled; \`startZeroshotRun\` / \`stopAllRuns\` /
+  \`liveRunCount\`; receipt parsing (\`receipt.ts\`) feeds run settle.
+- **Configuration**: \`RUN_TIMEOUT_MS\` 20 min; \`BIN\` = \`zeroshot.cmd\` on win32, else \`zeroshot\`.
+
+## Relationships
+
+- [[archetype-profiles-standalone-zeroshot-configs]] — the bundled profiles it consumes
+- [[zeroshot-profile-configs-src-lib-server-profiles]] — the config files on disk
+- [[monster-work-app-core-zeroshot-execution]] — ADR-0019 decision it implements
+
+## Lifecycle
+
+- First added: Stage B (2026-12-03) — CLI runner over the ledger.
+- 2026-12-03 (commit 1a4e119): profile precedence rewritten — bundled archetype configs added,
+  bare-name fallback kept for configs zeroshot ships later.
+`,
   "pages/index.md": `# Pages
 
 Knowledge graph: concepts, entities, and artifacts that make up this project.
@@ -971,6 +1261,8 @@ Knowledge graph: concepts, entities, and artifacts that make up this project.
 - [Chief online surface handoff spec (option A)](./artifacts/chief-online-surface-handoff-spec-option-a.md) — Approved handoff spec for chief's two-surface architecture: static marketing homepage + hosted static SPA (\`app.<domain>\`) that serves chief's UI and calls the
 - [Monster Work MVP monorepo](./entities/monster-work-mvp-monorepo.md) — New project structure: \`site/\` (Doorway marketing site), \`app/\` (SvelteKit app on loopback port 5190, home dir \`~/.monster.work\`). Core loop is intake → zerosho
 - [pi in-process runtime (src/lib/server/pi.ts)](./entities/pi-in-process-runtime-src-lib-server-pi-ts.md) — Follows the Jantje pattern doc: \`createAgentSession\`, app-owned \`agentDir\` at \`~/.monster.work/pi-agent\` (auth/models/settings copied from \`~/.pi/agent\`), \`Mode
+- [Zeroshot run launcher (src/lib/server/zeroshot.ts)](./entities/zeroshot-run-launcher-src-lib-server-zeroshot-ts.md) — The zeroshot execution core — buildZeroshotArgs (file-based input, --no-isolation, pi provider, receipt, profile precedence), writeBundledProfile, profileConfigArg, live-run registry with kill-by-recorded-pid, and the receipt parser bridging runs to the ledger.
+- [Zeroshot profile configs (src/lib/server/profiles/)](./entities/zeroshot-profile-configs-src-lib-server-profiles.md) — Three standalone zeroshot cluster configs bundled with the app — bugfix (debug-workflow), feature (worker-validator), chore (single-worker) — copies of zeroshot 7.0.1's base templates with task_type defaulted, so --config works without zeroshot's conductor.
 - [monster.work Railway deployment](./artifacts/monster-work-railway-deployment.md) — Project 430e0d67 on Railway with two services: \`site\` (https://monster.work — doorway) and \`app\` (https://app.monster.work — app SPA). Both multi-stage Docker b
 - [GalaxyBrain-style landing page content](./artifacts/galaxybrain-style-landing-page-content.md) — Website landing page expanded with: "What happens when you launch" walkthrough, how-it-works with mono examples, three copyable real-use-case intakes, a "For AI
 - [monster.work chat-first homepage](./artifacts/monster-work-chat-first-homepage.md) — The monster.work homepage was redesigned as a chat UI purpose-built for the pi features and zero-shot capabilities, targeting developer/knowledge-worker workflo
@@ -1068,6 +1360,56 @@ The user maintains canonical stack preferences in \`E:\\stack-preferences-smb.md
 - [Stop endpoint required to kill runaway pi turns](./stop-endpoint-required-to-kill-runaway-pi-turns.md) - When integrating long-running agent turns, always expose an explicit stop/kill endpoint — it is the only reliable way to terminate a runaway turn. Evidence: pha
 - [Shared zod-issue formatter: import describeZodIssues from $lib/server/validation, never re-implement](./shared-zod-issue-formatter-describezodissues.md) - Rule
 - [Railway app service serves static SPA only, never the API](./railway-app-service-serves-static-spa-only.md) - The Host-header gate in the API server intentionally 421s any non-loopback Host (fail-closed local server). Therefore any public deploy (e.g. Railway \`app\` serv
+- [Never import types from transitive deps; use SDK re-exports](./never-import-types-from-transitive-deps.md) - \`@earendil-works/pi-ai\` is only hoisted transitively, so importing \`JsonValue\` from it is fragile. Prefer types re-exported by the direct dependency (\`pi-coding
+- [Never rebuild under a live adapter-node server — stop, build, start](./never-rebuild-under-live-adapter-node-server.md) - SvelteKit hashes every chunk with a per-build seed; the server lazy-imports route chunks from build/ and Node's ESM loader caches failed resolutions — building under a live server leaves unvisited routes 500-ing (ERR_MODULE_NOT_FOUND) even after the files come back.
+`,
+  "rules/never-import-types-from-transitive-deps.md": `---
+type: Rule
+title: Never import types from transitive deps; use SDK re-exports
+description: \`@earendil-works/pi-ai\` is only hoisted transitively, so importing \`JsonValue\` from it is fragile. Prefer types re-exported by the direct dependency (\`pi-coding
+tags: [typescript, pi-sdk]
+timestamp: "2026-12-03T18:49:00.758Z"
+---
+
+# Never import types from transitive deps; use SDK re-exports
+
+\`@earendil-works/pi-ai\` is only hoisted transitively, so importing \`JsonValue\` from it is fragile. Prefer types re-exported by the direct dependency (\`pi-coding-agent\` re-exports \`AgentToolResult\`, which already carries \`structuredContent?: JsonValue\`) or let \`defineTool\`'s generics infer — no explicit import needed.
+
+Also: \`defineTool\`'s first generic is the **TypeBox schema type**, not the static params — declare the schema in a \`const\` and use \`Static<typeof X>\`.
+`,
+  "rules/never-rebuild-under-live-adapter-node-server.md": `---
+type: Rule
+title: Never rebuild under a live adapter-node server — stop, build, start
+description: SvelteKit hashes every chunk with a per-build seed; the server lazy-imports route chunks from build/ and Node's ESM loader caches failed resolutions — building under a live server leaves unvisited routes 500-ing (ERR_MODULE_NOT_FOUND) even after the files come back.
+tags: [sveltekit, adapter-node, build, deployment, windows]
+resource: app/svelte.config.js
+timestamp: "2026-12-03T21:01:26.255Z"
+---
+
+# Never rebuild under a live adapter-node server — stop, build, start
+
+## Rule
+
+Before \`npm run build\` (adapter-node) **or** \`ADAPTER=static npm run build\` (adapter-static) in
+\`app/\`, stop the running server first. Build, then start. Never build under a live server.
+
+## Why
+
+1. SvelteKit hashes every chunk with a **per-build seed** (\`version.json\` changes per build), so a
+   rebuild renames every hashed asset the running server may still reference.
+2. The server **lazy-imports route chunks** from \`build/\` on first visit — a route nobody has hit
+   yet resolves its specifier only when a request arrives.
+3. Node's ESM loader **caches a failed \`(referrer, specifier)\` resolution**. If the files are mid-
+   swap (or briefly gone) when the import happens, the failure is memoized: the route keeps 500-ing
+   \`ERR_MODULE_NOT_FOUND\` **even after the build finishes and the files are back**. Only a restart
+   clears it.
+
+## Applies to
+
+- \`npm run build\` (adapter-node local server)
+- \`ADAPTER=static npm run build\` (the hosted SPA build)
+
+Both write into the same \`build/\` directory the running server reads from.
 `,
   "rules/railway-app-service-serves-static-spa-only.md": `---
 type: Rule
@@ -1087,7 +1429,7 @@ title: "Shared zod-issue formatter: import describeZodIssues from $lib/server/va
 description: 400 error strings from zod safeParse failures must come from describeZodIssues in $lib/server/validation — never a local copy of the formatter.
 tags: [backend, zod, deduplication, sveltekit]
 resource: app/src/lib/server/validation.ts
-timestamp: "2026-12-03T15:17:34.001Z"
+timestamp: "2026-12-03T21:01:26.255Z"
 ---
 
 # Shared zod-issue formatter: import describeZodIssues from $lib/server/validation, never re-implement
@@ -1098,7 +1440,7 @@ Any route/server module that maps zod \`safeParse\` failures to a 400 error stri
 
 ## Applies to
 
-Every \`$lib/server/*\` module that parses request bodies with zod (currently intake.ts, grill.ts, chat.ts; future ones too).
+Every \`$lib/server/*\` module or route that parses request bodies with zod. Currently: intake.ts, grill.ts, chat.ts, home.ts, and the \`/api/items/[publicId]\` routes (blocked-by, classify, delivery, note) — future ones too.
 
 ## Rationale
 
@@ -1123,7 +1465,9 @@ var WIKI_PAGES = [
     { path: "memory.md", label: "Memory — the live contract", group: "" },
     { path: "overview.md", label: "Overview", group: "" },
     { path: "architecture/file-tree.md", label: "File tree", group: "Architecture" },
-    { path: "decisions/chat-first-homepage-pi-conductor-with-five-ledger-tools-and-.md", label: "Chat-first homepage: pi conductor with five ledger tools and action chips", group: "Decisions" },
+    { path: "decisions/archetype-profiles-standalone-zeroshot-configs.md", label: "Archetype profiles ship as standalone zeroshot cluster configs", group: "Decisions" },
+    { path: "decisions/chat-first-homepage-pi-conductor-action-chips.md", label: "Chat-first homepage: pi conductor with five ledger tools and action chips", group: "Decisions" },
+    { path: "decisions/chief-parity-is-the-bar-for-monster-work.md", label: "Chief parity is the bar for monster.work; 'thin manager' reinterpreted", group: "Decisions" },
     { path: "decisions/index.md", label: "Decisions", group: "Decisions" },
     { path: "decisions/in-process-pi-embed-jantje-pattern.md", label: "In-process pi embed (Jantje pattern) for backend intelligence", group: "Decisions" },
     { path: "decisions/launch-from-web-via-monster-protocol-handler.md", label: "Launch-from-web via monster:// protocol handler", group: "Decisions" },
@@ -1138,8 +1482,11 @@ var WIKI_PAGES = [
     { path: "learnings/chief-process-died-silently-for-an-hour.md", label: "Chief process died silently for an hour; server availability cannot rely on manual starts", group: "Learnings" },
     { path: "learnings/chief-spa-build-provenance-has-no-natural-source.md", label: "Chief SPA build provenance has no natural source in the monorepo", group: "Learnings" },
     { path: "learnings/chief-vs-zeroshot-domain-gap.md", label: "Chief vs zeroshot domain gap", group: "Learnings" },
+    { path: "learnings/chief-check-resurrects-chief-re-runs-stale-items.md", label: "chief_check resurrects chief, re-runs stale items", group: "Learnings" },
+    { path: "learnings/ego-browser-notes-for-monster-work-e2e.md", label: "ego-browser notes for monster.work E2E", group: "Learnings" },
     { path: "learnings/godaddy-parking-auto-restores-the-apex-a-record.md", label: "GoDaddy parking auto-restores the apex A record", group: "Learnings" },
     { path: "learnings/grill-session-settled-six-chief-adrs-0017-0022.md", label: "Grill session settled six chief ADRs (0017–0022)", group: "Learnings" },
+    { path: "learnings/home-tools-hit-the-app-s-singleton-db-by-design.md", label: "home-tools hit the app's singleton DB by design", group: "Learnings" },
     { path: "learnings/hydra-pattern-readme-md-is-missing-on-disk.md", label: "Hydra pattern README.md is missing on disk — recoverable from the Recycle Bin", group: "Learnings" },
     { path: "learnings/index.md", label: "Learnings", group: "Learnings" },
     { path: "learnings/monster-work-repo-railway-project-are-empty.md", label: "monster.work repo & Railway project are empty shells; domain parked at GoDaddy", group: "Learnings" },
@@ -1147,8 +1494,12 @@ var WIKI_PAGES = [
     { path: "learnings/origin-header-breaks-csrf-check.md", label: "Origin header breaks CSRF check on same-origin POSTs", group: "Learnings" },
     { path: "learnings/pairing-token-seam-for-local-vs-hosted-build.md", label: "Pairing token seam for local vs hosted build", group: "Learnings" },
     { path: "learnings/pi-sdk-1-8-0-deltas-vs-the-hydra-pattern-1-6-1.md", label: "pi SDK 1.8.0 deltas vs the Hydra pattern (1.6.1) that shaped monster.work's bridge", group: "Learnings" },
-    { path: "learnings/pi-sdk-custom-tools-notools-builtin-not-all-definetool-gener.md", label: "pi SDK custom tools: noTools 'builtin' not 'all', defineTool generics, tool events", group: "Learnings" },
+    { path: "learnings/pi-sdk-custom-tools-notools-builtin-not-all.md", label: "pi SDK custom tools: noTools 'builtin' not 'all', defineTool generics, tool events", group: "Learnings" },
     { path: "learnings/railway-deploys-need-an-explicit-target-port.md", label: "Railway deploys need an explicit target port on custom domains", group: "Learnings" },
+    { path: "learnings/safe-markdown-lite-placeholder-collision.md", label: "Safe markdown-lite renderer: placeholder collision gotcha", group: "Learnings" },
+    { path: "learnings/sse-stream-tests-need-explicit-lifecycle-cleanup.md", label: "SSE stream tests need explicit lifecycle cleanup", group: "Learnings" },
+    { path: "learnings/sveltekit-resolve-typing-pass-base-path-instead.md", label: "SvelteKit resolve typing; pass base path instead", group: "Learnings" },
+    { path: "learnings/windows-node-resolves-posix-tmp-to-cwd-drive.md", label: "Windows node resolves POSIX /tmp to cwd drive", group: "Learnings" },
     { path: "learnings/zeroshot-7-0-1-has-no-profile-flag.md", label: "zeroshot 7.0.1 has no --profile flag: profiles are cluster configs via --config", group: "Learnings" },
     { path: "pages/TEMPLATES.md", label: "Page Templates", group: "Pages" },
     { path: "pages/index.md", label: "Pages", group: "Pages" },
@@ -1161,8 +1512,12 @@ var WIKI_PAGES = [
     { path: "pages/entities/index.md", label: "Entities", group: "Pages / Entities" },
     { path: "pages/entities/monster-work-mvp-monorepo.md", label: "Monster Work MVP monorepo", group: "Pages / Entities" },
     { path: "pages/entities/pi-in-process-runtime-src-lib-server-pi-ts.md", label: "pi in-process runtime (src/lib/server/pi.ts)", group: "Pages / Entities" },
+    { path: "pages/entities/zeroshot-profile-configs-src-lib-server-profiles.md", label: "Zeroshot profile configs (src/lib/server/profiles/)", group: "Pages / Entities" },
+    { path: "pages/entities/zeroshot-run-launcher-src-lib-server-zeroshot-ts.md", label: "Zeroshot run launcher (src/lib/server/zeroshot.ts)", group: "Pages / Entities" },
     { path: "preferences/index.md", label: "Preferences", group: "Preferences" },
     { path: "preferences/stack-preferences-live-at-e-stack-preferences-smb.md", label: "Stack preferences live at E:\\stack-preferences-smb.md", group: "Preferences" },
+    { path: "rules/never-import-types-from-transitive-deps.md", label: "Never import types from transitive deps; use SDK re-exports", group: "Rules" },
+    { path: "rules/never-rebuild-under-live-adapter-node-server.md", label: "Never rebuild under a live adapter-node server — stop, build, start", group: "Rules" },
     { path: "rules/railway-app-service-serves-static-spa-only.md", label: "Railway app service serves static SPA only, never the API", group: "Rules" },
     { path: "rules/index.md", label: "Rules", group: "Rules" },
     { path: "rules/shared-zod-issue-formatter-describezodissues.md", label: "Shared zod-issue formatter: import describeZodIssues from $lib/server/validation, never re-implement", group: "Rules" },
