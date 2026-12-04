@@ -199,6 +199,8 @@
   .btn:hover { background: hsl(var(--primary) / .9); color: hsl(var(--primary-foreground)); }
   .btn.ghost { border-color: hsl(var(--input)); background: transparent; color: inherit; }
   .btn.ghost:hover { border-color: hsl(var(--input)); background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+  .btn.blue { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .btn.blue:hover { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
   .status { margin-top: 14px; font-size: 12.5px; line-height: 1.5; color: hsl(var(--muted-foreground)); display: inline-flex;
             align-items: center; gap: 8px; }
   .status .mark { display: none; width: 12px; height: 12px; }
@@ -347,15 +349,14 @@
     verifier &mdash; does the work with engine-enforced gates, and you read the receipt.
     Everything runs on your machine, against your own folders, through your own pi.</p>
     <div class="cta-row">
-      <button class="btn" id="launch" type="button">Launch the app</button>
-      <a class="btn ghost" href="https://app.monster.work" target="_blank" rel="noopener">Open in the browser</a>
+      <a class="btn blue" href="https://app.monster.work" target="_blank" rel="noopener">Open in the browser</a>
     </div>
     <p class="status" id="status">
       <svg class="mark mark-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
       <svg class="mark mark-warn" viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="currentColor" style="color: var(--warn-dot)" /></svg>
       <span id="status-text">checking local server&hellip;</span>
     </p>
-    <div class="hint" id="hint">One click opens app.monster.work &mdash; starting the local server first if it is not up. It auto-starts at login, so it usually is.
+    <div class="hint" id="hint">Opens app.monster.work &mdash; the same UI, talking to the server on your machine. It auto-starts at login, so it is usually up.
     <a href="#how-it-works">Set it up once &rarr;</a></div>
   </div>
 
@@ -384,7 +385,7 @@
         <ol class="steps">
           <li><b>Get the code</b> &mdash; <code>git clone https://github.com/monstrous-dev/monster.work</code></li>
           <li><b>Start</b> &mdash; <code>cd app &amp;&amp; npm install &amp;&amp; npm start</code></li>
-          <li><b>Register the launcher</b> &mdash; <code>npm run install-launcher</code>. After this, Launch the app on this page starts the server and opens app.monster.work</li>
+          <li><b>Keep it always up</b> &mdash; <code>npm run install-autostart</code>. The server then starts at login, so app.monster.work is ready whenever you open it</li>
           <li><b>Add pi credentials</b> &mdash; under <code>~/.monster.work/pi-agent</code>; Settings &rarr; Checks tells you what&rsquo;s missing</li>
         </ol>
       </div>
@@ -448,9 +449,10 @@
         </span>
         <div class="num">feature 01</div>
         <h3>One click from here to working</h3>
-        <p>Launch the app starts the local server if it is down, then opens app.monster.work with the
-        pairing handoff &mdash; no copying a token on this machine. From then on it auto-starts at login.</p>
-        <div class="meta">launch &rarr; pair &rarr; file work &middot; <a href="https://app.monster.work" target="_blank" rel="noopener">open the app</a></div>
+        <p>Open in the browser takes you to app.monster.work with the
+        pairing handoff &mdash; no copying a token on this machine. The local server auto-starts at login,
+        so it is usually already up.</p>
+        <div class="meta">open &rarr; pair &rarr; file work &middot; <a href="https://app.monster.work" target="_blank" rel="noopener">open the app</a></div>
       </div>
       <div class="fcard">
         <span class="aud">
@@ -490,16 +492,16 @@
   </section>
 
   <section>
-    <div class="sec-label">the launch</div>
-    <h2>What happens when you launch.</h2>
+    <div class="sec-label">the handoff</div>
+    <h2>What happens when you open the app.</h2>
     <div class="walk">
       <ol class="steps">
-        <li><b>Your browser asks permission</b> &mdash; once per browser &mdash; to open the
-            <code>monster://</code> launcher. That is the website&rsquo;s whole reach.</li>
-        <li><b>The launcher checks the server</b> &mdash; if it is already up (it auto-starts at
-            login), it skips ahead; if not, it starts it and waits for the health check.</li>
-        <li><b>The app opens</b> at <code>http://127.0.0.1:5190</code> &mdash; the same UI the
-            hosted surface mirrors, now on your machine.</li>
+        <li><b>Your browser opens app.monster.work</b> &mdash; the same UI, served as static
+            files. The website never touches your files.</li>
+        <li><b>The page pairs with your machine</b> &mdash; your pairing token links it to the
+            server at <code>127.0.0.1:5190</code>, where every API call goes.</li>
+        <li><b>The server is already up</b> &mdash; it auto-starts at login; if you skipped that,
+            <code>npm start</code> brings it up.</li>
         <li><b>Your data stays home</b> &mdash; everything lands under
             <code>~/.monster.work</code>, on your disk, in your repos.</li>
       </ol>
@@ -560,8 +562,8 @@
       <details><summary>Is my code uploaded anywhere?</summary><p>No. Work runs locally through your
       zeroshot and your pi, inside the target project&rsquo;s own folder. The only online pieces are
       this static page and the hosted copy of the app&rsquo;s UI.</p></details>
-      <details><summary>Does the website see my files?</summary><p>No. The website can start the
-      launcher and probe one public health endpoint. Everything else needs the pairing token that only
+      <details><summary>Does the website see my files?</summary><p>No. The website can probe one
+      public health endpoint. Everything else needs the pairing token that only
       you hold.</p></details>
       <details><summary>What actually runs online?</summary><p>Nothing that matters. app.monster.work
       serves the UI&rsquo;s static files; every API call goes to your machine. If your laptop is off,
@@ -618,24 +620,12 @@
         if (r.ok) { s.classList.add('up'); t.textContent = 'running on your machine'; }
         else throw 0;
       }).catch(function () {
-        s.classList.remove('up'); t.textContent = 'not running \u2014 press Launch, or it starts at login';
+        s.classList.remove('up'); t.textContent = 'not running \u2014 it starts at login (or npm start)';
       });
     }
     probe(); setInterval(probe, 10000);
   })();
-  // Launch: ask the monster:// handler to bring the server up and open the hosted app (it passes
-  // the pairing token in the URL fragment). If nothing took over, go straight to the hosted app
-  // — its gate explains how to pair. The local UI stays reachable at 127.0.0.1:5190.
-  document.getElementById('launch').addEventListener('click', function () {
-    var left = false;
-    var onHide = function () { left = true; };
-    window.addEventListener('blur', onHide);
-    window.location.href = 'monster://launch/hosted';
-    setTimeout(function () {
-      window.removeEventListener('blur', onHide);
-      if (!left && !document.hidden) window.location.href = 'https://app.monster.work/';
-    }, 1500);
-  });
+
   // The doors: one row is open at a time; its panel shows beside the rows.
   document.querySelectorAll('.door-row').forEach(function (b) {
     b.addEventListener('click', function () {
