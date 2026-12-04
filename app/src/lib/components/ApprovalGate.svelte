@@ -69,13 +69,10 @@
 </script>
 
 {#if panel}
+	<!-- the same anatomy as the outcome card (C4): kicker → the sentence → the one primary -->
 	<Card class="gate" kicker="Approval gate" tone={panel.kind === 'delivery' ? 'ok' : 'warn'} aria-label="Approval gate">
-		{#snippet title()}
-			<h2 class="gate-head">
-				{panel.kind === 'delivery' ? `Delivery ${level} awaits your yes` : panel.headline}
-			</h2>
-		{/snippet}
 		<div class="stack">
+			<p class="gate-head">{panel.kind === 'delivery' ? `Delivery ${level} awaits your yes` : panel.headline}</p>
 			<p class="muted" style="margin:0">{panel.detail}</p>
 			<div class="inline">
 				<Button type="button" disabled={busy !== null} onclick={approve}>

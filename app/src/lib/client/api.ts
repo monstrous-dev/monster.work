@@ -22,8 +22,10 @@ import { inboxQuery } from './inbox-url';
 // ——— Thin typed fetch wrappers for the REST endpoints ———
 // Locally (adapter-node) the API is same-origin: no prefix, no token. In the hosted SPA
 // (adapter-static) PUBLIC_API_ORIGIN names the local server and every call carries the pairing
-// token from localStorage (ADR-0017); a 401 there means "pair again". Every non-2xx throws
-// ApiError so callers can show `message` as-is.
+// token from localStorage (ADR-0017). A 401 there means "pair again": request() throws
+// ApiError(401, 'pair') and tells the shell, whose PairingGate takes the whole canvas until
+// connectionState() says 'paired' again (gauntlet r4, A1/A2 — the window.prompt is gone). Every
+// non-2xx throws ApiError so callers can show `message` as-is.
 
 export class ApiError extends Error {
 	constructor(
@@ -39,16 +41,43 @@ export class ApiError extends Error {
 /** Where the hosted SPA keeps the pairing token. A local-machine secret for a local-machine threat model. */
 export const TOKEN_STORAGE_KEY = 'monster.token';
 
-/** Empty locally; the local server's origin in the static build. */
-const PREFIX = (import.meta.env.PUBLIC_API_ORIGIN ?? '').replace(/\/+$/, '');
+/** The window event a refused token raises: the shell re-probes and the pairing gate comes back. */
+export const UNPAIRED_EVENT = 'monster:unpaired';
+
+/** Empty locally; the local server's origin in the static build. Baked by vite.config.ts (define),
+ * the same way ADAPTER is — SvelteKit's PUBLIC_ prefix feeds $env/*, not import.meta.env. */
+const BUILD_PREFIX = (import.meta.env.PUBLIC_API_ORIGIN ?? '').replace(/\/+$/, '');
 const isBrowser = typeof window !== 'undefined';
+
+/** True for the hosted SPA build: every call is cross-origin and the pairing gate can render. Never true for the local server. */
+export const isHosted = BUILD_PREFIX !== '';
+
+/**
+ * Test-only override of the API origin (documented in the r4 report): `?monster_api=<loopback
+ * origin>` — or that key in sessionStorage — points a HOSTED build at another loopback address,
+ * e.g. a closed port, to photograph the "server down" gate. Loopback origins only, so the pairing
+ * token is never sent to any other machine; ignored unless the build is hosted.
+ */
+const OVERRIDE_KEY = 'monster_api';
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+function overridePrefix(): string {
+	if (!isBrowser || !isHosted) return '';
+	const raw =
+		new URLSearchParams(window.location.search).get(OVERRIDE_KEY) ?? window.sessionStorage.getItem(OVERRIDE_KEY);
+	if (!raw) return '';
+	try {
+		const u = new URL(raw);
+		return u.protocol === 'http:' && LOOPBACK_HOSTS.has(u.hostname) ? u.origin : '';
+	} catch {
+		return '';
+	}
+}
 
 export interface RequestOptions {
 	/** kit's load-event fetch during SSR (resolves relative URLs); the global fetch otherwise. */
 	fetch?: typeof fetch;
 	signal?: AbortSignal;
-	/** False = never prompt for the pairing token on a 401 (background calls that would nag). Default true. */
-	pair?: boolean;
 	/** True = tag the call as coming from this webapp (`x-monster-ui`) — the browser presence signal. */
 	ui?: boolean;
 }
@@ -76,13 +105,23 @@ export interface SettingsInfo {
 	pi: PiStatus;
 }
 
+/** Where every call goes: the API prefix in the hosted SPA (or its test override), a plain path locally. */
+export function apiPrefix(): string {
+	return overridePrefix() || BUILD_PREFIX;
+}
+
 export function apiUrl(path: string): string {
-	return PREFIX + path;
+	return apiPrefix() + path;
 }
 
 /** Where the local server lives from this page's point of view: the API prefix in the hosted SPA, this page's own origin locally. */
 export function serverUrl(): string {
-	return PREFIX || (isBrowser ? window.location.origin : 'http://127.0.0.1:5190');
+	return apiPrefix() || (isBrowser ? window.location.origin : 'http://127.0.0.1:5190');
+}
+
+/** The address the pairing gate tells the person to open for the token — the real server's, never a test override's. */
+export function serverAddress(): string {
+	return BUILD_PREFIX || 'http://127.0.0.1:5190';
 }
 
 export function pairingToken(): string | null {
@@ -94,23 +133,103 @@ function authHeaders(ui: boolean): Record<string, string> {
 	return { ...(token ? { 'x-monster-token': token } : {}), ...(ui ? { 'x-monster-ui': '1' } : {}) };
 }
 
+// ——— The pairing gate's probe (J5) ———
+
+export type ConnectionState = 'server-down' | 'unpaired' | 'paired';
+
+/** What the hosted SPA knows about its server, in one word plus why. */
+export interface ConnectionProbe {
+	state: ConnectionState;
+	/** Why it is unpaired: the stored or entered token was refused, or the server does not allow this app's origin. Null otherwise. */
+	detail: 'wrong-token' | 'origin' | null;
+}
+
+export const PROBE_TIMEOUT_MS = 2500;
+
+export interface ProbeOptions {
+	/** The API origin to probe; defaults to this build's (or its test override's). Empty = the local server: always paired. */
+	prefix?: string;
+	/** The token to try; defaults to the stored one. */
+	token?: string | null;
+	fetchImpl?: typeof fetch;
+	timeoutMs?: number;
+}
+
+/** A promise that gives up after `ms` — whether or not the fetch honours an AbortSignal. */
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+	return new Promise<T>((resolve, reject) => {
+		const t = setTimeout(() => reject(new Error('probe timed out')), ms);
+		p.then(
+			(v) => {
+				clearTimeout(t);
+				resolve(v);
+			},
+			(e) => {
+				clearTimeout(t);
+				reject(e);
+			}
+		);
+	});
+}
+
+/**
+ * Is the local server there, and does it accept this page? Locally (no prefix) it is always
+ * 'paired' and no gate ever renders. In the hosted SPA: GET /healthz under 2.5 s — a throw, a
+ * timeout or a non-2xx is 'server-down'; then ONE authed GET /api/settings — 2xx is 'paired',
+ * 401 is 'unpaired' (the token is missing or refused), and a refusal this page cannot read
+ * (403 without CORS headers, which the browser reports as a failed fetch) is 'unpaired' with the
+ * origin named as the reason.
+ */
+export async function probeConnection(opts: ProbeOptions = {}): Promise<ConnectionProbe> {
+	const prefix = opts.prefix ?? apiPrefix();
+	if (!prefix) return { state: 'paired', detail: null };
+	const fetchImpl = opts.fetchImpl ?? fetch;
+	const ms = opts.timeoutMs ?? PROBE_TIMEOUT_MS;
+	const token = opts.token === undefined ? pairingToken() : opts.token;
+	const probe = { cache: 'no-store' } as RequestInit;
+	try {
+		const health = await within(fetchImpl(`${prefix}/healthz`, probe), ms);
+		if (!health.ok) return { state: 'server-down', detail: null };
+	} catch {
+		return { state: 'server-down', detail: null };
+	}
+	try {
+		const res = await within(
+			fetchImpl(`${prefix}/api/settings`, { ...probe, headers: token ? { 'x-monster-token': token } : {} }),
+			ms
+		);
+		if (res.ok) return { state: 'paired', detail: null };
+		if (res.status === 401) return { state: 'unpaired', detail: token ? 'wrong-token' : null };
+		if (res.status === 403) return { state: 'unpaired', detail: 'origin' };
+		return { state: 'server-down', detail: null };
+	} catch {
+		// reachable (healthz answered) but this page may not read an answer: the origin is refused
+		return { state: 'unpaired', detail: 'origin' };
+	}
+}
+
+/** The one word the shell branches on. */
+export async function connectionState(opts: ProbeOptions = {}): Promise<ConnectionState> {
+	return (await probeConnection(opts)).state;
+}
+
 /**
  * The work-item chat stream. Locally it is same-origin and needs nothing; in the hosted SPA it is
  * cross-origin and EventSource cannot set a header, so that one route takes the pairing token as
  * `?token=` (see gate.ts tokenFromQuery for the tradeoff). Empty token -> no parameter.
  */
 export function chatStreamUrl(publicId: string, opts: { prefix?: string; token?: string | null } = {}): string {
-	const base = `${(opts.prefix ?? PREFIX).replace(/\/+$/, '')}/api/items/${encodeURIComponent(publicId)}/chat`;
+	const base = `${(opts.prefix ?? apiPrefix()).replace(/\/+$/, '')}/api/items/${encodeURIComponent(publicId)}/chat`;
 	return opts.token ? `${base}?token=${encodeURIComponent(opts.token)}` : base;
 }
 
 /** The home conductor's stream — the hosted SPA's one other token-by-query route. */
 export function homeStreamUrl(opts: { prefix?: string; token?: string | null } = {}): string {
-	const base = `${(opts.prefix ?? PREFIX).replace(/\/+$/, '')}/api/home/chat`;
+	const base = `${(opts.prefix ?? apiPrefix()).replace(/\/+$/, '')}/api/home/chat`;
 	return opts.token ? `${base}?token=${encodeURIComponent(opts.token)}` : base;
 }
 
-async function request<T>(path: string, init: RequestInit, opts: RequestOptions, allowPair: boolean): Promise<T> {
+async function request<T>(path: string, init: RequestInit, opts: RequestOptions): Promise<T> {
 	const fetchImpl = opts.fetch ?? fetch;
 	const headers = new Headers(init.headers);
 	for (const [k, v] of Object.entries(authHeaders(opts.ui === true))) headers.set(k, v);
@@ -123,15 +242,10 @@ async function request<T>(path: string, init: RequestInit, opts: RequestOptions,
 		body = text;
 	}
 
-	// Hosted SPA only: a 401 is the one-time pairing moment (and the re-pair moment after a regenerate).
-	if (res.status === 401 && allowPair && PREFIX && isBrowser) {
-		const entered = window.prompt(
-			'Pair with your local monster.work server.\nPaste the token from its Settings page (http://127.0.0.1:5190/settings).'
-		);
-		if (entered) {
-			window.localStorage.setItem(TOKEN_STORAGE_KEY, entered.trim());
-			return request<T>(path, init, opts, false);
-		}
+	if (res.status === 401) {
+		// The hosted SPA's one refusal that is not an error page: the shell's pairing gate takes over.
+		if (isBrowser && isHosted) window.dispatchEvent(new CustomEvent(UNPAIRED_EVENT));
+		throw new ApiError(401, 'pair', body);
 	}
 
 	if (!res.ok) {
@@ -146,13 +260,12 @@ async function request<T>(path: string, init: RequestInit, opts: RequestOptions,
 	return body as T;
 }
 
-const get = <T>(path: string, opts: RequestOptions) => request<T>(path, { method: 'GET' }, opts, opts.pair !== false);
+const get = <T>(path: string, opts: RequestOptions) => request<T>(path, { method: 'GET' }, opts);
 const post = <T>(path: string, body: unknown, opts: RequestOptions) =>
 	request<T>(
 		path,
 		{ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) },
-		opts,
-		true
+		opts
 	);
 
 const encode = encodeURIComponent;

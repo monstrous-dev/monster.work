@@ -84,7 +84,9 @@ html[data-theme='system'] {
 	--sp-2: 8px;
 	--sp-3: 12px;
 	--sp-4: 16px;
+	--sp-5: 20px;
 	--sp-6: 24px;
+	--sp-7: 28px;
 	--sp-8: 32px;
 
 	/* radius: one family — 4px for code, tags and inner tabs; 6px for controls and cards */
@@ -210,7 +212,9 @@ body {
 body {
 	background: hsl(var(--background));
 	color: hsl(var(--foreground));
-	font: 400 14px/1.5 var(--font-sans);
+	/* the shell's data scale is 13px/19.5 everywhere — the rail, the inbox, the modules; prose
+	   (the conductor transcript, a spec) is the one 14px surface, and the H1 the one 18px */
+	font: 400 13px/1.5 var(--font-sans);
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 }
@@ -506,23 +510,6 @@ pre code {
 	--check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 }
 
-/* a count in the nav and the rail: a bordered square chip, mono tabular numerals */
-.chip {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	flex: none;
-	min-width: 20px;
-	height: 18px;
-	padding: 0 5px;
-	border: 1px solid hsl(var(--border));
-	border-radius: var(--radius-sm);
-	background: var(--tag-bg);
-	color: var(--tag);
-	font: 500 11px/1 var(--font-mono);
-	font-variant-numeric: tabular-nums;
-}
-
 /* ——— card: bordered, on the card surface, 6px, p-4 (p-3 when compact) ——— */
 
 .ui-card,
@@ -546,6 +533,7 @@ pre code {
 	display: flex;
 	align-items: center;
 	gap: 6px;
+	min-height: 24px;
 	margin-bottom: 8px;
 }
 
@@ -556,10 +544,10 @@ pre code {
 
 .ui-card-title {
 	grid-area: 2 / 1 / auto / 2;
-	font-size: 15px;
-	font-weight: 500;
-	line-height: 1.3;
-	letter-spacing: -0.02em;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.5;
+	letter-spacing: 0;
 	margin-bottom: 6px;
 }
 
@@ -582,7 +570,7 @@ pre code {
 .ui-card-header:not(:has(.ui-card-title)) .ui-card-actions {
 	grid-row: 1;
 	align-self: center;
-	margin-top: -6px;
+	margin-top: 0;
 }
 
 .ui-card-content {
@@ -693,17 +681,18 @@ pre code {
 	cursor: not-allowed;
 }
 
-/* a composer's textarea: no border of its own — the card around it is the border */
+/* a composer's textarea: no border of its own — the card around it is the border. One line to
+   start (44px), grown by autoGrow; the composer sets the prose size */
 .ui-textarea-bare {
-	min-height: 56px;
-	padding: 2px 0;
+	min-height: 44px;
+	padding: 10px 0 13px;
 	border-color: transparent;
 	border-radius: 0;
 	background: transparent;
 	resize: none;
 	box-shadow: none;
 	overflow-y: auto;
-	font-size: 13.5px;
+	font-size: 13px;
 	line-height: 1.5;
 }
 
@@ -890,14 +879,14 @@ html[data-theme='dark'] {
 	color: hsl(var(--muted-foreground));
 }
 
-/* ——— tabs: a grey group the height of a control; the active tab lifts back onto the background ——— */
+/* ——— tabs: a grey group 26px tall; the active tab lifts back onto the background ——— */
 
 .ui-tabs {
 	display: inline-flex;
 	align-items: center;
 	max-width: 100%;
-	height: 2.25rem;
-	padding: var(--sp-1);
+	height: 26px;
+	padding: 3px;
 	border-radius: var(--radius);
 	background: hsl(var(--accent));
 	color: hsl(var(--muted-foreground));
@@ -917,7 +906,7 @@ html[data-theme='dark'] {
 	gap: 6px;
 	flex: none;
 	height: 100%;
-	padding: 0 10px;
+	padding: 0 8px;
 	border: none;
 	border-radius: var(--radius-sm);
 	background: transparent;
@@ -953,7 +942,8 @@ html[data-theme='dark'] {
 	font-variant-numeric: tabular-nums;
 }
 
-.ui-tab-dot,
+/* the unread marker — a 5px ink square. It means one thing, unread, and is never reused: not
+   for tab counts, not for an active row, not for a status */
 .unread-dot {
 	display: inline-block;
 	flex: none;
@@ -1035,8 +1025,8 @@ html[data-theme='dark'] {
 	color: hsl(var(--foreground));
 }
 
-/* the system check sits in half a page: its details may be long paths */
-.syscheck-card .ui-table td {
+/* the system check's table sits in half a page: its details may be long paths */
+.checks .ui-table td {
 	overflow-wrap: anywhere;
 }
 
@@ -1355,6 +1345,8 @@ html[data-theme='dark'] {
 	transform: translateY(-50%) translateX(0);
 }
 
+/* the unread count on the inbox icon: a bordered tag on an idle icon — never a second filled
+   square beside the active one — and inverted on the active icon, whose square is already ink */
 .rail-badge {
 	position: absolute;
 	right: 2px;
@@ -1362,15 +1354,17 @@ html[data-theme='dark'] {
 	min-width: 15px;
 	height: 15px;
 	padding: 0 4px;
+	border: 1px solid hsl(var(--border));
 	border-radius: var(--radius-sm);
-	background: hsl(var(--primary));
-	color: hsl(var(--primary-foreground));
+	background: var(--tag-bg);
+	color: var(--tag);
 	font-size: 9.5px;
-	line-height: 15px;
+	line-height: 13px;
 	text-align: center;
 }
 
 .rail-item[aria-current='page'] .rail-badge {
+	border-color: hsl(var(--primary-foreground));
 	background: hsl(var(--primary-foreground));
 	color: hsl(var(--primary));
 }
@@ -1505,14 +1499,19 @@ main {
 	min-height: 0;
 }
 
+/* the page header is three short bands: the eyebrow (11px mono, 2px above the title), the title
+   (18px/500 on a 24px line — one size everywhere), the subtitle 4px under it (S2) */
 .page-head {
-	margin: 0 0 var(--sp-4);
+	margin: 0 0 var(--sp-3);
 	flex: none;
 }
 
 .page-title {
-	font-size: 22px;
-	margin-top: 4px;
+	font-size: 18px;
+	font-weight: 500;
+	line-height: 24px;
+	letter-spacing: -0.02em;
+	margin-top: 0;
 }
 
 .page-sub {
@@ -1520,9 +1519,10 @@ main {
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 4px 8px;
-	margin: 8px 0 0;
+	margin: 4px 0 0;
 	max-width: 80ch;
 	font-size: 13px;
+	line-height: 1.5;
 	color: hsl(var(--muted-foreground));
 }
 
@@ -1571,35 +1571,8 @@ main {
 
 /* Cards end where their content ends. A column is levelled by CONTENT — the shorter side gains a
    real module — never by stretching a card into dead air. The one sanctioned fill is the work
-   page's Conversation card, whose chat log IS the content that grows (targeted below). */
-.grid-2 > .stack > .ui-card:has(> .ui-card-content > .chat),
-.grid-2 > section > .ui-card:has(> .ui-card-content > .chat) {
-	flex: 1 1 auto;
-	min-height: 0;
-	display: flex;
-	flex-direction: column;
-}
-
-.grid-2 > .stack > .ui-card:has(> .ui-card-content > .chat) > .ui-card-content,
-.grid-2 > section > .ui-card:has(> .ui-card-content > .chat) > .ui-card-content {
-	flex: 1 1 auto;
-	display: flex;
-	flex-direction: column;
-}
-
-.grid-2 > .stack > .ui-card:has(> .ui-card-content > .chat) .chat-log,
-.grid-2 > section > .ui-card:has(> .ui-card-content > .chat) .chat-log {
-	flex: 1 1 auto;
-	max-height: none;
-}
-
-/* the conversation is the hero inside its card: the log takes the height, the composer anchors low */
-.grid-2 .ui-card:has(> .ui-card-content > .chat) .chat {
-	display: flex;
-	flex-direction: column;
-	flex: 1 1 auto;
-	min-height: 0;
-}
+   page's Conversation card (targeted under "conversation" below): its chat log IS the content
+   that grows. */
 
 .grid-2 > .span-all {
 	grid-column: 1 / -1;
@@ -1628,13 +1601,16 @@ main {
 	flex-wrap: wrap;
 }
 
-/* a list row: hairlines between rows, the whole row is the link */
+/* a list row: hairlines between rows, the whole row is the link. 6px of padding over and under
+   two lines — the title (one line, ellipsis, the full words in title) and the why/project line
+   (12px/16) — makes every row ≈ 50px (S4) */
 .row {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
-	gap: 12px;
+	column-gap: 12px;
+	row-gap: 0;
 	align-items: start;
-	padding: 10px 12px;
+	padding: 6px 16px;
 	border-bottom: 1px solid hsl(var(--border));
 	color: inherit;
 	text-decoration: none;
@@ -1655,22 +1631,49 @@ main {
 
 .row-title {
 	font-weight: 500;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
+/* the row's second line: why it needs the person (ink), then the project, the profile and the
+   time (mono, muted) — one line, 12px/16; the reason gives way before the facts do */
 .row-meta {
 	display: flex;
 	align-items: center;
-	flex-wrap: wrap;
-	gap: 4px 8px;
-	margin-top: 4px;
+	flex-wrap: nowrap;
+	gap: 4px 6px;
+	margin-top: 2px;
 	font-size: 12px;
+	line-height: 16px;
 	color: hsl(var(--muted-foreground));
+	white-space: nowrap;
+	overflow: hidden;
 }
 
 .row-meta .mono,
 .row-meta .muted {
 	color: inherit;
 	font-size: inherit;
+}
+
+.row-meta .why {
+	flex: 0 1 auto;
+	min-width: 0;
+	color: hsl(var(--foreground));
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.row-meta > .mono,
+.row-meta > [aria-hidden] {
+	flex: none;
+}
+
+/* the error reason alone keeps a colour: what went wrong is the one thing worth red */
+.row-meta .why.error {
+	color: hsl(var(--destructive));
 }
 
 /* an empty view is one quiet line where its first row would be — never a big empty box */
@@ -1883,7 +1886,8 @@ main {
 
 /* the dependencies panel reads like every sibling field: its label above a whole border, never a
    legend cutting the top edge */
-fieldset.deps {
+/* intake: the blocked-by list collapses to one counted line that opens on demand */
+.deps {
 	display: grid;
 	gap: 0 12px;
 	margin: 0;
@@ -1892,12 +1896,19 @@ fieldset.deps {
 	border-radius: var(--radius);
 }
 
-fieldset.deps legend {
-	padding: 0 6px;
-	margin-left: -6px;
+.deps > summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+	list-style: none;
 }
 
-fieldset.deps legend .kicker {
+.deps > summary::-webkit-details-marker {
+	display: none;
+}
+
+.deps > summary .kicker {
 	font-weight: 500;
 	color: hsl(var(--foreground));
 	font-family: var(--font-sans);
@@ -1906,7 +1917,16 @@ fieldset.deps legend .kicker {
 	letter-spacing: 0;
 }
 
-fieldset.deps legend + .ui-help {
+.deps > summary .dep-count {
+	font: 400 11px/1 var(--font-mono);
+	color: hsl(var(--muted-foreground));
+}
+
+.deps[open] > summary {
+	margin-bottom: 8px;
+}
+
+.deps > summary + .ui-help {
 	margin-top: 4px;
 }
 
@@ -1922,31 +1942,33 @@ fieldset.deps legend + .ui-help {
 	display: none;
 }
 
-.dep {
+/* a dependency row is a disclosure (C1): the summary is the row — checkbox, status chip, the
+   title (one line) and its profile — and a truncated title unfolds in place when opened; the
+   title attribute carries the words for touch */
+details.dep {
+	padding: 0;
+	border-bottom: 1px solid hsl(var(--border));
+	font-size: 13px;
+	font-weight: 400;
+}
+
+details.dep:last-of-type {
+	border-bottom: 0;
+}
+
+details.dep > summary {
 	display: grid;
 	grid-template-columns: auto auto minmax(0, 1fr) auto;
 	column-gap: 10px;
 	row-gap: 2px;
 	align-items: center;
-	padding: 8px 0;
-	border-bottom: 1px solid hsl(var(--border));
-	font-size: 13px;
-	font-weight: 400;
+	padding: 6px 0;
 	cursor: pointer;
+	list-style: none;
 }
 
-.dep-title {
-	grid-column: 3;
-	grid-row: 1;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.dep-meta {
-	grid-column: 4;
-	grid-row: 1;
-	justify-self: end;
+details.dep > summary::-webkit-details-marker {
+	display: none;
 }
 
 .dep > .ui-check,
@@ -1965,13 +1987,22 @@ fieldset.deps legend + .ui-help {
 	min-width: 0;
 }
 
-.dep-meta {
-	grid-column: 3;
-	grid-row: 2;
+.dep-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-.dep:last-child {
-	border-bottom: 0;
+.dep-meta {
+	grid-column: 4;
+	grid-row: 1;
+	justify-self: end;
+}
+
+/* the unfolded title, indented under the row's own column */
+.dep-full {
+	padding: 0 0 8px 26px;
+	color: hsl(var(--foreground));
 }
 
 .dep-meta,
@@ -1993,14 +2024,36 @@ fieldset.deps legend + .ui-help {
 	justify-content: flex-end;
 }
 
-/* inside a filling card the conversation is the hero: the log takes the card's height and the
-   composer anchors to its bottom edge — never a short log with air beneath it */
+/* the panel owns its card (P2): a Conversation card once there are messages — and inside it the
+   conversation is the hero, the log taking the card's height; an empty conversation is one muted
+   line over the composer, no box reserved */
+.chat-empty {
+	margin: 0;
+	font-size: 13px;
+}
+
 .grid-2 > .stack > :last-child .chat,
 .grid-2 > section > :last-child .chat {
 	display: flex;
 	flex-direction: column;
 	flex: 1 1 auto;
 	min-height: 0;
+}
+
+.grid-2 > .stack > :last-child .chat-card,
+.grid-2 > section > :last-child .chat-card {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.grid-2 > .stack > :last-child .chat-card > .ui-card-content,
+.grid-2 > section > :last-child .chat-card > .ui-card-content {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
 }
 
 .grid-2 > .stack > :last-child .chat-log,
@@ -2010,18 +2063,14 @@ fieldset.deps legend + .ui-help {
 	min-height: 160px;
 }
 
-.grid-2 > .stack > :last-child .chat-composer,
-.grid-2 > section > :last-child .chat-composer {
-	margin-top: var(--sp-2);
-}
-
 .msg {
 	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
 	max-width: 86%;
-	font-size: 13.5px;
+	/* the transcript is the one 14px prose surface */
+	font-size: 14px;
 }
 
 .m-user {
@@ -2032,23 +2081,25 @@ fieldset.deps legend + .ui-help {
 	border-radius: var(--radius-sm);
 	background: hsl(var(--primary));
 	color: hsl(var(--primary-foreground));
-	margin-top: var(--sp-2);
 }
 
 .m-assistant {
-	/* a flat turn on the transcript: no border, no surface — the gap between turns is the separator,
-	   and only the person's bubble carries a surface (the reference's own chat grammar) */
+	/* a flat turn on the transcript: no border, no surface — the 24px between turns is the
+	   separator (R2), and only the person's bubble carries a surface */
 	align-self: flex-start;
-	padding: 6px 0 10px;
+	padding: 0;
 	border: 0;
-	border-bottom: 1px solid hsl(var(--border) / 0.6);
 	border-radius: 0;
 	background: transparent;
 	width: 100%;
 }
 
-.m-assistant:last-child {
-	border-bottom: 0;
+/* the turn's header row: the role label at the left, the copy affordance at the right; 6px to the body */
+.msg-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
 }
 
 .msg-role {
@@ -2071,8 +2122,8 @@ fieldset.deps legend + .ui-help {
 
 .msg-body {
 	margin: 0;
-	font-size: 13.5px;
-	line-height: 1.65;
+	font-size: 14px;
+	line-height: 21px;
 	white-space: pre-wrap;
 	word-break: break-word;
 }
@@ -2085,35 +2136,65 @@ fieldset.deps legend + .ui-help {
 	margin: 0 0 8px;
 }
 
-.msg-body.lite p:last-child {
+.msg-body.lite > :last-child {
 	margin-bottom: 0;
+}
+
+/* the rhythm (gauntlet r3, R2), strict so distance encodes belonging: a paragraph 8 under; a
+   heading 20 above and 6 below (more than 3:1); a list 6 under its heading and 14 under itself */
+.lite-h {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	margin: 20px 0 6px;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 19.5px;
+	letter-spacing: 0;
+	color: hsl(var(--foreground));
+}
+
+.lite-h:first-child {
+	margin-top: 0;
+}
+
+/* the "(N)" count in muted mono — the number steps back, the words stay */
+.lite-h-count {
+	font: 400 12px/1 var(--font-mono);
+	color: hsl(var(--muted-foreground));
 }
 
 .msg-body.lite ul,
 .msg-body.lite ol {
-	margin: 4px 0 10px;
+	margin: 0 0 14px;
 	padding: 0;
 	list-style: none;
 	display: grid;
-	gap: 4px;
+	gap: 0;
 }
 
+/* a row is a grid the eye scans down a column: [28px mono index][title][status]; one line, a
+   hairline under each, the full words in the title attribute (R3) */
 .msg-body.lite li {
 	position: relative;
-	padding: 7px 10px 7px 34px;
-	border: 1px solid hsl(var(--border));
-	border-radius: var(--radius-sm);
-	background: hsl(var(--card));
+	display: grid;
+	grid-template-columns: 28px minmax(0, 1fr) 200px;
+	column-gap: 8px;
+	align-items: center;
+	padding: 5px 8px;
+	border-bottom: 1px solid hsl(var(--border));
 	font-size: 13px;
-	line-height: 1.5;
+	line-height: 1.4;
+	white-space: nowrap;
+}
+
+.msg-body.lite li:last-child {
+	border-bottom: 0;
 }
 
 /* a mono index / bullet in the gutter — the reference's numbered rows */
 .msg-body.lite li::before {
-	position: absolute;
-	left: 12px;
-	top: 8px;
-	font: 500 11px/1.6 var(--font-mono);
+	font: 500 11px/1 var(--font-mono);
 	color: hsl(var(--muted-foreground));
 }
 
@@ -2131,33 +2212,93 @@ fieldset.deps legend + .ui-help {
 	font-weight: 700;
 }
 
-.msg-body.lite li strong {
+.lite-row-title {
+	grid-column: 2;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	font-weight: 500;
 }
 
-.msg-body.lite li a {
-	color: var(--foreground);
-	text-decoration: underline;
-	text-underline-offset: 4px;
-	text-decoration-color: hsl(var(--muted-foreground) / 0.5);
+.msg-body.lite li strong,
+.msg-body.lite li em {
+	font-weight: inherit;
 }
 
-.msg-body.lite li a:hover {
-	text-decoration-color: var(--foreground);
+/* the status column (gauntlet r4, E1): a FIXED 200px — the inbox's own chip (same fact, same
+   recipe), then the rest of the clause as muted text, left-aligned on one x in every row; the note
+   is one line, the full words in its title, and a click unfolds it under the title (E3) */
+.lite-row-status {
+	grid-column: 3;
+	display: inline-flex;
+	align-items: center;
+	justify-self: start;
+	gap: 6px;
+	min-width: 0;
+	max-width: 200px;
 }
 
-.msg-body.lite h3,
-.msg-body.lite h4,
-.msg-body.lite h5 {
-	margin: 12px 0 6px;
-	font-size: 13.5px;
-	font-weight: 500;
-	letter-spacing: -0.01em;
+.lite-row-status > .ui-badge {
+	flex: none;
 }
 
-.msg-body.lite h3:first-child,
-.msg-body.lite h4:first-child {
-	margin-top: 0;
+.lite-row-note {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 13px;
+	font-weight: 400;
+	color: hsl(var(--muted-foreground));
+}
+
+/* a note that overflows is a control: a dotted underline says so, a click or Enter unfolds it in
+   place — spanning the title column on its own line under the row, the chip staying where it was */
+.lite-row-note[tabindex='0'] {
+	cursor: pointer;
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+	text-decoration-color: hsl(var(--muted-foreground) / 0.7);
+}
+
+.lite-row-note[tabindex='0']:hover,
+.lite-row-note[tabindex='0']:focus-visible {
+	color: hsl(var(--foreground));
+}
+
+.lite-row-note:focus-visible {
+	outline: 2px solid hsl(var(--ring));
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+.lite-row-status:has(.lite-row-note.is-open) {
+	display: contents;
+}
+
+.lite-row-status:has(.lite-row-note.is-open) > .ui-badge {
+	grid-column: 3;
+	grid-row: 1;
+	justify-self: start;
+	align-self: center;
+}
+
+.lite-row-note.is-open {
+	grid-column: 2 / -1;
+	grid-row: 2;
+	flex: none;
+	max-width: none;
+	white-space: normal;
+	overflow: visible;
+	text-overflow: clip;
+	padding: 0 0 6px;
+	line-height: 1.5;
+	color: hsl(var(--foreground));
+}
+
+/* a done or dropped row steps back: its title wears the muted colour; a failed one stays ink */
+.lite-row.is-done .lite-row-title {
+	color: hsl(var(--muted-foreground));
 }
 
 .msg-body.lite pre {
@@ -2185,12 +2326,14 @@ fieldset.deps legend + .ui-help {
 	text-decoration-color: currentColor;
 }
 
-/* the composer: a bordered card — a bare textarea over a bar of quiet icon buttons and one solid
-   square send button. The work-item conversation wears it plain; the home adds the toolbar. */
+/* the composer (R5): a bordered card — a bare textarea that starts as one 44px line and grows to
+   its cap, over one 32px toolbar of quiet icon buttons and one solid 28px square send button.
+   One line of text: 4 + 44 + 32 + 4 = 84px. The work-item conversation wears it plain; the home
+   adds the two tool buttons. */
 .composer {
 	display: grid;
-	gap: var(--sp-1);
-	padding: var(--sp-2);
+	gap: 0;
+	padding: 4px;
 	border: 1px solid hsl(var(--input));
 	border-radius: var(--radius);
 	background: hsl(var(--card));
@@ -2205,7 +2348,8 @@ fieldset.deps legend + .ui-help {
 	display: flex;
 	align-items: center;
 	gap: 2px;
-	height: 36px;
+	height: 32px;
+	padding: 0 8px;
 }
 
 .composer-bar .spacer {
@@ -2213,7 +2357,15 @@ fieldset.deps legend + .ui-help {
 }
 
 .composer > .ui-textarea-bare {
-	padding: 2px 4px 2px 8px;
+	min-height: 44px;
+	padding: 10px 8px 13px;
+	font-size: 14px;
+	line-height: 21px;
+}
+
+.composer .ui-send {
+	width: 28px;
+	height: 28px;
 }
 
 .chat-foot {
@@ -2311,66 +2463,85 @@ fieldset.deps legend + .ui-help {
 	background: hsl(var(--accent));
 }
 
-/* ——— system check: the strip on the inbox, the card on settings ——— */
+/* ——— system check: a muted line on the inbox's table header (S3b), the full card on settings ——— */
 
-.syscheck {
-	display: flex;
+/* the one line: the mark, the verdict, its age — 12px muted, never a box of its own */
+.syscheck-line {
+	display: inline-flex;
 	align-items: center;
-	gap: 8px;
-	flex-wrap: wrap;
-	padding: 6px 12px;
-	border: 1px solid hsl(var(--border));
-	border-radius: var(--radius);
-	background: hsl(var(--card));
-	font-size: 13px;
-	line-height: 1.5;
-	margin: 0 0 var(--sp-3);
+	gap: 6px;
+	white-space: nowrap;
+	color: inherit;
 }
 
-.syscheck.good,
-.syscheck.warn {
-	border-color: hsl(var(--border));
-	background: hsl(var(--card));
+.syscheck-line .ui-mark {
+	vertical-align: -1px;
 }
 
-.syscheck.bad {
-	border-color: hsl(var(--destructive) / 0.45);
-	background: transparent;
+.syscheck-line.is-bad {
 	color: hsl(var(--destructive));
 }
 
-.syscheck a {
-	margin-left: auto;
-	color: hsl(var(--muted-foreground));
-	text-decoration: underline;
-	text-underline-offset: 4px;
+.proc-word {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
 	white-space: nowrap;
+	font-weight: 500;
+	color: hsl(var(--foreground));
 }
 
-.syscheck-age {
-	color: hsl(var(--muted-foreground));
+/* the working dot — the one indicator of live machine work, the same glyph in the inbox header,
+   on the row of the item being worked, and in the rail's RUNS card (common fate, gauntlet r4 B2) */
+.proc-dot {
+	display: inline-block;
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: hsl(var(--primary));
 }
 
-.syscheck-card {
+.proc-dot.is-working {
+	animation: ui-pulse 1.1s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.proc-dot.is-working {
+		animation: none;
+	}
+}
+
+.mail-top > .proc-dot {
+	margin-right: -2px;
+}
+
+/* the RUNS card's quiet line (two lines while the classifier is out): "No zeroshot run live" with
+   the working dot, then the processor's own line, muted and clamped — never a third word */
+.rail-note.is-working {
+	display: grid;
+	gap: 2px;
 	min-width: 0;
 }
 
-/* the processor line: a bordered strip whose state is said by one chip — plain when idle, solid
-   ink while working, amber-dotted when off */
-.proc-strip {
-	display: flex;
+.rail-note-line {
+	display: inline-flex;
 	align-items: center;
-	gap: 8px;
-	flex-wrap: wrap;
-	padding: 6px 12px;
-	border: 1px solid hsl(var(--border));
-	border-radius: var(--radius);
-	background: hsl(var(--card));
-	font-size: 13px;
-	line-height: 1.5;
-	margin: 0 0 var(--sp-3);
+	gap: 6px;
 }
 
+.rail-note-sub {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.checks {
+	min-width: 0;
+}
+
+/* the processor's state chip — Settings says the state with this chip and this word */
 .proc-state {
 	display: inline-flex;
 	align-items: center;
@@ -2386,30 +2557,14 @@ fieldset.deps legend + .ui-help {
 	white-space: nowrap;
 }
 
-.proc-strip.active .proc-state,
-.rail-proc .proc-state.is-working {
-	/* live, inside the chip law: bordered like every chip, with a pulsing ink dot before the word */
+/* live, inside the chip law: bordered like every chip, with a pulsing ink dot before the word */
+.proc-state.is-working {
 	border-color: hsl(var(--border));
 	background: var(--tag-bg);
 	color: var(--foreground);
 }
 
-.rail-proc .proc-state.is-working {
-	/* the sidebar's live chip is as quiet as its row: the dot and the word carry the state */
-	background: transparent;
-}
-
-.rail-proc .proc-state.is-working::before {
-	content: '';
-	width: 6px;
-	height: 6px;
-	border-radius: 50%;
-	background: hsl(var(--primary));
-	animation: ui-pulse 1.1s ease-in-out infinite alternate;
-	flex: none;
-}
-
-.proc-strip.active .proc-state::before {
+.proc-state.is-working::before {
 	content: '';
 	width: 6px;
 	height: 6px;
@@ -2429,37 +2584,18 @@ fieldset.deps legend + .ui-help {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.proc-strip.active .proc-state::before {
+	.proc-state.is-working::before {
 		animation: none;
 	}
 }
 
-.proc-strip.off > span:not(.proc-state) {
-	color: hsl(var(--muted-foreground));
-}
-
-/* the rail says the processor's state with the same chip */
+/* Settings says the processor's state with the same chip and the same word */
 .proc-line {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	flex-wrap: wrap;
 	margin-top: 8px;
-}
-
-.proc-state.is-working {
-	border-color: hsl(var(--primary));
-	background: hsl(var(--primary));
-	color: hsl(var(--primary-foreground));
-}
-
-.proc-strip a {
-	margin-left: auto;
-	color: hsl(var(--muted-foreground));
-	text-decoration: underline;
-	text-underline-offset: 4px;
-	white-space: nowrap;
-	font-size: 12px;
 }
 
 .proc-error {
@@ -2519,7 +2655,8 @@ fieldset.deps legend + .ui-help {
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	gap: var(--sp-3);
+	/* 24px between turns — more than any gap inside a turn (R2) */
+	gap: 24px;
 	overflow-y: auto;
 	padding: var(--sp-2) var(--sp-1) var(--sp-4);
 	scrollbar-width: thin;
@@ -2532,8 +2669,9 @@ fieldset.deps legend + .ui-help {
 	margin-top: auto;
 }
 
+/* the empty state sits directly above the composer like the reference's suggestion rows, never
+   floating mid-column; its headline is the page title's size */
 .home-empty {
-	/* sits directly above the composer like the reference's suggestion rows, never floating mid-column */
 	margin: auto 0 0 0;
 	display: grid;
 	gap: var(--sp-3);
@@ -2543,16 +2681,18 @@ fieldset.deps legend + .ui-help {
 	padding: var(--sp-4) 0;
 }
 
-.home-empty h1 {
-	font-size: 24px;
-	line-height: 1.2;
-	letter-spacing: -0.03em;
+.home-empty h1,
+.home-ask {
+	font-size: 18px;
+	font-weight: 500;
+	line-height: 24px;
+	letter-spacing: -0.02em;
 }
 
 .home-empty p {
 	margin: 0;
 	max-width: 56ch;
-	font-size: 13.5px;
+	font-size: 13px;
 	line-height: 1.6;
 	color: hsl(var(--muted-foreground));
 }
@@ -2626,12 +2766,12 @@ fieldset.deps legend + .ui-help {
 }
 
 .home .composer {
-	margin-top: var(--sp-2);
-	padding-bottom: var(--sp-2);
+	margin-top: var(--sp-3);
+	padding-bottom: 4px;
 }
 
 .home .composer .ui-textarea-bare {
-	max-height: 220px;
+	max-height: 160px;
 }
 
 .home-foot {
@@ -2697,11 +2837,10 @@ fieldset.deps legend + .ui-help {
 	color: var(--tag);
 }
 
-/* the copy affordance on an assistant card: a small square chip that shows on hover and focus */
+/* the copy affordance on an assistant turn: a small square chip at the end of the role row, shown
+   on hover and focus (common fate: it belongs to the turn it copies) */
 .copy {
-	position: absolute;
-	top: 8px;
-	right: 8px;
+	flex: none;
 	height: 20px;
 	padding: 0 6px;
 	border: 1px solid hsl(var(--border));
@@ -2756,10 +2895,6 @@ fieldset.deps legend + .ui-help {
 	display: none;
 }
 
-.rail > .ui-card:last-child {
-	flex: 1;
-}
-
 .rail .ui-card-kicker svg {
 	width: 13px;
 	height: 13px;
@@ -2800,28 +2935,12 @@ fieldset.deps legend + .ui-help {
 	align-items: center;
 	gap: 6px;
 	color: inherit;
-	text-decoration: none;
 }
 
-.rail-table th a:hover {
-	color: hsl(var(--foreground));
-}
-
-.rail-table th a::before {
-	content: '';
-	flex: none;
-	width: 4px;
-	height: 4px;
-	background: transparent;
-}
-
+/* the active tab is said by ink and weight alone — never a square mark, which means unread */
 .rail-table tr.is-active th a {
 	color: hsl(var(--foreground));
 	font-weight: 500;
-}
-
-.rail-table tr.is-active th a::before {
-	background: hsl(var(--primary));
 }
 
 .rail-table td {
@@ -2842,11 +2961,6 @@ fieldset.deps legend + .ui-help {
 	height: 26px;
 	color: inherit;
 	font-size: 13px;
-	text-decoration: none;
-}
-
-.rail-row:hover {
-	color: hsl(var(--muted-foreground));
 }
 
 .rail-row + .rail-row {
@@ -2873,22 +2987,12 @@ fieldset.deps legend + .ui-help {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	text-decoration: none;
-}
-
-.rail-list a:hover {
-	text-decoration: underline;
-	text-underline-offset: 4px;
 }
 
 .rail-list .ui-num,
 .rail-note {
 	font-size: 12px;
 	color: hsl(var(--muted-foreground));
-}
-
-.rail-proc {
-	margin-top: 0;
 }
 
 .rail-keys {
@@ -2905,13 +3009,6 @@ fieldset.deps legend + .ui-help {
 	font-family: var(--font-sans);
 	font-size: 12px;
 	color: hsl(var(--muted-foreground));
-	white-space: nowrap;
-}
-
-.rail-clip {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
@@ -2964,51 +3061,53 @@ fieldset.deps legend + .ui-help {
 	}
 }
 
-/* ——— the mailbox: a page that fills the viewport — the list on the left, the rail on the right ——— */
+/* ——— the mailbox: a page that fills the viewport — the list on the left, the rail on the right.
+   The whole main column is on the shell's data scale, 13px/19.5 — the same as the rail (S1) ——— */
 
 .workspace {
 	flex: 1;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) 280px;
-	/* the list column: the table card IS the list region and takes the height (a table with free
-	   rows is the reference's own card-grid pattern); the processor module sits beneath at content height */
-	grid-template-rows: minmax(0, 1fr) auto;
-	gap: var(--sp-4) var(--sp-6);
+	grid-template-rows: minmax(0, 1fr);
+	gap: 0 var(--sp-6);
 	align-items: stretch;
 	min-height: 0;
+	font-size: 13px;
+	line-height: 19.5px;
 }
 
-.workspace > .mail {
+/* the list column: the table card and the processor module, one flex column. The card ends where
+   its rows end — it shrinks and scrolls only when they outgrow the viewport — the module follows
+   12px under it, and nothing is pinned to a floor (S5) */
+.list-col {
 	grid-column: 1;
 	grid-row: 1;
-	align-self: stretch;
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-3);
 	min-width: 0;
 	min-height: 0;
-	max-height: 100%;
 }
 
-.workspace > .list-foot {
-	grid-column: 1;
-	grid-row: 2;
-	align-self: end;
-	margin-top: 0;
+.list-col > .mail {
+	flex: 0 1 auto;
+	min-height: 0;
 }
-
-/* the list column is one bordered table that owns its cell (rows on top, free space inside the
-   card, footer at the card's bottom) with the processor module directly beneath — no void between */
-
 
 .workspace > .rail-col {
 	grid-column: 2;
-	grid-row: 1 / span 2;
+	grid-row: 1;
 }
 
+/* the Processor module keeps only what the status line above does not say: the last tick and how
+   the machine behaves — never the state word again */
 .list-foot {
 	border: 1px solid hsl(var(--border));
 	border-radius: var(--radius);
 	background: hsl(var(--card));
-	padding: 12px 16px;
-	margin-top: var(--sp-4);
+	padding: 10px 16px;
+	margin-top: 0;
+	flex: none;
 }
 
 .list-foot-head {
@@ -3016,7 +3115,7 @@ fieldset.deps legend + .ui-help {
 	justify-content: space-between;
 	align-items: center;
 	gap: 12px;
-	margin-bottom: 6px;
+	margin-bottom: 4px;
 }
 
 .list-foot-body {
@@ -3030,28 +3129,30 @@ fieldset.deps legend + .ui-help {
 }
 
 @media (max-width: 860px) {
-	.workspace > .mail,
-	.workspace > .list-foot,
+	.workspace {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.list-col,
 	.workspace > .rail-col {
 		grid-column: 1;
 		grid-row: auto;
 	}
 }
 
-
-.mail-head,
-.mail-row {
-	grid-template-columns: 112px minmax(0, 1fr) 160px 88px;
-}
-
+/* the table header (S3): the column label on the left, the page's one status line on the right —
+   the processor and the system check said once, unboxed, 12px muted, where the eye already is.
+   It wraps rather than truncate mid-thought (P5). 24px tall; sticky while the list scrolls. */
 .mail-head {
-	display: grid;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
 	gap: var(--sp-3);
-	padding: 8px 16px;
-	border-bottom: 1px solid hsl(--border));
-	font: 500 11px/1 var(--font-mono);
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
+	min-height: 24px;
+	padding: 2px 16px;
+	border-bottom: 1px solid hsl(var(--border));
+	font-size: 13px;
+	line-height: 19.5px;
 	color: hsl(var(--muted-foreground));
 	background: hsl(var(--muted) / 0.4);
 	position: sticky;
@@ -3059,10 +3160,31 @@ fieldset.deps legend + .ui-help {
 	z-index: 1;
 }
 
-@media (max-width: 860px) {
-	.workspace {
-		grid-template-columns: minmax(0, 1fr);
-	}
+.mail-head-label {
+	flex: none;
+	font-weight: 500;
+	color: hsl(var(--foreground));
+}
+
+.mail-head-status {
+	display: inline-flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 4px 6px;
+	min-width: 0;
+	font-size: 12px;
+	line-height: 18px;
+	color: hsl(var(--muted-foreground));
+}
+
+.mail-head-status a,
+.mail-head-status .why {
+	white-space: nowrap;
+}
+
+.mail-head-status .proc-error {
+	max-width: 36ch;
 }
 
 .list-bar {
@@ -3071,67 +3193,12 @@ fieldset.deps legend + .ui-help {
 	justify-content: space-between;
 	gap: var(--sp-3);
 	flex-wrap: wrap;
-	margin-bottom: var(--sp-4);
+	margin-bottom: var(--sp-3);
 	flex: none;
 }
 
 .inbox-tabs {
 	max-width: 100%;
-}
-
-/* the processor line and the system check share one row: two thin strips, not two bars */
-.strips {
-	/* ONE status row: the processor (its natural width) and the system check (the rest) share it */
-	display: flex;
-	align-items: center;
-	flex-wrap: nowrap;
-	gap: var(--sp-3);
-	margin-bottom: var(--sp-3);
-	flex: none;
-}
-
-.strips > .proc-strip {
-	flex: 0 1 auto;
-	min-width: 0;
-	white-space: nowrap;
-	overflow: hidden;
-}
-
-.strips > .proc-strip > span:not(.proc-state) {
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.strips > .syscheck {
-	flex: 1 1 0;
-	min-width: 0;
-}
-
-@media (max-width: 1100px) {
-	.strips {
-		flex-wrap: wrap;
-	}
-
-	.strips > .proc-strip,
-	.strips > .syscheck {
-		flex: 1 1 100%;
-		white-space: normal;
-	}
-}
-
-.strips > .proc-strip,
-.strips > .syscheck {
-	margin: 0;
-}
-
-.strips > .proc-strip {
-	flex: 0 1 auto;
-	max-width: 100%;
-	overflow-wrap: anywhere;
-}
-
-.strips > .syscheck {
-	flex: 1 1 22rem;
 }
 
 .scope {
@@ -3142,17 +3209,25 @@ fieldset.deps legend + .ui-help {
 	font-size: 13px;
 }
 
+/* the scope sits in the tabs' band: the same 26px height, so the band is one line */
 .scope .ui-select {
 	width: auto;
 	max-width: 100%;
+	height: 26px;
+	padding-right: 1.75rem;
+	background-position: right 8px center;
 }
 
-/* the list itself is one bordered module; its rows are divided by hairlines */
+.scope .ui-btn-sm {
+	height: 26px;
+}
+
+/* the list itself is one bordered module; its rows are divided by hairlines. It is a grid so the
+   rows can share one status column (subgrid): every chip sits in a column as wide as the widest
+   chip, and every title starts on one line — the eye scans a column, not a ragged edge */
 .mail {
-	display: flex;
-	flex-direction: column;
-	/* fills the workspace column — the list region owns the height, never a one-row card with a void below */
-	align-self: stretch;
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
 	min-height: 0;
 	border: 1px solid hsl(var(--border));
 	border-radius: var(--radius);
@@ -3160,6 +3235,31 @@ fieldset.deps legend + .ui-help {
 	overflow: hidden auto;
 	scrollbar-width: thin;
 	scrollbar-color: hsl(var(--input)) transparent;
+}
+
+.mail.is-feed {
+	grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+
+.mail > .mail-head,
+.mail > .mail-end,
+.mail > .empty {
+	grid-column: 1 / -1;
+}
+
+.mail > .row {
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+}
+
+@supports not (grid-template-columns: subgrid) {
+	.mail > .row {
+		grid-template-columns: 150px minmax(0, 1fr);
+	}
+
+	.mail.is-feed > .row {
+		grid-template-columns: max-content minmax(0, 1fr) max-content;
+	}
 }
 
 .mail > .row:first-child,
@@ -3173,37 +3273,49 @@ fieldset.deps legend + .ui-help {
 	font-weight: 600;
 }
 
-.feed-row {
-	grid-template-columns: auto minmax(0, 1fr) auto;
+/* a row: [the status chip][the title, one line; under it the why/project line]. The chip column
+   is the widest chip + 16px; 6px padding, a 2px gap between the two lines: ≈ 50px a row (S4) */
+.mail-row {
+	column-gap: 16px;
+	row-gap: 0;
+	padding: 6px 16px;
+}
+
+.mail-row > .ui-badge {
+	align-self: start;
+	margin-top: 0;
+}
+
+.mail-main {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
 }
 
 .mail-top {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	flex-wrap: wrap;
+	min-width: 0;
 }
 
-.mail-line {
-	margin-top: 4px;
-	font-size: 12px;
-	color: hsl(var(--muted-foreground));
-}
-
-/* the error line alone keeps a colour: what went wrong is the one thing worth red */
-.mail-line.error {
-	color: hsl(var(--destructive));
+.feed-row {
+	padding: 6px 16px;
+	column-gap: 12px;
 }
 
 .feed-main {
 	display: grid;
-	gap: 4px;
+	gap: 2px;
 	min-width: 0;
 }
 
 .feed-text {
 	font-size: 13px;
-	line-height: 1.5;
+	line-height: 19.5px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .feed {
@@ -3235,15 +3347,51 @@ fieldset.deps legend + .ui-help {
 
 /* ——— the work page: gate, classification, ledger, recap, dependencies ——— */
 
-.gate-head {
-	font-size: 15px;
-	line-height: 1.3;
+/* the gate's and the outcome's sentences are one recipe (gauntlet r4, C4): the one sentence in the
+   foreground colour at the prose size, under the mono kicker — the figure of either card */
+.gate-head,
+.outcome-text {
 	margin: 0;
+	font: 14px/21px var(--font-sans);
+	color: hsl(var(--foreground));
+	max-width: 72ch;
+}
+
+.outcome-note {
+	margin: 6px 0 0;
+	font-size: 13px;
+}
+
+.outcome-actions {
+	margin-top: 14px;
+}
+
+/* the Execute card's one state line under its button */
+.exec-line {
+	margin: 10px 0 0;
+	font-size: 13px;
 }
 
 .sys-rows a {
 	text-decoration: underline;
 	text-underline-offset: 4px;
+}
+
+/* the System module's rows are label/value rows (P4): the control and its state on the value
+   line, the control's explanation one 12px muted line indented under its own row */
+.sys-row-line {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.sys-row-help {
+	margin: 6px 0 0;
+	padding-left: 48px;
+	font-size: 12px;
+	line-height: 1.5;
+	color: hsl(var(--muted-foreground));
 }
 
 .panel .pick {
@@ -3258,9 +3406,9 @@ fieldset.deps legend + .ui-help {
 	background: hsl(var(--accent) / 0.6);
 }
 
+/* a run's detail row is prose under its row: no tint, no border — whitespace groups it (common region) */
 .run-detail > td {
 	padding-top: 0;
-	background: hsl(var(--accent) / 0.6);
 }
 
 .run-detail pre.spec,
@@ -3292,20 +3440,21 @@ details.recap > summary::-webkit-details-marker {
 	display: none;
 }
 
-details.receipt > summary::before,
-details.recap > summary::before {
+details.receipt > summary::after,
+details.recap > summary::after {
 	content: '';
 	flex: none;
 	width: 5px;
 	height: 5px;
+	margin-left: 2px;
 	border-right: 1.5px solid currentColor;
 	border-bottom: 1.5px solid currentColor;
 	transform: rotate(-45deg);
 	transition: transform 0.15s;
 }
 
-details[open].receipt > summary::before,
-details[open].recap > summary::before {
+details[open].receipt > summary::after,
+details[open].recap > summary::after {
 	transform: rotate(45deg);
 }
 
@@ -3323,15 +3472,13 @@ details.recap[open] > summary {
 }
 
 .recap-body {
-	font-size: 13px;
+	font-size: 14px;
 	color: hsl(var(--foreground));
 }
 
 .receipt-rows {
 	margin-top: 8px;
-	padding: 8px 12px;
-	border: 1px solid hsl(var(--border));
-	border-radius: var(--radius-sm);
+	padding: 8px 0 0;
 	font-size: 12px;
 }
 
@@ -3343,11 +3490,6 @@ details.recap[open] > summary {
 @media (max-width: 600px) {
 	.feed-row {
 		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.proc-strip a,
-	.syscheck a {
-		margin-left: 0;
 	}
 
 	.ui-input,
@@ -3429,7 +3571,6 @@ details.recap[open] > summary {
 	padding: 6px 6px;
 	margin: 0 -6px;
 	border-radius: var(--radius-sm);
-	text-decoration: none;
 	color: inherit;
 	font-size: 12.5px;
 	line-height: 1.4;
@@ -3446,19 +3587,25 @@ details.recap[open] > summary {
 	color: hsl(var(--muted-foreground));
 }
 
+/* closure: a truncated milestone unfolds in place when the row is hovered or focused — the whole
+   row stays the link, and the title attribute carries the words for touch */
+.rail-recent-row:hover .rail-recent-text,
+.rail-recent-row:focus-visible .rail-recent-text {
+	white-space: normal;
+	overflow: visible;
+}
+
 .rail-empty {
 	margin: 0;
 	font-size: 12.5px;
 	color: hsl(var(--muted-foreground));
 }
 
-/* the list's bottom boundary: a muted footer line that pins the region to the workspace floor */
+/* the list's footer: "N items" in muted 11px, 8px under the last row — a caption of the list,
+   never pinned to a floor, never a void above it (S5) */
 .mail-end {
-	margin-top: auto;
-	/* when the table is short the footer follows the rows closely instead of pinning to a void */
-	padding-top: 10px;
-	padding: 10px 16px;
-	border-top: 1px solid hsl(var(--border));
+	margin-top: 0;
+	padding: 8px 16px 10px;
 	font: 11px/1 var(--font-mono);
 	letter-spacing: 0.04em;
 	color: hsl(var(--muted-foreground));
@@ -3476,11 +3623,11 @@ details.recap[open] > summary {
 }
 
 .home-greeting h1 {
-	font-size: 26px;
+	font-size: 18px;
 	font-weight: 500;
-	letter-spacing: -0.025em;
-	line-height: 1.15;
-	margin: 6px 0 4px;
+	letter-spacing: -0.02em;
+	line-height: 24px;
+	margin: 2px 0 4px;
 }
 
 .home-greeting h1 em {
@@ -3491,12 +3638,6 @@ details.recap[open] > summary {
 .home-greeting p {
 	margin: 0;
 	font-size: 13px;
-}
-
-.home-ask {
-	font-size: 18px;
-	font-weight: 500;
-	letter-spacing: -0.015em;
 }
 
 /* intake: the form and the pipeline share one workspace, both columns ending at the same edge */
@@ -3595,59 +3736,6 @@ details.recap[open] > summary {
 .blocked-row .ui-check,
 .ui-check-row .ui-check {
 	margin: 0;
-}
-
-/* the mailbox row is a true table row: four cells on the header's grid */
-.mail-row {
-	display: grid;
-	align-items: center;
-	column-gap: var(--sp-3);
-	padding: 10px 16px;
-}
-
-.mail-cell {
-	min-width: 0;
-	display: block;
-}
-
-.mail-status {
-	display: flex;
-	align-items: center;
-}
-
-.mail-main {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-}
-
-.mail-top {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-width: 0;
-}
-
-.mail-project,
-.mail-when {
-	font-size: 12px;
-	color: hsl(var(--muted-foreground));
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-@media (max-width: 860px) {
-	.mail-head {
-		display: none;
-	}
-	.mail-row {
-		grid-template-columns: auto minmax(0, 1fr);
-	}
-	.mail-project,
-	.mail-when {
-		display: none;
-	}
 }
 
 /* ——— scrollbars: thin, chromeless, zinc — every scroll region in the app ——— */
@@ -3767,14 +3855,8 @@ details.recap[open] > summary {
 	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 10px;
-	text-decoration: none;
 	color: inherit;
 	font-size: 13px;
-}
-
-.recent-run:hover .recent-run-title {
-	text-decoration: underline;
-	text-underline-offset: 4px;
 }
 
 .recent-run-title {
@@ -3804,31 +3886,462 @@ details.recap[open] > summary {
 	grid-row: 2;
 }
 
-/* a fieldset whose legend sits above the border: the border is whole, the label is a plain caption */
-fieldset.deps legend {
-	float: left;
-}
-
-fieldset.deps legend + * {
-	clear: both;
-}
-
-fieldset.deps::after {
-	content: '';
-	display: block;
-	clear: both;
-}
-
-/* the crumb: a quiet way back at the top of an item page */
+/* the crumb: a quiet way back at the top of an item page — on its own line, so the reading order
+   runs crumb → eyebrow → title (continuity) */
 .crumb {
-	display: inline-block;
-	margin-bottom: 6px;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	width: fit-content;
+	margin-bottom: 4px;
 	font: 500 12px/1 var(--font-mono);
 	letter-spacing: 0.04em;
 	color: hsl(var(--muted-foreground));
-	text-decoration: none;
 }
 
 .crumb:hover {
 	color: hsl(var(--foreground));
+}
+
+/* ——— gauntlet r1, the perception cleanup ——— */
+
+/* ONE link recipe (similarity): every text link is underlined, with a muted rule that turns to ink
+   on hover or focus — the rail's table rows and shortcuts, the live runs, the recent activity, the
+   strips, the crumb, the prose. Colour stays where each surface put it; the underline is the sign.
+   Buttons are not links; they wear the button recipe. */
+.page-sub a,
+.empty a,
+.muted a,
+.ui-alert a,
+.rows a,
+.points a,
+.sys-rows a,
+.rail-table th a,
+.rail-row,
+.rail-list a,
+.rail-recent-row,
+.recent-run,
+.crumb,
+.msg-body.lite a,
+.tool-chip a {
+	text-decoration: underline;
+	text-underline-offset: 4px;
+	text-decoration-color: hsl(var(--muted-foreground) / 0.5);
+}
+
+.page-sub a:hover,
+.empty a:hover,
+.muted a:hover,
+.ui-alert a:hover,
+.rows a:hover,
+.points a:hover,
+.sys-rows a:hover,
+.rail-table th a:hover,
+.rail-row:hover,
+.rail-list a:hover,
+.rail-recent-row:hover,
+.recent-run:hover,
+.crumb:hover,
+.msg-body.lite a:hover,
+.tool-chip a:hover,
+.page-sub a:focus-visible,
+.empty a:focus-visible,
+.muted a:focus-visible,
+.ui-alert a:focus-visible,
+.rows a:focus-visible,
+.points a:focus-visible,
+.sys-rows a:focus-visible,
+.rail-table th a:focus-visible,
+.rail-row:focus-visible,
+.rail-list a:focus-visible,
+.rail-recent-row:focus-visible,
+.recent-run:focus-visible,
+.crumb:focus-visible,
+.msg-body.lite a:focus-visible,
+.tool-chip a:focus-visible {
+	color: hsl(var(--foreground));
+	text-decoration-color: currentColor;
+}
+
+/* a composer's tool button: the icon AND its words (closure — an icon alone is not a label).
+   The words step aside only on a phone-width composer */
+.ui-tool-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex: none;
+	height: 28px;
+	padding: 0 8px;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	color: hsl(var(--muted-foreground));
+	font: 500 12px/1 var(--font-sans);
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 0.15s,
+		color 0.15s;
+}
+
+.ui-tool-btn svg {
+	width: 15px;
+	height: 15px;
+}
+
+.ui-tool-btn:hover {
+	background: hsl(var(--accent));
+	color: hsl(var(--foreground));
+}
+
+.ui-tool-btn:focus-visible {
+	outline: 2px solid hsl(var(--ring));
+	outline-offset: -2px;
+}
+
+@media (max-width: 600px) {
+	.ui-tool-btn .ui-tool-label {
+		display: none;
+	}
+
+	.ui-tool-btn {
+		width: 28px;
+		padding: 0;
+		justify-content: center;
+	}
+}
+
+/* the conductor's quiet section (prägnanz): a heading that says "nothing needs you" folds its
+   block — the list, a run-on paragraph, whatever followed — into one line that opens on demand */
+.lite-fold {
+	margin: 0 0 14px;
+}
+
+.lite-fold > summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+	list-style: none;
+	font: 13px/1.5 var(--font-sans);
+	color: hsl(var(--muted-foreground));
+}
+
+.lite-fold > summary::-webkit-details-marker {
+	display: none;
+}
+
+.lite-fold > summary::before {
+	content: '';
+	flex: none;
+	width: 5px;
+	height: 5px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform 0.15s;
+}
+
+.lite-fold[open] > summary::before {
+	transform: rotate(45deg);
+}
+
+.lite-fold > summary:hover {
+	color: hsl(var(--foreground));
+}
+
+.lite-fold > summary h5,
+.lite-fold > summary .lite-fold-heading {
+	margin: 0;
+	font: inherit;
+	color: inherit;
+	letter-spacing: 0;
+}
+
+.lite-fold[open] > summary {
+	margin-bottom: 6px;
+}
+
+.lite-fold > .lite-h {
+	margin-top: 6px;
+}
+
+/* the one line says "show" while folded and "hide" once open */
+.lite-fold > summary .fold-hide,
+.lite-fold[open] > summary .fold-show {
+	display: none;
+}
+
+.lite-fold[open] > summary .fold-hide {
+	display: inline;
+}
+
+/* ——— gauntlet r4 ——— */
+
+/* the pairing gate (J5): the hosted SPA's whole canvas until its server accepts this page */
+.gate {
+	flex: 1;
+	min-height: 100vh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--sp-7);
+}
+
+.gate-box {
+	width: 100%;
+	max-width: 460px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.gate-title {
+	margin: 2px 0 0;
+	font-size: 18px;
+	font-weight: 500;
+	line-height: 24px;
+	letter-spacing: -0.02em;
+}
+
+.gate-lede {
+	margin: 0 0 8px;
+	max-width: 44ch;
+	font-size: 13px;
+	line-height: 1.5;
+	color: hsl(var(--muted-foreground));
+}
+
+/* the state, one line above the field: Can't reach the server / Not paired yet / Wrong token — muted
+   while it is merely waiting for the token, red and weighted when something is wrong */
+.gate-state {
+	margin: 0;
+	min-height: 20px;
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 20px;
+	color: hsl(var(--muted-foreground));
+}
+
+.gate-state.is-bad {
+	font-weight: 500;
+	color: hsl(var(--destructive));
+}
+
+.gate-form {
+	margin-top: 8px;
+}
+
+.gate-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.gate-input {
+	flex: 1;
+	min-width: 0;
+	font-family: var(--font-mono);
+	font-size: 13px;
+}
+
+.gate-help {
+	margin: 4px 0 0;
+	max-width: 52ch;
+	font-size: 13px;
+	line-height: 1.5;
+	color: hsl(var(--muted-foreground));
+}
+
+.gate-help a {
+	color: hsl(var(--foreground));
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
+.gate-help code {
+	font-family: var(--font-mono);
+	font-size: 0.92em;
+	background: hsl(var(--muted));
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius-sm);
+	padding: 0 4px;
+}
+
+/* the recap's bullets (C3): one line each, the full words in the title, a click unfolds in place */
+.msg-body.lite .recap-body li {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 1;
+	overflow: hidden;
+	white-space: normal;
+	text-overflow: ellipsis;
+	grid-template-columns: none;
+	column-gap: 0;
+	padding: 4px 0 4px 14px;
+	border-bottom: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	color: hsl(var(--foreground));
+	cursor: pointer;
+}
+
+.msg-body.lite .recap-body li::before,
+.msg-body.lite .recap-body li::before {
+	position: absolute;
+	left: 0;
+	top: 9px;
+}
+
+.msg-body.lite .recap-body li.is-open {
+	display: block;
+	-webkit-line-clamp: unset;
+}
+
+.msg-body.lite .recap-body li:focus-visible {
+	outline: 2px solid hsl(var(--ring));
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+/* the classification's rationale (C1): one line, the full words in the title, a click unfolds */
+.rationale {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 1;
+	overflow: hidden;
+	width: 100%;
+	margin: 8px 0 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	text-align: left;
+	font: 13px/1.5 var(--font-sans);
+	cursor: pointer;
+}
+
+.rationale.is-open {
+	display: block;
+	-webkit-line-clamp: unset;
+}
+
+.rationale:focus-visible {
+	outline: 2px solid hsl(var(--ring));
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+/* the system check on /settings (D1): the verdict is the first element, then the probes as a
+   compact table — probe · result · detail; a failing row is the figure */
+.checks-verdict {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-4);
+	min-height: 28px;
+	margin-bottom: 10px;
+}
+
+.checks-title {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 500;
+	line-height: 24px;
+	letter-spacing: -0.02em;
+	color: hsl(var(--foreground));
+}
+
+.checks-title.is-bad {
+	color: hsl(var(--destructive));
+}
+
+.checks-meta {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 2px 6px;
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+.checks .ui-table thead tr th {
+	height: 24px;
+}
+
+.checks .ui-table th,
+.checks .ui-table td {
+	padding-top: 0;
+	padding-bottom: 0;
+	height: 28px;
+	font-size: 12px;
+}
+
+.checks .ui-table tbody th {
+	color: hsl(var(--muted-foreground));
+}
+
+.checks .ui-table tbody th:first-child {
+	width: 38%;
+}
+
+.checks .ui-table td.checks-result {
+	width: 64px;
+	white-space: nowrap;
+}
+
+.checks .ui-table td.checks-result .ui-mark {
+	margin-right: 6px;
+	vertical-align: -1.5px;
+}
+
+.checks .ui-table tbody tr.is-fail th {
+	color: hsl(var(--foreground));
+	font-weight: 500;
+}
+
+.checks .ui-table tbody tr.is-fail td:last-child {
+	color: hsl(var(--destructive));
+}
+
+.checks-foot {
+	margin: 8px 0 0;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.checks-foot a {
+	color: hsl(var(--foreground));
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
+/* blocked-by rows (F2): without a per-row chip the summary grid closes its second column */
+details.dep:not(:has(.dep-slot)) > summary {
+	grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+details.dep:not(:has(.dep-slot)) .dep-title {
+	grid-column: 2;
+}
+
+details.dep:not(:has(.dep-slot)) .dep-meta {
+	grid-column: 3;
+}
+
+.dep-summary {
+	margin: 0 0 6px;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+/* intake (F1): the form's two columns end on one edge — the right column stretches and its last
+   block (Blocked by) sits on the left column's bottom; the card's own action row is already pinned
+   to its bottom, and the aside's last card meets the form's bottom edge */
+.intake-grid .form-col {
+	display: flex;
+	flex-direction: column;
+}
+
+.intake-grid .form-col > .deps {
+	margin-top: auto;
 }

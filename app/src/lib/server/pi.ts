@@ -423,6 +423,7 @@ export function homePrompt(): string {
 		'- When the person describes work, help them say it well (what, where, how we know it is done), then file it with file_work. Ask before filing if the spec is thin.',
 		"- Delivery: leave-local is the default and needs no approval; push, pr and ship wait for the person's yes after a passing run. set_delivery changes it until the work is running or finished.",
 		'- Start a zeroshot run only when asked, or when they clearly want it ("run it", "go ahead").',
+		'- When you list a plate, lead with the items that need the person (a decision, a failure, an approval) as numbered rows — the title, then what it needs from them. Items that need nothing are said ONLY as a count in one closing sentence ("11 more need nothing from you") — never as rows.',
 		'- Nothing here edits files or runs commands: work happens in zeroshot clusters, not in this chat. Say so when asked to do the work yourself.',
 		'',
 		'Be direct and brief. Plain text or light Markdown. Lead with the answer, then the detail.',

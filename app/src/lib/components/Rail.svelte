@@ -1,22 +1,24 @@
 <script lang="ts">
-	import { cleanProse } from '$lib/prose';
-	import Badge from '$lib/components/ui/Badge.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Card from '$lib/components/ui/Card.svelte';
-	import Mark from '$lib/components/ui/Mark.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import { eventTone } from '$lib/components/ui/tones';
 	import { api } from '$lib/client/api';
+	import { normalizeBoard, railRows } from '$lib/client/board';
 	import { EVENT_LABEL, timeAgo } from '$lib/client/format';
+	import { processorLine } from '$lib/client/processor-line';
+	import { feedHeadline } from '$lib/prose';
 	import type { BoardCounts, HarnessInfo, InboxTab, FeedEntry } from '$lib/types';
-	import { eventTone, type Tone } from '$lib/components/ui/tones';
 
 	// The rail every workspace shares — the conductor home and the inbox: the board as a tabular
 	// mini-table, what is running right now, and the shortcuts. Bordered modules under mono kickers,
 	// stacked down a 280px column; the last one stretches so the column is filled to the bottom.
-	// The home, which owns the whole viewport, also carries the processor as its own module, what the
-	// conductor can do, and the keys; `compact` (the inbox, where the list is the point) leaves those
-	// out and folds the processor's state into the runs module. The counts arrive as a seed (the
-	// home's SSR load) and the rail's own poll keeps them honest.
+	// The home, which owns the whole viewport, also carries what the conductor can do and the keys;
+	// `compact` (the inbox, where the list is the point) leaves those out. The RUNS module says one
+	// thing: the live zeroshot runs, or that none is — in the processor's own vocabulary
+	// (processorLine), the same words the inbox header uses. The counts arrive as a seed (the home's
+	// SSR load) and the rail's own poll keeps them honest — every figure through normalizeBoard.
 
 	let {
 		board = null,
@@ -31,25 +33,12 @@
 		recent?: FeedEntry[];
 	} = $props();
 
-	const ZERO: BoardCounts = {
-		captured: 0,
-		classifying: 0,
-		queued: 0,
-		running: 0,
-		review: 0,
-		done: 0,
-		failed: 0,
-		dropped: 0,
-		total: 0,
-		unread: 0
-	};
-
-	let counts = $state<BoardCounts>({ ...ZERO });
+	let counts = $state<BoardCounts>(normalizeBoard(null));
 	let harness = $state<HarnessInfo | null>(null);
 
 	// A new seed (a navigation, a load) is the base until the poll brings a fresher one.
 	$effect(() => {
-		if (board) counts = board;
+		if (board) counts = normalizeBoard(board);
 	});
 
 	onMount(() => {
@@ -60,8 +49,8 @@
 			if (boardInFlight || document.visibilityState === 'hidden') return;
 			boardInFlight = true;
 			try {
-				const c = await api.board({ pair: false });
-				if (alive) counts = c;
+				const c = await api.board({});
+				if (alive) counts = normalizeBoard(c);
 			} catch {
 				/* shown by the page that owns the data */
 			} finally {
@@ -72,7 +61,7 @@
 			if (harnessInFlight || document.visibilityState === 'hidden') return;
 			harnessInFlight = true;
 			try {
-				const h = await api.harness({ pair: false });
+				const h = await api.harness({});
 				if (alive) harness = h;
 			} catch {
 				/* the rail simply says nothing about runs until the server answers */
@@ -97,34 +86,8 @@
 		};
 	});
 
-	const ROWS = $derived([
-		{ tab: 'open' as InboxTab, label: 'Open', value: counts.captured + counts.classifying + counts.queued },
-		{ tab: 'in-progress' as InboxTab, label: 'Running', value: counts.running },
-		{ tab: 'in-review' as InboxTab, label: 'In review', value: counts.review },
-		{ tab: 'errors' as InboxTab, label: 'Errors', value: counts.failed },
-		{ tab: 'done' as InboxTab, label: 'Done', value: counts.done },
-		{ tab: 'closed' as InboxTab, label: 'Closed', value: counts.dropped }
-	]);
-
-	// How the processor reads: solid ink while it works, amber-dotted when it is off, plain when idle.
-	const working = $derived(harness?.processor.active ?? false);
-	const processorTone = $derived<Tone | null>(
-		!harness ? 'neutral' : working ? null : harness.processor.started ? 'neutral' : 'warn'
-	);
-	const processorLabel = $derived(
-		!harness ? 'processor' : working ? 'working' : harness.processor.started ? 'idle' : 'off'
-	);
-	const processorDetail = $derived(
-		!harness
-			? 'Reading the harness…'
-			: working
-				? (harness.processor.currentTitle ?? 'a zeroshot run')
-				: harness.processor.started
-					? harness.processor.queueDepth > 0
-						? `${harness.processor.queueDepth} waiting`
-						: 'armed'
-					: 'nothing starts on its own'
-	);
+	const ROWS = $derived(railRows(counts));
+	const line = $derived(processorLine(harness));
 </script>
 
 <div class="rail">
@@ -149,13 +112,8 @@
 			<tbody>
 				<tr>
 					<th scope="row"><a href={resolve('/inbox')}>Unread</a></th>
-					<td>
-						{#if counts.unread > 0}
-							<span class="chip" title="{counts.unread} unread">{counts.unread}</span>
-						{:else}
-							<span class="is-zero">0</span>
-						{/if}
-					</td>
+					<!-- every count on the board is a plain mono number — none wears a filled badge -->
+					<td class:is-zero={counts.unread === 0}>{counts.unread}</td>
 				</tr>
 				{#each ROWS as r (r.tab)}
 					<tr class:is-active={active === r.tab}>
@@ -190,25 +148,15 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}
-			<p class="rail-note">{harness ? 'No zeroshot run is live.' : ''}</p>
-		{/if}
-		<p class="proc-line rail-proc">
-			<span class="proc-state" class:is-working={working}>
-				<Mark tone={processorTone} />
-				{processorLabel}
-			</span>
-			<span class="rail-clip">{processorDetail}</span>
-		</p>
-		{#if !compact && harness}
-			<p class="rail-note">
-				<span class="ui-num">{harness.processor.ticks} tick{harness.processor.ticks === 1 ? '' : 's'}</span>
-				{#if harness.processor.lastTickAt}
-					· last {timeAgo(harness.processor.lastTickAt)}
-				{/if}
-				{#if harness.processorDisabled}
-					· switched off by <span class="mono">MONSTER_NO_PROCESSOR</span>
-				{/if}
+		{:else if harness}
+			<!-- no zeroshot run is live; while the classifier is out, the same line the inbox header
+			     says — never a second word for the same state -->
+			<p class="rail-note" class:is-working={line?.state === 'classifying'}>
+				<span class="rail-note-line">
+					{#if line?.state === 'classifying'}<span class="proc-dot is-working" aria-hidden="true"></span>{/if}
+					No zeroshot run live
+				</span>
+				{#if line?.state === 'classifying'}<span class="muted rail-note-sub" title={line.text}>{line.text}</span>{/if}
 			</p>
 		{/if}
 	</Card>
@@ -303,7 +251,8 @@
 		{/if}
 	</Card>
 
-	<!-- the inbox rail's fill: the newest milestones, whatever tab is open -->
+	<!-- the inbox rail's fill: the newest milestones, whatever tab is open — the chip says the
+	     kind, the link text is the item's title (never the kind twice: "✓ passed · passed") -->
 	{#if !compact || recent.length > 0}
 		<Card kicker="Recent activity" compact>
 			{#snippet icon()}
@@ -317,9 +266,11 @@
 				<ul class="rail-recent">
 					{#each recent as ev (ev.id)}
 						<li>
-							<a href={resolve(`/work/${ev.publicId}`)} class="rail-recent-row">
+							<!-- the whole row is the link; a truncated title unfolds in place on hover or focus, and the
+							     title attribute carries the milestone's words (closure) -->
+							<a href={resolve(`/work/${ev.publicId}`)} class="rail-recent-row" title="{ev.title} — {feedHeadline(ev.kind, ev.text)}">
 								<Badge variant="tag" tone={eventTone(ev.kind)}>{EVENT_LABEL[ev.kind] ?? ev.kind}</Badge>
-								<span class="rail-recent-text">{cleanProse(ev.text) ?? (ev.kind === 'failed' ? 'the run failed — open the item for the receipt' : EVENT_LABEL[ev.kind] ?? ev.kind)}</span>
+								<span class="rail-recent-text">{ev.title}</span>
 								<span class="ui-num">{timeAgo(ev.createdAt)}</span>
 							</a>
 						</li>

@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { base, resolve } from '$app/paths';
 	import { ApiError, api, homeStreamUrl, pairingToken } from '$lib/client/api';
+	import { normalizeBoard } from '$lib/client/board';
 	import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
 	import { renderLite } from '$lib/client/markdown';
 	import Alert from '$lib/components/ui/Alert.svelte';
@@ -33,21 +34,11 @@
 		short?: string;
 	}
 
+	// The board is a hint the load brought (null while it is out, or when it failed: the hosted
+	// SPA's gate covers that case). "A clean ledger" is only ever said after a load that answered
+	// zero — never over a missing answer (gauntlet r4, A3).
 	let { data }: { data: { board: import('$lib/types').BoardCounts | null } } = $props();
-	const board = $derived(
-		data.board ?? {
-			captured: 0,
-			classifying: 0,
-			queued: 0,
-			running: 0,
-			review: 0,
-			done: 0,
-			failed: 0,
-			dropped: 0,
-			total: 0,
-			unread: 0
-		}
-	);
+	const board = $derived(data.board ? normalizeBoard(data.board) : null);
 
 	const fromMessage = (m: ChatMessage): Line => ({ key: `m${m.id}`, id: m.id, role: m.role, content: m.content });
 
@@ -240,7 +231,7 @@
 		let alive = true;
 		const loadTitles = async () => {
 			try {
-				const r = await api.listItems({ pair: false });
+				const r = await api.listItems({});
 				if (alive) titles = Object.fromEntries(r.items.map((i) => [i.publicId, i.title]));
 			} catch {
 				/* links fall back to "item <id>" */
@@ -317,12 +308,47 @@
 		}
 	}
 
-	// The newest line stays in view.
+	// The newest line stays in view; and every clamped status note gets its tab stop.
 	$effect(() => {
 		void lines.length;
 		void draft;
 		logEl?.scrollTo({ top: logEl.scrollHeight });
+		markClamped();
 	});
+
+	// A conductor row's note that does not fit ("bugfix → leo…") unfolds in place on click or Enter —
+	// the full words in its title, like every other clamp (gauntlet r4, E3).
+	function toggleNote(note: HTMLElement) {
+		const open = note.classList.toggle('is-open');
+		note.setAttribute('aria-expanded', String(open));
+	}
+
+	function logClick(e: MouseEvent) {
+		const note = (e.target as HTMLElement).closest<HTMLElement>('.lite-row-note');
+		if (note) toggleNote(note);
+	}
+
+	function logKeys(e: KeyboardEvent) {
+		if (e.key !== 'Enter' && e.key !== ' ') return;
+		const note = (e.target as HTMLElement).closest<HTMLElement>('.lite-row-note');
+		if (!note) return;
+		e.preventDefault();
+		toggleNote(note);
+	}
+
+	/** Only a note that actually overflows is focusable — a tab stop only where something unfolds. */
+	function markClamped() {
+		for (const note of logEl?.querySelectorAll<HTMLElement>('.lite-row-note') ?? []) {
+			if (note.classList.contains('is-open')) continue;
+			if (note.scrollWidth > note.clientWidth + 1) {
+				note.tabIndex = 0;
+				if (!note.hasAttribute('aria-expanded')) note.setAttribute('aria-expanded', 'false');
+			} else {
+				note.removeAttribute('tabindex');
+				note.removeAttribute('aria-expanded');
+			}
+		}
+	}
 </script>
 
 <svelte:head>
@@ -331,12 +357,15 @@
 
 <div class="home">
 	<section class="home-main" aria-label="Conductor">
-		<div class="home-log" bind:this={logEl} aria-live="polite">
+		<!-- svelte-ignore a11y_no_static_element_interactions (delegated: the targets are the notes, each its own focusable control) -->
+		<div class="home-log" bind:this={logEl} aria-live="polite" onclick={logClick} onkeydown={logKeys}>
 			{#if lines.length === 0 && !busy}
 				<div class="home-greeting">
 					<div class="kicker">{greetingKicker}</div>
 					<h1>{greeting}<em>{greetingName}</em></h1>
-					<p class="muted">{board.total === 0 ? 'A clean ledger. Nothing filed yet.' : `${board.total} item${board.total === 1 ? '' : 's'} in the ledger · ${board.running + board.review} active · ${board.done} done`}</p>
+					{#if board}
+						<p class="muted">{board.total === 0 ? 'A clean ledger. Nothing filed yet.' : `${board.total} item${board.total === 1 ? '' : 's'} in the ledger · ${board.running + board.review} active · ${board.done} done`}</p>
+					{/if}
 				</div>
 				<div class="home-empty">
 					<h2 class="home-ask">What is on your mind?</h2>
@@ -370,19 +399,21 @@
 
 			{#each lines as line (line.key)}
 				<div class="msg m-{line.role}">
-					<span class="msg-role">{line.role === 'user' ? 'you' : 'conductor'}</span>
 					{#if line.role === 'assistant'}
+						<!-- the turn's header row: the role label, then the copy affordance at the far end -->
+						<div class="msg-head">
+							<span class="msg-role">conductor</span>
+							<button class="copy" type="button" title="Copy" aria-label="Copy this reply" onclick={() => copy(line)}>
+								{copiedKey === line.key ? 'copied' : 'copy'}
+							</button>
+						</div>
 						<div class="msg-body lite">
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
 							{@html renderLite(line.content, base, titleOf)}
 						</div>
 					{:else}
+						<span class="msg-role">you</span>
 						<p class="msg-body">{line.content}</p>
-					{/if}
-					{#if line.role === 'assistant'}
-						<button class="copy" type="button" title="Copy" aria-label="Copy this reply" onclick={() => copy(line)}>
-							{copiedKey === line.key ? 'copied' : 'copy'}
-						</button>
 					{/if}
 				</div>
 			{/each}
@@ -413,9 +444,11 @@
 
 			{#if busy}
 				<div class="msg m-assistant">
-					<span class="msg-role">
-						conductor{#if status}<span class="muted"> · {status}</span>{/if}
-					</span>
+					<div class="msg-head">
+						<span class="msg-role">
+							conductor{#if status}<span class="muted"> · {status}</span>{/if}
+						</span>
+					</div>
 					{#if draft}
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
 						<div class="msg-body lite">{@html renderLite(draft, base, titleOf)}</div>
@@ -442,20 +475,21 @@
 				variant="bare"
 				bind:ref={taEl}
 				bind:value={text}
-				rows={2}
+				rows={1}
 				autoGrow
-				maxHeight={220}
+				maxHeight={160}
 				placeholder="I want to…"
 				aria-label="Message the conductor"
 				onkeydown={key}
 			></Textarea>
 			<div class="composer-bar">
+				<!-- the two tools carry their words on a desktop composer: an icon alone is not a label -->
 				<button
-					class="ui-icon-btn"
+					class="ui-tool-btn"
 					type="button"
 					onclick={() => prefill('Help me sharpen: ')}
-					title="Grill — sharpen a rough idea"
-					aria-label="Sharpen a rough idea"
+					title="Rewrite this note with the conductor before filing"
+					aria-label="Rewrite this note with the conductor before filing"
 				>
 					<svg
 						viewBox="0 0 24 24"
@@ -470,13 +504,14 @@
 							d="M12 3.5 13.8 9.2a2 2 0 0 0 1.3 1.3l5.4 1.5-5.4 1.5a2 2 0 0 0-1.3 1.3L12 21.5l-1.8-6.7a2 2 0 0 0-1.3-1.3L3.5 12l5.4-1.5a2 2 0 0 0 1.3-1.3z"
 						/>
 					</svg>
+					<span class="ui-tool-label">Sharpen</span>
 				</button>
 				<button
-					class="ui-icon-btn"
+					class="ui-tool-btn"
 					type="button"
 					onclick={() => prefill('Run ')}
-					title="Run — start the work from a sentence"
-					aria-label="Run work"
+					title="File it and start the run now"
+					aria-label="File it and start the run now"
 				>
 					<svg
 						viewBox="0 0 24 24"
@@ -489,6 +524,7 @@
 					>
 						<path d="M6 4.5v15l13-7.5z" />
 					</svg>
+					<span class="ui-tool-label">Run</span>
 				</button>
 				<span class="spacer"></span>
 				{#if busy}

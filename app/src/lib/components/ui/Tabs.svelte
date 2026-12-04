@@ -1,11 +1,13 @@
 <script module lang="ts">
-	// One tab of the bar: its value, its label, and — optionally — a count and an unread dot.
+	// One tab of the bar: its value, its label, and — optionally — a count and how many of those are
+	// unread. The count is a plain mono number; the unread square belongs to the rows alone and is
+	// never drawn here (one marker, one meaning).
 	export interface TabItem<V> {
 		value: V;
 		label: string;
 		/** A count after the label, in mono tabular numerals. */
 		count?: number;
-		/** Draws the unread dot. */
+		/** How many of the tab's items are unread — said through the count's title, never a mark. */
 		unread?: number;
 		/** `tab-<value>` unless given — the panel's aria-labelledby points here. */
 		id?: string;
@@ -46,9 +48,8 @@
 			onclick={() => onselect?.(item.value)}
 		>
 			{item.label}
-			{#if item.count !== undefined}<span class="ui-tab-count">{item.count}</span>{/if}
-			{#if item.unread}
-				<span class="ui-tab-dot" title="{item.unread} unread" aria-label="{item.unread} unread"></span>
+			{#if item.count !== undefined}
+				<span class="ui-tab-count" title={item.unread ? `${item.unread} of ${item.count} unread` : undefined}>{item.count}</span>
 			{/if}
 		</button>
 	{/each}

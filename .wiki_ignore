@@ -4,6 +4,9 @@
 # Wiki self-ignore — wiki edits don't trigger staleness
 docs/wiki/
 
+# Runtime env file (local secrets) — ephemeral by design, never a doc gap
+app/.env
+
 # Common build/dependency/cache directories
 node_modules/
 dist/

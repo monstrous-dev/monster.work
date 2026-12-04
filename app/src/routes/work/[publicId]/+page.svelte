@@ -3,26 +3,30 @@
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/client/api';
 	import { DELIVERY_LABEL, EVENT_LABEL, profileLabel, statusLabel, timeAgo } from '$lib/client/format';
+	import { nextActionFor } from '$lib/client/next-action';
+	import { feedHeadline } from '$lib/prose';
 	import Alert from '$lib/components/ui/Alert.svelte';
-	import { cleanProse } from '$lib/prose';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
-	import Separator from '$lib/components/ui/Separator.svelte';
 	import { eventTone, statusBadge } from '$lib/components/ui/tones';
 	import ApprovalGate from '$lib/components/ApprovalGate.svelte';
 	import ClassificationPanel from '$lib/components/ClassificationPanel.svelte';
 	import Dependencies from '$lib/components/Dependencies.svelte';
+	import OutcomeCard from '$lib/components/OutcomeCard.svelte';
 	import RecapCard from '$lib/components/RecapCard.svelte';
 	import RunLedger from '$lib/components/RunLedger.svelte';
 	import { DELIVERY_LEVELS, type BoardItem, type DeliveryLevel, type WorkItemDetail } from '$lib/types';
 	import ChatPanel from './ChatPanel.svelte';
 
-	// The work page: what the item is, what it waits for, what its runs amounted to. The panels
-	// come and go with the item's state — classification while captured/classifying, the approval
-	// gate in review, the recap once a run settled. A poll follows the item while work is live
-	// (and for a moment after, so the recap lands without a reload).
+	// The work page: what the item is, what it waits for, what its runs amounted to. The item's
+	// status decides the ONE figure (nextActionFor): the classification's Confirm while it is
+	// captured or classifying, the approval gate's Approve in review, the outcome card's Retry on
+	// a failure, the Execute card's run while queued. The Execute card exists only for queued and
+	// running (P1): elsewhere the action is the panel's, and a done item's "Run again" sits inside
+	// the Item card — the gate is said once, by the chip and the panel. A poll follows the item
+	// while work is live (and for a moment after, so the recap lands without a reload).
 
 	let { data }: { data: { item: WorkItemDetail; open: BoardItem[] } } = $props();
 
@@ -34,9 +38,12 @@
 	let deliveryBusy = $state(false);
 	let dropBusy = $state(false);
 
+	const next = $derived(nextActionFor(item));
 	const running = $derived(item.status === 'running' || starting);
 	const classifying = $derived(item.status === 'captured' || item.status === 'classifying');
 	const settled = $derived(item.status === 'done' || item.status === 'dropped');
+	/** The run whose sentence is the figure: the ledger keeps its row quiet. */
+	const figureRunId = $derived(next.kind === 'retry' ? (item.latestRun?.id ?? null) : null);
 
 	// How the item's status reads in the header.
 	const badge = $derived(statusBadge(item.status));
@@ -85,8 +92,8 @@
 	}
 
 	/** A panel changed the item — it is the new truth. */
-	function changed(next: WorkItemDetail) {
-		item = next;
+	function changed(nextItem: WorkItemDetail) {
+		item = nextItem;
 	}
 
 	function result(text: string) {
@@ -108,7 +115,7 @@
 			wasLive = isLive;
 			if (!isLive && Date.now() > settleUntil) return;
 			try {
-				const fresh = await api.item(item.publicId, { pair: false });
+				const fresh = await api.item(item.publicId, {});
 				if (alive) item = fresh;
 			} catch {
 				/* the next tick retries */
@@ -126,7 +133,10 @@
 </svelte:head>
 
 <header class="page-head">
-	<a class="crumb" href={resolve('/inbox')}>← Inbox</a>
+	<a class="crumb" href={resolve('/inbox')}>
+		<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+		Inbox
+	</a>
 	<span class="kicker">Work item</span>
 	<h1 class="page-title">{item.title}</h1>
 	<div class="page-sub">
@@ -140,16 +150,19 @@
 	</div>
 </header>
 
-{#if error || notice || (item.lastRunNote && !classifying)}
+{#if error || notice}
 	<div class="stack" style="margin-bottom:16px">
 		{#if error}<Alert variant="destructive" role="alert">{error}</Alert>{/if}
 		{#if notice}<Alert variant="ok" role="status">{notice.text}</Alert>{/if}
-		{#if item.lastRunNote && !classifying && cleanProse(item.lastRunNote)}<Alert>{cleanProse(item.lastRunNote)}</Alert>{/if}
 	</div>
 {/if}
 
 <div class="grid-2">
 	<section class="stack">
+		<!-- the figure first: the outcome on a failure, the gate in review, the classification before a run -->
+		{#if next.kind === 'retry'}
+			<OutcomeCard {item} {starting} onrun={run} />
+		{/if}
 		<ApprovalGate {item} onchange={changed} onresult={result} />
 		{#if classifying}
 			<ClassificationPanel {item} onchange={changed} />
@@ -158,46 +171,44 @@
 			<div class="spec-prose">{item.spec}</div>
 		</Card>
 		{#if item.recap}
-			<RecapCard recap={item.recap} />
+			<!-- a failed item opens its recap: it explains what happened -->
+			<RecapCard recap={item.recap} open={item.status === 'failed'} />
 		{/if}
-		<RunLedger {item} onchange={changed} />
-		<Card kicker="Conversation">
-			<ChatPanel publicId={item.publicId} />
-		</Card>
+		<RunLedger {item} {figureRunId} onchange={changed} />
+		<!-- the conversation owns its own card: one appears when there are messages, a single muted
+		     line when there are none (P2) -->
+		<ChatPanel publicId={item.publicId} />
 	</section>
 
 	<aside class="stack">
-		<Card kicker="Execute" compact>
-			<Button type="button" onclick={run} disabled={running}>
-				{item.status === 'running' ? 'A run is live' : starting ? 'Starting…' : 'Run with zeroshot'}
-			</Button>
-			<p class="muted" style="margin:10px 0 0;font-size:13px">
-				One click starts a zeroshot cluster on this item's spec, with pi as the provider and a 20-minute ceiling. Zeroshot's own review
-				gates and verdicts apply; the outcome lands in the run ledger and the feed.
-			</p>
-			<Separator style="margin-top:14px" />
-			<label class="ui-field" style="margin-top:14px">
-				<span class="ui-field-label">Delivery</span>
-				<Select value={item.deliveryLevel} disabled={running || settled || deliveryBusy} onchange={setDelivery}>
-					{#each DELIVERY_LEVELS as level (level)}
-						<option value={level}>{DELIVERY_LABEL[level]}</option>
-					{/each}
-				</Select>
-			</label>
-			<p class="muted" style="margin:8px 0 0;font-size:13px">
-				Leave local keeps the work in the project. Push, pull request and ship wait for your approval after a passing
-				run.
-			</p>
-		</Card>
+		<!-- Execute exists only where a run action lives here (P1): the run button while queued (the
+		     figure), the live state while running. For every other status the card is not rendered —
+		     the action is the panel's or the Item card's, and the chip already names the gate. -->
+		{#if next.execute}
+			<Card kicker="Execute" compact>
+				{#if item.status === 'running'}
+					<Badge variant="default">running</Badge>
+					<p class="muted exec-line">{next.execute.line}</p>
+				{:else}
+					<Button type="button" onclick={run} disabled={starting}>
+						{starting ? 'Starting…' : next.execute.label}
+					</Button>
+					<p class="muted exec-line">{next.execute.line}</p>
+				{/if}
+			</Card>
+		{/if}
 
 		<Dependencies {item} open={data.open} onchange={changed} />
 
 		<Card kicker="Item" compact>
 			<dl class="rows">
-				<dt>Latest run id</dt>
-				<dd>
-					{#if item.runId}<span class="mono">{item.runId}</span>{:else}<span class="muted">—</span>{/if}
-				</dd>
+				<!-- the ledger's id of the latest run (C2); with no run yet the row is simply not there -->
+				{#if item.latestRun}
+					<dt>Latest run id</dt>
+					<dd>
+						<span class="mono">#{item.latestRun.id}</span>{#if item.latestRun.runId}<span class="muted"> · {item.latestRun.runId}</span>{/if}
+					</dd>
+				{/if}
 				<dt>Runs</dt>
 				<dd class="ui-num">{item.runs.length}</dd>
 				<dt>Updates</dt>
@@ -206,6 +217,31 @@
 				</dd>
 				<dt>Filed</dt>
 				<dd class="ui-num">{new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</dd>
+				<!-- delivery is a property of the item, not an action: it lives here, beside the other facts -->
+				<dt>Delivery</dt>
+				<dd>
+					<Select
+						aria-label="Delivery level"
+						value={item.deliveryLevel}
+						disabled={running || settled || deliveryBusy}
+						onchange={setDelivery}
+					>
+						{#each DELIVERY_LEVELS as level (level)}
+							<option value={level}>{DELIVERY_LABEL[level]}</option>
+						{/each}
+					</Select>
+					<span class="ui-help">Leave local keeps the work in the project. Push, pull request and ship wait for your approval after a passing run.</span>
+				</dd>
+				<!-- a done item's one action: another run from the same spec, inside the facts it belongs to -->
+				{#if next.again}
+					<dt>Run again</dt>
+					<dd>
+						<Button variant="outline" type="button" onclick={run} disabled={starting}>
+							{starting ? 'Starting…' : 'Run again'}
+						</Button>
+						<span class="ui-help">Another run starts from the same spec.</span>
+					</dd>
+				{/if}
 			</dl>
 		</Card>
 
@@ -223,22 +259,18 @@
 			</p>
 		</Card>
 
-{#if item.events.length > 0}
-	<Card kicker="Updates"  aria-label="Updates">
-		<ul class="feed">
-			{#each item.events as ev (ev.id)}
-				<li>
-					<Badge variant="tag" tone={eventTone(ev.kind)}>{EVENT_LABEL[ev.kind] ?? ev.kind}</Badge>
-					<span>{cleanProse(ev.text) ?? (ev.kind === 'failed' ? 'the run failed — see the raw receipt in the run ledger' : ev.kind)}</span>
-					<span class="muted mono ui-num">{timeAgo(ev.createdAt)}</span>
-				</li>
-			{/each}
-		</ul>
-	</Card>
-{/if}
+		{#if item.events.length > 0}
+			<Card kicker="Updates" aria-label="Updates">
+				<ul class="feed">
+					{#each item.events as ev (ev.id)}
+						<li>
+							<Badge variant="tag" tone={eventTone(ev.kind)}>{EVENT_LABEL[ev.kind] ?? ev.kind}</Badge>
+							<span>{feedHeadline(ev.kind, ev.text)}</span>
+							<span class="muted mono ui-num">{timeAgo(ev.createdAt)}</span>
+						</li>
+					{/each}
+				</ul>
+			</Card>
+		{/if}
 	</aside>
 </div>
-
-
-
-

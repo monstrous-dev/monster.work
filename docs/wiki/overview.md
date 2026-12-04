@@ -2,7 +2,7 @@
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-03T21:01:26.255Z"
+timestamp: "2026-12-04T10:26:46.161Z"
 ---
 
 # Overview
@@ -29,6 +29,9 @@ splits into three top-level pieces:
 - **`site/`** — the Doorway: a static marketing/landing page (nginx on
   Railway at the `monster.work` apex) with the Launch button that fires
   `monster://`.
+- **`docs/design/`** — written audit bars for the design gauntlet loops:
+  `gestalt-ux-bar.md` scores each of the nine Gestalt laws 0/1/2 (18/18 to
+  pass) plus five developer jobs-to-be-done (5/5 to pass).
 - **`docs/wiki/`** — the OKF knowledge bundle: this overview, a glossary, the
   ADR/decision chain (ADR-0017…0022), active rules, learnings, and a per-file
   tree under `architecture/`. Every session's system prompt injects

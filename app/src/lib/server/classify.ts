@@ -41,7 +41,7 @@ export function classifyPrompt(): string {
 		'If the item already carries a target project, echo it unchanged.',
 		'',
 		'Respond with ONLY this JSON object — no markdown, no prose:',
-		'{"profile": "<key>", "targetProject": "<absolute path or null>", "rationale": "<one sentence>"}'
+		'{"profile": "<key>", "targetProject": "<absolute path or null>", "rationale": "<one short sentence, at most 120 characters: why this profile fits — never a restatement of the spec>"}'
 	].join('\n');
 }
 

@@ -2,10 +2,10 @@
 type: Artifact
 title: File tree
 description: Complete project file listing with per-file descriptions.
-timestamp: "2026-12-03T16:49:44.253Z"
+timestamp: "2026-12-04T10:45:00.000Z"
 ---
 
-# File tree — generated 2026-12-03T21:01:26.255Z (Stage D, commits 0fcc505 + 1a4e119)
+# File tree — generated 2026-12-04 (Midday pass, commits 7961131 + 28b8890)
 # Respects .wiki_ignore exclusions (docs/wiki/, node_modules/, build/, dist/, caches).
 # [description] — shorthand summary of each file's function
 
@@ -19,6 +19,8 @@ timestamp: "2026-12-03T16:49:44.253Z"
 │   ├── Dockerfile [multi-stage build for the hosted SPA (nginx serving the adapter-static build)]
 │   ├── nginx.conf [hosted SPA server config (routes, caching, SPA fallback)]
 │   ├── .dockerignore [.prettierignore, .prettierrc, .env.example, eslint.config.js — tooling/config]
+│   ├── .gitignore [.env — the local runtime env file never enters git]
+│   ├── .env.example [copy to .env — APP_ORIGIN / HOST / PORT / MONSTER_WORK_HOME / MONSTER_NO_PROCESSOR, all optional]
 │   ├── package.json [scripts: dev/build/preview/start + launch + install-launcher (monster://) + install/uninstall-autostart; vitest, svelte-check]
 │   ├── svelte.config.js / vite.config.ts / tsconfig.json [SvelteKit + Vite + TS config (allowJs for .mjs scripts)]
 │   ├── scripts/
@@ -66,8 +68,9 @@ timestamp: "2026-12-03T16:49:44.253Z"
 │   │       ├── inbox/ [+ new/ — work-item mailbox + strip + intake form]
 │   │       ├── work/[publicId]/ [work-item detail + ChatPanel]
 │   │       └── settings/ [pairing token, system check card]
-│   └── (tests colocated per module — 30 .test.ts files)
+│   └── (tests colocated per module — 33 .test.ts files)
 ├── site/ [Doorway marketing site — static index.html served by nginx (Railway site service)]
 │   ├── index.html [the landing page with the Launch monster.work button (monster://)]
 │   └── Dockerfile / nginx.conf [hosting for the apex deploy]
+├── docs/design/ [written audit bars for gauntlet loops — gestalt-ux-bar.md: nine Gestalt laws (0/1/2 each, 18/18 bar) + five dev jobs-to-be-done (5/5 bar)]
 └── docs/wiki/ [OKF knowledge wiki (ignored from staleness detection)]

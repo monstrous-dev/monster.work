@@ -21,6 +21,7 @@
 	import SystemCheck from '$lib/components/SystemCheck.svelte';
 	import { api, type SettingsInfo } from '$lib/client/api';
 	import { timeAgo } from '$lib/client/format';
+	import { processorLine } from '$lib/client/processor-line';
 	import type { HarnessInfo, UiPresence } from '$lib/types';
 
 	let { data }: { data: { info: SettingsInfo; harness: HarnessInfo | null; presence: UiPresence | null } } = $props();
@@ -34,6 +35,10 @@
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 
+	// The processor row says what works in the one vocabulary (processorLine — the inbox header's and
+	// the RUNS card's words), never a fourth word of its own (gauntlet r4, B).
+	const line = $derived(processorLine(harness));
+
 	// The System view follows the processor and the live runs every 5 s while the tab is visible.
 	let sysError = $state<string | null>(null);
 	let toggleBusy = $state(false);
@@ -41,7 +46,7 @@
 	async function refreshSystem() {
 		if (document.visibilityState === 'hidden') return;
 		try {
-			const [h, p] = await Promise.all([api.harness({ pair: false }), api.presence({ pair: false })]);
+			const [h, p] = await Promise.all([api.harness({}), api.presence({})]);
 			harness = h;
 			presence = p;
 			sysError = null;
@@ -59,7 +64,7 @@
 	async function reloadHarness() {
 		sysError = null;
 		try {
-			[harness, presence] = await Promise.all([api.harness({ pair: false }), api.presence({ pair: false })]);
+			[harness, presence] = await Promise.all([api.harness({}), api.presence({})]);
 		} catch (e) {
 			sysError = e instanceof Error ? e.message : String(e);
 		}
@@ -88,8 +93,19 @@
 		}
 	}
 
+	// Regenerate is destructive (gauntlet r4, D3): every paired browser has to re-pair. Red words on
+	// an outline like every other destructive action, and confirmed by a second click on the same
+	// button — "Regenerate?" — no modal. The arm settles after 6 s.
+	let armed = $state(false);
+	let armTimer: ReturnType<typeof setTimeout> | null = null;
 	async function regenerate() {
-		if (!confirm('Regenerate the pairing token? Every paired browser has to re-pair.')) return;
+		if (!armed) {
+			armed = true;
+			armTimer = setTimeout(() => (armed = false), 6000);
+			return;
+		}
+		if (armTimer) clearTimeout(armTimer);
+		armed = false;
 		busy = true;
 		error = null;
 		try {
@@ -119,8 +135,10 @@
 	<Alert variant="destructive" role="alert">{error}</Alert>
 {/if}
 
-<!-- Two even columns on a wide screen: the probes beside the pi runtime, the harness beside the
-     pairing token and storage; the trust model spans the full width underneath. -->
+<!-- Two even columns on a wide screen. The verdict is the page's first element (D1): the system
+     check opens the left column unboxed — "All 10 checks pass", then the probes as a table —
+     beside it the pi runtime; the harness, the pairing token and the storage on the right; the
+     trust model spans the full width underneath. -->
 <div class="grid-2 is-even settings-grid">
 	<div class="stack settings-left">
 	<SystemCheck />
@@ -218,35 +236,38 @@
 					{#if harness.pi.authenticated}authenticated — <span class="mono">{harness.pi.model}</span>
 					{:else}<Badge variant="tag" tone="danger">not authenticated</Badge>{/if}
 				</dd>
-				<dt>Runs the queue on its own</dt>
+				<!-- a label/value row (P4): the control and its state on the value line; the control's
+				     explanation is one 12px muted line indented under its own row -->
+				<dt>Background processor</dt>
 				<dd>
-					<Switch
-						checked={harness.processor.started}
-						disabled={toggleBusy || harness.processorDisabled}
-						onchange={toggleProcessor}
-						label="Background processor"
-						description="Every 5 s: classify the newest item, confirm a sound proposal, start one run at a time. It never approves a delivery and never retries a failed run."
-					/>
-					<p class="proc-line muted" style="margin:8px 0 0;font-size:12px">
+					<div class="sys-row-line">
+						<Switch
+							aria-label="Run the background processor"
+							checked={harness.processor.started}
+							disabled={toggleBusy || harness.processorDisabled}
+							onchange={toggleProcessor}
+						/>
 						<span class="proc-state" class:is-working={harness.processor.active}>
 							<Mark tone={harness.processor.started ? null : 'attention'} />
-							{!harness.processor.started ? 'off' : harness.processor.active ? 'working' : 'idle'}
+							{line?.state === 'off' ? 'off' : line?.state ?? 'idle'}
 						</span>
-						{#if !harness.processor.started}
-							Off — nothing starts on its own.
-						{:else if harness.processor.active}
-							Working on <strong>{harness.processor.currentTitle}</strong>
-							· {harness.processor.phase === 'classifying' ? 'classifying' : 'a zeroshot run'}
-							· {harness.processor.queueDepth} more waiting · since {harness.processor.startedAt
-								? timeAgo(harness.processor.startedAt)
-								: 'just now'}
-						{:else}
-							Armed{harness.processor.queueDepth > 0 ? ` · ${harness.processor.queueDepth} waiting` : ''}
-						{/if}
-						<span class="ui-num">
-							· {harness.processor.ticks} ticks{#if harness.processor.lastTickAt}
-								· last {timeAgo(harness.processor.lastTickAt)}{/if}
+						<span class="muted">
+							{#if !harness.processor.started}
+								nothing starts on its own until it is switched on
+							{:else if line?.verb}
+								{line.text}{#if line.waiting > 0} · {line.waiting} waiting{/if}
+								· since {harness.processor.startedAt ? timeAgo(harness.processor.startedAt) : 'just now'}
+							{:else}
+								{harness.processor.queueDepth > 0 ? `${harness.processor.queueDepth} waiting for a slot` : 'the queue is clear'}
+							{/if}
+							<span class="ui-num">
+								· {harness.processor.ticks} ticks{#if harness.processor.lastTickAt}
+									· last {timeAgo(harness.processor.lastTickAt)}{/if}
+							</span>
 						</span>
+					</div>
+					<p class="sys-row-help">
+						Every 5 s: classify the newest item, confirm a sound proposal, start one run at a time. It never approves a delivery and never retries a failed run.
 					</p>
 					{#if harness.processorDisabled || harness.processor.lastError}
 						<div class="stack" style="margin-top:10px">
@@ -296,11 +317,13 @@
 			</p>
 			<!-- the secret is masked until asked for; Copy always copies the real token -->
 			<div class="token" class:masked={!showToken}>{showToken ? info.token : '•'.repeat(8) + ' ' + info.token.slice(-4)}</div>
-			<Button variant="ghost" size="sm" type="button" onclick={() => (showToken = !showToken)}>{showToken ? 'Hide' : 'Reveal'}</Button>
+			<!-- three quiet buttons of one size: Reveal and Copy are outline, Regenerate is the same
+			     button in red (D3) — one family, the colour carries the meaning; a second click confirms -->
 			<div class="inline" style="margin-top:12px">
+				<Button variant="outline" size="sm" type="button" onclick={() => (showToken = !showToken)}>{showToken ? 'Hide' : 'Reveal'}</Button>
 				<Button variant="outline" size="sm" type="button" onclick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
-				<Button variant="destructive-outline" size="sm" type="button" onclick={regenerate} disabled={busy}>
-					Regenerate
+				<Button variant="destructive-outline" size="sm" type="button" onclick={regenerate} disabled={busy} aria-pressed={armed}>
+					{busy ? 'Regenerating…' : armed ? 'Regenerate?' : 'Regenerate'}
 				</Button>
 			</div>
 		</Card>
@@ -315,11 +338,7 @@
 				<dd><span class="mono" title={info.itemsDir}>…/{baseName(info.itemsDir)}/</span></dd>
 				<dt>Port</dt>
 				<dd><span class="mono">{info.port}</span></dd>
-				<dt>zeroshot</dt>
-				<dd>
-					{#if info.zeroshotVersion}<span class="mono">{info.zeroshotVersion}</span> on PATH
-					{:else}<Badge variant="tag" tone="danger">not found</Badge>{/if}
-				</dd>
+				<!-- zeroshot belongs to the checks table (D2), not to storage -->
 			</dl>
 		</Card>
 

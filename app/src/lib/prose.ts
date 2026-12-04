@@ -1,4 +1,4 @@
-import type { ZeroshotReceipt } from '$lib/types';
+import type { ItemEventKind, ZeroshotReceipt } from '$lib/types';
 
 // ——— One human sentence from machine output ———
 // A run's summary, error or receipt can carry anything: a real sentence, a worker's message
@@ -45,7 +45,7 @@ function stringsOf(v: unknown, out: string[] = []): string[] {
 
 /** Whether what is left reads as words a person wrote, not as output a machine printed: no markup or
  * scaffolding, at least two words, and one of them a real word — not a number, a path or a file. */
-function isProse(s: string): boolean {
+export function isProse(s: string): boolean {
 	// not prose: markup, JSON scaffolding, a filesystem path, a shell prompt line, a string that is
 	// mostly symbols — or an OS error that is nothing but a path and a code. A short human error
 	// ("Error: no auth") is kept: it is the only thing the run had to say.
@@ -128,4 +128,33 @@ export function runSentence(run: {
 	return run.error || run.status === 'failed'
 		? 'The run failed without a plain summary — the raw receipt has the output.'
 		: 'Run finished with no summary.';
+}
+
+// ——— The feed's headline (gauntlet r4, C5) ———
+// Older feed rows were written before the cleaner existed and still carry a worker's envelope
+// ("run #8 failed: nt":{"type":"text"…") or a machine path ("… Starting eternal-falcon-60 Config:
+// C:\Users\…"). At render time every milestone goes through the cleaner again: the trailing path
+// is dropped, and whatever is left is shown only if it reads as prose — else the kind's own plain
+// sentence. A safety net, so no surface can print a payload.
+
+/** A trailing "Config: C:\…" (or any `word:` followed by a filesystem path) — a place, not prose. */
+const TRAILING_PATH = /\s+[A-Za-z][\w-]*\s*:\s*(?:[A-Za-z]:[\\/]|~[\\/]|\/)\S*\s*$/;
+
+/** What a row says when its milestone text is not prose — in the kind's own words, never a payload. */
+export const FEED_FALLBACK: Record<ItemEventKind, string> = {
+	passed: 'Run passed — open the item for the receipt',
+	failed: 'Run failed — open the item for the receipt',
+	'awaiting-approval': 'Run paused for your approval — open the item',
+	'node-passed': 'Node passed — open the item for the receipt',
+	'node-rejected': 'Node rejected the work — open the item for the receipt',
+	repair: 'A repair was made — open the item for the receipt',
+	note: 'A note — open the item to read it'
+};
+
+/** The one line a feed row shows: the milestone's text without its trailing machine path, only while it still reads as prose — else the kind's plain sentence. */
+export function feedHeadline(kind: ItemEventKind, text: string | null | undefined, max = SENTENCE_MAX): string {
+	const fallback = FEED_FALLBACK[kind] ?? 'A milestone — open the item';
+	if (!text) return fallback;
+	const stripped = text.replace(TRAILING_PATH, '').trim();
+	return cleanProse(stripped, max) ?? fallback;
 }

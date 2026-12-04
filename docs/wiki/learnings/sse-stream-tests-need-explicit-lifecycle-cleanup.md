@@ -4,9 +4,9 @@ title: SSE stream tests need explicit lifecycle cleanup
 description: Test helpers like `collect()` that read a live SSE generator must always `return()`/close, or a module-level `listeners` Set leaks across tests and detached tur
 tags: [testing, sse]
 resource: app/src/lib/server/home.test.ts
-timestamp: "2026-12-03T18:49:00.772Z"
+timestamp: "2026-12-04T10:45:00.000Z"
 ---
 
 # SSE stream tests need explicit lifecycle cleanup
 
-Test helpers like `collect()` that read a live SSE generator must always `return()`/close, or a module-level `listeners` Set leaks across tests and detached turns keep pushing events. For replay tests, read exactly N frames then close instead of reading a never-ending stream with a cap. When `stream.return()` races the pump loop, abort via the signal instead — it closes the queue first.
+A live SSE generator never ends on its own, so every reader must close it explicitly. The current `home.test.ts` pattern (2026-12-04): read exactly the frames you need with `stream.next()`, then `stream.return(undefined)` — never read a never-ending stream with a cap. When `stream.return()` would race the pump loop (`for await` over the stream), abort via the `AbortSignal` instead — `abort.abort()` closes the queue first, so the parked `next()` lets go at once. (The earlier `collect()` helper is gone; the lesson survives in the inline pattern.)

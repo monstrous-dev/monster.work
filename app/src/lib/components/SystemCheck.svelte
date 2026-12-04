@@ -1,22 +1,23 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { ApiError, api, serverUrl } from '$lib/client/api';
 	import { timeAgo } from '$lib/client/format';
-	import Alert from '$lib/components/ui/Alert.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
 	import Mark from '$lib/components/ui/Mark.svelte';
 	import Skeleton from '$lib/components/ui/Skeleton.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
 	import type { CapabilityReport } from '$lib/types';
 
-	// The system check, in two looks: the full card on /settings and a compact strip on /inbox.
-	// Both read GET /api/capabilities on mount (the server caches the probes for 30 s); Re-check
-	// asks for a fresh pass. A failure is put in words — unreachable, unpaired, or refused by the
-	// server — and the strip only appears once the call has an answer either way. The call never
-	// prompts for a pairing token: the page that owns the data does that.
-	let { variant = 'card' }: { variant?: 'card' | 'strip' } = $props();
+	// The system check, in two looks (gauntlet r4, D1): on /settings the VERDICT is the first
+	// element — 18px "All 10 checks pass", or "2 of 10 checks fail" in the failure colour, with
+	// "Checked just now · Re-check" beside it — and under it the probes as a compact table (probe ·
+	// result · detail) where a failing row is the figure: foreground weight, its fix text in red.
+	// No card around it and no header repeating the verdict. The other look (`line`) is the one
+	// muted sentence inside the inbox's table header. Both read GET /api/capabilities on mount
+	// (the server caches the probes for 30 s); Re-check asks for a fresh pass. A failure is put in
+	// words — unreachable, unpaired, or refused by the server — and the line only appears once the
+	// call has an answer either way.
+	let { variant = 'page' }: { variant?: 'page' | 'line' } = $props();
 
 	let report = $state<CapabilityReport | null>(null);
 	let failure = $state<string | null>(null);
@@ -28,7 +29,7 @@
 		failure = null;
 		unreachable = false;
 		try {
-			report = await api.capabilities({ fresh, pair: false });
+			report = await api.capabilities({ fresh });
 		} catch (e) {
 			report = null;
 			const described = describe(e);
@@ -54,11 +55,17 @@
 	}
 
 	const failed = $derived(report ? report.checks.filter((c) => !c.ok) : []);
-	const summary = $derived(
+	const age = $derived(report ? timeAgo(report.generatedAt) : '');
+	/** The verdict in the app's own words: "All 10 checks pass", or "2 of 10 checks fail". */
+	const verdict = $derived(
+		report ? (report.ok ? `All ${report.checks.length} checks pass` : `${failed.length} of ${report.checks.length} checks fail`) : ''
+	);
+	/** The header line's form: a pass in one breath; a failure names the probes that failed (its age waits on Settings). */
+	const line = $derived(
 		report
 			? report.ok
-				? `All ${report.checks.length} checks pass`
-				: `${failed.length} of ${report.checks.length} need attention`
+				? `${report.checks.length} checks pass, ${age}`
+				: `${failed.length} of ${report.checks.length} checks fail${failed.length > 0 ? ` — ${failed.map((c) => c.label).join(', ')}` : ''}`
 			: ''
 	);
 
@@ -67,69 +74,58 @@
 	});
 </script>
 
-{#if variant === 'strip'}
+{#if variant === 'line'}
 	{#if failure}
-		<div class="syscheck bad" role="status">
+		<span class="syscheck-line is-bad" role="status">
 			<Mark tone="danger" />
 			<span>{failure}</span>
 			{#if unreachable}
 				<a href={serverUrl()}>Open it →</a>
 			{/if}
-		</div>
+		</span>
 	{:else if report}
-		<div class="syscheck {report.ok ? 'good' : 'warn'}" role="status">
+		<span class="syscheck-line" role="status">
 			<Mark tone={report.ok ? 'ok' : 'attention'} />
-			<span>
-				System check: <strong>{summary}</strong>{#if failed.length > 0}
-					{' '}— {failed.map((c) => c.label).join(', ')}{/if}
-				<span class="syscheck-age">· {timeAgo(report.generatedAt)}</span>
-			</span>
-			<a href={resolve('/settings')}>Details</a>
-		</div>
+			<span>{line}</span>
+		</span>
 	{/if}
 {:else}
-	<Card
-		class="syscheck-card"
-		kicker="System check"
-		description="Is everything installed? Each line is a timeboxed probe of this machine — nothing leaves it."
-		aria-busy={busy}
-		aria-label="System check"
-	>
-		{#snippet actions()}
-			<Button variant="outline" size="sm" type="button" onclick={() => check(true)} disabled={busy}>Re-check</Button>
-		{/snippet}
-		<div class="stack">
-			{#if failure}
-				<Alert variant="destructive" role="alert">
-					{failure}
-					{#if unreachable}
-						<a href={serverUrl()}>Open the local server</a>
-					{/if}
-				</Alert>
-			{:else if report}
-				<Alert variant={report.ok ? 'ok' : 'default'}>
-					{summary}. Checked {timeAgo(report.generatedAt)}.
-					{#if failed.length > 0}
-						Needs attention: {failed.map((c) => c.label).join(', ')}.
-					{/if}
-				</Alert>
-				<Table caption="System check results" columns={['Check', 'Detail']}>
-					{#each report.checks as c (c.key)}
-						<!-- a passing probe: a small muted check. A failing one: the red mark and red words. -->
-						<tr>
-							<th scope="row" class:is-fail={!c.ok}>
-								<Mark tone={c.ok ? 'ok' : 'danger'} />
-								{c.label}
-							</th>
-							<td class="mono" class:is-fail={!c.ok}>{c.detail}</td>
-						</tr>
-					{/each}
-				</Table>
-			{:else}
-				<p class="muted" aria-busy="true">Probing…</p>
-				<Skeleton class="ui-skeleton-text" />
-				<Skeleton class="ui-skeleton-text" />
-			{/if}
-		</div>
-	</Card>
+	<section class="checks" aria-label="System check" aria-busy={busy}>
+		{#if failure}
+			<div class="checks-verdict">
+				<h2 class="checks-title is-bad">{unreachable ? 'The local server is unreachable' : 'The system check could not run'}</h2>
+				<span class="checks-meta muted">
+					<Button variant="link" size="sm" type="button" onclick={() => check(true)} disabled={busy}>Re-check</Button>
+					{#if unreachable}<a href={serverUrl()}>Open the local server</a>{/if}
+				</span>
+			</div>
+			<p class="checks-foot muted">{failure}</p>
+		{:else if report}
+			<div class="checks-verdict">
+				<h2 class="checks-title" class:is-bad={!report.ok}>{verdict}</h2>
+				<span class="checks-meta muted">
+					Checked {age}
+					<span aria-hidden="true">·</span>
+					<Button variant="link" size="sm" type="button" onclick={() => check(true)} disabled={busy}>Re-check</Button>
+				</span>
+			</div>
+			<!-- probe · result · detail: a failing row is the figure — foreground weight, its fix text in red -->
+			<Table caption="System check results" columns={['Probe', 'Result', 'Detail']}>
+				{#each report.checks as c (c.key)}
+					<tr class:is-fail={!c.ok}>
+						<th scope="row">{c.label}</th>
+						<td class="checks-result"><Mark tone={c.ok ? 'ok' : 'danger'} />{c.ok ? 'pass' : 'fail'}</td>
+						<td class="mono">{c.detail ?? '—'}</td>
+					</tr>
+				{/each}
+			</Table>
+			<p class="checks-foot muted">Each line is a timeboxed probe of this machine — nothing leaves it.</p>
+		{:else}
+			<div class="checks-verdict">
+				<h2 class="checks-title muted">Probing…</h2>
+			</div>
+			<Skeleton class="ui-skeleton-text" />
+			<Skeleton class="ui-skeleton-text" />
+		{/if}
+	</section>
 {/if}

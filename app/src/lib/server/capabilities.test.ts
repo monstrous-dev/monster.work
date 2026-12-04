@@ -193,8 +193,20 @@ describe('probeVersion — a real timeboxed spawn', () => {
 		expect(await probeVersion('definitely-not-a-binary-xyz')).toBeNull();
 		expect(await probeVersion(process.execPath, ['-e', 'process.exit(3)'])).toBeNull();
 		expect(await probeVersion(process.execPath, ['-e', ''])).toBeNull();
-		const started = Date.now();
-		expect(await probeVersion(process.execPath, ['-e', 'setTimeout(() => {}, 10_000)'], 300)).toBeNull();
-		expect(Date.now() - started).toBeLessThan(3_000);
+		// The deadline is the mechanism under test, so the clock is ours: the hanging child is real,
+		// and the probe settles the instant its deadline passes — never a wall-clock bound that a
+		// loaded machine's process creation can miss (the hang itself is 10 s).
+		vi.useFakeTimers();
+		try {
+			const pending = probeVersion(process.execPath, ['-e', 'setTimeout(() => {}, 10_000)'], 300);
+			let settled = false;
+			void pending.then(() => (settled = true));
+			await vi.advanceTimersByTimeAsync(299);
+			expect(settled).toBe(false); // still inside the deadline
+			await vi.advanceTimersByTimeAsync(1);
+			await expect(pending).resolves.toBeNull(); // cut at the deadline
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

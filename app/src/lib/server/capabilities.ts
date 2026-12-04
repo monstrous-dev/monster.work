@@ -96,8 +96,10 @@ export function probeVersion(
 			resolve(v);
 		};
 		const timer = setTimeout(() => {
-			killRecorded(child.pid);
+			// resolve first, then kill: on win32 killRecorded is a synchronous taskkill, and the
+			// probe's deadline must not wait for it (gauntlet r3 — the deadline bound the probe)
 			finish(null);
+			killRecorded(child.pid);
 		}, timeoutMs);
 		child.stdout?.on('data', (c: Buffer) => {
 			out += c.toString();

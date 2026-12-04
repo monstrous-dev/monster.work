@@ -11,9 +11,14 @@
 	import { runSentence } from '$lib/prose';
 	import type { WorkItemDetail, ZeroshotReceipt } from '$lib/types';
 
-	// The run ledger: every zeroshot run of the item — status, when, how long, what it amounted to
-	// — and the receipt parsed into a readable block. Operator notes land here too.
-	let { item, onchange }: { item: WorkItemDetail; onchange: (item: WorkItemDetail) => void } = $props();
+	// The run ledger: every zeroshot run of the item — status, when, how long — and the receipt parsed
+	// into a readable block. Operator notes land here too. A run whose sentence is the page's figure
+	// (the failed one, on the outcome card) keeps a quiet row: the outcome is said once.
+	let {
+		item,
+		figureRunId = null,
+		onchange
+	}: { item: WorkItemDetail; figureRunId?: number | null; onchange: (item: WorkItemDetail) => void } = $props();
 
 	let note = $state('');
 	let busyNote = $state(false);
@@ -60,8 +65,11 @@
 				{#if run.error || run.summary || run.receipt}
 					<tr class="run-detail">
 						<td colspan="4">
-							<!-- One sentence in zinc prose, never a payload; the raw receipt is a collapsed detail. -->
-							<p class="run-sentence">{runSentence(run)}</p>
+							<!-- One sentence in zinc prose, never a payload; the raw receipt is a collapsed detail.
+								 The figure's run says nothing here — the outcome card above already said it. -->
+							{#if run.id !== figureRunId}
+								<p class="run-sentence">{runSentence(run)}</p>
+							{/if}
 							{#if run.receipt}
 								<details class="receipt">
 									<summary>Raw receipt</summary>

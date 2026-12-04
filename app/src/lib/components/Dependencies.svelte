@@ -55,22 +55,50 @@
 	{#if open.length === 0 && item.blockedBy.length === 0}
 		<p class="muted" style="margin:0">Nothing else is open — nothing to wait on.</p>
 	{:else}
-		<div class="dep-list">
+		<!-- each row is a disclosure (C1): a truncated title unfolds in place when opened. The status
+		     chip per row only when the open items' statuses differ; when they all share one, one line
+		     says it above the list (gauntlet r4, F2) -->
+		{@const statuses = [...new Set(open.map((i) => i.status))]}
+		{#if open.length > 0 && statuses.length === 1}
+			<p class="dep-summary muted" style="margin:0 0 4px">{open.length} open item{open.length === 1 ? '' : 's'} · all {statusLabel(statuses[0])}</p>
+		{/if}
+		<div class="dep-list" class:has-chips={statuses.length > 1}>
 			{#each item.blockedBy.filter((id) => !known.has(id)) as id (id)}
-				<label class="dep">
-					<input type="checkbox" class="ui-check" bind:group={chosen} value={id} />
-					<span class="mono dep-slot">{id.slice(0, 8)}</span>
-					<span class="muted dep-body">(not open any more)</span>
-				</label>
+				<details class="dep" title={id}>
+					<summary>
+						<input
+							type="checkbox"
+							class="ui-check"
+							bind:group={chosen}
+							value={id}
+							aria-label={`Blocked by ${id}`}
+							onclick={(e) => e.stopPropagation()}
+						/>
+						<span class="mono dep-slot">{id.slice(0, 8)}</span>
+						<span class="muted dep-body">(not open any more)</span>
+					</summary>
+				</details>
 			{/each}
 			{#each open as other (other.publicId)}
-				{@const badge = statusBadge(other.status)}
-				<label class="dep">
-					<input type="checkbox" class="ui-check" bind:group={chosen} value={other.publicId} />
-					<Badge variant={badge.variant} tone={badge.tone} class="dep-slot">{statusLabel(other.status)}</Badge>
-					<span class="dep-title">{other.title}</span>
-					<span class="muted mono dep-meta">{profileLabel(other.profile)}</span>
-				</label>
+				<details class="dep" title={other.title}>
+					<summary>
+						<input
+							type="checkbox"
+							class="ui-check"
+							bind:group={chosen}
+							value={other.publicId}
+							aria-label={`Blocked by ${other.title}`}
+							onclick={(e) => e.stopPropagation()}
+						/>
+						{#if statuses.length > 1}
+							{@const badge = statusBadge(other.status)}
+							<Badge variant={badge.variant} tone={badge.tone} class="dep-slot">{statusLabel(other.status)}</Badge>
+						{/if}
+						<span class="dep-title">{other.title}</span>
+						<span class="muted mono dep-meta">{profileLabel(other.profile)}</span>
+					</summary>
+					<div class="dep-full">{other.title}</div>
+				</details>
 			{/each}
 		</div>
 		<div class="inline" style="margin-top:10px">

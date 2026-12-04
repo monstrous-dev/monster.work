@@ -4,7 +4,7 @@ title: System-check endpoint GET /api/capabilities
 description: The local server answers GET /api/capabilities with ten timeboxed pass/fail probes — node, platform, git, zeroshot CLI, pi credentials, pi CLI, ledger DB, APP_ORIGIN (the one expected false locally), pairing token, port — rendered as a System check card/strip in the SPA.
 tags: [api, system-check, installer, adr]
 resource: app/src/lib/server/capabilities.ts
-timestamp: "2026-12-03T21:01:26.255Z"
+timestamp: "2026-12-04T10:45:00.000Z"
 ---
 
 # System-check endpoint GET /api/capabilities
@@ -21,8 +21,8 @@ Every probe is injectable, so `capabilities.test.ts` drives the table without to
 - **zeroshot CLI** — required (work items cannot run without it).
 - **pi credentials** — the in-process pi runtime's auth state; distinguishes missing auth.json from the empty template.
 - **pi CLI** — optional; only needed to file work items, the embedded runtime does not.
-- **Ledger** — SQLite readable + live work-item count (deleted items excluded).
-- **APP_ORIGIN** — the one check expected to be red locally: unset means the hosted app cannot reach this server, but local use is unaffected; red on a hosted deploy is the signal to set it.
+- **Ledger** — SQLite readable + live work-item count (deleted items excluded); the detail line now reads `N work item(s) · readable` (it no longer names the db path).
+- **Hosted app origin** (env key `APP_ORIGIN`; the row label was renamed from the raw key name in the Midday pass) — the one check expected to be red locally: unset means the hosted app cannot reach this server, but local use is unaffected; red on a hosted deploy is the signal to set it.
 - **Pairing token** — presence only (`hasPairingToken()` reads, never generates — the check must not create state).
 - **Port** — the host:port the server is on.
 

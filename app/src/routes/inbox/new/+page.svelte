@@ -185,23 +185,42 @@
 				<span class="ui-help">Optional — the folder the cluster works in.</span>
 			</label>
 
-			{#if data.open.length > 0}
-				<fieldset class="deps">
-					<legend><span class="kicker">Blocked by</span></legend>
-					<span class="ui-help">Optional — this item waits for those; it is never auto-started until they finish.</span>
-					<div class="dep-list">
-						{#each data.open as item (item.publicId)}
-							{@const badge = statusBadge(item.status)}
-							<label class="dep">
-								<input type="checkbox" class="ui-check" bind:group={blockedBy} value={item.publicId} />
-								<Badge variant={badge.variant} tone={badge.tone} class="dep-slot">{statusLabel(item.status)}</Badge>
-								<span class="dep-title">{item.title}</span>
-								<span class="muted mono dep-meta">{profileLabel(item.profile)}</span>
-							</label>
-						{/each}
-					</div>
-				</fieldset>
-			{/if}
+				{#if data.open.length > 0}
+					{@const statuses = [...new Set(data.open.map((i) => i.status))]}
+					<fieldset class="deps">
+						<legend><span class="kicker">Blocked by</span></legend>
+						<span class="ui-help">Optional — this item waits for those; it is never auto-started until they finish.</span>
+						<!-- the chip per row only when the blockers' statuses differ; when they all share one status,
+						     one line says it and the rows keep the title (gauntlet r4, F2) -->
+						{#if statuses.length === 1}
+							<p class="dep-summary muted">{data.open.length} open item{data.open.length === 1 ? '' : 's'} · all {statusLabel(statuses[0])}</p>
+						{/if}
+						<div class="dep-list" class:has-chips={statuses.length > 1}>
+							<!-- each row is a disclosure (C1): a truncated title unfolds in place when opened -->
+							{#each data.open as item (item.publicId)}
+								<details class="dep" title={item.title}>
+									<summary>
+										<input
+											type="checkbox"
+											class="ui-check"
+											bind:group={blockedBy}
+											value={item.publicId}
+											aria-label={`Blocked by ${item.title}`}
+											onclick={(e) => e.stopPropagation()}
+										/>
+										{#if statuses.length > 1}
+											{@const badge = statusBadge(item.status)}
+											<Badge variant={badge.variant} tone={badge.tone} class="dep-slot">{statusLabel(item.status)}</Badge>
+										{/if}
+										<span class="dep-title">{item.title}</span>
+										<span class="muted mono dep-meta">{profileLabel(item.profile)}</span>
+									</summary>
+									<div class="dep-full">{item.title}</div>
+								</details>
+							{/each}
+						</div>
+					</fieldset>
+				{/if}
 		</div>
 	</div>
 

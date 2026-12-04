@@ -255,7 +255,7 @@ export interface BoardCounts {
 export type ProcessorPhase = 'classifying' | 'running';
 
 export interface ProcessorState {
-	/** The processor is started — its timer is armed. */
+	/** The processor is started — it ticks, classifies new items and starts queued runs on its own (the state word `idle`; `off` when false). */
 	started: boolean;
 	/** True while a background agent is at work: a classification one-shot is out, or a run is live (whoever started it). */
 	active: boolean;

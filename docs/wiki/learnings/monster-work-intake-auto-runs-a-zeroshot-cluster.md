@@ -3,6 +3,7 @@ type: Learning
 title: monster.work intake auto-runs a zeroshot cluster on the filing session's own tree
 description: "Filing a work item at `POST http://127.0.0.1:5190/api/intake` (the chief-first gate) is not just tracking: monster.work's background processor classifies the ne"
 tags: [monster-work, background-processor, zeroshot, gotcha, process-safety]
+resource: app/src/lib/server/processor.ts
 timestamp: "2026-12-03T22:12:31.245Z"
 ---
 
@@ -22,4 +23,4 @@ Filing a work item at `POST http://127.0.0.1:5190/api/intake` (the chief-first g
 
 `npm run build` in `app/` rewrites `app/build/`, which the running 5190 server (`node scripts\start.mjs`, mode `build`) serves — its in-memory manifest then points at asset hashes that no longer exist and the local UI breaks until a restart (and a Windows restart is a hard kill that fails live runs and drops the in-process pi session). For gate builds, mirror `app/` to a temp dir (robocopy, excluding `node_modules`/`build`/`.svelte-kit`), junction `node_modules`, and build there; remove the junction with `rmdir` (no `/S`) before deleting the copy. Run the built `build/index.js` on a scratch port with `MONSTER_WORK_HOME=<temp>` and `MONSTER_NO_PROCESSOR=1` for visual checks.
 
-Related: [[chief-auto-resurrection-re-dispatches-stale-items-destructiv]].
+Related: [[chief-auto-resurrection-re-dispatches-stale-items]].

@@ -1,61 +1,114 @@
 <script lang="ts">
 	import '../app.css';
+	import { invalidateAll } from '$app/navigation';
 	import { base, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { api } from '$lib/client/api';
+	import { api, isHosted, probeConnection, TOKEN_STORAGE_KEY, UNPAIRED_EVENT, type ConnectionProbe } from '$lib/client/api';
+	import { normalizeBoard } from '$lib/client/board';
+	import PairingGate from '$lib/components/PairingGate.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
-	import type { BoardCounts } from '$lib/types';
 
 	let { children }: { children: import('svelte').Snippet } = $props();
 
-	const ZERO: BoardCounts = {
-		captured: 0,
-		classifying: 0,
-		queued: 0,
-		running: 0,
-		review: 0,
-		done: 0,
-		failed: 0,
-		dropped: 0,
-		total: 0,
-		unread: 0
-	};
-
-	// The rail badge is the mailbox's: every unread item that is not closed (ADR-0010).
-	let counts = $state<BoardCounts>({ ...ZERO });
+	// The rail badge is the mailbox's: every unread item that is not closed (ADR-0010). Every
+	// figure comes through normalizeBoard, so a failed or partial answer is 0 — never NaN.
+	let counts = $state(normalizeBoard(null));
 	const unread = $derived(counts.unread);
 
-	// Which nav item is the page we are on (without the base path, and without any query).
+	// The pairing gate (J5): the hosted SPA renders nothing of the ledger until its server accepts
+	// this page. Locally the build has no API prefix and the gate can never render; in the hosted
+	// build the first probe is out before the first paint and the canvas is the gate's until it
+	// answers 'paired'. Re-probed on focus, every 15 s while not paired, when another tab changes
+	// the token, and whenever any call comes back 401 (a regenerated token).
+	let conn = $state<ConnectionProbe | null>(isHosted ? null : { state: 'paired', detail: null });
+	const paired = $derived(conn?.state === 'paired');
+	let pairing = $state(false);
+	let probing = false;
+
+	async function probe(token?: string | null): Promise<ConnectionProbe> {
+		if (probing) return conn ?? { state: 'server-down', detail: null };
+		probing = true;
+		try {
+			conn = await probeConnection(token === undefined ? {} : { token });
+		} finally {
+			probing = false;
+		}
+		return conn;
+	}
+
+	/** The Pair button: the entered token is tried before it is stored; a refused one never lands in localStorage. */
+	async function pair(token: string) {
+		pairing = true;
+		try {
+			const r = await probe(token);
+			if (r.state === 'paired') {
+				window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+				// the page's loads ran (and were refused) behind the gate: run them again, now paired
+				void invalidateAll();
+			}
+		} finally {
+			pairing = false;
+		}
+	}
+
+	// Which nav item is the page we are on (without the base path, and without any query). An item
+	// page is reached from the inbox and leads back to it, so it lights the inbox icon; the conductor
+	// home lights its own. Exactly one icon is ever lit.
 	const path = $derived(page.url.pathname.slice(base.length) || '/');
 	const current = $derived(
 		path === '/'
 			? '/'
 			: path === '/inbox/new'
 				? '/inbox/new'
-				: path === '/inbox'
+				: path === '/inbox' || path.startsWith('/work/')
 					? '/inbox'
 					: path === '/settings'
 						? '/settings'
 						: null
 	);
 
-	// The badge follows the board; pages surface their own errors, this one just goes stale.
 	onMount(() => {
 		let alive = true;
+		// The badge follows the board; pages surface their own errors, this one just goes stale.
 		const refresh = async () => {
+			if (!paired) return;
 			try {
-				const c = await api.board({ pair: false });
-				if (alive) counts = c;
+				const c = await api.board({});
+				if (alive) counts = normalizeBoard(c);
 			} catch {
 				/* shown by the page that owns the data */
 			}
 		};
 		void refresh();
 		const t = setInterval(refresh, 3000);
+		if (!isHosted) {
+			return () => {
+				alive = false;
+				clearInterval(t);
+			};
+		}
+		void probe();
+		const reprobe = () => {
+			if (conn?.state !== 'paired') void probe();
+		};
+		const onUnpaired = () => {
+			if (conn?.state === 'paired') void probe();
+		};
+		const onStorage = (e: StorageEvent) => {
+			if (e.key === TOKEN_STORAGE_KEY) void probe();
+		};
+		const every = setInterval(reprobe, 15_000);
+		window.addEventListener('focus', reprobe);
+		window.addEventListener('storage', onStorage);
+		window.addEventListener(UNPAIRED_EVENT, onUnpaired);
 		return () => {
 			alive = false;
 			clearInterval(t);
+			clearInterval(every);
+			window.removeEventListener('focus', reprobe);
+			window.removeEventListener('storage', onStorage);
+			window.removeEventListener(UNPAIRED_EVENT, onUnpaired);
 		};
 	});
 </script>
@@ -64,38 +117,42 @@
 	<title>monster.work</title>
 </svelte:head>
 
-<div class="shell">
-	<!-- The Midday shell: a left icon rail (mark, the four places, the toggle at the foot) beside a
-	     full-bleed canvas. Every destination is an icon with a tooltip; the inbox carries its unread
-	     count as a small square. -->
-	<aside class="rail-shell" aria-label="Primary">
-		<a class="rail-mark" href={resolve('/')} aria-label="monster.work — conductor" title="monster.work">
-			<span class="rail-mark-glyph" aria-hidden="true">
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-					<path d="M4 17V7l4 6 4-6 4 6 4-6v10" />
-				</svg>
-			</span>
-		</a>
-		<nav class="rail-nav">
-			<a class="rail-item" href={resolve('/')} aria-current={current === '/' ? 'page' : undefined} aria-label="Conductor" data-tip="Conductor">
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9" /><path d="M12 8v4l2.5 2.5" /></svg>
+{#if paired}
+	<div class="shell">
+		<!-- The Midday shell: a left icon rail (mark, the four places, the toggle at the foot) beside a
+		     full-bleed canvas. Every destination is an icon with a tooltip; the inbox carries its unread
+		     count as a small square. -->
+		<aside class="rail-shell" aria-label="Primary">
+			<a class="rail-mark" href={resolve('/')} aria-label="monster.work — conductor" title="monster.work">
+				<span class="rail-mark-glyph" aria-hidden="true">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M4 17V7l4 6 4-6 4 6 4-6v10" />
+					</svg>
+				</span>
 			</a>
-			<a class="rail-item" href={resolve('/inbox')} aria-current={current === '/inbox' ? 'page' : undefined} aria-label="Inbox{unread > 0 ? `, ${unread} unread` : ''}" data-tip="Inbox">
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z" /><path d="M4 13h4l2 3h4l2-3h4" /></svg>
-				{#if unread > 0}<span class="rail-badge ui-num" aria-hidden="true">{unread}</span>{/if}
-			</a>
-			<a class="rail-item" href={resolve('/inbox/new')} aria-current={current === '/inbox/new' ? 'page' : undefined} aria-label="New item" data-tip="New item">
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-			</a>
-			<a class="rail-item" href={resolve('/settings')} aria-current={current === '/settings' ? 'page' : undefined} aria-label="Settings" data-tip="Settings">
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
-			</a>
-		</nav>
-		<div class="rail-foot">
-			<ThemeToggle compact />
-		</div>
-	</aside>
-	<main>
-		{@render children()}
-	</main>
-</div>
+			<nav class="rail-nav">
+				<a class="rail-item" href={resolve('/')} aria-current={current === '/' ? 'page' : undefined} aria-label="Conductor" data-tip="Conductor">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9" /><path d="M12 8v4l2.5 2.5" /></svg>
+				</a>
+				<a class="rail-item" href={resolve('/inbox')} aria-current={current === '/inbox' ? 'page' : undefined} aria-label="Inbox{unread > 0 ? `, ${unread} unread` : ''}" data-tip="Inbox">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z" /><path d="M4 13h4l2 3h4l2-3h4" /></svg>
+					{#if unread > 0}<span class="rail-badge ui-num" aria-hidden="true">{unread}</span>{/if}
+				</a>
+				<a class="rail-item" href={resolve('/inbox/new')} aria-current={current === '/inbox/new' ? 'page' : undefined} aria-label="New item" data-tip="New item">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+				</a>
+				<a class="rail-item" href={resolve('/settings')} aria-current={current === '/settings' ? 'page' : undefined} aria-label="Settings" data-tip="Settings">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+				</a>
+			</nav>
+			<div class="rail-foot">
+				<ThemeToggle compact />
+			</div>
+		</aside>
+		<main>
+			{@render children()}
+		</main>
+	</div>
+{:else}
+		<PairingGate probe={conn} {pairing} onpair={pair} />
+	{/if}

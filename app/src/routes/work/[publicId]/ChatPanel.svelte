@@ -4,12 +4,15 @@
 	import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 
 	// The work-item conversation (ADR-0020). One EventSource per mount carries everything: the
 	// stored history, live deltas, the final reply, errors. A send is optimistic — the line appears
-	// at once and is replaced by the persisted message once the POST answers.
+	// at once and is replaced by the persisted message once the POST answers. The panel owns its
+	// own card: a bordered Conversation card appears once there are messages; an empty conversation
+	// is one muted line above the composer, never a reserved box (P2).
 
 	let { publicId }: { publicId: string } = $props();
 
@@ -160,31 +163,32 @@
 </script>
 
 <div class="chat">
-	<div class="chat-log" bind:this={logEl} aria-live="polite">
-		{#if lines.length === 0 && !busy}
-			<p class="muted" style="margin:0">
-				Nothing said yet. Ask about this item, or ask for a sharper version of the spec.
-			</p>
-		{/if}
-		{#each lines as line (line.key)}
-			<div class="msg m-{line.role}">
-				<span class="msg-role">{line.role === 'user' ? 'you' : 'manager'}</span>
-				<p class="msg-body">{line.content}</p>
-			</div>
-		{/each}
-		{#if busy}
-			<div class="msg m-assistant">
-				<span class="msg-role">
-					manager{#if status}<span class="muted"> · {status}</span>{/if}
-				</span>
-				{#if draft}
-					<p class="msg-body">{draft}</p>
-				{:else}
-					<Spinner label="thinking" />
+	{#if lines.length === 0 && !busy}
+		<p class="chat-empty muted">No conversation yet — ask about this item below</p>
+	{:else}
+		<Card kicker="Conversation" class="chat-card">
+			<div class="chat-log" bind:this={logEl} aria-live="polite">
+				{#each lines as line (line.key)}
+					<div class="msg m-{line.role}">
+						<span class="msg-role">{line.role === 'user' ? 'you' : 'manager'}</span>
+						<p class="msg-body">{line.content}</p>
+					</div>
+				{/each}
+				{#if busy}
+					<div class="msg m-assistant">
+						<span class="msg-role">
+							manager{#if status}<span class="muted"> · {status}</span>{/if}
+						</span>
+						{#if draft}
+							<p class="msg-body">{draft}</p>
+						{:else}
+							<Spinner label="thinking" />
+						{/if}
+					</div>
 				{/if}
 			</div>
-		{/if}
-	</div>
+		</Card>
+	{/if}
 
 	{#if blocked}
 		<div class="stack">
@@ -201,9 +205,9 @@
 		<Textarea
 			variant="bare"
 			bind:value={text}
-			rows={2}
+			rows={1}
 			autoGrow
-			maxHeight={180}
+			maxHeight={160}
 			placeholder="Ask about this item, or sharpen the spec…"
 			aria-label="Message the manager"
 			onkeydown={key}

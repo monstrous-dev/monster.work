@@ -11,13 +11,16 @@
 	import { ZEROSHOT_PROFILES, type WorkItemDetail, type ZeroshotProfile } from '$lib/types';
 
 	// The classification step, while the item is captured or classifying (chief parity): what the
-	// model proposed, a one-click Confirm, or a manual pick. Confirm queues the item for a run.
+	// model proposed, a one-click Confirm, or a manual pick. Confirm queues the item for a run and is
+	// the page's one figure while the item is unclassified — so the manual form replaces the
+	// proposal's buttons instead of adding a second Confirm beside them.
 	let { item, onchange }: { item: WorkItemDetail; onchange: (item: WorkItemDetail) => void } = $props();
 
 	let picking = $state(false);
 	let pickProfile = $state<ZeroshotProfile>('default');
 	let pickTarget = $state('');
 	let busy = $state(false);
+	let rationaleOpen = $state(false);
 	let error = $state<string | null>(null);
 
 	const proposal = $derived(item.proposal);
@@ -71,17 +74,38 @@
 					→ no target project
 				</span>{/if}
 		</div>
-		{#if proposal.rationale}<p class="muted" style="margin:8px 0 0">{proposal.rationale}</p>{/if}
-		<div class="inline" style="margin-top:12px">
-			<Button
+		<!-- the rationale in one line (C1): the card no longer paraphrases the spec; the full words in the
+		     title, a click unfolds them -->
+		{#if proposal.rationale}
+			<button
 				type="button"
-				disabled={busy}
-				onclick={() => confirm(proposal!.profile!, proposal!.targetProject ?? undefined)}
+				class="muted rationale"
+				class:is-open={rationaleOpen}
+				title={proposal.rationale}
+				aria-expanded={rationaleOpen}
+				onclick={() => (rationaleOpen = !rationaleOpen)}
+				onkeydown={(e) => {
+					if (e.key === 'Enter' || e.key === ' ') {
+						e.preventDefault();
+						rationaleOpen = !rationaleOpen;
+					}
+				}}
 			>
-				Confirm — queue for a run
-			</Button>
-			<Button variant="outline" type="button" disabled={busy} onclick={manual}>Pick manually</Button>
-		</div>
+				{proposal.rationale}
+			</button>
+		{/if}
+		{#if !picking}
+			<div class="inline" style="margin-top:12px">
+				<Button
+					type="button"
+					disabled={busy}
+					onclick={() => confirm(proposal!.profile!, proposal!.targetProject ?? undefined)}
+				>
+					Confirm — queue for a run
+				</Button>
+				<Button variant="outline" type="button" disabled={busy} onclick={manual}>Pick manually</Button>
+			</div>
+		{/if}
 	{:else if proposal}
 		<div class="inline">
 			<Badge variant="tag" tone="warn">needs a pick</Badge>
@@ -93,7 +117,8 @@
 			<div style="margin:8px 0 0"><Alert variant="warn">{item.lastRunNote}</Alert></div>
 		{/if}
 		<div class="inline" style="margin-top:10px">
-			<Button variant="outline" type="button" disabled={busy} onclick={propose}>Classify now</Button>
+			<!-- the one figure while nothing is proposed: ask for the classification; a manual pick is the quiet alternative -->
+			<Button type="button" disabled={busy} onclick={propose}>Classify now</Button>
 			<Button variant="outline" type="button" disabled={busy} onclick={manual}>Pick manually</Button>
 		</div>
 	{/if}
