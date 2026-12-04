@@ -1025,7 +1025,7 @@ html[data-theme='dark'] {
 	color: hsl(var(--foreground));
 }
 
-/* the system check's table sits in half a page: its details may be long paths */
+/* the system check's detail column may hold long paths and sentences */
 .checks .ui-table td {
 	overflow-wrap: anywhere;
 }
@@ -1041,22 +1041,6 @@ html[data-theme='dark'] {
 .ui-sep-v {
 	width: 1px;
 	height: 100%;
-}
-
-.ui-skeleton {
-	border-radius: var(--radius-sm);
-	background: hsl(var(--muted));
-	animation: ui-pulse 1.6s ease-in-out infinite;
-}
-
-.ui-skeleton-text {
-	height: 14px;
-	width: 60%;
-}
-
-.ui-skeleton-text + .ui-skeleton-text {
-	margin-top: 10px;
-	width: 45%;
 }
 
 .ui-spinner {
@@ -1302,7 +1286,9 @@ html[data-theme='dark'] {
 	border-radius: var(--radius-sm);
 	color: hsl(var(--muted-foreground));
 	text-decoration: none;
-	transition: background-color 0.15s, color 0.15s;
+	transition:
+		background-color 0.15s,
+		color 0.15s;
 }
 
 .rail-item svg {
@@ -1335,7 +1321,9 @@ html[data-theme='dark'] {
 	white-space: nowrap;
 	opacity: 0;
 	pointer-events: none;
-	transition: opacity 0.12s, transform 0.12s;
+	transition:
+		opacity 0.12s,
+		transform 0.12s;
 	z-index: 20;
 }
 
@@ -1573,20 +1561,6 @@ main {
    real module — never by stretching a card into dead air. The one sanctioned fill is the work
    page's Conversation card (targeted under "conversation" below): its chat log IS the content
    that grows. */
-
-.grid-2 > .span-all {
-	grid-column: 1 / -1;
-}
-
-/* two even columns — the settings page: probes | pi runtime, harness | token and storage */
-.grid-2.is-even {
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.grid-2.is-even > .stack,
-.grid-2.is-even > .ui-card {
-	min-width: 0;
-}
 
 @media (max-width: 900px) {
 	.grid-2 {
@@ -3372,28 +3346,6 @@ details.dep > summary::-webkit-details-marker {
 	font-size: 13px;
 }
 
-.sys-rows a {
-	text-decoration: underline;
-	text-underline-offset: 4px;
-}
-
-/* the System module's rows are label/value rows (P4): the control and its state on the value
-   line, the control's explanation one 12px muted line indented under its own row */
-.sys-row-line {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	flex-wrap: wrap;
-}
-
-.sys-row-help {
-	margin: 6px 0 0;
-	padding-left: 48px;
-	font-size: 12px;
-	line-height: 1.5;
-	color: hsl(var(--muted-foreground));
-}
-
 .panel .pick {
 	display: grid;
 	gap: 10px;
@@ -3413,8 +3365,8 @@ details.dep > summary::-webkit-details-marker {
 
 .run-detail pre.spec,
 .run-detail .ui-alert {
-		margin: 6px 0 4px;
-	}
+	margin: 6px 0 4px;
+}
 
 details.receipt,
 details.recap {
@@ -3842,50 +3794,6 @@ details.recap[open] > summary {
 }
 
 /* recent runs — the settings page's ledger tail */
-.recent-runs {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: grid;
-	gap: 10px;
-}
-
-.recent-run {
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 10px;
-	color: inherit;
-	font-size: 13px;
-}
-
-.recent-run-title {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.recent-run-sentence {
-	margin: 2px 0 0;
-	padding-left: 0;
-	font-size: 12px;
-	color: hsl(var(--muted-foreground));
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-/* settings: two real columns — the probes (system check + pi runtime) on the left, the runtime
-   story (system, pairing, storage, recent runs) on the right; both flow by content, the last card
-   of the shorter one fills so the pair ends on one edge */
-.settings-grid {
-	grid-template-rows: minmax(0, 1fr) auto;
-}
-
-.settings-grid > .span-all {
-	grid-row: 2;
-}
-
 /* the crumb: a quiet way back at the top of an item page — on its own line, so the reading order
    runs crumb → eyebrow → title (continuity) */
 .crumb {
@@ -3915,12 +3823,12 @@ details.recap[open] > summary {
 .ui-alert a,
 .rows a,
 .points a,
-.sys-rows a,
+.kv a,
 .rail-table th a,
 .rail-row,
 .rail-list a,
 .rail-recent-row,
-.recent-run,
+.runs a,
 .crumb,
 .msg-body.lite a,
 .tool-chip a {
@@ -3935,12 +3843,12 @@ details.recap[open] > summary {
 .ui-alert a:hover,
 .rows a:hover,
 .points a:hover,
-.sys-rows a:hover,
+.kv a:hover,
 .rail-table th a:hover,
 .rail-row:hover,
 .rail-list a:hover,
 .rail-recent-row:hover,
-.recent-run:hover,
+.runs a:hover,
 .crumb:hover,
 .msg-body.lite a:hover,
 .tool-chip a:hover,
@@ -3950,12 +3858,12 @@ details.recap[open] > summary {
 .ui-alert a:focus-visible,
 .rows a:focus-visible,
 .points a:focus-visible,
-.sys-rows a:focus-visible,
+.kv a:focus-visible,
 .rail-table th a:focus-visible,
 .rail-row:focus-visible,
 .rail-list a:focus-visible,
 .rail-recent-row:focus-visible,
-.recent-run:focus-visible,
+.runs a:focus-visible,
 .crumb:focus-visible,
 .msg-body.lite a:focus-visible,
 .tool-chip a:focus-visible {
@@ -4112,8 +4020,9 @@ details.recap[open] > summary {
 	color: hsl(var(--muted-foreground));
 }
 
-/* the state, one line above the field: Can't reach the server / Not paired yet / Wrong token — muted
-   while it is merely waiting for the token, red and weighted when something is wrong */
+/* the state, one live line above the field (r5): what is being looked for, or what is wrong — muted
+   while it is merely looking, red and weighted when the server cannot be reached or the token was refused;
+   nothing at all while the page merely waits for a token */
 .gate-state {
 	margin: 0;
 	min-height: 20px;
@@ -4126,6 +4035,12 @@ details.recap[open] > summary {
 .gate-state.is-bad {
 	font-weight: 500;
 	color: hsl(var(--destructive));
+}
+
+.gate-state a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 4px;
 }
 
 .gate-form {
@@ -4272,8 +4187,8 @@ details.recap[open] > summary {
 .checks .ui-table td {
 	padding-top: 0;
 	padding-bottom: 0;
-	height: 28px;
-	font-size: 12px;
+	height: 50px;
+	font-size: 13px;
 }
 
 .checks .ui-table tbody th {
@@ -4344,4 +4259,245 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 
 .intake-grid .form-col > .deps {
 	margin-top: auto;
+}
+
+/* ——— gauntlet r5 ——— */
+
+/* one line while a tab reads — no skeleton boxes — and one line when a read fails, with the way
+   out and Retry inline; never a red card */
+.read-line {
+	margin: 0;
+	font-size: 13px;
+	line-height: 24px;
+	color: hsl(var(--foreground));
+}
+
+.read-line.muted {
+	color: hsl(var(--muted-foreground));
+}
+
+.read-line.is-bad {
+	color: hsl(var(--destructive));
+}
+
+.read-line a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
+.read-line .ui-btn {
+	margin-left: 8px;
+	vertical-align: baseline;
+}
+
+/* Settings, calm and tabbed (2b): no right rail, one centred column 760px wide that starts 40px
+   from the top (main's 20px + 20px); the eyebrow, the H1 that names the tab, the tab bar 6px under
+   it; then groups 24px apart on the page ground — no card around anything, so nothing is a figure
+   except the tab's one primary */
+.settings {
+	width: 100%;
+	max-width: 760px;
+	margin: 0 auto;
+	padding-top: 20px;
+}
+
+.settings-head {
+	margin: 0 0 6px;
+}
+
+.settings-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	margin-top: 24px;
+}
+
+.settings-section {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.settings-section > .kicker {
+	align-self: stretch;
+}
+
+/* the primary's one line under it */
+.section-lede {
+	margin: 0;
+	max-width: 60ch;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+/* label/value rows (proximity): the label 13px muted on the left, the value 13px on the right, one
+   row 36px (a 24px line and 6px above and below), a hairline between rows — so a label sits nearer
+   its own value than the next row. A row may carry 12px muted lines under its own value alone. */
+.kv {
+	margin: 0;
+	font-size: 13px;
+	line-height: 24px;
+}
+
+.kv-row {
+	display: grid;
+	grid-template-columns: 148px minmax(0, 1fr);
+	column-gap: 16px;
+	align-items: start;
+	padding: 6px 0;
+}
+
+.kv-row + .kv-row {
+	border-top: 1px solid hsl(var(--border));
+}
+
+.kv dt {
+	color: hsl(var(--muted-foreground));
+}
+
+.kv dd {
+	margin: 0;
+	min-width: 0;
+	word-break: break-word;
+}
+
+.kv-line {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0 8px;
+	min-height: 24px;
+}
+
+.kv-line .ui-mark {
+	flex: none;
+}
+
+.kv-help {
+	margin: 2px 0 0;
+	font-size: 12px;
+	line-height: 18px;
+	color: hsl(var(--muted-foreground));
+}
+
+.kv-help.is-bad {
+	color: hsl(var(--destructive));
+}
+
+/* a chip inside a 12px help line stays under its 18px line: tighter padding, a 16px line box */
+.kv-help code {
+	padding: 0 4px;
+	line-height: 16px;
+}
+
+/* a disclosure reads as one quiet line while folded (closure): a caret, its name, nothing else —
+   the conductor's fold recipe, at the shell's row height */
+.disclose > summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 36px;
+	cursor: pointer;
+	list-style: none;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 24px;
+	color: hsl(var(--foreground));
+}
+
+.disclose > summary::-webkit-details-marker {
+	display: none;
+}
+
+.disclose > summary::before {
+	content: '';
+	flex: none;
+	width: 5px;
+	height: 5px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform 0.15s;
+}
+
+.disclose[open] > summary::before {
+	transform: rotate(45deg);
+}
+
+.disclose-body {
+	padding: 4px 0 8px 13px;
+}
+
+/* the masked token on one line with its two quiet buttons */
+.token-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+/* the token hugs its own width — masked or revealed — with its two buttons right after it */
+.token-row .token {
+	flex: 0 1 auto;
+	min-width: 260px;
+	max-width: 100%;
+}
+
+/* live runs under the processor row */
+.runs-live {
+	margin: 0;
+	padding-left: 18px;
+}
+
+/* recent runs: run · item · status · when — one line per run at the shell's row height; the
+   item's title truncates with its sentence in the title, the run id the same way */
+.runs thead tr th {
+	height: 24px;
+}
+
+.runs th,
+.runs td {
+	padding-top: 0;
+	padding-bottom: 0;
+	height: 50px;
+}
+
+.runs tbody th {
+	max-width: 0;
+	width: 30%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.runs td.runs-item {
+	max-width: 0;
+	width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* "17 h ago" never breaks: the Item column gives way instead */
+.runs td:last-child {
+	white-space: nowrap;
+}
+
+/* the trust model: one short paragraph, no card */
+.trust {
+	margin: 0;
+	max-width: 72ch;
+	font-size: 13px;
+	line-height: 1.6;
+}
+
+@media (max-width: 560px) {
+	.kv-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.disclose-body {
+		padding-left: 0;
+	}
 }

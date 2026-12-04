@@ -12,6 +12,9 @@ import {
 	PROBE_TIMEOUT_MS,
 	START_TIMEOUT_MS,
 	logger,
+	fetchHandoff,
+	hostedRequested,
+	hostedUrl,
 	main,
 	openBrowser,
 	openBrowserCommand,
@@ -100,6 +103,57 @@ describe('resolveTarget — the same defaults as scripts/start.mjs', () => {
 		expect(t.logsDir).toBe(path.join('E:/home', 'logs'));
 		// An unusable PORT falls back to the default rather than producing a broken URL.
 		expect(resolveTarget({ PORT: 'abc' }).port).toBe(5190);
+	});
+});
+
+describe('hostedRequested — which surface a launch asks for', () => {
+	it('accepts the hosted path and the surface parameter, and nothing else', () => {
+		expect(hostedRequested('monster://launch/hosted')).toBe(true);
+		expect(hostedRequested('monster://launch/hosted/')).toBe(true);
+		expect(hostedRequested('monster://launch?surface=hosted')).toBe(true);
+		expect(hostedRequested('monster://launch')).toBe(false);
+		expect(hostedRequested('monster://launch/settings')).toBe(false);
+		expect(hostedRequested('monster://launch?surface=local')).toBe(false);
+		expect(hostedRequested('https://example.com/hosted')).toBe(false);
+		expect(hostedRequested('nonsense')).toBe(false);
+		expect(hostedRequested(undefined)).toBe(false);
+	});
+});
+
+describe('fetchHandoff — this machine token, for a launching browser', () => {
+	const ok = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200 });
+	it('returns the origin and token when both are present', async () => {
+		const h = await fetchHandoff('http://127.0.0.1:5190', {
+			fetchImpl: ok({ appOrigin: 'https://app.monster.work', token: 'abc123' })
+		});
+		expect(h).toEqual({ appOrigin: 'https://app.monster.work', token: 'abc123' });
+	});
+	it('returns null without an app origin — a loopback-only server has no hosted surface', async () => {
+		expect(await fetchHandoff('http://127.0.0.1:5190', { fetchImpl: ok({ appOrigin: null, token: 'abc' }) })).toBeNull();
+	});
+	it('returns null when the settings call fails or the body is unusable', async () => {
+		expect(
+			await fetchHandoff('http://127.0.0.1:5190', {
+				fetchImpl: async () => new Response('{}', { status: 401 })
+			})
+		).toBeNull();
+		expect(await fetchHandoff('http://127.0.0.1:5190', { fetchImpl: ok({ appOrigin: 'https://a.b', token: '' }) })).toBeNull();
+		expect(
+			await fetchHandoff('http://127.0.0.1:5190', {
+				fetchImpl: async () => {
+					throw new TypeError('fetch failed');
+				}
+			})
+		).toBeNull();
+	});
+});
+
+describe('hostedUrl — the handoff URL', () => {
+	it('puts the token in the fragment and trims a trailing slash on the origin', () => {
+		expect(hostedUrl({ appOrigin: 'https://app.monster.work', token: 'a b/c' })).toBe(
+			'https://app.monster.work/#token=a%20b%2Fc'
+		);
+		expect(hostedUrl({ appOrigin: 'https://app.monster.work/', token: 'x' })).toBe('https://app.monster.work/#token=x');
 	});
 });
 

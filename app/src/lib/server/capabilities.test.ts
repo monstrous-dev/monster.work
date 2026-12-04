@@ -189,6 +189,9 @@ describe('probeVersion — a real timeboxed spawn', () => {
 		expect(v).toMatch(/^v\d+\.\d+\.\d+/);
 	});
 
+	// Four real spawns run back to back (three node launches and a kill); on Windows under load that
+	// alone can pass vitest's default 5 s. The deadline mechanism is not what needs the headroom —
+	// it runs on fake timers below — the process creation is.
 	it('null for a missing binary, a non-zero exit, a silent one, or one that hangs past the deadline', async () => {
 		expect(await probeVersion('definitely-not-a-binary-xyz')).toBeNull();
 		expect(await probeVersion(process.execPath, ['-e', 'process.exit(3)'])).toBeNull();
@@ -208,5 +211,5 @@ describe('probeVersion — a real timeboxed spawn', () => {
 		} finally {
 			vi.useRealTimers();
 		}
-	});
+	}, 20_000);
 });

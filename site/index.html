@@ -161,7 +161,8 @@
   /* announcement: a bordered pill under the top edge, muted words and an arrow */
   .pillbar { display: flex; justify-content: center; padding: 20px 0 0; }
   .pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; color: hsl(var(--muted-foreground));
-          border: 1px solid hsl(var(--border)); border-radius: 9999px; font-size: 12px; line-height: 1; }
+          border: 1px solid hsl(var(--border)); border-radius: 9999px; font-size: 12px; line-height: 1; text-decoration: none; }
+  a.pill:hover { color: hsl(var(--foreground)); border-color: hsl(var(--foreground) / .28); }
   .pill svg { width: 12px; height: 12px; }
 
   /* theme toggle: the app's own — icon + Light / Dark / System, a 28px bordered control */
@@ -322,15 +323,15 @@
 <div class="wrap">
 
   <div class="pillbar">
-    <span class="pill">chief continues as monster.work &mdash; fresh rebuild, same idea, live at app.monster.work
+    <a class="pill" href="https://app.monster.work" target="_blank" rel="noopener">The app is live at app.monster.work
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    </span>
+    </a>
   </div>
 
   <header>
     <div class="logo">monster<b>.work</b></div>
     <nav>
-      <a href="#chief-users">Continue from chief</a>
+      <a href="#how-it-works">How it works</a>
       <a href="https://app.monster.work" target="_blank" rel="noopener">Open the app</a>
       <a href="https://github.com/monstrous-dev/monster.work" target="_blank" rel="noopener">The monorepo &#8599;</a>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme">
@@ -357,74 +358,36 @@
     verifier &mdash; does the work with engine-enforced gates, and you read the receipt.
     Everything runs on your machine, against your own folders, through your own pi.</p>
     <div class="cta-row">
-      <button class="btn" id="launch" type="button">Launch monster.work</button>
-      <a class="btn ghost" href="#chief-users">Continue from chief</a>
+      <button class="btn" id="launch" type="button">Launch the app</button>
+      <a class="btn ghost" href="https://app.monster.work" target="_blank" rel="noopener">Open in the browser</a>
     </div>
     <p class="status" id="status">
       <svg class="mark mark-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
       <svg class="mark mark-warn" viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="currentColor" style="color: var(--warn-dot)" /></svg>
       <span id="status-text">checking local server&hellip;</span>
     </p>
-    <div class="hint" id="hint">One click starts the app on your machine &mdash; it auto-starts at login, so it is usually already up.
-    <a href="#chief-users">Set it up once &rarr;</a></div>
+    <div class="hint" id="hint">One click opens app.monster.work &mdash; starting the local server first if it is not up. It auto-starts at login, so it usually is.
+    <a href="#how-it-works">Set it up once &rarr;</a></div>
   </div>
 
-  <section id="chief-users">
+  <section id="how-it-works">
     <div class="sec-label">how it works</div>
     <h2>Pick your door in.</h2>
     <div class="doors">
       <div class="door-rows" role="tablist" aria-label="How it works">
-        <button class="door-row" role="tab" aria-selected="true" data-panel="p-chief">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-          hi, chief user
-          <span class="door-meta">01</span>
-        </button>
-        <button class="door-row" role="tab" aria-selected="false" data-panel="p-new">
+        <button class="door-row" role="tab" aria-selected="true" data-panel="p-new">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
           hi, newcomer
-          <span class="door-meta">02</span>
+          <span class="door-meta">01</span>
         </button>
         <button class="door-row" role="tab" aria-selected="false" data-panel="p-agent">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
           hi, agent
-          <span class="door-meta">03</span>
+          <span class="door-meta">02</span>
         </button>
       </div>
 
-      <div class="door-panel on" id="p-chief" role="tabpanel">
-        <h3>monster.work is chief&rsquo;s continuation &mdash; and your work is not lost.</h3>
-        <p>Chief was always three ideas: one intake contract, an inbox that shows you the run,
-        and receipts you can trust because zeroshot&rsquo;s own records are the source of truth.
-        monster.work keeps all three &mdash; rebuilt fresh on the stack you standardized, with
-        chief&rsquo;s ADRs as its behavior spec.</p>
-        <div class="cols">
-          <div class="card">
-            <h4>What carries over</h4>
-            <ul>
-              <li>The intake contract &mdash; same fields, same validation</li>
-              <li>Inbox, feed and the human approval gate</li>
-              <li>zeroshot runs the work; its receipts stay the truth</li>
-              <li>Chief&rsquo;s ADRs 0001&ndash;0022 as the behavior spec</li>
-            </ul>
-          </div>
-          <div class="card">
-            <h4>What deliberately doesn&rsquo;t</h4>
-            <ul>
-              <li>No data migration &mdash; a fresh home at <code>~/.monster.work</code></li>
-              <li>No chief graph machinery &mdash; zeroshot profiles are the graph language</li>
-              <li>Chief keeps working until monster.work reaches parity, then retires</li>
-            </ul>
-          </div>
-        </div>
-        <ol class="steps">
-          <li><b>Clone the monorepo</b> &mdash; <code>git clone https://github.com/monstrous-dev/monster.work</code></li>
-          <li><b>Run it</b> &mdash; <code>cd app &amp;&amp; npm install &amp;&amp; npm start</code> &rarr; http://127.0.0.1:5190</li>
-          <li><b>One-time launcher</b> &mdash; <code>npm run install-launcher</code> so the website can start it</li>
-          <li><b>Pair the hosted surface</b> &mdash; copy the token from Settings into app.monster.work once</li>
-        </ol>
-      </div>
-
-      <div class="door-panel" id="p-new" role="tabpanel">
+      <div class="door-panel on" id="p-new" role="tabpanel">
         <h3>Fifteen minutes to a self-running work queue.</h3>
         <p>You need Node 22+, git, and your pi credentials. Install the zeroshot CLI
         (<code>npm i -g @the-open-engine/zeroshot</code>) &mdash; it is the engine that runs the work.
@@ -432,8 +395,8 @@
         <ol class="steps">
           <li><b>Get the code</b> &mdash; <code>git clone https://github.com/monstrous-dev/monster.work</code></li>
           <li><b>Start</b> &mdash; <code>cd app &amp;&amp; npm install &amp;&amp; npm start</code></li>
-          <li><b>Register the launcher</b> &mdash; <code>npm run install-launcher</code> (the Launch button on this page then starts the app)</li>
-          <li><b>Add pi credentials</b> &mdash; under <code>~/.monster.work/pi-agent</code>; the System check tells you what&rsquo;s missing</li>
+          <li><b>Register the launcher</b> &mdash; <code>npm run install-launcher</code>. After this, Launch the app on this page starts the server and opens app.monster.work</li>
+          <li><b>Add pi credentials</b> &mdash; under <code>~/.monster.work/pi-agent</code>; Settings &rarr; Checks tells you what&rsquo;s missing</li>
         </ol>
       </div>
 
@@ -491,15 +454,14 @@
     <div class="cards">
       <div class="fcard">
         <span class="aud">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></svg>
-          For chief users
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9" /><path d="M6.3 6.6a8 8 0 1 0 11.4 0" /></svg>
+          For the first run
         </span>
         <div class="num">feature 01</div>
-        <h3>Continue with monster.work</h3>
-        <p>The same intake contract, inbox and receipts &mdash; fresh code, your stack preferences,
-        chief&rsquo;s ADRs as the spec. Chief stays usable until the rebuild reaches parity, then
-        retires on schedule.</p>
-        <div class="meta">the retirement plan &middot; <a href="https://github.com/monstrous-dev/monster.work" target="_blank" rel="noopener">in the monorepo</a></div>
+        <h3>One click from here to working</h3>
+        <p>Launch the app starts the local server if it is down, then opens app.monster.work with the
+        pairing handoff &mdash; no copying a token on this machine. From then on it auto-starts at login.</p>
+        <div class="meta">launch &rarr; pair &rarr; file work &middot; <a href="https://app.monster.work" target="_blank" rel="noopener">open the app</a></div>
       </div>
       <div class="fcard">
         <span class="aud">
@@ -509,7 +471,7 @@
         <div class="num">feature 02</div>
         <h3>Always-up local server</h3>
         <p>The server starts at login and stays up &mdash; loopback only, one instance, one port.
-        A chief that died silently for an hour is the reason this is a rule, not a preference.</p>
+        A server that died silently for an hour is the reason this is a rule, not a preference.</p>
         <div class="meta">starts at login &middot; one instance &middot; one port</div>
       </div>
       <div class="fcard">
@@ -624,7 +586,7 @@
   </section>
 
   <footer>
-    <span>monster.work &middot; a fresh rebuild of chief, with zeroshot as the execution core.</span>
+    <span>monster.work &middot; local-first dev-work intake, with zeroshot as the execution core.</span>
     <span><a href="https://github.com/monstrous-dev/monster.work" target="_blank" rel="noopener">monorepo &#8599;</a>
     &nbsp;&middot;&nbsp; <a href="https://app.monster.work" target="_blank" rel="noopener">app.monster.work &#8599;</a></span>
   </footer>
@@ -672,15 +634,17 @@
     }
     probe(); setInterval(probe, 10000);
   })();
-  // Launch: try the monster:// handler; if nothing took over, go straight to the app.
+  // Launch: ask the monster:// handler to bring the server up and open the hosted app (it passes
+  // the pairing token in the URL fragment). If nothing took over, go straight to the hosted app
+  // — its gate explains how to pair. The local UI stays reachable at 127.0.0.1:5190.
   document.getElementById('launch').addEventListener('click', function () {
     var left = false;
     var onHide = function () { left = true; };
     window.addEventListener('blur', onHide);
-    window.location.href = 'monster://launch';
+    window.location.href = 'monster://launch/hosted';
     setTimeout(function () {
       window.removeEventListener('blur', onHide);
-      if (!left && !document.hidden) window.location.href = 'http://127.0.0.1:5190';
+      if (!left && !document.hidden) window.location.href = 'https://app.monster.work/';
     }, 1500);
   });
   // The doors: one row is open at a time; its panel shows beside the rows.

@@ -25,6 +25,7 @@
 	} from '$lib/client/format';
 	import { inboxQuery, withProject, withTab } from '$lib/client/inbox-url';
 	import type { InboxUrlState } from '$lib/client/inbox-url';
+	import { settingsQuery } from '$lib/client/settings-url';
 	import { TAB_LABEL } from '$lib/tabs';
 	import { INBOX_TABS, type InboxResponse, type InboxTab, type FeedEntry } from '$lib/types';
 
@@ -228,7 +229,10 @@
 					<span class="mail-head-label">{inbox.tab === 'feed' ? 'Milestone' : 'Title'}</span>
 					<div class="mail-head-status" role="status" aria-live="polite">
 						<span class="proc-word" title={line?.title ?? undefined}>
-							{#if line?.state === 'off'}<Mark tone="attention" />{:else if line?.verb}<span class="proc-dot is-working" aria-hidden="true"></span>{/if}
+							{#if line?.state === 'off'}<Mark tone="attention" />{:else if line?.verb}<span
+									class="proc-dot is-working"
+									aria-hidden="true"
+								></span>{/if}
 							{line?.head ?? ''}
 						</span>
 						{#if proc.lastError}
@@ -238,7 +242,8 @@
 						<span aria-hidden="true">·</span>
 						<SystemCheck variant="line" />
 						<span aria-hidden="true">·</span>
-						<a href={resolve('/settings')}>Details</a>
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() gives the route; its query string is appended here -->
+						<a href={`${resolve('/settings')}${settingsQuery('checks')}`}>Details</a>
 					</div>
 				</div>
 				{#if inbox.tab === 'feed'}
@@ -263,7 +268,9 @@
 									<span class="feed-text">{text}</span>
 									<span class="row-meta">
 										<span class="mono">{ev.title}</span>
-										{#if ev.targetProject}<span aria-hidden="true">·</span><span class="mono">{ev.targetProject}</span>{/if}
+										{#if ev.targetProject}<span aria-hidden="true">·</span><span class="mono">
+												{ev.targetProject}
+											</span>{/if}
 										<span aria-hidden="true">·</span>
 										<span class="mono ui-num">{timeAgo(ev.createdAt)}</span>
 									</span>
@@ -348,13 +355,16 @@
 			<section class="list-foot" aria-label="Processor">
 				<div class="list-foot-head">
 					<span class="kicker">Processor</span>
-					<span class="mono ui-num">last tick {inbox.processor.lastTickAt ? timeAgo(inbox.processor.lastTickAt) : '—'}</span>
+					<span class="mono ui-num">
+						last tick {inbox.processor.lastTickAt ? timeAgo(inbox.processor.lastTickAt) : '—'}
+					</span>
 				</div>
 				<p class="list-foot-body muted">
 					{#if !inbox.processor.started}
 						Switch it on in Settings; then new items classify and run on their own, one run at a time, newest first.
 					{:else}
-						New items classify on their own; the queue starts one run at a time, newest first. Anything that needs your judgement waits in Urgent.
+						New items classify on their own; the queue starts one run at a time, newest first. Anything that needs your
+						judgement waits in Urgent.
 					{/if}
 				</p>
 			</section>

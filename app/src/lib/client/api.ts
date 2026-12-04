@@ -135,7 +135,14 @@ function authHeaders(ui: boolean): Record<string, string> {
 
 // ——— The pairing gate's probe (J5) ———
 
-export type ConnectionState = 'server-down' | 'unpaired' | 'paired';
+/** What the hosted shell knows about its server. `probing` is the word before the first probe has an answer. */
+export type ConnectionState = 'probing' | 'server-down' | 'unpaired' | 'paired';
+
+/** The hosted shell before its first probe answers: nothing has been asked yet. */
+export const PROBING: ConnectionProbe = { state: 'probing', detail: null };
+
+/** The local build, which is its own server: paired by construction, never probed. */
+export const PAIRED_LOCAL: ConnectionProbe = { state: 'paired', detail: null };
 
 /** What the hosted SPA knows about its server, in one word plus why. */
 export interface ConnectionProbe {
@@ -208,9 +215,83 @@ export async function probeConnection(opts: ProbeOptions = {}): Promise<Connecti
 	}
 }
 
-/** The one word the shell branches on. */
+/** The one word, once the probe has answered. Before that the shell reads a `connectionTracker()`, which is 'probing' until its first result. */
 export async function connectionState(opts: ProbeOptions = {}): Promise<ConnectionState> {
 	return (await probeConnection(opts)).state;
+}
+
+/** The shell's view of its server: the latest probe, readable synchronously — 'probing' before the first result. */
+export interface ConnectionTracker {
+	readonly probe: ConnectionProbe;
+	readonly state: ConnectionState;
+	/**
+	 * Probe now. Without a token (the shell's focus, 15 s and storage re-probes) it joins a probe
+	 * that is already in flight; with an entered token it always runs, so the answer is about THAT token.
+	 */
+	probeNow(token?: string | null): Promise<ConnectionProbe>;
+}
+
+export interface TrackerOptions extends ProbeOptions {
+	/** Called with every new probe, in order — the shell mirrors it into its state. */
+	onChange?: (probe: ConnectionProbe) => void;
+}
+
+/**
+ * One probe at a time, and one word to branch on before any of them has answered: `state` is
+ * 'probing' until the first result, then whatever the latest probe said. A healthz fetch that
+ * throws (a TypeError — which is also what a denied local-network permission looks like) is
+ * 'server-down', so the server-down copy is what that person reads.
+ */
+export function connectionTracker(opts: TrackerOptions = {}): ConnectionTracker {
+	const { onChange, ...probeOpts } = opts;
+	let current: ConnectionProbe = PROBING;
+	let inFlight: Promise<ConnectionProbe> | null = null;
+
+	const start = (token: string | null | undefined): Promise<ConnectionProbe> => {
+		const p: Promise<ConnectionProbe> = probeConnection({ ...probeOpts, token })
+			.catch((): ConnectionProbe => ({ state: 'server-down', detail: null }))
+			.then((r) => {
+				if (inFlight === p) inFlight = null;
+				current = r;
+				onChange?.(r);
+				return r;
+			});
+		inFlight = p;
+		return p;
+	};
+
+	return {
+		get probe() {
+			return current;
+		},
+		get state() {
+			return current.state;
+		},
+		probeNow(token?: string | null) {
+			if (token === undefined && inFlight) return inFlight;
+			return start(token);
+		}
+	};
+}
+
+// ——— Liveness ———
+
+/** What GET /healthz says: up or not, which service answered, and the ledger's schema version. */
+export interface HealthInfo {
+	status: string;
+	service: string;
+	schema: number;
+}
+
+/**
+ * The public liveness bit — no token, nothing but status, service and the schema version. Sent
+ * bare (no auth header) like the pairing probe sends it: a custom header would turn a public GET
+ * into a preflight.
+ */
+export async function health(opts: RequestOptions = {}): Promise<HealthInfo> {
+	const res = await (opts.fetch ?? fetch)(apiUrl('/healthz'), { cache: 'no-store', signal: opts.signal });
+	if (!res.ok) throw new ApiError(res.status, `healthz answered ${res.status}`, null);
+	return (await res.json()) as HealthInfo;
 }
 
 /**
@@ -312,6 +393,8 @@ export const api = {
 	setProcessorRunning: (running: boolean, opts: RequestOptions = {}) =>
 		post<ProcessorState>('/api/harness/processor', { running }, opts),
 	presence: (opts: RequestOptions = {}) => get<UiPresence>('/api/presence', opts),
+	/** The public liveness bit: status, service and the ledger's schema version. */
+	health,
 	search: (q: string, opts: RequestOptions = {}) =>
 		get<SearchResult>(`/api/search?${new URLSearchParams({ q })}`, opts),
 	/** The person's yes on a classification — the proposal's profile, or their manual pick. */

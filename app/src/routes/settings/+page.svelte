@@ -1,101 +1,144 @@
 <script lang="ts">
-	/** The last path segment — a settings page shows names, not absolute paths (the full path sits in the title). */
-	/** A models.json gotcha as a person reads it; the exact fix waits in "How to add credentials". */
-	function humanizeWarning(w: string) {
-		if (/maxTokens|output budget/i.test(w)) return 'Some models have a small output budget and may stop early — see how to fix it below.';
-		if (/baseUrl/i.test(w)) return 'One provider address carries a path pi adds itself — see how to fix it below.';
-		return w;
-	}
-	const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
-	import { onMount } from 'svelte';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import Alert from '$lib/components/ui/Alert.svelte';
+	import { onMount } from 'svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import Skeleton from '$lib/components/ui/Skeleton.svelte';
-	import { statusBadge } from '$lib/components/ui/tones';
-	import { STATUS_LABEL } from '$lib/types';
 	import Mark from '$lib/components/ui/Mark.svelte';
 	import Switch from '$lib/components/ui/Switch.svelte';
+	import Table from '$lib/components/ui/Table.svelte';
+	import Tabs from '$lib/components/ui/Tabs.svelte';
+	import { statusBadge } from '$lib/components/ui/tones';
 	import SystemCheck from '$lib/components/SystemCheck.svelte';
-	import { api, type SettingsInfo } from '$lib/client/api';
+	import { ApiError, api, serverAddress, type HealthInfo, type SettingsInfo } from '$lib/client/api';
 	import { timeAgo } from '$lib/client/format';
 	import { processorLine } from '$lib/client/processor-line';
-	import type { HarnessInfo, UiPresence } from '$lib/types';
+	import { webAppUrl } from '$lib/client/pair';
+	import { SETTINGS_TABS, SETTINGS_TAB_LABEL, settingsQuery, type SettingsTab } from '$lib/client/settings-url';
+	import { STATUS_LABEL, type HarnessInfo } from '$lib/types';
 
-	let { data }: { data: { info: SettingsInfo; harness: HarnessInfo | null; presence: UiPresence | null } } = $props();
+	// Settings, calm and tabbed (gauntlet r5, 2): one centred column, no right rail, no card inside
+	// a card — a tab bar, then groups of label/value rows separated by whitespace. Each tab is one
+	// job: Connection (get the hosted app paired, keep the server up), Checks (is everything
+	// installed — the verdict first), Runtime (what answers and what runs the work), Storage (where
+	// it all lives, and the trust model). ONE primary per tab: "Open the web app" on Connection,
+	// none anywhere else.
+	let {
+		data
+	}: { data: { tab: SettingsTab; info: SettingsInfo | null; harness: HarnessInfo | null; failure: string | null } } =
+		$props();
 
-	// Writable derived: the load's data is the base; regenerating overrides it, the next navigation resets it.
+	// Writable derived: the load's data is the base; a refresh overrides it, the next navigation resets it.
+	let tab = $derived(data.tab);
 	let info = $derived(data.info);
 	let harness = $derived(data.harness);
-	let presence = $derived(data.presence);
+	let failure = $derived(data.failure);
+
+	/** The public liveness bit: keeps "Server" honest while the tab is open, and names the ledger's schema. */
+	let health = $state<HealthInfo | null>(null);
+	let serverUp = $state(true);
 	let copied = $state(false);
 	let showToken = $state(false);
 	let busy = $state(false);
-	let error = $state<string | null>(null);
+	let toggleBusy = $state(false);
+	let credentialsOpen = $state(false);
+	let actionError = $state<string | null>(null);
 
-	// The processor row says what works in the one vocabulary (processorLine — the inbox header's and
-	// the RUNS card's words), never a fourth word of its own (gauntlet r4, B).
+	const tabs = $derived(SETTINGS_TABS.map((t) => ({ value: t, label: SETTINGS_TAB_LABEL[t] })));
+	/** The processor row says what works in the one vocabulary (processorLine — the inbox header's words). */
 	const line = $derived(processorLine(harness));
 
-	// The System view follows the processor and the live runs every 5 s while the tab is visible.
-	let sysError = $state<string | null>(null);
-	let toggleBusy = $state(false);
+	/** The last path segment — a row shows names, not absolute paths (the full path sits in the title). */
+	const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
+	/** `http://127.0.0.1:5190` → `127.0.0.1:5190` — the address as a person reads it. */
+	const bare = (url: string) => url.replace(/^https?:\/\//, '');
+	/** A models.json gotcha as a person reads it; the exact fix waits in "How to add credentials". */
+	function humanizeWarning(w: string) {
+		if (/maxTokens|output budget/i.test(w))
+			return 'Some models have a small output budget and may stop early — see how to fix it below.';
+		if (/baseUrl/i.test(w)) return 'One provider address carries a path pi adds itself — see how to fix it below.';
+		return w;
+	}
 
-	async function refreshSystem() {
+	function go(next: SettingsTab) {
+		// resolve() gives the base; the route types do not model a query string, so it is appended here.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(`${resolve('/settings')}${settingsQuery(next)}`, { keepFocus: true, noScroll: true });
+	}
+
+	// ——— Reading ———
+
+	/** Any answer at all — even a refusal — means the server is up; only a failed fetch means it is not. */
+	const reached = (r: PromiseSettledResult<unknown>) => r.status === 'fulfilled' || r.reason instanceof ApiError;
+
+	/** Re-reads the runtime and the liveness bit; the Runtime tab every 5 s, any tab when the person comes back. */
+	async function refresh() {
 		if (document.visibilityState === 'hidden') return;
-		try {
-			const [h, p] = await Promise.all([api.harness({}), api.presence({})]);
-			harness = h;
-			presence = p;
-			sysError = null;
-		} catch (e) {
-			sysError = e instanceof Error ? e.message : String(e);
+		const [h, liveness] = await Promise.allSettled([api.harness({}), api.health({})]);
+		serverUp = reached(h) || reached(liveness);
+		if (liveness.status === 'fulfilled') health = liveness.value;
+		if (h.status === 'fulfilled') {
+			harness = h.value;
+			failure = null;
+		} else {
+			failure = h.reason instanceof Error ? h.reason.message : String(h.reason);
 		}
 	}
 
 	onMount(() => {
-		void refreshSystem();
-		const t = setInterval(refreshSystem, 5000);
-		return () => clearInterval(t);
+		void api.health({}).then(
+			(h) => (health = h),
+			() => (serverUp = false)
+		);
+		const every = setInterval(() => {
+			if (tab === 'runtime') void refresh();
+		}, 5000);
+		const back = () => {
+			if (document.visibilityState === 'visible') void refresh();
+		};
+		document.addEventListener('visibilitychange', back);
+		window.addEventListener('focus', back);
+		return () => {
+			clearInterval(every);
+			document.removeEventListener('visibilitychange', back);
+			window.removeEventListener('focus', back);
+		};
 	});
 
-	async function reloadHarness() {
-		sysError = null;
-		try {
-			[harness, presence] = await Promise.all([api.harness({}), api.presence({})]);
-		} catch (e) {
-			sysError = e instanceof Error ? e.message : String(e);
-		}
+	// ——— Actions ———
+
+	/** One-click pairing (1b): the hosted app opens with the token in its fragment; `noopener` so the new window cannot reach back into this page. */
+	function openWebApp() {
+		if (!info?.appOrigin) return;
+		window.open(webAppUrl(info.appOrigin, info.token), '_blank', 'noopener');
 	}
 
 	async function toggleProcessor() {
 		if (!harness) return;
 		toggleBusy = true;
-		error = null;
+		actionError = null;
 		try {
 			harness = { ...harness, processor: await api.setProcessorRunning(!harness.processor.started) };
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
+			actionError = e instanceof Error ? e.message : String(e);
 		} finally {
 			toggleBusy = false;
 		}
 	}
 
 	async function copy() {
+		if (!info) return;
 		try {
 			await navigator.clipboard.writeText(info.token);
 			copied = true;
 			setTimeout(() => (copied = false), 1500);
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
+			actionError = e instanceof Error ? e.message : String(e);
 		}
 	}
 
-	// Regenerate is destructive (gauntlet r4, D3): every paired browser has to re-pair. Red words on
-	// an outline like every other destructive action, and confirmed by a second click on the same
-	// button — "Regenerate?" — no modal. The arm settles after 6 s.
+	// Regenerate is destructive (gauntlet r4, D3): every paired browser has to re-pair. Confirmed by
+	// a second click on the same button — "Regenerate?" — no modal. The arm settles after 6 s.
 	let armed = $state(false);
 	let armTimer: ReturnType<typeof setTimeout> | null = null;
 	async function regenerate() {
@@ -106,12 +149,14 @@
 		}
 		if (armTimer) clearTimeout(armTimer);
 		armed = false;
+		const current = info;
+		if (!current) return;
 		busy = true;
-		error = null;
+		actionError = null;
 		try {
-			info = { ...info, token: (await api.regenerateToken()).token };
+			info = { ...current, token: (await api.regenerateToken()).token };
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
+			actionError = e instanceof Error ? e.message : String(e);
 		} finally {
 			busy = false;
 		}
@@ -119,246 +164,346 @@
 </script>
 
 <svelte:head>
-	<title>Settings · monster.work</title>
+	<title>{SETTINGS_TAB_LABEL[tab]} · Settings · monster.work</title>
 </svelte:head>
 
-<header class="page-head">
-	<span class="kicker">Config</span>
-	<h1 class="page-title">Settings</h1>
-	<p class="page-sub">
-		Where this monster.work keeps its state, the one secret that lets the hosted app talk to it, whether its in-process
-		pi runtime can answer — and what is running the work right now.
-	</p>
-</header>
+<div class="settings" data-tab={tab}>
+	<!-- the eyebrow, the H1 that names the tab, and the tab bar 6px under it — no subtitle -->
+	<header class="settings-head">
+		<span class="kicker">Settings</span>
+		<h1 class="page-title">{SETTINGS_TAB_LABEL[tab]}</h1>
+	</header>
 
-{#if error}
-	<Alert variant="destructive" role="alert">{error}</Alert>
-{/if}
+	<Tabs class="settings-tabs" label="Settings tabs" controls="settings-panel" value={tab} items={tabs} onselect={go} />
 
-<!-- Two even columns on a wide screen. The verdict is the page's first element (D1): the system
-     check opens the left column unboxed — "All 10 checks pass", then the probes as a table —
-     beside it the pi runtime; the harness, the pairing token and the storage on the right; the
-     trust model spans the full width underneath. -->
-<div class="grid-2 is-even settings-grid">
-	<div class="stack settings-left">
-	<SystemCheck />
-
-	<Card kicker="pi runtime" aria-label="pi runtime">
-		{#if info.pi.authenticated}
-			<Alert variant="ok">Authenticated — a new conversation talks to <span class="mono">{info.pi.model}</span>.</Alert>
-		{:else}
-			<Alert variant="destructive">
-				pi is not authenticated — chat, grilling and classification answer with an error until credentials are added
-				below.
-			</Alert>
-		{/if}
-		{#if info.pi.error || info.pi.warnings.length > 0}
-			<div class="stack" style="margin-top:8px">
-				{#if info.pi.error}<Alert variant="destructive">{info.pi.error}</Alert>{/if}
-				{#each [...new Set(info.pi.warnings)] as warning (warning)}
-					<Alert variant="default">{humanizeWarning(warning)}</Alert>
-				{/each}
-			</div>
-		{/if}
-		<dl class="rows" style="margin-top:12px">
-			<dt>Model</dt>
-			<dd>{info.pi.model ? info.pi.model.split('/')[1] : '—'}<span class="muted"> · {info.pi.model ? info.pi.model.split('/')[0] : ''}</span></dd>
-			<dt>Lives in</dt>
-			<dd><span class="mono" title={info.pi.agentDir}>{baseName(info.pi.agentDir)}/</span> <span class="muted">under the app's data folder</span></dd>
-			<dt>Key</dt>
-			<dd>stored locally, never shown</dd>
-		</dl>
-		<!-- A div, not a p: the HTML parser closes a <p> at the first <li>, which breaks hydration. -->
-		<details class="setup" style="margin-top:12px">
-			<summary>How to add credentials</summary>
-		<div class="points" style="margin-top:8px">
-			<li>
-				Quickest: copy a working pi setup in (PowerShell) —
-				<code>
-					Copy-Item ~\.pi\agent\auth.json, ~\.pi\agent\models.json, ~\.pi\agent\settings.json {info.pi.agentDir}
-				</code>
-				omit the files you do not have.
-			</li>
-			<li>
-				By hand: <span class="mono">auth.json</span> holds a built-in provider's key, e.g.
-				<code>{'{ "anthropic": { "type": "api_key", "key": "…" } }'}</code>; <span class="mono">models.json</span> holds
-				custom OpenAI-compatible providers with an <code>apiKey</code> and a <code>baseUrl</code>.
-			</li>
-			<li>
-				An optional <span class="mono">settings.json</span> in the same folder pins the model (<code>
-					defaultProvider
-				</code>, <code>defaultModel</code>); otherwise the first available model is used.
-			</li>
-			<li>The server notices a changed file on the next message — no restart.</li>
-		</div>
-		</details>
-	</Card>
-
-		{#if harness && harness.recentRuns.length > 0}
-			<Card kicker="Recent runs" compact>
-				<ul class="recent-runs">
-					{#each harness.recentRuns as r (r.id)}
-						<li>
-							<a href={resolve(`/work/${r.itemPublicId}`)} class="recent-run">
-								<Badge variant="tag" tone={statusBadge(r.status).tone}>{STATUS_LABEL[r.status] ?? r.status}</Badge>
-								<span class="recent-run-title">{r.itemTitle}</span>
-								<span class="muted mono ui-num">{timeAgo(r.finishedAt ?? r.startedAt)}</span>
-							</a>
-							<p class="recent-run-sentence">{r.sentence}</p>
-						</li>
-					{/each}
-				</ul>
-			</Card>
-		{/if}
-	</div>
-
-	<div class="stack settings-right">
-	<Card kicker="System" aria-label="System">
-		{#if sysError}
-			<Alert variant="destructive" role="alert">
-				The runtime could not be read just now — <Button variant="link" size="sm" type="button" onclick={reloadHarness}>try again</Button>.
-				<span class="muted mono" style="font-size:11px" title={sysError}></span>
-				<Button variant="outline" size="sm" type="button" onclick={refreshSystem}>Retry</Button>
-			</Alert>
-		{:else if !harness}
-			<p class="muted" aria-busy="true">Reading the harness…</p>
-			<Skeleton class="ui-skeleton-text" />
-			<Skeleton class="ui-skeleton-text" />
-		{:else}
-			<dl class="rows sys-rows">
-				<dt>zeroshot</dt>
-				<dd>
-					{#if harness.zeroshot.onPath}<span class="mono">{harness.zeroshot.version}</span> on PATH
-					{:else}<Badge variant="tag" tone="danger">not found</Badge>{/if}
-				</dd>
-				<dt>pi runtime</dt>
-				<dd>
-					{#if harness.pi.authenticated}authenticated — <span class="mono">{harness.pi.model}</span>
-					{:else}<Badge variant="tag" tone="danger">not authenticated</Badge>{/if}
-				</dd>
-				<!-- a label/value row (P4): the control and its state on the value line; the control's
-				     explanation is one 12px muted line indented under its own row -->
-				<dt>Background processor</dt>
-				<dd>
-					<div class="sys-row-line">
-						<Switch
-							aria-label="Run the background processor"
-							checked={harness.processor.started}
-							disabled={toggleBusy || harness.processorDisabled}
-							onchange={toggleProcessor}
-						/>
-						<span class="proc-state" class:is-working={harness.processor.active}>
-							<Mark tone={harness.processor.started ? null : 'attention'} />
-							{line?.state === 'off' ? 'off' : line?.state ?? 'idle'}
-						</span>
-						<span class="muted">
-							{#if !harness.processor.started}
-								nothing starts on its own until it is switched on
-							{:else if line?.verb}
-								{line.text}{#if line.waiting > 0} · {line.waiting} waiting{/if}
-								· since {harness.processor.startedAt ? timeAgo(harness.processor.startedAt) : 'just now'}
-							{:else}
-								{harness.processor.queueDepth > 0 ? `${harness.processor.queueDepth} waiting for a slot` : 'the queue is clear'}
-							{/if}
-							<span class="ui-num">
-								· {harness.processor.ticks} ticks{#if harness.processor.lastTickAt}
-									· last {timeAgo(harness.processor.lastTickAt)}{/if}
-							</span>
-						</span>
-					</div>
-					<p class="sys-row-help">
-						Every 5 s: classify the newest item, confirm a sound proposal, start one run at a time. It never approves a delivery and never retries a failed run.
-					</p>
-					{#if harness.processorDisabled || harness.processor.lastError}
-						<div class="stack" style="margin-top:10px">
-							{#if harness.processorDisabled}
-								<Alert variant="default">Switched off by <code>MONSTER_NO_PROCESSOR</code> — the toggle is inert.</Alert>
-							{/if}
-							{#if harness.processor.lastError}
-								<Alert variant="destructive">{harness.processor.lastError}</Alert>
-							{/if}
-						</div>
-					{/if}
-				</dd>
-				<dt>Live runs</dt>
-				<dd>
-					{#if harness.liveRuns.length === 0}
-						<span class="muted">none</span>
-					{:else}
-						<ul class="points" style="margin:0">
-							{#each harness.liveRuns as run (run.id)}
-								<li>
-									<a href={resolve(`/work/${run.publicId}`)}>{run.title}</a>
-									<span class="muted mono ui-num"> · #{run.id} · since {timeAgo(run.startedAt)}</span>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				</dd>
-				<dt>Webapp open</dt>
-				<dd>
-					{#if !presence}
-						<span class="muted">unknown</span>
-					{:else if presence.uiOpen}
-						open — this tab, just now
-					{:else}
-						no — {presence.lastUiPollAt
-							? `last seen ${timeAgo(new Date(presence.lastUiPollAt).toISOString())}`
-							: 'never polled'}
-					{/if}
-				</dd>
-			</dl>
-		{/if}
-	</Card>
-		<Card kicker="Pairing token">
-			<p class="muted" style="margin:0 0 12px">
-				Generated at first boot. The hosted app at <span class="mono">{info.appOrigin ?? '(none allowed yet — start the server with the hosted origin set)'}</span>
-				must present it on every cross-origin call; anything else is refused. Same-origin local traffic never needs it.
+	<div id="settings-panel" class="settings-panel" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="-1">
+		{#if !info}
+			<p class="read-line" role="status">
+				Couldn't read this server's settings{failure ? ` — ${failure}` : ''}.
+				<Button variant="link" size="sm" type="button" onclick={() => invalidateAll()}>Retry</Button>
 			</p>
-			<!-- the secret is masked until asked for; Copy always copies the real token -->
-			<div class="token" class:masked={!showToken}>{showToken ? info.token : '•'.repeat(8) + ' ' + info.token.slice(-4)}</div>
-			<!-- three quiet buttons of one size: Reveal and Copy are outline, Regenerate is the same
-			     button in red (D3) — one family, the colour carries the meaning; a second click confirms -->
-			<div class="inline" style="margin-top:12px">
-				<Button variant="outline" size="sm" type="button" onclick={() => (showToken = !showToken)}>{showToken ? 'Hide' : 'Reveal'}</Button>
-				<Button variant="outline" size="sm" type="button" onclick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
-				<Button variant="destructive-outline" size="sm" type="button" onclick={regenerate} disabled={busy} aria-pressed={armed}>
-					{busy ? 'Regenerating…' : armed ? 'Regenerate?' : 'Regenerate'}
-				</Button>
-			</div>
-		</Card>
-
-		<Card kicker="Storage" compact>
-			<dl class="rows">
-				<dt>Everything lives in</dt>
-				<dd><span class="mono" title={info.home}>…/{baseName(info.home)}/</span></dd>
-				<dt>The ledger</dt>
-				<dd><span class="mono" title={info.dbPath}>{baseName(info.dbPath)}</span></dd>
-				<dt>Each item's files</dt>
-				<dd><span class="mono" title={info.itemsDir}>…/{baseName(info.itemsDir)}/</span></dd>
-				<dt>Port</dt>
-				<dd><span class="mono">{info.port}</span></dd>
-				<!-- zeroshot belongs to the checks table (D2), not to storage -->
+		{:else if tab === 'connection'}
+			<dl class="kv">
+				<div class="kv-row">
+					<dt>Server</dt>
+					<dd class="kv-line">
+						{#if serverUp}
+							<Mark tone="ok" /><span>running on <span class="mono">{bare(serverAddress())}</span></span>
+						{:else}
+							<Mark tone="danger" /><span>not running — <a href="monster://launch">Launch monster.work</a></span>
+						{/if}
+					</dd>
+				</div>
+				<div class="kv-row">
+					<dt>Hosted app</dt>
+					<dd class="kv-line">
+						{#if info.appOrigin}
+							<span class="mono" title={info.appOrigin}>{bare(info.appOrigin)}</span>
+						{:else}
+							<span>not configured — set <code>APP_ORIGIN</code> on this server</span>
+						{/if}
+					</dd>
+				</div>
 			</dl>
-		</Card>
 
+			<!-- the job, as one figure: the tab's one primary and its one line -->
+			<section class="settings-section" aria-label="Open the web app">
+				<Button
+					type="button"
+					onclick={openWebApp}
+					disabled={!info.appOrigin}
+					title={info.appOrigin ? undefined : 'Set APP_ORIGIN on this server to enable the hosted app'}
+				>
+					Open the web app
+				</Button>
+				<p class="section-lede muted">Pairs this browser in one step. For another device, use the token.</p>
+			</section>
 
+			<details class="disclose">
+				<summary>Pair another device or browser</summary>
+				<div class="disclose-body">
+					<!-- the secret is masked until asked for; Copy always copies the real token -->
+					<div class="token-row">
+						<span class="token" class:masked={!showToken}>
+							{showToken ? info.token : '•'.repeat(8) + ' ' + info.token.slice(-4)}
+						</span>
+						<Button
+							variant="outline"
+							size="sm"
+							type="button"
+							onclick={() => (showToken = !showToken)}
+							aria-pressed={showToken}
+						>
+							{showToken ? 'Hide' : 'Reveal'}
+						</Button>
+						<Button variant="outline" size="sm" type="button" onclick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
+					</div>
+					<p class="kv-help">
+						{#if info.appOrigin}
+							Open {bare(info.appOrigin)} and paste the token.
+						{:else}
+							Not possible yet — set <code>APP_ORIGIN</code> on this server first.
+						{/if}
+					</p>
+				</div>
+			</details>
+
+			<details class="disclose">
+				<summary>Advanced</summary>
+				<dl class="kv disclose-body">
+					<!-- two installers that live in the app folder, named where a person looks for them -->
+					<div class="kv-row">
+						<dt>Start at login</dt>
+						<dd>
+							<div class="kv-line"><code>npm run install-autostart</code></div>
+							<p class="kv-help">
+								In the app folder, on Windows: a hidden Startup-folder script starts the server at every logon. Undo
+								with <code>npm run uninstall-autostart</code>.
+							</p>
+						</dd>
+					</div>
+					<div class="kv-row">
+						<dt>Launch from the web</dt>
+						<dd>
+							<div class="kv-line"><code>npm run install-launcher</code></div>
+							<p class="kv-help">
+								Registers the <code>monster://</code> link for this user, so the website's Launch button can start the app.
+							</p>
+						</dd>
+					</div>
+					<div class="kv-row">
+						<dt>Regenerate token</dt>
+						<dd>
+							<div class="kv-line">
+								<Button
+									variant="destructive-outline"
+									size="sm"
+									type="button"
+									onclick={regenerate}
+									disabled={busy}
+									aria-pressed={armed}
+								>
+									{busy ? 'Regenerating…' : armed ? 'Regenerate?' : 'Regenerate'}
+								</Button>
+								<span class="muted">Every paired browser will need to pair again.</span>
+							</div>
+						</dd>
+					</div>
+				</dl>
+			</details>
+		{:else if tab === 'checks'}
+			<SystemCheck />
+		{:else if tab === 'runtime'}
+			{#if !harness}
+				{#if failure}
+					<p class="read-line" role="status">
+						Couldn't read the runtime — {failure}. <Button variant="link" size="sm" type="button" onclick={refresh}>
+							Retry
+						</Button>
+					</p>
+				{:else}
+					<p class="read-line muted" role="status" aria-busy="true">Reading…</p>
+				{/if}
+			{:else}
+				<dl class="kv">
+					<div class="kv-row">
+						<dt>pi runtime</dt>
+						<dd>
+							<div class="kv-line">
+								{#if harness.pi.authenticated}
+									<Mark tone="ok" /><span>
+										authenticated — <span class="mono">{harness.pi.model?.split('/')[1] ?? harness.pi.model}</span><span
+											class="muted"
+										>
+											· {harness.pi.model?.split('/')[0]}
+										</span>
+									</span>
+								{:else}
+									<Mark tone="danger" /><span>not authenticated</span>
+								{/if}
+							</div>
+							{#each [...new Set(harness.pi.warnings)] as warning (warning)}
+								<p class="kv-help">{humanizeWarning(warning)}</p>
+							{/each}
+							{#if harness.pi.error}<p class="kv-help is-bad">{harness.pi.error}</p>{/if}
+							<p class="kv-help">
+								Lives in <span class="mono" title={harness.pi.agentDir}>…/{baseName(harness.pi.agentDir)}/</span> under
+								the app's data folder{#if harness.pi.authenticated}
+									· the key is stored locally, never shown{:else}
+									— <Button variant="link" size="sm" type="button" onclick={() => (credentialsOpen = true)}>
+										add credentials
+									</Button>{/if}.
+							</p>
+						</dd>
+					</div>
+					<!-- the version lives here; whether zeroshot is on PATH is a check's sentence, not this row's -->
+					<div class="kv-row">
+						<dt>zeroshot</dt>
+						<dd class="kv-line">
+							{#if harness.zeroshot.onPath}
+								<span class="mono">{harness.zeroshot.version}</span>
+							{:else}
+								<Mark tone="danger" />
+								<span>not found.</span>
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() gives the route; its query string is appended here -->
+								<a href={`${resolve('/settings')}${settingsQuery('checks')}`}>The fix is in Checks</a>
+							{/if}
+						</dd>
+					</div>
+					<!-- the control and its state on the value line; its explanation one 12px muted line under its own row -->
+					<div class="kv-row">
+						<dt>Background processor</dt>
+						<dd>
+							<div class="kv-line">
+								<Switch
+									aria-label="Run the background processor"
+									checked={harness.processor.started}
+									disabled={toggleBusy || harness.processorDisabled}
+									onchange={toggleProcessor}
+								/>
+								<span class="proc-state" class:is-working={harness.processor.active}>
+									<Mark tone={harness.processor.started ? null : 'attention'} />
+									{line?.state === 'off' ? 'off' : (line?.state ?? 'idle')}
+								</span>
+								<span class="muted">
+									{#if !harness.processor.started}
+										nothing starts on its own until it is switched on
+									{:else if line?.verb}
+										{line.text}{#if line.waiting > 0}
+											· {line.waiting} waiting{/if}
+										· since {harness.processor.startedAt ? timeAgo(harness.processor.startedAt) : 'just now'}
+									{:else}
+										{harness.processor.queueDepth > 0
+											? `${harness.processor.queueDepth} waiting for a slot`
+											: 'the queue is clear'}
+									{/if}
+									<span class="ui-num">
+										· {harness.processor.ticks} ticks{#if harness.processor.lastTickAt}
+											· last {timeAgo(harness.processor.lastTickAt)}{/if}
+									</span>
+								</span>
+							</div>
+							<p class="kv-help">
+								Every 5 s: classify the newest item, confirm a sound proposal, start one run at a time. It never
+								approves a delivery and never retries a failed run.
+							</p>
+							{#if harness.processorDisabled}<p class="kv-help">
+									Switched off by <code>MONSTER_NO_PROCESSOR</code> — the toggle is inert.
+								</p>{/if}
+							{#if harness.processor.lastError}<p class="kv-help is-bad">{harness.processor.lastError}</p>{/if}
+						</dd>
+					</div>
+					<div class="kv-row">
+						<dt>Live runs</dt>
+						<dd class="kv-line">
+							{#if harness.liveRuns.length === 0}
+								<span class="muted">none</span>
+							{:else}
+								<ul class="points runs-live">
+									{#each harness.liveRuns as run (run.id)}
+										<li>
+											<a href={resolve(`/work/${run.publicId}`)}>{run.title}</a><span class="muted">
+												· since {timeAgo(run.startedAt)}
+											</span>
+										</li>
+									{/each}
+								</ul>
+							{/if}
+						</dd>
+					</div>
+				</dl>
+
+				<details class="disclose" bind:open={credentialsOpen}>
+					<summary>How to add credentials</summary>
+					<!-- A div, not a p: the HTML parser closes a <p> at the first <li>, which breaks hydration. -->
+					<div class="disclose-body points">
+						<li>
+							Quickest: copy a working pi setup in (PowerShell) —
+							<code>
+								Copy-Item ~\.pi\agent\auth.json, ~\.pi\agent\models.json, ~\.pi\agent\settings.json {harness.pi
+									.agentDir}
+							</code>
+							omit the files you do not have.
+						</li>
+						<li>
+							By hand: <span class="mono">auth.json</span> holds a built-in provider's key, e.g.
+							<code>{'{ "anthropic": { "type": "api_key", "key": "…" } }'}</code>; <span class="mono">models.json</span>
+							holds custom OpenAI-compatible providers with an <code>apiKey</code> and a <code>baseUrl</code>.
+						</li>
+						<li>
+							An optional <span class="mono">settings.json</span> in the same folder pins the model (<code>
+								defaultProvider
+							</code>, <code>defaultModel</code>); otherwise the first available model is used.
+						</li>
+						<li>The server notices a changed file on the next message — no restart.</li>
+					</div>
+				</details>
+
+				<section class="settings-section" aria-label="Recent runs">
+					<span class="kicker">Recent runs</span>
+					{#if harness.recentRuns.length === 0}
+						<p class="read-line muted">No run has finished yet.</p>
+					{:else}
+						<!-- run · item · status · when: one line each, the sentence in the item's title -->
+						<Table class="runs" caption="Recent runs" columns={['Run', 'Item', 'Status', 'When']}>
+							{#each harness.recentRuns as r (r.id)}
+								<tr>
+									<th scope="row" class="ui-num" title={r.runId ?? undefined}>
+										#{r.id}{#if r.runId}<span class="muted"> · {r.runId}</span>{/if}
+									</th>
+									<td class="runs-item">
+										<a href={resolve(`/work/${r.itemPublicId}`)} title={r.sentence}>{r.itemTitle}</a>
+									</td>
+									<td>
+										<Badge variant="tag" tone={statusBadge(r.status).tone}>{STATUS_LABEL[r.status] ?? r.status}</Badge>
+									</td>
+									<td class="ui-num">{timeAgo(r.finishedAt ?? r.startedAt)}</td>
+								</tr>
+							{/each}
+						</Table>
+					{/if}
+				</section>
+			{/if}
+		{:else}
+			<dl class="kv">
+				<div class="kv-row">
+					<dt>Data home</dt>
+					<dd class="kv-line"><span class="mono">{info.home}</span></dd>
+				</div>
+				<div class="kv-row">
+					<dt>Database</dt>
+					<dd class="kv-line"><span class="mono">{info.dbPath}</span></dd>
+				</div>
+				<div class="kv-row">
+					<dt>Items</dt>
+					<dd class="kv-line"><span class="mono">{info.itemsDir}</span></dd>
+				</div>
+				<div class="kv-row">
+					<dt>Schema</dt>
+					<dd class="kv-line">
+						{#if health}<span class="mono">{health.schema}</span>{:else}<span class="muted">—</span>{/if}
+					</dd>
+				</div>
+				<div class="kv-row">
+					<dt>Port</dt>
+					<dd class="kv-line"><span class="mono">{info.port}</span></dd>
+				</div>
+			</dl>
+
+			<section class="settings-section" aria-label="Trust model">
+				<span class="kicker">Trust model</span>
+				<p class="trust">
+					The server binds loopback only and answers only <code>127.0.0.1:{info.port}</code> or a loopback
+					<code>localhost:{info.port}</code> — anything else is turned away. A request from a web page must come from
+					the allowed hosted origin <em>and</em> present the pairing token; only the liveness check is public, and it says
+					nothing more than "up". There are no accounts: one operator, one machine, one static secret kept in the hosted app's
+					localStorage.
+				</p>
+			</section>
+		{/if}
+
+		{#if actionError}
+			<p class="read-line is-bad" role="alert">{actionError}</p>
+		{/if}
 	</div>
-
-	<Card kicker="Trust model" class="span-all" aria-label="Trust model">
-		<ul class="points">
-			<li>
-				The server binds loopback only and answers only <code>127.0.0.1:{info.port}</code> /
-				a loopback <code>localhost:{info.port}</code> Host header — anything else is turned away.
-			</li>
-			<li>
-				A request from a web page must come from the allowed hosted origin <em>and</em> present the pairing token;
-				only the liveness check is public, and it says nothing more than "up".
-			</li>
-			<li>
-				There are no accounts (no Better Auth): one operator, one machine, one static secret kept in the hosted app's
-				localStorage.
-			</li>
-		</ul>
-	</Card>
 </div>

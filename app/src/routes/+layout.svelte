@@ -4,8 +4,18 @@
 	import { base, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { api, isHosted, probeConnection, TOKEN_STORAGE_KEY, UNPAIRED_EVENT, type ConnectionProbe } from '$lib/client/api';
+	import {
+		api,
+		connectionTracker,
+		isHosted,
+		PAIRED_LOCAL,
+		PROBING,
+		TOKEN_STORAGE_KEY,
+		UNPAIRED_EVENT,
+		type ConnectionProbe
+	} from '$lib/client/api';
 	import { normalizeBoard } from '$lib/client/board';
+	import { stripFragment, takeHandoffToken } from '$lib/client/pair';
 	import PairingGate from '$lib/components/PairingGate.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 
@@ -18,30 +28,20 @@
 
 	// The pairing gate (J5): the hosted SPA renders nothing of the ledger until its server accepts
 	// this page. Locally the build has no API prefix and the gate can never render; in the hosted
-	// build the first probe is out before the first paint and the canvas is the gate's until it
-	// answers 'paired'. Re-probed on focus, every 15 s while not paired, when another tab changes
-	// the token, and whenever any call comes back 401 (a regenerated token).
-	let conn = $state<ConnectionProbe | null>(isHosted ? null : { state: 'paired', detail: null });
-	const paired = $derived(conn?.state === 'paired');
+	// build the canvas is the gate's from the first paint — 'probing' until the first probe answers —
+	// until it says 'paired'. Re-probed on focus, every 15 s while not paired, when another tab
+	// changes the token, and whenever any call comes back 401 (a regenerated token). One tracker
+	// holds the latest probe; the shell mirrors it into `conn`.
+	let conn = $state<ConnectionProbe>(isHosted ? PROBING : PAIRED_LOCAL);
+	const paired = $derived(conn.state === 'paired');
 	let pairing = $state(false);
-	let probing = false;
-
-	async function probe(token?: string | null): Promise<ConnectionProbe> {
-		if (probing) return conn ?? { state: 'server-down', detail: null };
-		probing = true;
-		try {
-			conn = await probeConnection(token === undefined ? {} : { token });
-		} finally {
-			probing = false;
-		}
-		return conn;
-	}
+	const tracker = connectionTracker({ onChange: (probe) => (conn = probe) });
 
 	/** The Pair button: the entered token is tried before it is stored; a refused one never lands in localStorage. */
 	async function pair(token: string) {
 		pairing = true;
 		try {
-			const r = await probe(token);
+			const r = await tracker.probeNow(token);
 			if (r.state === 'paired') {
 				window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
 				// the page's loads ran (and were refused) behind the gate: run them again, now paired
@@ -50,6 +50,27 @@
 		} finally {
 			pairing = false;
 		}
+	}
+
+	/**
+	 * The fragment leaves the address bar without touching the history entry: same entry, same
+	 * router state (pair.ts stripFragment says why — never `null`, never kit's own replaceState).
+	 */
+	const strip = () => stripFragment(window.history, window.location);
+
+	/**
+	 * The one-click handoff (gauntlet r5, 1a): a token handed over in the URL fragment — which a
+	 * browser never sends to any server — is stored and taken back out of the address bar, then the
+	 * normal probe reads it from storage. The page's loads ran behind the gate without it, so they
+	 * run again once the server has accepted it. True when a token was handed over.
+	 */
+	function handoff(): boolean {
+		const handed = takeHandoffToken(window.location, window.localStorage, strip);
+		if (!handed) return false;
+		void tracker.probeNow().then((r) => {
+			if (r.state === 'paired') void invalidateAll();
+		});
+		return true;
 	}
 
 	// Which nav item is the page we are on (without the base path, and without any query). An item
@@ -88,20 +109,23 @@
 				clearInterval(t);
 			};
 		}
-		void probe();
+		// At boot, and again whenever a pairing link is followed inside this very tab: a change of
+		// fragment is a hashchange there, not a load, so onMount would never see it.
+		if (!handoff()) void tracker.probeNow();
 		const reprobe = () => {
-			if (conn?.state !== 'paired') void probe();
+			if (conn.state !== 'paired') void tracker.probeNow();
 		};
 		const onUnpaired = () => {
-			if (conn?.state === 'paired') void probe();
+			if (conn.state === 'paired') void tracker.probeNow();
 		};
 		const onStorage = (e: StorageEvent) => {
-			if (e.key === TOKEN_STORAGE_KEY) void probe();
+			if (e.key === TOKEN_STORAGE_KEY) void tracker.probeNow();
 		};
 		const every = setInterval(reprobe, 15_000);
 		window.addEventListener('focus', reprobe);
 		window.addEventListener('storage', onStorage);
 		window.addEventListener(UNPAIRED_EVENT, onUnpaired);
+		window.addEventListener('hashchange', handoff);
 		return () => {
 			alive = false;
 			clearInterval(t);
@@ -109,6 +133,7 @@
 			window.removeEventListener('focus', reprobe);
 			window.removeEventListener('storage', onStorage);
 			window.removeEventListener(UNPAIRED_EVENT, onUnpaired);
+			window.removeEventListener('hashchange', handoff);
 		};
 	});
 </script>
@@ -125,24 +150,97 @@
 		<aside class="rail-shell" aria-label="Primary">
 			<a class="rail-mark" href={resolve('/')} aria-label="monster.work — conductor" title="monster.work">
 				<span class="rail-mark-glyph" aria-hidden="true">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
 						<path d="M4 17V7l4 6 4-6 4 6 4-6v10" />
 					</svg>
 				</span>
 			</a>
 			<nav class="rail-nav">
-				<a class="rail-item" href={resolve('/')} aria-current={current === '/' ? 'page' : undefined} aria-label="Conductor" data-tip="Conductor">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9" /><path d="M12 8v4l2.5 2.5" /></svg>
+				<a
+					class="rail-item"
+					href={resolve('/')}
+					aria-current={current === '/' ? 'page' : undefined}
+					aria-label="Conductor"
+					data-tip="Conductor"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M21 12a9 9 0 1 1-9-9" /><path d="M12 8v4l2.5 2.5" />
+					</svg>
 				</a>
-				<a class="rail-item" href={resolve('/inbox')} aria-current={current === '/inbox' ? 'page' : undefined} aria-label="Inbox{unread > 0 ? `, ${unread} unread` : ''}" data-tip="Inbox">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z" /><path d="M4 13h4l2 3h4l2-3h4" /></svg>
+				<a
+					class="rail-item"
+					href={resolve('/inbox')}
+					aria-current={current === '/inbox' ? 'page' : undefined}
+					aria-label="Inbox{unread > 0 ? `, ${unread} unread` : ''}"
+					data-tip="Inbox"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M4 4h16v16H4z" /><path d="M4 13h4l2 3h4l2-3h4" />
+					</svg>
 					{#if unread > 0}<span class="rail-badge ui-num" aria-hidden="true">{unread}</span>{/if}
 				</a>
-				<a class="rail-item" href={resolve('/inbox/new')} aria-current={current === '/inbox/new' ? 'page' : undefined} aria-label="New item" data-tip="New item">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+				<a
+					class="rail-item"
+					href={resolve('/inbox/new')}
+					aria-current={current === '/inbox/new' ? 'page' : undefined}
+					aria-label="New item"
+					data-tip="New item"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M12 5v14M5 12h14" />
+					</svg>
 				</a>
-				<a class="rail-item" href={resolve('/settings')} aria-current={current === '/settings' ? 'page' : undefined} aria-label="Settings" data-tip="Settings">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+				<a
+					class="rail-item"
+					href={resolve('/settings')}
+					aria-current={current === '/settings' ? 'page' : undefined}
+					aria-label="Settings"
+					data-tip="Settings"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<circle cx="12" cy="12" r="3" /><path
+							d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+						/>
+					</svg>
 				</a>
 			</nav>
 			<div class="rail-foot">
@@ -154,5 +252,5 @@
 		</main>
 	</div>
 {:else}
-		<PairingGate probe={conn} {pairing} onpair={pair} />
-	{/if}
+	<PairingGate probe={conn} {pairing} onpair={pair} />
+{/if}

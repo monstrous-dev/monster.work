@@ -59,6 +59,47 @@ export function targetPath(arg) {
 	return /^\/[A-Za-z0-9_-]*(\/[A-Za-z0-9_-]+)*$/.test(p) ? p : '/';
 }
 
+/**
+ * True when the launch asked for the hosted surface: `monster://launch/hosted`, or any launch URL
+ * carrying `surface=hosted`. Everything else opens the local app, exactly as before.
+ */
+export function hostedRequested(arg) {
+	if (typeof arg !== 'string') return false;
+	let u;
+	try {
+		u = new URL(arg);
+	} catch {
+		return false;
+	}
+	if (u.protocol !== 'monster:' || u.host !== 'launch') return false;
+	if (u.searchParams.get('surface') === 'hosted') return true;
+	return /^\/hosted\/?$/.test(u.pathname || '');
+}
+
+/**
+ * The pairing handoff: this machine's token, so `monster://launch/hosted` can open the hosted app
+ * already paired. A loopback request with no Origin passes the gate untouched (the same way curl
+ * reads it), and the token only ever travels in a URL fragment — never sent to any server.
+ * Returns null when the server does not answer or APP_ORIGIN is not configured.
+ */
+export async function fetchHandoff(baseUrl, { fetchImpl = fetch, timeoutMs = PROBE_TIMEOUT_MS } = {}) {
+	try {
+		const res = await fetchImpl(`${baseUrl}/api/settings`, { signal: AbortSignal.timeout(timeoutMs) });
+		if (!res.ok) return null;
+		const body = await res.json();
+		const appOrigin = typeof body?.appOrigin === 'string' && body.appOrigin ? body.appOrigin : null;
+		const token = typeof body?.token === 'string' && body.token ? body.token : null;
+		return appOrigin && token ? { appOrigin, token } : null;
+	} catch {
+		return null;
+	}
+}
+
+/** The hosted URL for a handoff: origin + the token in the fragment (stripped by the app on boot). */
+export function hostedUrl({ appOrigin, token }) {
+	return `${String(appOrigin).replace(/\/+$/, '')}/#token=${encodeURIComponent(token)}`;
+}
+
 /** One liveness probe: true only on a 200 from /healthz. Never throws. */
 export async function probeHealth(baseUrl, { fetchImpl = fetch, timeoutMs = PROBE_TIMEOUT_MS } = {}) {
 	try {
@@ -182,12 +223,23 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
 	const { spawnImpl = spawn, fetchImpl = fetch, platform = process.platform, log = console.error, wait = {} } = deps;
 	await loadDotEnv();
 	const t = resolveTarget();
+	const hosted = hostedRequested(argv[0]);
 	const url = t.baseUrl + targetPath(argv[0]);
 	const note = logger(path.join(t.logsDir, 'launch.log'));
 
+	/** Where to send the browser once the server is known to be up. */
+	const destination = async () => {
+		if (!hosted) return url;
+		const handoff = await fetchHandoff(t.baseUrl, { fetchImpl });
+		if (handoff) return hostedUrl(handoff);
+		// No APP_ORIGIN or no token: open the hosted app anyway — its gate says how to pair.
+		return 'https://app.monster.work/';
+	};
+
 	if (await probeHealth(t.baseUrl, { fetchImpl })) {
-		note(`already up — opened ${url}`);
-		openBrowser(url, { platform, spawnImpl });
+		const target = await destination();
+		note(`already up — opened ${hosted ? 'the hosted app' : target}`);
+		openBrowser(target, { platform, spawnImpl });
 		return 0;
 	}
 
@@ -205,14 +257,16 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
 		const why = portTakenInLog(logPath)
 			? `port ${t.port} is taken but /healthz did not answer — see ${logPath}`
 			: `the server did not answer within ${Math.round(START_TIMEOUT_MS / 1000)} s — see ${logPath}`;
-		log(`[monster.work] ${why}. Opening ${url} anyway.`);
+		const target = await destination();
+		log(`[monster.work] ${why}. Opening ${hosted ? 'the hosted app' : target} anyway.`);
 		note(`timeout (pid ${spawned.pid})`);
-		openBrowser(url, { platform, spawnImpl });
+		openBrowser(target, { platform, spawnImpl });
 		return 1;
 	}
 
-	note(`up after ${waited} ms (pid ${spawned.pid}) — opened ${url}`);
-	openBrowser(url, { platform, spawnImpl });
+	const target = await destination();
+	note(`up after ${waited} ms (pid ${spawned.pid}) — opened ${hosted ? 'the hosted app' : target}`);
+	openBrowser(target, { platform, spawnImpl });
 	return 0;
 }
 

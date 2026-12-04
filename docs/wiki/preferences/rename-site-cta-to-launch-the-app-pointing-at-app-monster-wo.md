@@ -1,0 +1,11 @@
+---
+type: Preference
+title: Rename site CTA to "Launch the app" pointing at app.monster.work
+description: "The user wants the monster.work launch CTA relabeled to **"Launch the app"** and to open `https://app.monster.work`. Also remove the "continue from chief" eleme"
+tags: [copy, site, cta]
+timestamp: "2026-12-04T14:00:50.976Z"
+---
+
+# Rename site CTA to "Launch the app" pointing at app.monster.work
+
+The user wants the monster.work launch CTA relabeled to **"Launch the app"** and to open `https://app.monster.work`. Also remove the "continue from chief" element and the "chief continues as monster.work" copy — the intent is a fresh rebuild of the same idea, live at `app.monster.work`.

@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS_TAB, parseSettingsTab, SETTINGS_TABS, settingsQuery } from '$lib/client/settings-url';
+
+// The settings page's tab param (gauntlet r5, 2a/3): URL-driven like the inbox's.
+
+describe('parseSettingsTab — ?tab= to a tab', () => {
+	it('knows the four tabs, in order, with connection first', () => {
+		expect(SETTINGS_TABS).toEqual(['connection', 'checks', 'runtime', 'storage']);
+		expect(DEFAULT_SETTINGS_TAB).toBe('connection');
+	});
+
+	it('reads each tab', () => {
+		expect(parseSettingsTab('connection')).toBe('connection');
+		expect(parseSettingsTab('checks')).toBe('checks');
+		expect(parseSettingsTab('runtime')).toBe('runtime');
+		expect(parseSettingsTab('storage')).toBe('storage');
+	});
+
+	it('an absent tab is the default', () => {
+		expect(parseSettingsTab(null)).toBe('connection');
+		expect(parseSettingsTab(undefined)).toBe('connection');
+		expect(parseSettingsTab('')).toBe('connection');
+	});
+
+	it('an invalid tab is the default — a stale link never fails', () => {
+		expect(parseSettingsTab('system')).toBe('connection');
+		expect(parseSettingsTab('CHECKS')).toBe('connection');
+		expect(parseSettingsTab(' checks ')).toBe('connection');
+		expect(parseSettingsTab('urgent')).toBe('connection');
+	});
+});
+
+describe('settingsQuery — a tab to its query string', () => {
+	it('leaves the default out', () => {
+		expect(settingsQuery('connection')).toBe('');
+		expect(settingsQuery(null)).toBe('');
+		expect(settingsQuery('nope')).toBe('');
+	});
+
+	it('names every other tab', () => {
+		expect(settingsQuery('checks')).toBe('?tab=checks');
+		expect(settingsQuery('runtime')).toBe('?tab=runtime');
+		expect(settingsQuery('storage')).toBe('?tab=storage');
+	});
+});
