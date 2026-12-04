@@ -170,8 +170,7 @@
 <div class="settings" data-tab={tab}>
 	<!-- the eyebrow, the H1 that names the tab, and the tab bar 6px under it — no subtitle -->
 	<header class="settings-head">
-		<span class="kicker">Settings</span>
-		<h1 class="page-title">{SETTINGS_TAB_LABEL[tab]}</h1>
+		<h1 class="page-title">Settings</h1>
 	</header>
 
 	<Tabs class="settings-tabs" label="Settings tabs" controls="settings-panel" value={tab} items={tabs} onselect={go} />
