@@ -168,6 +168,11 @@
 		<h1 class="page-title">Inbox</h1>
 		<div class="page-sub">
 			<span title={count.unread > 0 ? unreadTitle : undefined}>{headline}</span>
+			{#if tab === 'urgent' && count.total === 0 && inbox.counts.tabs.open.total > 0}
+				<!-- calm mailbox kept: nothing needs you, but your filed work is one click away -->
+				<span aria-hidden="true">·</span>
+				<a href={resolve('/inbox?tab=open')}>Open the board — {inbox.counts.tabs.open.total}</a>
+			{/if}
 			<span aria-hidden="true">·</span>
 			<a href={resolve('/inbox/new')}>File a new item</a>
 		</div>

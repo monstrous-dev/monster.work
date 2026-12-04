@@ -254,9 +254,12 @@ export function enrichBoard(items: ReadonlyArray<WorkItemWithRun>, now: () => nu
 export function getWorkItemDetail(publicId: string, database: DatabaseSync = db()): WorkItemDetail | null {
 	const item = getWorkItemByPublicId(publicId, database);
 	if (!item) return null;
-	const board = enrichBoard([item])[0];
+	// Enrich against the whole live board, never the item alone: `blocked` needs the blocker's
+	// status (the byPublicId lookup) and `blocking` needs whoever waits on this item — a single-item
+	// list can never produce either, so an item's own page would contradict its Inbox row.
+	const enriched = enrichBoard(readItems(database)).find((i) => i.id === item.id) ?? enrichBoard([item])[0];
 	return {
-		...board,
+		...enriched,
 		blocks: readItems(database)
 			.filter((i) => ACTIVE.has(i.status) && i.blockedBy.includes(item.publicId))
 			.map((i) => i.publicId),
@@ -555,7 +558,8 @@ export function finishRun(runId: number, outcome: RunOutcome, database: Database
 			const level = deliveryLevelOf(row.deliveryLevel);
 			const itemStatus = statusForRun(outcome.status, level);
 			const summary = receiptSummary(receipt);
-			const error = receiptError(receipt) ?? 'zeroshot reported a failure without a plain summary — see the raw receipt';
+			const error =
+				receiptError(receipt) ?? 'zeroshot reported a failure without a plain summary — see the raw receipt';
 			const label = `run #${runId}`;
 			const note =
 				outcome.status === 'failed' ? error : outcome.status === 'review' ? 'the run paused for a review' : null;

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api } from '$lib/client/api';
-	import { profileLabel } from '$lib/client/format';
+	import { profileLabel, profileRecipe } from '$lib/client/format';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -74,6 +74,7 @@
 					→ no target project
 				</span>{/if}
 		</div>
+		<p class="muted" style="margin:6px 0 0">{profileRecipe(proposal.profile)}</p>
 		<!-- the rationale in one line (C1): the card no longer paraphrases the spec; the full words in the
 		     title, a click unfolds them -->
 		{#if proposal.rationale}
@@ -140,6 +141,7 @@
 							<option value={name}>{name}</option>
 						{/each}
 					</Select>
+					<span class="ui-help">{profileRecipe(pickProfile)}</span>
 				</label>
 				<label class="ui-field">
 					<span class="ui-field-label">Target project</span>

@@ -2,7 +2,15 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/client/api';
-	import { DELIVERY_LABEL, EVENT_LABEL, profileLabel, statusLabel, timeAgo } from '$lib/client/format';
+	import {
+		DELIVERY_LABEL,
+		DELIVERY_WIRED,
+		EVENT_LABEL,
+		profileLabel,
+		profileRecipe,
+		statusLabel,
+		timeAgo
+	} from '$lib/client/format';
 	import { nextActionFor } from '$lib/client/next-action';
 	import { feedHeadline } from '$lib/prose';
 	import Alert from '$lib/components/ui/Alert.svelte';
@@ -17,7 +25,7 @@
 	import OutcomeCard from '$lib/components/OutcomeCard.svelte';
 	import RecapCard from '$lib/components/RecapCard.svelte';
 	import RunLedger from '$lib/components/RunLedger.svelte';
-	import { DELIVERY_LEVELS, type BoardItem, type DeliveryLevel, type WorkItemDetail } from '$lib/types';
+	import { type BoardItem, type DeliveryLevel, type WorkItemDetail } from '$lib/types';
 	import ChatPanel from './ChatPanel.svelte';
 
 	// The work page: what the item is, what it waits for, what its runs amounted to. The item's
@@ -134,18 +142,32 @@
 
 <header class="page-head">
 	<a class="crumb" href={resolve('/inbox')}>
-		<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+		<svg
+			width="12"
+			height="12"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			aria-hidden="true"
+		>
+			<path d="m15 18-6-6 6-6" />
+		</svg>
 		Inbox
 	</a>
 	<span class="kicker">Work item</span>
 	<h1 class="page-title">{item.title}</h1>
 	<div class="page-sub">
 		<Badge variant={badge.variant} tone={badge.tone}>{statusLabel(item.status)}</Badge>
-		<Badge variant="outline" class="ui-mono">{profileLabel(item.profile)}</Badge>
+		<span aria-label="Profile" title={profileRecipe(item.profile)}>
+			<Badge variant="outline" class="ui-mono">{profileLabel(item.profile)}</Badge>
+		</span>
 		<Badge variant="outline" class="ui-mono">delivery · {DELIVERY_LABEL[item.deliveryLevel]}</Badge>
-		{#if item.targetProject}<span class="mono" title={item.targetProject}>{item.targetProject.split(/[\\/]/).pop()}</span>{:else}<span class="muted">
-				no target project
-			</span>{/if}
+		{#if item.targetProject}<span class="mono" title={item.targetProject}>
+				{item.targetProject.split(/[\\/]/).pop()}
+			</span>{:else}<span class="muted"> no target project </span>{/if}
 		<span class="muted">· filed {timeAgo(item.createdAt)} · updated {timeAgo(item.updatedAt)}</span>
 	</div>
 </header>
@@ -206,7 +228,9 @@
 				{#if item.latestRun}
 					<dt>Latest run id</dt>
 					<dd>
-						<span class="mono">#{item.latestRun.id}</span>{#if item.latestRun.runId}<span class="muted"> · {item.latestRun.runId}</span>{/if}
+						<span class="mono">#{item.latestRun.id}</span>{#if item.latestRun.runId}<span class="muted">
+								· {item.latestRun.runId}
+							</span>{/if}
 					</dd>
 				{/if}
 				<dt>Runs</dt>
@@ -216,7 +240,9 @@
 					{item.events.length}{#if item.unread}<span class="muted"> · unread</span>{/if}
 				</dd>
 				<dt>Filed</dt>
-				<dd class="ui-num">{new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</dd>
+				<dd class="ui-num">
+					{new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+				</dd>
 				<!-- delivery is a property of the item, not an action: it lives here, beside the other facts -->
 				<dt>Delivery</dt>
 				<dd>
@@ -226,11 +252,20 @@
 						disabled={running || settled || deliveryBusy}
 						onchange={setDelivery}
 					>
-						{#each DELIVERY_LEVELS as level (level)}
+						{#each DELIVERY_WIRED as level (level)}
 							<option value={level}>{DELIVERY_LABEL[level]}</option>
 						{/each}
+						{#if !DELIVERY_WIRED.includes(item.deliveryLevel)}
+							<!-- a legacy/API-set stub level stays visible but cannot be chosen again -->
+							<option value={item.deliveryLevel} disabled>
+								{DELIVERY_LABEL[item.deliveryLevel]} — no adapter in this build
+							</option>
+						{/if}
 					</Select>
-					<span class="ui-help">Leave local keeps the work in the project. Push, pull request and ship wait for your approval after a passing run.</span>
+					<span class="ui-help">
+						Leave local keeps the work in the project. Push waits for your approval after a passing run, then commits
+						and pushes to the project's upstream.
+					</span>
 				</dd>
 				<!-- a done item's one action: another run from the same spec, inside the facts it belongs to -->
 				{#if next.again}

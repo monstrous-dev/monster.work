@@ -49,6 +49,18 @@ export const DELIVERY_LABEL: Record<DeliveryLevel, string> = {
 	ship: 'ship'
 };
 
+/** The levels this build can actually deliver (delivery.ts): `pr` and `ship` have no adapter yet, so the picker offers only what is wired. */
+export const DELIVERY_WIRED: readonly DeliveryLevel[] = ['leave-local', 'push'];
+
+/** What Approve does at a level, in one honest sentence — the gate's detail line and no more than the engine does. */
+export function deliveryGateDetail(level: DeliveryLevel): string {
+	if (level === 'push')
+		return "The run passed. Approve commits the project's working tree and pushes to its upstream; reject sends it back to the queue.";
+	if (level === 'pr' || level === 'ship')
+		return `This build has no ${DELIVERY_LABEL[level]} adapter yet — approving commits locally and marks the item done; nothing leaves the machine. Reject sends it back to the queue.`;
+	return 'The run passed. Nothing leaves the machine until you approve; reject sends it back to the queue.';
+}
+
 /** The feed's kind labels (ADR-0012: milestones only). */
 export const EVENT_LABEL: Record<ItemEventKind, string> = {
 	passed: 'passed',
@@ -96,6 +108,21 @@ export function errorLine(item: Pick<BoardItem, 'errors' | 'lastRunNote'>): stri
 /** The profile chip: `default` when nothing is chosen. */
 export const profileLabel = (profile: string | null): string => profile ?? 'default';
 
+/**
+ * What each named profile runs, in one line — engine truth from the cluster configs in
+ * src/lib/server/profiles (ADR-0021). Shown where the profile is chosen and shown, so a developer
+ * knows what will run before it runs.
+ */
+export const PROFILE_RECIPE: Record<string, string> = {
+	default: "zeroshot's own default cluster config — no profile flag is passed",
+	bugfix: 'Debug Workflow — a planner scopes the fix, a worker implements it, a validator checks the result',
+	feature: 'Worker + Validator — one worker builds it, a validator can reject and loop the work',
+	chore: 'Single Worker — one worker, one pass, a small token budget'
+};
+
+export const profileRecipe = (profile: string | null): string =>
+	PROFILE_RECIPE[profileLabel(profile)] ?? PROFILE_RECIPE.default;
+
 // ——— The approval gate ———
 
 export type ApprovalPanel =
@@ -116,7 +143,7 @@ export function approvalPanel(item: {
 		return {
 			kind: 'delivery',
 			headline: `Delivery ${DELIVERY_LABEL[item.deliveryLevel]} awaits your yes`,
-			detail: 'The run passed. Nothing leaves the machine until you approve; reject sends it back to the queue.'
+			detail: deliveryGateDetail(item.deliveryLevel)
 		};
 	}
 	return {
