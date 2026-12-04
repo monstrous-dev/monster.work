@@ -159,11 +159,6 @@
   svg { flex: none; }
 
   /* announcement: a bordered pill under the top edge, muted words and an arrow */
-  .pillbar { display: flex; justify-content: center; padding: 20px 0 0; }
-  .pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; color: hsl(var(--muted-foreground));
-          border: 1px solid hsl(var(--border)); border-radius: 9999px; font-size: 12px; line-height: 1; text-decoration: none; }
-  a.pill:hover { color: hsl(var(--foreground)); border-color: hsl(var(--foreground) / .28); }
-  .pill svg { width: 12px; height: 12px; }
 
   /* theme toggle: the app's own — icon + Light / Dark / System, a 28px bordered control */
   .theme-toggle { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; cursor: pointer;
@@ -179,7 +174,7 @@
 
   /* header */
   header { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; min-height: 64px;
-           padding: 8px 0; flex-wrap: wrap; }
+           padding: 28px 0 8px; flex-wrap: wrap; }
   .logo { font-size: 18px; font-weight: 500; letter-spacing: -0.025em; line-height: 1; }
   .logo b { font-weight: 500; color: hsl(var(--muted-foreground)); }
   nav { display: flex; align-items: center; gap: 4px; font-size: 13px; flex-wrap: wrap; }
@@ -321,12 +316,6 @@
 </head>
 <body>
 <div class="wrap">
-
-  <div class="pillbar">
-    <a class="pill" href="https://app.monster.work" target="_blank" rel="noopener">The app is live at app.monster.work
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    </a>
-  </div>
 
   <header>
     <div class="logo">monster<b>.work</b></div>
