@@ -1,4 +1,9 @@
 import type { RunStatus, ZeroshotReceipt } from '$lib/types';
+import { cleanProse } from '$lib/prose';
+
+// The receipt as a person reads it — the UI shows one sentence, never the payload. The cleaner
+// itself lives in $lib/prose (shared: the browser renders it, the ledger tests it).
+export { summarizeReceipt, receiptSentence, runSentence } from '$lib/prose';
 
 // ——— Reading zeroshot's result receipt ———
 // The CLI owns the shape; the app reads it tolerantly. Ground truth is a v7.0.1 file:
@@ -31,6 +36,11 @@ export function receiptSummary(r: ZeroshotReceipt | null): string | null {
 export function receiptError(r: ZeroshotReceipt | null): string | null {
 	const e = (r?.error ?? '').trim();
 	return e ? e : null;
+}
+
+/** `receiptSummary` for the eye: the raw string cleaned of machine output, or null when nothing human is left. */
+export function receiptSummaryProse(r: ZeroshotReceipt | null): string | null {
+	return cleanProse(receiptSummary(r));
 }
 
 const REVIEW_WORDS = /review|approv|wait|pause|pending/;

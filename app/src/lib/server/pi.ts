@@ -97,6 +97,7 @@ export function inspectModelsJson(raw: string | null | undefined): { error: stri
 	const warnings: string[] = [];
 	for (const [id, provider] of Object.entries(providers)) {
 		if (!isRecord(provider)) continue;
+		const lowTokens: string[] = [];
 		if (typeof provider.baseUrl === 'string' && /\/chat\/completions\/?$/i.test(provider.baseUrl.trim())) {
 			warnings.push(
 				`provider "${id}": baseUrl ends in /chat/completions — pi appends that path itself; give the base URL.`
@@ -109,10 +110,13 @@ export function inspectModelsJson(raw: string | null | undefined): { error: stri
 				typeof model.maxTokens === 'number' &&
 				model.maxTokens < MAX_TOKENS_FLOOR
 			) {
-				warnings.push(
-					`model "${id}/${model.id}": maxTokens ${model.maxTokens} is under the ${MAX_TOKENS_FLOOR} floor — reasoning models share one budget for thinking and the answer.`
-				);
+				lowTokens.push(model.id);
 			}
+		}
+		if (lowTokens.length > 0) {
+			warnings.push(
+				`${lowTokens.length} model${lowTokens.length === 1 ? '' : 's'} on "${id}" have a small output budget — reasoning models may stop early; raise maxTokens to ${MAX_TOKENS_FLOOR} or more in models.json.`
+			);
 		}
 	}
 	return { error: null, warnings };
@@ -422,7 +426,7 @@ export function homePrompt(): string {
 		'- Nothing here edits files or runs commands: work happens in zeroshot clusters, not in this chat. Say so when asked to do the work yourself.',
 		'',
 		'Be direct and brief. Plain text or light Markdown. Lead with the answer, then the detail.',
-		'Mention items by title and link them as /work/<publicId>.'
+		'Mention items by their title, then the full id in parentheses as /work/<publicId> (the complete id, never a prefix).',
 	].join('\n');
 }
 

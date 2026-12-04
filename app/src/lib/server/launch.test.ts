@@ -34,6 +34,10 @@ import {
 	report
 } from '../../../scripts/install-launcher.mjs';
 
+// main() loads app/.env through dotenv before resolving the target; a dev box that keeps one
+// would leak its PORT into these assertions. The mock keeps the whole flow hermetic.
+vi.mock('dotenv/config', () => ({}));
+
 let TMP = '';
 beforeEach(() => {
 	TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'monster-launch-'));
@@ -264,6 +268,12 @@ describe('logger / portTakenInLog', () => {
 
 describe('main — the whole flow with a tmp home and mocked fetch/spawn', () => {
 	const saved = { ...process.env };
+	beforeEach(() => {
+		// The flow reads the real environment; the dev box (or the CI runner) may export PORT or
+		// HOST for its own purposes, so pin them off — every assertion below uses the 5190 defaults.
+		delete process.env.PORT;
+		delete process.env.HOST;
+	});
 	afterEach(() => {
 		process.env = { ...saved };
 	});

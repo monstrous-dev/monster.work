@@ -6,6 +6,7 @@
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
+	import Mark from '$lib/components/ui/Mark.svelte';
 	import Skeleton from '$lib/components/ui/Skeleton.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
 	import type { CapabilityReport } from '$lib/types';
@@ -46,7 +47,7 @@
 					unreachable: false
 				};
 			if (e.status === 403)
-				return { message: 'Refused — the local server does not allow this origin (APP_ORIGIN).', unreachable: false };
+				return { message: 'Refused — this local server does not allow the hosted app origin yet. Set it with APP_ORIGIN on the server.', unreachable: false };
 			return { message: `System check failed (${e.status}): ${e.message}`, unreachable: false };
 		}
 		return { message: 'Local server unreachable — launch it.', unreachable: true };
@@ -69,7 +70,7 @@
 {#if variant === 'strip'}
 	{#if failure}
 		<div class="syscheck bad" role="status">
-			<span class="ui-dot ui-dot-danger" aria-hidden="true"></span>
+			<Mark tone="danger" />
 			<span>{failure}</span>
 			{#if unreachable}
 				<a href={serverUrl()}>Open it →</a>
@@ -77,10 +78,10 @@
 		</div>
 	{:else if report}
 		<div class="syscheck {report.ok ? 'good' : 'warn'}" role="status">
-			<span class="ui-dot {report.ok ? 'ui-dot-ok' : 'ui-dot-warn'}" aria-hidden="true"></span>
+			<Mark tone={report.ok ? 'ok' : 'attention'} />
 			<span>
 				System check: <strong>{summary}</strong>{#if failed.length > 0}
-					— {failed.map((c) => c.label).join(', ')}{/if}
+					{' '}— {failed.map((c) => c.label).join(', ')}{/if}
 				<span class="syscheck-age">· {timeAgo(report.generatedAt)}</span>
 			</span>
 			<a href={resolve('/settings')}>Details</a>
@@ -106,7 +107,7 @@
 					{/if}
 				</Alert>
 			{:else if report}
-				<Alert variant={report.ok ? 'ok' : 'warn'}>
+				<Alert variant={report.ok ? 'ok' : 'default'}>
 					{summary}. Checked {timeAgo(report.generatedAt)}.
 					{#if failed.length > 0}
 						Needs attention: {failed.map((c) => c.label).join(', ')}.
@@ -114,12 +115,13 @@
 				</Alert>
 				<Table caption="System check results" columns={['Check', 'Detail']}>
 					{#each report.checks as c (c.key)}
+						<!-- a passing probe: a small muted check. A failing one: the red mark and red words. -->
 						<tr>
-							<th scope="row">
-								<span class="ui-dot {c.ok ? 'ui-dot-ok' : 'ui-dot-danger'}" aria-hidden="true"></span>
+							<th scope="row" class:is-fail={!c.ok}>
+								<Mark tone={c.ok ? 'ok' : 'danger'} />
 								{c.label}
 							</th>
-							<td class="mono">{c.detail}</td>
+							<td class="mono" class:is-fail={!c.ok}>{c.detail}</td>
 						</tr>
 					{/each}
 				</Table>

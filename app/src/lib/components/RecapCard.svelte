@@ -7,7 +7,7 @@
 </script>
 
 <details class="recap card card-pad" {open}>
-	<summary>Hamster notes</summary>
+	<summary>Recap</summary>
 	<div class="msg-body lite recap-body">
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
 		{@html renderLite(recap, '')}

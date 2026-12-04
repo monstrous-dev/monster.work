@@ -24,23 +24,42 @@ function safeHref(href: string): string | null {
 }
 
 /** Inline: `code`, **bold**, *italic*, [text](href), and bare /work/<id> references. */
-export function renderInline(escaped: string, base: PathBase): string {
+export function renderInline(escaped: string, base: PathBase, label = 'item', titleOf?: (id: string) => string | null): string {
 	let out = escaped;
 	// Inline code first, stashed behind placeholders no later pass can touch, restored at the end.
 	const stashes: string[] = [];
 	out = out.replace(/`([^`\n]+)`/g, (_m, c: string) => {
-		stashes.push(`<code>${c}</code>`);
+		// a bare filesystem path is a place, not code — say it in prose (the folder's name)
+		const isPath = /^([A-Za-z]:[\\/]|~\/|\.\.?\/|\/)[^\s]*$/.test(c);
+		const shown = isPath ? `<span class="lite-path">${esc(c.split(/[\\/]/).filter(Boolean).pop() ?? c)}</span>` : `<code>${c}</code>`;
+		stashes.push(shown);
 		return `\u0000${stashes.length - 1}\u0000`;
 	});
 	out = out.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
 	out = out.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
-	out = out.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (m, text: string, href: string) => {
+	// The conductor writes "**Title** — [/work/<id>](/work/<id>)". Resolving the slug to the title
+	// would repeat the bold title right before it, so the link resolves to a quiet short id instead;
+	// when nothing names the item nearby, the slug resolves to the title.
+	const namedJustBefore = new RegExp(
+		`<strong>([^<]+)</strong>[^<]{0,8}$`
+	);
+	out = out.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (m, text: string, href: string, offset: number) => {
 		const h = safeHref(href);
-		return h === null ? m : `<a href="${h}">${text}</a>`;
+		if (h === null) return m;
+		const slug = /^\/?work\/([A-Za-z0-9-]+)/.exec(href);
+		const textIsSlug = /^\/?work\/[A-Za-z0-9-]+/.test(text.trim());
+		if (!(slug && textIsSlug)) return `<a href="${h}">${text}</a>`;
+		const title = titleOf?.(slug[1]) ?? null;
+		const before = out.slice(Math.max(0, offset - 200), offset);
+		const named = namedJustBefore.test(before) && title && before.includes(esc(title));
+		return named
+			? `<a href="${h}" title="Open the item">${esc(slug[1].slice(0, 8))}</a>`
+			: `<a href="${h}">${title ? esc(title) : text}</a>`;
 	});
-	// Bare item references the conductor is told to emit: /work/<publicId>.
+	// Bare item references the conductor is told to emit: /work/<publicId> — "item 200c3633", never a bare slug.
 	out = out.replace(/(^|[\s(])\/work\/([A-Za-z0-9-]{8,})/g, (_m, pre: string, id: string) => {
-		return `${pre}<a href="${esc(withBase(`/work/${id}`, base))}">/work/${id.slice(0, 8)}…</a>`;
+		const title = titleOf?.(id);
+		return `${pre}<a href="${esc(withBase(`/work/${id}`, base))}" title="Open the item">${title ? esc(title) : `${esc(label)} ${esc(id.slice(0, 8))}`}</a>`;
 	});
 	return out.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => stashes[Number(i)] ?? '');
 }
@@ -50,21 +69,23 @@ export function renderInline(escaped: string, base: PathBase): string {
  * text; output is HTML safe to inject. `base` is SvelteKit's base path so links work under the
  * hosted SPA too.
  */
-export function renderLite(raw: string, base: PathBase = ''): string {
+export function renderLite(raw: string, base: PathBase = '', titleOf?: (id: string) => string | null): string {
 	const lines = esc(raw).replace(/\r\n/g, '\n').split('\n');
 	const out: string[] = [];
 	let list: string[] = [];
+	let ordered = false;
 	let para: string[] = [];
 	let code: string[] | null = null;
 
 	const flushPara = () => {
 		if (para.length === 0) return;
-		out.push(`<p>${para.map((l) => renderInline(l, base)).join('<br>')}</p>`);
+		out.push(`<p>${para.map((l) => renderInline(l, base, 'item', titleOf)).join('<br>')}</p>`);
 		para = [];
 	};
 	const flushList = () => {
 		if (list.length === 0) return;
-		out.push(`<ul>${list.map((l) => `<li>${renderInline(l, base)}</li>`).join('')}</ul>`);
+		const tag = ordered ? 'ol' : 'ul';
+		out.push(`<${tag}>${list.map((l) => `<li>${renderInline(l, base, 'item', titleOf)}</li>`).join('')}</${tag}>`);
 		list = [];
 	};
 
@@ -87,13 +108,17 @@ export function renderLite(raw: string, base: PathBase = ''): string {
 			flushPara();
 			flushList();
 			const level = Math.min(h[1].length + 2, 6);
-			out.push(`<h${level}>${renderInline(h[2], base)}</h${level}>`);
+			out.push(`<h${level}>${renderInline(h[2], base, 'item', titleOf)}</h${level}>`);
 			continue;
 		}
 		const li = /^\s*[-*•]\s+(.*)$/.exec(line);
-		if (li) {
+		const oli = /^\s*(\d+)[.)]\s+(.*)$/.exec(line);
+		if (li || oli) {
 			flushPara();
-			list.push(li[1]);
+			const isOrdered = !!oli;
+			if (list.length > 0 && isOrdered !== ordered) flushList();
+			ordered = isOrdered;
+			list.push((li ?? oli)![isOrdered ? 2 : 1]);
 			continue;
 		}
 		if (line.trim() === '') {

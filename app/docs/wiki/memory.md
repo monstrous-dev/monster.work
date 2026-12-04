@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T20:22:19.006Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-03T21:48:31.232Z.
 
 ## Recent Decisions
 

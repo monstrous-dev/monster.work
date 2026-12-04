@@ -13,6 +13,7 @@ import {
 	type ErrorReason,
 	type ItemPhase,
 	type RunStatus,
+	type RecentRun,
 	type RunSummary,
 	type UrgentReason,
 	type WorkItem,
@@ -459,6 +460,37 @@ export function getRun(id: number, database: DatabaseSync = db()): RunSummary | 
 	return r ? toRun(r) : null;
 }
 
+/** A recent run with the raw summary/error the sentence is built from — server-side only; the API strips them. */
+export type RecentRunRecord = RecentRun & { summary: string | null; error: string | null };
+
+/** The last finished runs across all items, newest first, with the item they belong to (the settings page's Recent runs). */
+export function recentRuns(limit = 5, database: DatabaseSync = db()): RecentRunRecord[] {
+	return database
+		.prepare(
+			`SELECT r.*, w.publicId AS itemPublicId, w.title AS itemTitle
+			 FROM runs r JOIN work_items w ON w.id = r.workItemId
+			 WHERE r.status != 'running' AND w.deletedAt IS NULL
+			 ORDER BY r.finishedAt DESC, r.id DESC LIMIT ?`
+		)
+		.all(limit)
+		.map((r) => {
+			const row = r as Row;
+			const run = toRun(row);
+			return {
+				id: run.id,
+				runId: run.runId,
+				status: run.status,
+				summary: run.summary,
+				error: run.error,
+				startedAt: run.startedAt,
+				finishedAt: run.finishedAt,
+				itemPublicId: str(row.itemPublicId),
+				itemTitle: str(row.itemTitle),
+				sentence: ''
+			};
+		});
+}
+
 export function listRunsForItem(workItemId: number, database: DatabaseSync = db()): RunSummary[] {
 	return database.prepare('SELECT * FROM runs WHERE workItemId = ? ORDER BY id DESC').all(workItemId).map(toRun);
 }
@@ -523,7 +555,7 @@ export function finishRun(runId: number, outcome: RunOutcome, database: Database
 			const level = deliveryLevelOf(row.deliveryLevel);
 			const itemStatus = statusForRun(outcome.status, level);
 			const summary = receiptSummary(receipt);
-			const error = receiptError(receipt) ?? 'zeroshot reported a failure';
+			const error = receiptError(receipt) ?? 'zeroshot reported a failure without a plain summary — see the raw receipt';
 			const label = `run #${runId}`;
 			const note =
 				outcome.status === 'failed' ? error : outcome.status === 'review' ? 'the run paused for a review' : null;

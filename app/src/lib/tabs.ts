@@ -13,7 +13,7 @@ export const TAB_LABEL: Record<InboxTab, string> = {
 	errors: 'Errors',
 	feed: 'Feed',
 	open: 'Open',
-	'in-progress': 'In progress',
+	'in-progress': 'Running',
 	'in-review': 'In review',
 	done: 'Done',
 	closed: 'Closed'

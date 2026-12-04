@@ -43,7 +43,7 @@ describe('renderLite — the grammar', () => {
 	it('links bare /work/<id> references with the base prepended', () => {
 		const out = renderLite('Filed it: /work/3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa done', '/base');
 		expect(out).toContain('href="/base/work/3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa"');
-		expect(out).toContain('/work/3f2a9c1d…');
+		expect(out).toContain('item 3f2a9c1d</a>');
 	});
 
 	it('links markdown links with http(s) and root-relative hrefs only', () => {
@@ -60,5 +60,28 @@ describe('renderLite — the grammar', () => {
 describe('renderInline', () => {
 	it('does not style inside inline code', () => {
 		expect(renderInline(esc('`**not bold**`'), '')).toBe('<code>**not bold**</code>');
+	});
+});
+
+describe('renderLite — ordered lists (the conductor\'s numbered replies)', () => {
+	it('renders 1. items as an ordered list of rows', () => {
+		const out = renderLite('Two items:\n\n1. **First** — /work/3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa — classifying\n2. **Second** — failed');
+		expect(out).toContain('<ol>');
+		expect(out.match(/<li>/g)).toHaveLength(2);
+		expect(out).toContain('<strong>First</strong>');
+	});
+
+	it('switches between ordered and unordered lists without merging them', () => {
+		const out = renderLite('- a\n- b\n\n1. c');
+		expect(out).toContain('<ul><li>a</li><li>b</li></ul>');
+		expect(out).toContain('<ol><li>c</li></ol>');
+	});
+
+	it('renders a slug link as a quiet id when the title is named just before', () => {
+		const id = '3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa';
+		const titleOf = (x: string) => (x === id ? 'Port Midday' : null);
+		const out = renderLite(`**Port Midday** — [/work/${id}](/work/${id}) — failed`, '', titleOf);
+		expect(out).toContain(`>3f2a9c1d</a>`);
+		expect(out).not.toContain('>Port Midday</a>');
 	});
 });

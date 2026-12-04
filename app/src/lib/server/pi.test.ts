@@ -170,7 +170,7 @@ describe('inspectModelsJson — the pattern’s config gotchas, as warnings', ()
 		).warnings;
 		expect(warnings).toHaveLength(2);
 		expect(warnings[0]).toContain('provider "z-ai": baseUrl ends in /chat/completions');
-		expect(warnings[1]).toContain('model "z-ai/glm": maxTokens 8192');
+		expect(warnings[1]).toContain('1 model on "z-ai" have a small output budget');
 	});
 });
 

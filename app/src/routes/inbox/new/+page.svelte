@@ -107,112 +107,108 @@
 	</p>
 </header>
 
+<div class="intake-grid">
 <Card as="form" class="ui-form" onsubmit={submit}>
-	<label class="ui-field">
-		<span class="ui-field-label">Title</span>
-		<Input bind:value={title} required minlength={3} maxlength={200} placeholder="Fix the login button on Safari" />
-	</label>
-	<label class="ui-field">
-		<span class="ui-field-label">Spec</span>
-		<Textarea
-			bind:value={spec}
-			required
-			minlength={10}
-			rows={12}
-			class="ui-textarea-mono"
-			placeholder="What is wrong, what should change, how to verify it. Markdown is fine."
-		/>
-	</label>
+	<div class="form-grid">
+		<div class="form-col">
+			<label class="ui-field">
+				<span class="ui-field-label">Title</span>
+				<Input bind:value={title} required minlength={3} maxlength={200} placeholder="Fix the login button on Safari" />
+			</label>
+			<label class="ui-field">
+				<span class="ui-field-label">Spec</span>
+				<Textarea
+					bind:value={spec}
+					required
+					minlength={10}
+					rows={8}
+					autoGrow
+					class="ui-textarea-mono"
+					placeholder="What is wrong, what should change, how you will know it is fixed."
+				/>
+			</label>
 
-	<div class="grill">
-		<div class="inline" style="justify-content:space-between">
-			<span class="kicker">Not sure it is sharp enough?</span>
-			<Button variant="outline" type="button" onclick={grill} disabled={!canGrill}>
-				{grilling ? 'Grilling' : 'Grill it first'}
-				{#if grilling}<Spinner variant="dots" label="Grilling" />{/if}
-			</Button>
-		</div>
-		<p class="muted" style="margin:0;font-size:13px">
-			Asks the pi runtime what is missing or vague, before anything is filed.
-		</p>
-		{#if questions}
-			<ol class="grill-list">
-				{#each questions as q, i (q)}
-					<li>
-						<label>
-							{q}
-							<Textarea bind:value={answers[i]} rows={2} placeholder="Your answer" />
-						</label>
-					</li>
-				{/each}
-			</ol>
-			<div class="inline">
-				<Button type="button" onclick={keepAnswers}>Add answers to the spec</Button>
-				<Button variant="outline" type="button" onclick={dropQuestions}>Discard</Button>
+			<div class="grill">
+				<div class="inline" style="justify-content:space-between">
+					<span class="kicker">Not sure it is sharp enough?</span>
+					<Button variant="outline" size="sm" type="button" onclick={grill} disabled={!canGrill}>
+						{grilling ? 'Grilling' : 'Grill it first'}
+						{#if grilling}<Spinner variant="dots" label="Grilling" />{/if}
+					</Button>
+				</div>
+				<p class="muted" style="margin:0;font-size:12px">
+					Asks the pi runtime what is missing or vague, before anything is filed.
+				</p>
+				{#if questions}
+					<ol class="grill-list">
+						{#each questions as q, i (q)}
+							<li>
+								<label>
+									{q}
+									<Textarea bind:value={answers[i]} rows={2} autoGrow maxHeight={160} placeholder="Your answer" />
+								</label>
+							</li>
+						{/each}
+					</ol>
+					<div class="inline">
+						<Button type="button" onclick={keepAnswers}>Add answers to the spec</Button>
+						<Button variant="outline" type="button" onclick={dropQuestions}>Discard</Button>
+					</div>
+				{/if}
 			</div>
-		{/if}
+		</div>
+
+		<div class="form-col">
+			<label class="ui-field">
+				<span class="ui-field-label">Profile</span>
+				<Select bind:value={profile}>
+					{#each ZEROSHOT_PROFILES as name (name)}
+						<option value={name}>{name}</option>
+					{/each}
+				</Select>
+				<span class="ui-help">The zeroshot cluster config. <code>default</code> lets the classifier choose.</span>
+			</label>
+			<label class="ui-field">
+				<span class="ui-field-label">Delivery</span>
+				<Select bind:value={deliveryLevel}>
+					{#each DELIVERY_LEVELS as level (level)}
+						<option value={level}>{DELIVERY_LABEL[level]}</option>
+					{/each}
+				</Select>
+				<span class="ui-help">
+					How finished work leaves the machine. Push, pull request and ship wait for your approval after a passing run.
+				</span>
+			</label>
+			<label class="ui-field">
+				<span class="ui-field-label">Target project</span>
+				<Input bind:value={targetProject} placeholder="the folder the work happens in" />
+				<span class="ui-help">Optional — the folder the cluster works in.</span>
+			</label>
+
+			{#if data.open.length > 0}
+				<fieldset class="deps">
+					<legend><span class="kicker">Blocked by</span></legend>
+					<span class="ui-help">Optional — this item waits for those; it is never auto-started until they finish.</span>
+					<div class="dep-list">
+						{#each data.open as item (item.publicId)}
+							{@const badge = statusBadge(item.status)}
+							<label class="dep">
+								<input type="checkbox" class="ui-check" bind:group={blockedBy} value={item.publicId} />
+								<Badge variant={badge.variant} tone={badge.tone} class="dep-slot">{statusLabel(item.status)}</Badge>
+								<span class="dep-title">{item.title}</span>
+								<span class="muted mono dep-meta">{profileLabel(item.profile)}</span>
+							</label>
+						{/each}
+					</div>
+				</fieldset>
+			{/if}
+		</div>
 	</div>
-
-	<div class="grid-2-col">
-		<label class="ui-field">
-			<span class="ui-field-label">
-				Profile
-				<span class="ui-hint">(the zeroshot cluster config; <code>default</code> lets the classifier choose)</span>
-			</span>
-			<Select bind:value={profile}>
-				{#each ZEROSHOT_PROFILES as name (name)}
-					<option value={name}>{name}</option>
-				{/each}
-			</Select>
-		</label>
-		<label class="ui-field">
-			<span class="ui-field-label">
-				Delivery
-				<span class="ui-hint">(how finished work leaves the machine)</span>
-			</span>
-			<Select bind:value={deliveryLevel}>
-				{#each DELIVERY_LEVELS as level (level)}
-					<option value={level}>{DELIVERY_LABEL[level]}</option>
-				{/each}
-			</Select>
-		</label>
-	</div>
-	<p class="muted" style="margin:0;font-size:13px">
-		<code>default</code> is zeroshot's own default cluster config. A named profile must exist as a zeroshot cluster
-		config (<code>zeroshot config list</code>) or as <code>~/.monster.work/profiles/&lt;name&gt;.json</code>. Leave
-		local keeps the work in the project; push, pull request and ship wait for your approval after a passing run.
-	</p>
-
-	<label class="ui-field">
-		<span class="ui-field-label">
-			Target project
-			<span class="ui-hint">(optional — the folder the cluster works in)</span>
-		</span>
-		<Input bind:value={targetProject} placeholder="E:/path/to/repo" />
-	</label>
-
-	{#if data.open.length > 0}
-		<fieldset class="deps">
-			<legend>
-				<span class="kicker">Blocked by</span>
-				<span class="ui-hint">(optional — this item waits for those; it is never auto-started until they finish)</span>
-			</legend>
-			{#each data.open as item (item.publicId)}
-				{@const badge = statusBadge(item.status)}
-				<label class="dep">
-					<input type="checkbox" class="ui-check" bind:group={blockedBy} value={item.publicId} />
-					<Badge variant={badge.variant} tone={badge.tone} class="dep-slot">{statusLabel(item.status)}</Badge>
-					<span class="dep-title">{item.title}</span>
-					<span class="muted mono dep-meta">{profileLabel(item.profile)}</span>
-				</label>
-			{/each}
-		</fieldset>
-	{/if}
 
 	{#if error}
 		<Alert variant="destructive" role="alert">{error}</Alert>
 	{/if}
-	<div class="inline">
+	<div class="form-actions">
 		<Button type="submit" disabled={submitting}>
 			{submitting ? 'Filing' : 'File work item'}
 			{#if submitting}<Spinner variant="dots" label="Filing" />{/if}
@@ -220,3 +216,28 @@
 		<Button variant="outline" href={resolve('/inbox')}>Cancel</Button>
 	</div>
 </Card>
+
+<aside class="intake-aside">
+	<Card kicker="What happens next">
+		{#snippet icon()}
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M5 12h14M13 6l6 6-6 6" />
+			</svg>
+		{/snippet}
+		<ol class="pipeline">
+			<li><span class="ui-num">01</span><div><b>Classify</b><span>pi reads the spec and proposes an archetype and profile.</span></div></li>
+			<li><span class="ui-num">02</span><div><b>Confirm</b><span>A sound proposal confirms itself; a thin one waits for your pick in Urgent.</span></div></li>
+			<li><span class="ui-num">03</span><div><b>Queue</b><span>The item joins the single-file queue, newest first, untouched first.</span></div></li>
+			<li><span class="ui-num">04</span><div><b>Run</b><span>zeroshot executes it in the target folder; the receipt lands on the item.</span></div></li>
+		</ol>
+	</Card>
+	<Card kicker="Tips" compact>
+		<ul class="tips">
+			<li>Not sure it is sharp enough? <b>Grill it first</b> — pi asks the questions whose answers change the work.</li>
+			<li>Name the folder as an absolute path; the cluster runs there.</li>
+			<li>Anything beyond <code>leave-local</code> pauses for your yes before it leaves the machine.</li>
+			<li>Blockers are optional: pick the items this one waits on.</li>
+		</ul>
+	</Card>
+</aside>
+</div>

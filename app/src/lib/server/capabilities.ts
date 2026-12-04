@@ -215,12 +215,12 @@ export async function buildCapabilityReport(deps: CapabilityDeps = {}): Promise<
 			label: 'Ledger',
 			ok: ledger.ok,
 			detail: ledger.ok
-				? `${ledger.workItems} work item${ledger.workItems === 1 ? '' : 's'} in ${d.dbPath}`
+				? `${ledger.workItems} work item${ledger.workItems === 1 ? '' : 's'} · readable`
 				: (ledger.error ?? 'unreadable')
 		},
 		{
 			key: 'app-origin',
-			label: 'APP_ORIGIN',
+			label: 'Hosted app origin',
 			ok: d.appOrigin !== null,
 			detail: d.appOrigin ?? 'not set — the hosted app cannot reach this server; local use is unaffected'
 		},

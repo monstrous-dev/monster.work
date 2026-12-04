@@ -288,6 +288,20 @@ export interface HarnessInfo {
 	/** True when the boot environment keeps the processor off (MONSTER_NO_PROCESSOR); the toggle is then inert. */
 	processorDisabled: boolean;
 	liveRuns: LiveRun[];
+	/** The last few runs that finished, newest first — the settings page's "Recent runs". */
+	recentRuns: RecentRun[];
+}
+
+export interface RecentRun {
+	id: number;
+	runId: string | null;
+	status: RunStatus;
+	startedAt: string;
+	finishedAt: string | null;
+	itemPublicId: string;
+	itemTitle: string;
+	/** One human sentence: the summary, the error, or the receipt's — never a payload. */
+	sentence: string;
 }
 
 /** GET /api/presence — is the webapp open in a browser? The Inbox poll carries `x-monster-ui`; a poll within the window means open. */

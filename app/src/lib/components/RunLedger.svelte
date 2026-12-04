@@ -8,6 +8,7 @@
 	import Input from '$lib/components/ui/Input.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
 	import { statusBadge } from '$lib/components/ui/tones';
+	import { runSentence } from '$lib/prose';
 	import type { WorkItemDetail, ZeroshotReceipt } from '$lib/types';
 
 	// The run ledger: every zeroshot run of the item — status, when, how long, what it amounted to
@@ -59,14 +60,11 @@
 				{#if run.error || run.summary || run.receipt}
 					<tr class="run-detail">
 						<td colspan="4">
-							{#if run.error}
-								<Alert variant="destructive">{run.error}</Alert>
-							{:else if run.summary}
-								<pre class="spec">{run.summary}</pre>
-							{/if}
+							<!-- One sentence in zinc prose, never a payload; the raw receipt is a collapsed detail. -->
+							<p class="run-sentence">{runSentence(run)}</p>
 							{#if run.receipt}
 								<details class="receipt">
-									<summary>Receipt</summary>
+									<summary>Raw receipt</summary>
 									<dl class="rows receipt-rows">
 										{#each receiptRows(run.receipt as ZeroshotReceipt) as [label, value] (label)}
 											<dt>{label}</dt>

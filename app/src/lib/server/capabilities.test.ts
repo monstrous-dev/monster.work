@@ -78,7 +78,7 @@ describe('buildCapabilityReport — the table', () => {
 			expect(deps[probe]).toHaveBeenCalledTimes(1);
 		}
 		expect(byKey(r, 'git').detail).toBe('git version 2.54.0.windows.1 on PATH');
-		expect(byKey(r, 'db').detail).toBe('12 work items in E:/home/monster.db');
+		expect(byKey(r, 'db').detail).toBe('12 work items · readable');
 		expect(byKey(r, 'port').detail).toBe('127.0.0.1:5190');
 		expect(byKey(r, 'pi').detail).toContain('anthropic/claude-sonnet-4-5');
 	});
@@ -144,7 +144,7 @@ describe('buildCapabilityReport — the table', () => {
 		);
 		expect(JSON.stringify(r)).not.toMatch(/uuid|[0-9a-f]{8}-[0-9a-f]{4}-/i);
 		expect(byKey(r, 'pairing').detail).toBe('present — shown on Settings');
-		expect(byKey(r, 'db').detail).toBe('1 work item in E:/home/monster.db');
+		expect(byKey(r, 'db').detail).toBe('1 work item · readable');
 	});
 });
 

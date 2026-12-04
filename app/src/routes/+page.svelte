@@ -7,9 +7,10 @@
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Mark from '$lib/components/ui/Mark.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
+	import Rail from '$lib/components/Rail.svelte';
 
 	// The chat-first homepage: one persistent conversation with the conductor — pi running inside
 	// this server with five tools (ledger, list, read, file, run). Every tool call is an action chip
@@ -63,13 +64,58 @@
 	let taEl = $state<HTMLTextAreaElement | null>(null);
 	let source: EventSource | null = null;
 	let copiedKey = $state<string | null>(null);
+	/** publicId -> title, so a /work/<id> the conductor writes reads as the item's name. */
+	let titles = $state<Record<string, string>>({});
+	const titleOf = (id: string) => {
+		if (titles[id]) return titles[id];
+		// the conductor writes short prefixes; resolve one unambiguously or not at all
+		const hits = Object.keys(titles).filter((k) => k.startsWith(id));
+		return hits.length === 1 ? titles[hits[0]] : null;
+	};
+
+	// The starter rows read as the mock's suggestions — "I want to …" — and prefill the composer
+	// with the prompt that was always behind them.
+	// The greeting anchors the top of the transcript column the way the reference's "Morning <name>" does.
+	const hour = new Date().getHours();
+	const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+	const greetingName = '. ';
+	const greetingKicker = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 
 	const STARTERS = [
-		{ label: 'What is on my plate?', prompt: 'What is on my plate right now? Summarize the board.' },
-		{ label: 'File a bug', prompt: 'File a bug: ' },
-		{ label: 'Draft a feature', prompt: 'Help me write up a feature. It is: ' },
-		{ label: 'What failed recently?', prompt: 'Which items failed their last run, and why?' }
+		{
+			label: 'What is on my plate?',
+			row: 'see what is on my plate',
+			prompt: 'What is on my plate right now? Summarize the board.'
+		},
+		{ label: 'File a bug', row: 'file a bug', prompt: 'File a bug: ' },
+		{ label: 'Draft a feature', row: 'draft a feature', prompt: 'Help me write up a feature. It is: ' },
+		{
+			label: 'What failed recently?',
+			row: 'see what failed recently',
+			prompt: 'Which items failed their last run, and why?'
+		}
 	];
+
+	/** What a finished tool chip says in one breath: a count or a name, never a payload. */
+	function chipSummary(tool: string, detail: string): string | undefined {
+		const first = detail.split('\n')[0].trim();
+		switch (tool) {
+			case 'ledger_summary':
+				return first.match(/\d+ item\(s\)/)?.[0] ?? first.slice(0, 60);
+			case 'list_items': {
+				const n = detail.split('\n').filter((l) => /^[0-9a-f-]{8,}\s{2}/.test(l)).length;
+				return n === 0 ? 'none' : `${n} item${n === 1 ? '' : 's'}`;
+			}
+			case 'get_item':
+				return first.replace(/^#\s*/, '').slice(0, 60) || undefined;
+			case 'file_work':
+				return first.replace(/^Filed\s+/, '').replace(/\s*\(\w+\).*$/, '').slice(0, 60) || undefined;
+			case 'run_item':
+				return first.replace(/^Started a zeroshot run for\s+/, '').replace(/\s*→.*$/, '').slice(0, 60) || undefined;
+			default:
+				return first.slice(0, 60) || undefined;
+		}
+	}
 
 	const TOOL_LABEL: Record<string, string> = {
 		ledger_summary: 'read the ledger',
@@ -121,7 +167,7 @@
 							href: null
 						});
 				} else {
-					const short = (event.detail ?? '').split('\n')[0].slice(0, 90);
+					const short = chipSummary(event.toolName, event.detail ?? '');
 					chips = chips.map((c) =>
 						c.key === event.toolCallId
 							? {
@@ -191,7 +237,22 @@
 
 	onMount(() => {
 		connect();
-		return () => source?.close();
+		let alive = true;
+		const loadTitles = async () => {
+			try {
+				const r = await api.listItems({ pair: false });
+				if (alive) titles = Object.fromEntries(r.items.map((i) => [i.publicId, i.title]));
+			} catch {
+				/* links fall back to "item <id>" */
+			}
+		};
+		void loadTitles();
+		const t = setInterval(loadTitles, 15000);
+		return () => {
+			alive = false;
+			clearInterval(t);
+			source?.close();
+		};
 	});
 
 	async function send(e?: SubmitEvent) {
@@ -232,7 +293,8 @@
 		}
 	}
 
-	function starter(prompt: string) {
+	/** Put words in the composer and set the caret after them — the starters and the toolbar both do it. */
+	function prefill(prompt: string) {
 		text = prompt;
 		taEl?.focus();
 		taEl?.setSelectionRange(prompt.length, prompt.length);
@@ -255,14 +317,7 @@
 		}
 	}
 
-	// The composer grows with its content (capped), and the newest line stays in view.
-	$effect(() => {
-		void text;
-		if (taEl) {
-			taEl.style.height = 'auto';
-			taEl.style.height = `${Math.min(taEl.scrollHeight, 220)}px`;
-		}
-	});
+	// The newest line stays in view.
 	$effect(() => {
 		void lines.length;
 		void draft;
@@ -275,18 +330,39 @@
 </svelte:head>
 
 <div class="home">
-	<section class="home-main">
+	<section class="home-main" aria-label="Conductor">
 		<div class="home-log" bind:this={logEl} aria-live="polite">
 			{#if lines.length === 0 && !busy}
+				<div class="home-greeting">
+					<div class="kicker">{greetingKicker}</div>
+					<h1>{greeting}<em>{greetingName}</em></h1>
+					<p class="muted">{board.total === 0 ? 'A clean ledger. Nothing filed yet.' : `${board.total} item${board.total === 1 ? '' : 's'} in the ledger · ${board.running + board.review} active · ${board.done} done`}</p>
+				</div>
 				<div class="home-empty">
-					<h1>Tell the conductor what is on your mind.</h1>
+					<h2 class="home-ask">What is on your mind?</h2>
 					<p>
-						It sees your ledger, files work with you, chooses how it is delivered and starts zeroshot runs — pi running
-						inside this server, with tools for exactly that and nothing else.
+						Describe the work once. The conductor reads your ledger, files work with you, chooses how it is delivered
+						and starts zeroshot runs — pi running inside this server, with tools for exactly that and nothing else.
 					</p>
 					<div class="starters">
 						{#each STARTERS as s (s.label)}
-							<Button variant="outline" size="sm" type="button" onclick={() => starter(s.prompt)}>{s.label}</Button>
+							<button class="starter" type="button" onclick={() => prefill(s.prompt)}>
+								<svg
+									width="14"
+									height="14"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<path d="m9 6 6 6-6 6" />
+								</svg>
+								<span class="starter-lead">I want to</span>
+								<span class="starter-text">{s.row}</span>
+							</button>
 						{/each}
 					</div>
 				</div>
@@ -298,13 +374,13 @@
 					{#if line.role === 'assistant'}
 						<div class="msg-body lite">
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
-							{@html renderLite(line.content, base)}
+							{@html renderLite(line.content, base, titleOf)}
 						</div>
 					{:else}
 						<p class="msg-body">{line.content}</p>
 					{/if}
 					{#if line.role === 'assistant'}
-						<button class="copy" type="button" title="Copy" onclick={() => copy(line)}>
+						<button class="copy" type="button" title="Copy" aria-label="Copy this reply" onclick={() => copy(line)}>
 							{copiedKey === line.key ? 'copied' : 'copy'}
 						</button>
 					{/if}
@@ -314,7 +390,20 @@
 			{#if chips.length > 0}
 				<div class="chips">
 					{#each chips as c (c.key)}
-						<Badge variant="tag" tone={c.phase === 'start' ? 'active' : c.ok ? 'ok' : 'danger'} class="tool-chip">
+						<Badge variant="tag" class={`tool-chip ${c.phase === 'start' ? 'is-live' : c.phase === 'end' && !c.ok ? 'is-failed' : ''}`}>
+							<span class="chip-dot" aria-hidden="true"></span>
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.75"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="M13 2 4 14h6l-1 8 9-12h-6z" />
+							</svg>
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- hrefFrom() already returns a resolved path -->
 							{#if c.href}<a href={c.href}>{c.text}</a>{:else}{c.text}{/if}
 							{#if c.short}<span class="chip-short">{c.short}</span>{/if}
 						</Badge>
@@ -329,7 +418,7 @@
 					</span>
 					{#if draft}
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
-						<div class="msg-body lite">{@html renderLite(draft, base)}</div>
+						<div class="msg-body lite">{@html renderLite(draft, base, titleOf)}</div>
 					{:else}
 						<Spinner label="thinking" />
 					{/if}
@@ -338,63 +427,103 @@
 		</div>
 
 		{#if blocked}
-			<div class="stack">
+			<div class="stack" style="margin-bottom:8px">
 				<Alert variant="destructive" role="alert">{blocked}</Alert>
 				<div class="inline">
 					<Button variant="outline" type="button" onclick={connect}>Reconnect</Button>
 				</div>
 			</div>
 		{:else if error}
-			<Alert variant="destructive" role="alert">{error}</Alert>
+			<Alert variant="destructive" role="alert" style="margin-bottom:8px">{error}</Alert>
 		{/if}
 
-		<form class="home-composer" onsubmit={send}>
+		<form class="composer" onsubmit={send}>
 			<Textarea
 				variant="bare"
 				bind:ref={taEl}
 				bind:value={text}
-				rows={1}
-				placeholder="Describe work, ask about the board, or say “run it”…"
+				rows={2}
+				autoGrow
+				maxHeight={220}
+				placeholder="I want to…"
 				aria-label="Message the conductor"
 				onkeydown={key}
 			></Textarea>
-			{#if busy}
-				<Button variant="outline" type="button" onclick={stop}>Stop</Button>
-			{:else}
-				<Button type="submit" disabled={!text.trim() || !connected}>Send</Button>
-			{/if}
+			<div class="composer-bar">
+				<button
+					class="ui-icon-btn"
+					type="button"
+					onclick={() => prefill('Help me sharpen: ')}
+					title="Grill — sharpen a rough idea"
+					aria-label="Sharpen a rough idea"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path
+							d="M12 3.5 13.8 9.2a2 2 0 0 0 1.3 1.3l5.4 1.5-5.4 1.5a2 2 0 0 0-1.3 1.3L12 21.5l-1.8-6.7a2 2 0 0 0-1.3-1.3L3.5 12l5.4-1.5a2 2 0 0 0 1.3-1.3z"
+						/>
+					</svg>
+				</button>
+				<button
+					class="ui-icon-btn"
+					type="button"
+					onclick={() => prefill('Run ')}
+					title="Run — start the work from a sentence"
+					aria-label="Run work"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M6 4.5v15l13-7.5z" />
+					</svg>
+				</button>
+				<span class="spacer"></span>
+				{#if busy}
+					<button class="ui-send ui-send-stop" type="button" onclick={stop} title="Stop" aria-label="Stop">
+						<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<rect x="6" y="6" width="12" height="12" rx="1" />
+						</svg>
+					</button>
+				{:else}
+					<button class="ui-send" type="submit" disabled={!text.trim() || !connected} title="Send" aria-label="Send">
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2.25"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M12 19V5M5 12l7-7 7 7" />
+						</svg>
+					</button>
+				{/if}
+			</div>
 		</form>
-		<p class="home-foot muted">
-			<span class="dot {connected ? 'up' : ''}"></span>
-			{#if connected}live{:else}reconnecting…{/if}
-			· Enter to send, Shift+Enter for a line · the conductor never edits files — work runs in zeroshot clusters
+		<p class="home-foot">
+			<span>{connected ? 'Connected' : 'Reconnecting…'}</span>
+			<span aria-hidden="true">·</span>
+			<span>Enter to send, Shift+Enter for a line</span>
+			<span aria-hidden="true">·</span>
+			<span>the conductor never edits files — work runs in zeroshot clusters</span>
 		</p>
 	</section>
 
-	<aside class="home-rail">
-		<Card kicker="Inbox" compact>
-			<a class="rail-row" href={resolve('/inbox')}>
-				Mailbox
-				{#if board.unread > 0}
-					<span class="chip" title="{board.unread} unread">{board.unread}</span>
-				{:else}
-					<span class="ui-num muted">{board.unread}</span>
-				{/if}
-			</a>
-			<div class="rail-grid">
-				<a href={resolve('/inbox?tab=open')}>
-					open <b class="ui-num">{board.captured + board.classifying + board.queued}</b>
-				</a>
-				<a href={resolve('/inbox?tab=in-progress')}>running <b class="ui-num">{board.running}</b></a>
-				<a href={resolve('/inbox?tab=in-review')}>in review <b class="ui-num">{board.review}</b></a>
-				<a href={resolve('/inbox?tab=errors')}>errors <b class="ui-num">{board.failed}</b></a>
-				<a href={resolve('/inbox?tab=done')}>done <b class="ui-num">{board.done}</b></a>
-				<a href={resolve('/inbox?tab=closed')}>closed <b class="ui-num">{board.dropped}</b></a>
-			</div>
-		</Card>
-		<Card kicker="Shortcuts" compact>
-			<a class="rail-row" href={resolve('/inbox/new')}>New item</a>
-			<a class="rail-row" href={resolve('/settings')}>Settings &amp; system check</a>
-		</Card>
+	<aside class="rail-col" aria-label="Board, runs and shortcuts">
+		<Rail {board} />
 	</aside>
 </div>

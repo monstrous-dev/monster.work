@@ -197,23 +197,45 @@
 		<Alert variant="destructive" role="alert">{error}</Alert>
 	{/if}
 
-	<form class="chat-composer" onsubmit={send}>
+	<form class="composer" onsubmit={send}>
 		<Textarea
 			variant="bare"
 			bind:value={text}
 			rows={2}
+			autoGrow
+			maxHeight={180}
 			placeholder="Ask about this item, or sharpen the spec…"
 			aria-label="Message the manager"
 			onkeydown={key}
 		></Textarea>
-		{#if busy}
-			<Button variant="outline" type="button" onclick={stop}>Stop</Button>
-		{:else}
-			<Button type="submit" disabled={!text.trim() || !connected}>Send</Button>
-		{/if}
+		<div class="composer-bar">
+			<span class="spacer"></span>
+			{#if busy}
+				<button class="ui-send ui-send-stop" type="button" onclick={stop} title="Stop" aria-label="Stop">
+					<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+						<rect x="6" y="6" width="12" height="12" rx="1" />
+					</svg>
+				</button>
+			{:else}
+				<button class="ui-send" type="submit" disabled={!text.trim() || !connected} title="Send" aria-label="Send">
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.25"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M12 19V5M5 12l7-7 7 7" />
+					</svg>
+				</button>
+			{/if}
+		</div>
 	</form>
-	<p class="chat-foot muted">
-		{#if !connected}Stream reconnecting…{:else}Live ·{/if}
-		the manager is pi running inside this server, with no tools — it reasons about the spec, it never runs anything.
+	<p class="chat-foot">
+		<span>{connected ? 'Connected' : 'Reconnecting…'}</span>
+		<span aria-hidden="true">·</span>
+		<span>the manager is pi inside this server — it reasons about the spec, it never runs anything</span>
 	</p>
 </div>

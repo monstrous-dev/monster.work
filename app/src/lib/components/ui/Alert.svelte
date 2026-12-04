@@ -1,14 +1,16 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cn } from '$lib/cn';
+	import Mark from './Mark.svelte';
 	import type { Tone } from './tones';
 
-	// The alert recipe: a bordered line of 14px. `ok` and `warn` sit on the accent with nothing
-	// but their dot; `destructive` is the one that speaks in red.
+	// The alert recipe: a bordered line on the card surface, 13px. `ok` and `warn` are said by their
+	// mark alone — a check, an amber dot — on the same neutral surface; `destructive` is the one that
+	// speaks in red.
 
 	type Variant = 'default' | 'ok' | 'warn' | 'destructive';
 
-	const DOT: Record<Variant, Tone | null> = { default: null, ok: 'ok', warn: 'warn', destructive: 'danger' };
+	const MARK: Record<Variant, Tone | null> = { default: null, ok: 'ok', warn: 'warn', destructive: 'danger' };
 
 	interface Props {
 		variant?: Variant;
@@ -22,6 +24,6 @@
 </script>
 
 <div class={cn('ui-alert', `ui-alert-${variant}`, klass)} {role} {...rest}>
-	{#if DOT[variant]}<span class="ui-dot ui-dot-{DOT[variant]}" aria-hidden="true"></span>{/if}
+	{#if MARK[variant]}<Mark tone={MARK[variant]} />{/if}
 	<div class="ui-alert-body">{@render children?.()}</div>
 </div>

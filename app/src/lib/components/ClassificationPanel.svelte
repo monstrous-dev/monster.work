@@ -117,8 +117,9 @@
 					</Select>
 				</label>
 				<label class="ui-field">
-					<span class="ui-field-label">Target project <span class="ui-hint">(optional)</span></span>
+					<span class="ui-field-label">Target project</span>
 					<Input bind:value={pickTarget} placeholder="E:/path/to/repo" disabled={busy} />
+					<span class="ui-help">Optional — the folder the cluster works in.</span>
 				</label>
 			</div>
 			<div class="inline" style="margin-top:10px">

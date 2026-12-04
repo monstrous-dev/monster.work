@@ -1,11 +1,14 @@
 import type { ItemEventKind, WorkItemStatus } from '$lib/types';
 
 // ——— Status in the Midday register ———
-// The words stay zinc; only a 6px dot carries the meaning: green for ok, amber for warn, red for
-// danger, grey for neutral. A live run is the one status that goes solid — the ink itself —
-// because it is the one thing on the board that is active right now.
+// A status is a square tag chip: bordered, grey words in mono. Most statuses carry no mark at all —
+// `neutral` reads as the plain chip. Only three tones draw a mark, and it is small (5px) and
+// desaturated: `warn` an amber dot, `danger` a red dot, `ok` a small check glyph in the muted
+// colour — never a green dot. A live run is the one status that goes solid — the ink itself —
+// because it is the one thing on the board that is active right now. How a tone is drawn is the
+// Badge recipe's business (Badge.svelte / app.css); this module only names it.
 
-export type Tone = 'neutral' | 'ok' | 'warn' | 'danger' | 'active';
+export type Tone = 'neutral' | 'ok' | 'warn' | 'danger' | 'active' | 'attention';
 export type BadgeVariant = 'default' | 'secondary' | 'outline' | 'tag' | 'tag-rounded';
 
 export interface BadgeSpec {

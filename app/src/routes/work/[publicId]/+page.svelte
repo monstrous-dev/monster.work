@@ -4,6 +4,7 @@
 	import { api } from '$lib/client/api';
 	import { DELIVERY_LABEL, EVENT_LABEL, profileLabel, statusLabel, timeAgo } from '$lib/client/format';
 	import Alert from '$lib/components/ui/Alert.svelte';
+	import { cleanProse } from '$lib/prose';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
@@ -125,13 +126,14 @@
 </svelte:head>
 
 <header class="page-head">
+	<a class="crumb" href={resolve('/inbox')}>← Inbox</a>
 	<span class="kicker">Work item</span>
 	<h1 class="page-title">{item.title}</h1>
 	<div class="page-sub">
 		<Badge variant={badge.variant} tone={badge.tone}>{statusLabel(item.status)}</Badge>
 		<Badge variant="outline" class="ui-mono">{profileLabel(item.profile)}</Badge>
 		<Badge variant="outline" class="ui-mono">delivery · {DELIVERY_LABEL[item.deliveryLevel]}</Badge>
-		{#if item.targetProject}<span class="mono">{item.targetProject}</span>{:else}<span class="muted">
+		{#if item.targetProject}<span class="mono" title={item.targetProject}>{item.targetProject.split(/[\\/]/).pop()}</span>{:else}<span class="muted">
 				no target project
 			</span>{/if}
 		<span class="muted">· filed {timeAgo(item.createdAt)} · updated {timeAgo(item.updatedAt)}</span>
@@ -142,7 +144,7 @@
 	<div class="stack" style="margin-bottom:16px">
 		{#if error}<Alert variant="destructive" role="alert">{error}</Alert>{/if}
 		{#if notice}<Alert variant="ok" role="status">{notice.text}</Alert>{/if}
-		{#if item.lastRunNote && !classifying}<Alert variant="warn">{item.lastRunNote}</Alert>{/if}
+		{#if item.lastRunNote && !classifying && cleanProse(item.lastRunNote)}<Alert>{cleanProse(item.lastRunNote)}</Alert>{/if}
 	</div>
 {/if}
 
@@ -152,12 +154,12 @@
 		{#if classifying}
 			<ClassificationPanel {item} onchange={changed} />
 		{/if}
+		<Card kicker="Spec">
+			<div class="spec-prose">{item.spec}</div>
+		</Card>
 		{#if item.recap}
 			<RecapCard recap={item.recap} />
 		{/if}
-		<Card kicker="Spec">
-			<pre class="spec">{item.spec}</pre>
-		</Card>
 		<RunLedger {item} onchange={changed} />
 		<Card kicker="Conversation">
 			<ChatPanel publicId={item.publicId} />
@@ -170,7 +172,7 @@
 				{item.status === 'running' ? 'A run is live' : starting ? 'Starting…' : 'Run with zeroshot'}
 			</Button>
 			<p class="muted" style="margin:10px 0 0;font-size:13px">
-				Spawns <code>zeroshot run spec.md --no-isolation --provider pi</code> with a 20-minute rope. Zeroshot's own review
+				One click starts a zeroshot cluster on this item's spec, with pi as the provider and a 20-minute ceiling. Zeroshot's own review
 				gates and verdicts apply; the outcome lands in the run ledger and the feed.
 			</p>
 			<Separator style="margin-top:14px" />
@@ -202,8 +204,8 @@
 				<dd class="ui-num">
 					{item.events.length}{#if item.unread}<span class="muted"> · unread</span>{/if}
 				</dd>
-				<dt>Public id</dt>
-				<dd><span class="mono">{item.publicId}</span></dd>
+				<dt>Filed</dt>
+				<dd class="ui-num">{new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</dd>
 			</dl>
 		</Card>
 
@@ -220,21 +222,23 @@
 				A closed item lives in the Inbox’s Closed tab — readable, never run.
 			</p>
 		</Card>
-	</aside>
-</div>
 
 {#if item.events.length > 0}
-	<Card kicker="Updates" class="span-all" style="margin-top:20px" aria-label="Updates">
+	<Card kicker="Updates"  aria-label="Updates">
 		<ul class="feed">
 			{#each item.events as ev (ev.id)}
 				<li>
 					<Badge variant="tag" tone={eventTone(ev.kind)}>{EVENT_LABEL[ev.kind] ?? ev.kind}</Badge>
-					<span>{ev.text}</span>
+					<span>{cleanProse(ev.text) ?? (ev.kind === 'failed' ? 'the run failed — see the raw receipt in the run ledger' : ev.kind)}</span>
 					<span class="muted mono ui-num">{timeAgo(ev.createdAt)}</span>
 				</li>
 			{/each}
 		</ul>
 	</Card>
 {/if}
+	</aside>
+</div>
 
-<p class="muted" style="margin-top:20px;font-size:13px"><a href={resolve('/inbox')}>← Back to the Inbox</a></p>
+
+
+

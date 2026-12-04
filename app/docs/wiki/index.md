@@ -1,7 +1,11 @@
+---
+okf_version: "0.2"
+---
+
 <!-- wiki-nav:start -->
 ## Navigation map
 
-Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 12 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-03T20:22:18.994Z.
+Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 12 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-03T21:48:31.237Z.
 
 Each entry: [title](concept-id.md) — description. Links are clickable in /wiki; pass the concept-id (link target minus .md) to wiki_get.
 
