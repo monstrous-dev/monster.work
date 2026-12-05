@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { db } from '$lib/server/db';
+import { deleteProject, registerProject } from '$lib/server/projects';
 import { counts, inboxQuery, listFeed, listProjects, listTab, markItemRead, readBoard } from '$lib/server/inbox';
 import { recordEvent } from '$lib/server/events';
 import { clearProposals, rememberProposal } from '$lib/server/proposals';
 import {
+	boardCounts,
 	createWorkItem,
 	finishRun,
 	getWorkItemByPublicId,
@@ -107,6 +112,11 @@ describe('readBoard — urgency and errors', () => {
 
 	it('scopes everything to one target project, dependencies across projects still counted', () => {
 		const d = freshDb();
+		for (const p of ['E:/here', 'E:/there']) {
+			fs.mkdirSync(p, { recursive: true });
+			const r = registerProject({ name: p, path: p }, d);
+			if (!r.ok) throw new Error(r.error);
+		}
 		const here = createWorkItem({ title: 'Here', spec: SPEC, targetProject: 'E:/here' }, d);
 		createWorkItem({ title: 'There', spec: SPEC, targetProject: 'E:/there' }, d);
 		const scoped = readBoard({ database: d, project: 'E:/here' });
@@ -174,6 +184,11 @@ describe('counts — the tab bar and the nav badge', () => {
 
 	it('a project scope narrows the counts and the feed with it', () => {
 		const d = freshDb();
+		for (const p of ['E:/a', 'E:/b']) {
+			fs.mkdirSync(p, { recursive: true });
+			const r = registerProject({ name: p, path: p }, d);
+			if (!r.ok) throw new Error(r.error);
+		}
 		passedRun(d, { targetProject: 'E:/a' });
 		passedRun(d, { targetProject: 'E:/b', title: 'Other project' });
 		const a = counts({ database: d, project: 'E:/a' });
@@ -184,6 +199,11 @@ describe('counts — the tab bar and the nav badge', () => {
 
 	it('lists the distinct target projects, most used first', () => {
 		const d = freshDb();
+		for (const p of ['E:/a', 'E:/b']) {
+			fs.mkdirSync(p, { recursive: true });
+			const r = registerProject({ name: p, path: p }, d);
+			if (!r.ok) throw new Error(r.error);
+		}
 		createWorkItem({ title: '1', spec: SPEC, targetProject: 'E:/b' }, d);
 		createWorkItem({ title: '2', spec: SPEC, targetProject: 'E:/a' }, d);
 		createWorkItem({ title: '3', spec: SPEC, targetProject: 'E:/a' }, d);
@@ -235,5 +255,31 @@ describe('the app singleton', () => {
 		// vitest.setup.ts gives the run a private home, so this is the singleton's own fresh ledger.
 		expect(Array.isArray(readBoard())).toBe(true);
 		expect(db().prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 5 });
+	});
+});
+
+describe('the registry read scope', () => {
+	it('a disconnected project hides its items from the board, counts and feed — until re-registered', () => {
+		const d = freshDb();
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-inbox-scope-'));
+		const reg = registerProject({ name: 'Scoped', path: dir }, d);
+		if (!reg.ok) throw new Error(reg.error);
+		createWorkItem({ title: 'project item', spec: 'a spec long enough to pass validation', targetProject: dir }, d);
+		createWorkItem({ title: 'free item', spec: 'a spec long enough to pass validation' }, d);
+		expect(readBoard({ database: d }).map((i) => i.title)).toEqual(['free item', 'project item']);
+		expect(boardCounts(d)).toMatchObject({ total: 2 });
+
+		// disconnect: the project's data disappears from every view — nothing deleted
+		expect(deleteProject(reg.project.id, d)).toEqual({ ok: true });
+		expect(readBoard({ database: d }).map((i) => i.title)).toEqual(['free item']);
+		expect(boardCounts(d)).toMatchObject({ total: 1 });
+
+		// feed follows the same scope
+		expect(listFeed({ database: d }).length).toBe(0);
+
+		// re-register: everything is back, untouched
+		registerProject({ name: 'Scoped again', path: dir }, d);
+		expect(readBoard({ database: d }).map((i) => i.title)).toEqual(['free item', 'project item']);
+		expect(boardCounts(d)).toMatchObject({ total: 2 });
 	});
 });

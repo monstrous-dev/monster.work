@@ -3,9 +3,10 @@
 	import { cn } from '$lib/cn';
 
 	// The textarea recipe: the input, multi-line. `bare` drops its own border — for a composer whose
-	// surrounding card is the border. `autoGrow` makes it follow its content (capped at `maxHeight`,
-	// then it scrolls) instead of showing a native resize handle. `bind:ref` is the element, when a
-	// caller focuses it.
+	// surrounding card is the border. `autoGrow` makes it follow its content (capped at `maxHeight`
+	// px or `maxRows` lines — whichever is set — then it scrolls) instead of showing a native resize
+	// handle. Scrollbars only ever appear past the cap: an empty or short input is scrollbar-free.
+	// `bind:ref` is the element, when a caller focuses it.
 
 	interface Props extends HTMLTextareaAttributes {
 		class?: string | null;
@@ -15,6 +16,8 @@
 		autoGrow?: boolean;
 		/** The ceiling of the growth, in px. */
 		maxHeight?: number;
+		/** The ceiling of the growth, in content lines (beats maxHeight when both are set). */
+		maxRows?: number;
 		ref?: HTMLTextAreaElement | null;
 	}
 
@@ -24,18 +27,26 @@
 		variant = 'default',
 		autoGrow = false,
 		maxHeight,
+		maxRows,
 		ref = $bindable(null),
 		...rest
 	}: Props = $props();
 
-	// Measure from scratch every time the text changes: reset to auto, then take the content's height.
+	// Measure from scratch every time the text changes: reset to auto, then take the content's
+	// height capped at the ceiling; the scrollbar appears only when the cap is actually reached.
 	$effect(() => {
 		if (!autoGrow) return;
 		void value;
 		const el = ref;
 		if (!el) return;
 		el.style.height = 'auto';
-		el.style.height = `${Math.min(el.scrollHeight, maxHeight ?? Number.POSITIVE_INFINITY)}px`;
+		const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight) || 20;
+		const cap = maxRows
+			? lineHeight * maxRows + el.scrollHeight - el.clientHeight
+			: (maxHeight ?? Number.POSITIVE_INFINITY);
+		const height = Math.min(el.scrollHeight, cap);
+		el.style.height = `${height}px`;
+		el.style.overflowY = el.scrollHeight > height + 1 ? 'auto' : 'hidden';
 	});
 </script>
 

@@ -19,8 +19,26 @@
 	let name = $state('');
 	let path = $state('');
 	let busy = $state(false);
+	let picking = $state(false);
 	let error = $derived(data.error);
 	let busyId = $state<number | null>(null);
+
+	/** The OS folder dialog runs on the server machine — this one. Fills the path, and the name when empty. */
+	async function browse() {
+		picking = true;
+		error = null;
+		try {
+			const { picked } = await api.pickFolder();
+			if (picked) {
+				path = picked;
+				if (!name.trim()) name = path.split(/[\\/]/).filter(Boolean).pop() ?? '';
+			}
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		} finally {
+			picking = false;
+		}
+	}
 
 	async function register(e: SubmitEvent) {
 		e.preventDefault();
@@ -67,7 +85,7 @@
 	</header>
 
 	{#if error}
-		<Alert variant="destructive" role="alert" style="margin-bottom:12px">{error}</Alert>
+		<Alert variant="destructive" role="alert">{error}</Alert>
 	{/if}
 
 	<Card>
@@ -78,8 +96,15 @@
 			</label>
 			<label class="ui-field">
 				<span class="ui-field-label">Folder</span>
-				<Input bind:value={path} required placeholder="E:/projects/leon-tycoon" />
-				<span class="ui-help">The folder zeroshot clusters run in — it must exist on this machine.</span>
+				<div class="folder-row">
+					<Input bind:value={path} required placeholder="E:/projects/leon-tycoon" />
+					<Button variant="outline" type="button" disabled={picking || busy} onclick={browse}>
+						{picking ? 'Waiting…' : 'Browse…'}
+					</Button>
+				</div>
+				<span class="ui-help">
+					The folder zeroshot clusters run in — it must exist on this machine. Browse opens your OS folder dialog.
+				</span>
 			</label>
 			<div>
 				<Button type="submit" disabled={busy || !name.trim() || !path.trim()}>
@@ -90,7 +115,7 @@
 	</Card>
 
 	{#if data.projects.length === 0}
-		<div class="page-sub" style="margin-top:24px">
+		<div class="page-sub">
 			<span>No projects registered yet — register the first folder above, then file work against it.</span>
 		</div>
 	{:else}

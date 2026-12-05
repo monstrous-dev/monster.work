@@ -3,7 +3,7 @@ import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { listEventsForItem, recordEvent } from '$lib/server/events';
 import { forgetProposal, getProposal, isDirectory, isProposing, needsPick } from '$lib/server/proposals';
-import { isRegisteredProject } from '$lib/server/projects';
+import { isRegisteredProject, registeredScopeSQL } from '$lib/server/projects';
 import { parseReceipt, receiptError, receiptSummary } from '$lib/server/receipt';
 import {
 	DELIVERY_LEVELS,
@@ -199,10 +199,13 @@ export function softDeleteWorkItem(publicId: string, database: DatabaseSync = db
 
 // ——— the board: every live item as the Inbox sees it ———
 
-/** Every non-deleted item with its latest run, newest first (createdAt, then id). One query each. */
+/** Every VISIBLE non-deleted item with its latest run, newest first (createdAt, then id). Visible =
+ *  no target, or a registered one — a disconnected project's rows stay in the ledger, out of sight. */
 export function readItems(database: DatabaseSync = db(), limit = 500): WorkItemWithRun[] {
 	return database
-		.prepare(`${LATEST_RUN_SELECT} WHERE w.deletedAt IS NULL ORDER BY w.createdAt DESC, w.id DESC LIMIT ?`)
+		.prepare(
+			`${LATEST_RUN_SELECT} WHERE w.deletedAt IS NULL AND ${registeredScopeSQL('w')} ORDER BY w.createdAt DESC, w.id DESC LIMIT ?`
+		)
 		.all(limit)
 		.map(toWorkItemWithRun);
 }
@@ -286,8 +289,8 @@ export function boardCounts(database: DatabaseSync = db()): BoardCounts {
 	};
 	const rows = database
 		.prepare(
-			`SELECT status, COUNT(*) AS n, SUM(CASE WHEN readAt IS NULL AND status != 'dropped' THEN 1 ELSE 0 END) AS u
-			 FROM work_items WHERE deletedAt IS NULL GROUP BY status`
+			`SELECT w.status, COUNT(*) AS n, SUM(CASE WHEN w.readAt IS NULL AND w.status != 'dropped' THEN 1 ELSE 0 END) AS u
+			 FROM work_items w WHERE w.deletedAt IS NULL AND ${registeredScopeSQL('w')} GROUP BY w.status`
 		)
 		.all();
 	for (const row of rows) {

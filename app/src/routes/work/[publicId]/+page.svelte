@@ -173,7 +173,7 @@
 </header>
 
 {#if error || notice}
-	<div class="stack" style="margin-bottom:16px">
+	<div class="stack" style="margin-bottom:var(--sp-6)">
 		{#if error}<Alert variant="destructive" role="alert">{error}</Alert>{/if}
 		{#if notice}<Alert variant="ok" role="status">{notice.text}</Alert>{/if}
 	</div>

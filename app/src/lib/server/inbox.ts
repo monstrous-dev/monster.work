@@ -1,6 +1,7 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { enrichBoard, markRead, readItems } from '$lib/server/workitems';
+import { registeredScopeSQL } from '$lib/server/projects';
 import { INBOX_TABS, inTab, parseTab, recency, tabCountsFromBoard } from '$lib/tabs';
 import type { BoardItem, FeedEntry, InboxCounts, InboxTab, ItemTab } from '$lib/types';
 
@@ -71,7 +72,7 @@ export function listFeed(opts: InboxOptions & { since?: number | null; limit?: n
 		.prepare(
 			`SELECT e.*, w.publicId, w.title, w.status, w.targetProject, (w.readAt IS NULL AND w.status != 'dropped') AS unread
 			 FROM item_events e JOIN work_items w ON w.id = e.workItemId
-			 WHERE e.id > ?${opts.project ? ' AND w.targetProject = ?' : ''} AND w.deletedAt IS NULL
+			 WHERE e.id > ?${opts.project ? ' AND w.targetProject = ?' : ''} AND w.deletedAt IS NULL AND ${registeredScopeSQL('w')}
 			 ORDER BY e.id DESC LIMIT ?`
 		)
 		.all(...(opts.project ? [since, opts.project, limit] : [since, limit]))
@@ -99,7 +100,7 @@ export function counts(opts: InboxOptions = {}): InboxCounts {
 	const row = database
 		.prepare(
 			`SELECT COUNT(*) AS n FROM item_events e JOIN work_items w ON w.id = e.workItemId
-			 WHERE w.deletedAt IS NULL${opts.project ? ' AND w.targetProject = ?' : ''}`
+			 WHERE w.deletedAt IS NULL AND ${registeredScopeSQL('w')}${opts.project ? ' AND w.targetProject = ?' : ''}`
 		)
 		.get(...(opts.project ? [opts.project] : [])) as Record<string, SQLOutputValue> | undefined;
 	tabs.feed.total = Number(row?.n ?? 0);
@@ -110,8 +111,9 @@ export function counts(opts: InboxOptions = {}): InboxCounts {
 export function listProjects(database: DatabaseSync = db()): Array<{ project: string; items: number }> {
 	return database
 		.prepare(
-			`SELECT targetProject AS project, COUNT(*) AS items FROM work_items
-			 WHERE deletedAt IS NULL AND targetProject IS NOT NULL GROUP BY targetProject ORDER BY items DESC, project ASC`
+			`SELECT p.path AS project, COUNT(w.id) AS items FROM projects p
+			 LEFT JOIN work_items w ON REPLACE(w.targetProject, CHAR(92), '/') COLLATE NOCASE = p.path AND w.deletedAt IS NULL
+			 GROUP BY p.path ORDER BY items DESC, project ASC`
 		)
 		.all()
 		.map((r) => {

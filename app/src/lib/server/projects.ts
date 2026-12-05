@@ -37,14 +37,21 @@ export function listProjects(database: DatabaseSync = db()): RegisteredProject[]
 }
 
 export function isRegisteredProject(target: string, database: DatabaseSync = db()): boolean {
-	return database.prepare('SELECT 1 FROM projects WHERE path = ? COLLATE NOCASE LIMIT 1').get(target) !== undefined;
+	// separator-normalized: the registry stores forward slashes, callers may say either
+	return (
+		database
+			.prepare(
+				"SELECT 1 FROM projects WHERE REPLACE(path, CHAR(92), '/') COLLATE NOCASE = REPLACE(?, CHAR(92), '/') LIMIT 1"
+			)
+			.get(target) !== undefined
+	);
 }
 
 export function registerProject(body: unknown, database: DatabaseSync = db()): RegisterOutcome {
 	const parsed = RegisterInput.safeParse(body);
 	if (!parsed.success) return { ok: false, status: 400, error: describeZodIssues(parsed.error.issues) };
 	const { name, path: rawPath } = parsed.data;
-	const candidate = path.resolve(rawPath);
+	const candidate = path.resolve(rawPath).replace(/\\/g, '/');
 	if (!fs.existsSync(candidate) || !fs.statSync(candidate).isDirectory()) {
 		return { ok: false, status: 400, error: `${candidate} is not a directory on this machine — nothing to register` };
 	}
@@ -61,7 +68,8 @@ export function registerProject(body: unknown, database: DatabaseSync = db()): R
 	return { ok: true, project: toProject(row) };
 }
 
-/** Unregister. Refused while ACTIVE work items still target the folder — close them first. */
+/** Unregister. Refused only while a RUN is live on the folder — captured/queued work is fine: it
+ *  just hides until the project is back. Nothing is ever deleted: disconnect is a read-scope move. */
 export function deleteProject(
 	id: number,
 	database: DatabaseSync = db()
@@ -69,19 +77,27 @@ export function deleteProject(
 	const row = database.prepare('SELECT * FROM projects WHERE id = ?').get(id);
 	if (!row) return { ok: false, status: 404, error: `no project #${id}` };
 	const project = toProject(row);
-	const active = database
+	const live = database
 		.prepare(
-			`SELECT COUNT(*) AS n FROM work_items
-			 WHERE targetProject = ? COLLATE NOCASE
-			   AND status IN ('captured', 'classifying', 'queued', 'running', 'review')
-			   AND deletedAt IS NULL`
+			`SELECT COUNT(*) AS n FROM runs r JOIN work_items w ON w.id = r.workItemId
+			 WHERE REPLACE(w.targetProject, CHAR(92), '/') COLLATE NOCASE = REPLACE(?, CHAR(92), '/') AND r.status = 'running'`
 		)
 		.get(project.path);
-	if (num((active as { n: SQLOutputValue } | undefined)?.n) > 0) {
-		return { ok: false, status: 409, error: `"${project.name}" still has active work items — close them first` };
+	if (num((live as { n: SQLOutputValue } | undefined)?.n) > 0) {
+		return { ok: false, status: 409, error: `a run is live on "${project.name}" — stop it before disconnecting` };
 	}
 	database.prepare('DELETE FROM projects WHERE id = ?').run(id);
 	return { ok: true };
+}
+
+/**
+ * The mailbox's read scope: items with NO target, or a target that is registered. A disconnected
+ * project's rows stay in the ledger untouched — they simply never surface until the project is
+ * registered again, at which point every view shows them as if nothing happened. Separators are
+ * normalized on both sides: the registry stores forward slashes, items may say either.
+ */
+export function registeredScopeSQL(alias = 'w'): string {
+	return `(${alias}.targetProject IS NULL OR REPLACE(${alias}.targetProject, '\\', '/') COLLATE NOCASE IN (SELECT REPLACE(path, CHAR(92), '/') FROM projects))`;
 }
 
 // ——— insights: what each registered project's ledger says ———
@@ -111,13 +127,13 @@ export function projectInsights(database: DatabaseSync = db()): Map<string, Proj
 			 FROM work_items w
 			 LEFT JOIN runs r ON r.id = (SELECT MAX(id) FROM runs WHERE workItemId = w.id)
 			 WHERE w.deletedAt IS NULL AND w.targetProject IS NOT NULL
-			 GROUP BY w.targetProject COLLATE NOCASE`
+			 GROUP BY REPLACE(w.targetProject, CHAR(92), '/') COLLATE NOCASE`
 		)
 		.all() as Row[];
 	const map = new Map<string, ProjectInsights>();
 	for (const r of rows) {
-		const key = str(r.path);
-		map.set(process.platform === 'win32' ? key.toLowerCase() : key, {
+		const key = str(r.path).replace(/\\/g, '/').toLowerCase();
+		map.set(key, {
 			activeItems: num(r.activeItems),
 			totalItems: num(r.totalItems),
 			doneItems: num(r.doneItems),
@@ -133,7 +149,7 @@ export function projectInsights(database: DatabaseSync = db()): Map<string, Proj
 /** listProjects with each row's insights folded in — the /projects table's one read. */
 export function listProjectsWithInsights(database: DatabaseSync = db()): Array<RegisteredProject & ProjectInsights> {
 	const insights = projectInsights(database);
-	const key = (p: string) => (process.platform === 'win32' ? p.toLowerCase() : p);
+	const key = (v: string) => v.replace(/\\/g, '/').toLowerCase();
 	return listProjects(database).map((p) => {
 		const s = insights.get(key(p.path));
 		return {

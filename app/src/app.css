@@ -691,7 +691,8 @@ pre code {
 	background: transparent;
 	resize: none;
 	box-shadow: none;
-	overflow-y: auto;
+	/* scrollbar-free until the autoGrow cap is reached (the component flips overflow itself) */
+	overflow-y: hidden;
 	font-size: 13px;
 	line-height: 1.5;
 }
@@ -1245,6 +1246,18 @@ html[data-theme='dark'] {
 	min-width: 0;
 }
 
+/* the register form's folder row: input and the OS Browse… side by side */
+.folder-row {
+	display: flex;
+	gap: var(--sp-2);
+	align-items: stretch;
+}
+
+.folder-row :global(.ui-input) {
+	flex: 1;
+	min-width: 0;
+}
+
 .ui-sheet .session-preview {
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -1575,13 +1588,17 @@ main {
 	flex: 1;
 	display: flex;
 	flex-direction: column;
+	gap: var(
+		--sp-6
+	); /* THE vertical rhythm: every page's blocks sit one 24px step apart — children
+	                    add nothing; a new page gets it free by using .page + .page-head */
 	min-height: 0;
 }
 
 /* the page header is three short bands: the eyebrow (11px mono, 2px above the title), the title
    (18px/500 on a 24px line — one size everywhere), the subtitle 4px under it (S2) */
 .page-head {
-	margin: 0 0 var(--sp-3);
+	margin: 0; /* the page gap is the ruler — headers carry no margin of their own */
 	flex: none;
 }
 
@@ -2827,10 +2844,6 @@ details.dep > summary::-webkit-details-marker {
 .home .composer {
 	margin-top: var(--sp-3);
 	padding-bottom: 4px;
-}
-
-.home .composer .ui-textarea-bare {
-	max-height: 160px;
 }
 
 .home-foot {

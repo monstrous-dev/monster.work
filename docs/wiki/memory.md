@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-05T12:20:54.428Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-05T12:43:44.823Z.
 
 ## Recent Decisions
 
@@ -30,6 +30,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-05T12
 
 ## Active Rules
 
+- [Verify PID before killing/restarting servers](rules/verify-pid-before-killing-restarting-servers.md) — When restarting a dev server, first verify the PID of the process actually holding the port — an unverified kill can miss a stale instance f… (2026-12-05)
 - [CTA links are plain hrefs, not monster:// handlers](rules/cta-links-are-plain-hrefs-not-monster-handlers.md) — The 'Launch the app' button is a plain link to app.monster.work (carrying the pairing handoff). Do not reintroduce a monster:// custom-proto… (2026-12-05)
 - [Format only touched files, not the repo](rules/format-only-touched-files-not-the-repo.md) — When running the gate, apply prettier/eslint fixes only to files modified in the current turn. The repo has ~25 pre-existing prettier-drift … (2026-12-04)
 - [Browser-integration tests need spawn-aware timeouts](rules/browser-integration-tests-spawn-aware-timeouts.md) — Vitest's 5s default is too tight for tests that spawn real processes. `probeVersion` was flaky because it did four real spawns; giving it a … (2026-12-04)
@@ -53,6 +54,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-05T12
 
 ## Recent Learnings — development patterns
 
+- [Stale SSR servers replay old builds](learnings/stale-ssr-servers-replay-old-builds.md) — A leftover dev server from an earlier aborted run keeps serving its old build/SSR, making fresh fixes appear missing. Before visual verifica… (2026-12-05)
 - [npm ci fails if lockfile changes aren't committed](learnings/npm-ci-fails-if-lockfile-changes-aren-t-committed.md) — Adding a dependency (e.g. `@playwright/test`) with npm locally updates `package-lock.json`; if that lockfile change isn't committed, Docker'… (2026-12-05)
 - [Railway rootDirectory precedence: ServiceInstance overrides trigger](learnings/railway-rootdirectory-precedence-serviceinstance-overrides-t.md) — When Railway GitHub triggers failed to build a monorepo, the `rootDirectory` set on the trigger didn't take effect because the **ServiceInst… (2026-12-05)
 - [Railway services were CLI-deployed, not GitHub-connected](learnings/railway-services-were-cli-deployed-not-github-connected.md) — The Railway services were deployed via CLI (`railway up`) rather than connected to the GitHub repo, so pushes to GitHub never triggered depl… (2026-12-05)
@@ -72,7 +74,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-05T12
 - [import.meta.env.PUBLIC_* is never baked in SvelteKit — the hosted SPA's API origin was always empty](learnings/import-meta-env-public-never-baked-in-sveltekit.md) — **What happened (gauntlet r4, 2026-12-04).** `app/src/lib/client/api.ts` read the hosted SPA's API origin from `import.meta.env.PUBLIC_API_O… (2026-12-04)
 - [ADR-0022 parked the protocol handler, now un-parked](learnings/adr-0022-parked-the-protocol-handler-now-un-parked.md) — ADR-0022 previously parked the custom protocol handler decision; it was un-parked to record the `monster://` launcher approach. Check ADR-00… (2026-12-04)
 - [home-tools hit the app's singleton DB by design](learnings/home-tools-hit-the-app-s-singleton-db-by-design.md) — Tests for pi tools (`home-tools.ts`) can't use `freshDb()` — the tools operate on the real app's singleton DB, so test them against the real… (2026-12-04)
-- [Origin header breaks CSRF check on same-origin POSTs](learnings/origin-header-breaks-csrf-check.md) — Browsers send an `Origin` header even on same-origin POSTs, so the app's CSRF/origin check was rejecting every local form submit with 403. T… (2026-12-04)
 
 ## Architecture
 

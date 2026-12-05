@@ -63,11 +63,11 @@
 	</header>
 
 	{#if error}
-		<Alert variant="destructive" role="alert" style="margin-bottom:12px">{error}</Alert>
+		<Alert variant="destructive" role="alert">{error}</Alert>
 	{/if}
 
 	{#if data.sessions.length === 0}
-		<div class="page-sub" style="margin-top:24px">
+		<div class="page-sub">
 			<span>No sessions yet — say something to the Chief first, and it lands here.</span>
 		</div>
 	{:else}

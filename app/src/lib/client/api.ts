@@ -433,6 +433,8 @@ export const api = {
 		post<{ project: ProjectWithInsights }>('/api/projects', body, opts),
 	deleteProject: (id: number, opts: RequestOptions = {}) =>
 		request<{ ok: true }>('/api/projects/' + id, { method: 'DELETE' }, opts),
+	/** Open the OS's own folder dialog on this machine; null when closed without a choice. */
+	pickFolder: (opts: RequestOptions = {}) => post<{ picked: string | null }>('/api/projects/pick', {}, opts),
 	stopHomeChat: (opts: RequestOptions = {}) => post<{ stopped: boolean }>('/api/home/chat/stop', {}, opts),
 	/** Every conductor conversation — the Sessions drawer and the /sessions table. */
 	homeSessions: (opts: RequestOptions = {}) => get<{ sessions: HomeSessionInfo[] }>('/api/home/sessions', opts),

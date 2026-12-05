@@ -1,13 +1,6 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
-import {
-	ChatError,
-	ChatMessageInput,
-	EventQueue,
-	runTurn,
-	sseResponse,
-	type PiSessionLike
-} from '$lib/server/chat';
+import { ChatError, ChatMessageInput, EventQueue, runTurn, sseResponse, type PiSessionLike } from '$lib/server/chat';
 import { describeZodIssues } from '$lib/server/validation';
 import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
 

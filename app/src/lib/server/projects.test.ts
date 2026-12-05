@@ -34,19 +34,25 @@ describe('the project registry', () => {
 		expect(bad).toMatchObject({ ok: false, status: 400 });
 	});
 
-	it('unregister is refused while active work items target the folder, then works', () => {
+	it('disconnect works with live-but-not-running work, and hides its data until re-registered', () => {
 		const d = freshDb();
 		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-projects-'));
 		const reg = registerProject({ name: 'Busy', path: dir }, d);
 		if (!reg.ok) throw new Error(reg.error);
 		createWorkItem({ title: 'Open work here', spec: 'a spec long enough to pass validation', targetProject: dir }, d);
-		const refused = deleteProject(reg.project.id, d);
-		expect(refused).toMatchObject({ ok: false, status: 409 });
-		expect((refused as { error: string }).error).toContain('active work items');
-
-		// done items do not hold the folder
-		const done = registerProject({ name: 'Settled', path: dir }, d);
-		expect(done).toMatchObject({ ok: false, status: 409 }); // still registered — same folder
+		// captured work does not hold the folder: disconnect is a read-scope move, nothing deleted
+		expect(deleteProject(reg.project.id, d)).toEqual({ ok: true });
+		const rows = listProjectsWithInsights(d);
+		expect(rows.find((r) => r.name === 'Busy')).toBeUndefined();
+		// the item stays in the ledger, just out of sight; re-registering brings it back
+		const item = createWorkItem(
+			{ title: 'Hidden now', spec: 'a spec long enough to pass validation', targetProject: dir },
+			d
+		);
+		registerProject({ name: 'Busy again', path: dir }, d);
+		const again = listProjectsWithInsights(d).find((r) => r.name === 'Busy again')!;
+		expect(again.totalItems).toBe(2);
+		expect(item.publicId).toBeTruthy();
 	});
 
 	it('intake refuses an unregistered target but accepts a registered one', () => {

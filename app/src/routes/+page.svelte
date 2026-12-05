@@ -402,8 +402,8 @@
 				<div class="home-empty">
 					<h2 class="home-ask">What is on your mind?</h2>
 					<p>
-						Describe the work once. The Chief reads your ledger, files work with you, chooses how it is delivered
-						and starts zeroshot runs — pi running inside this server, with tools for exactly that and nothing else.
+						Describe the work once. The Chief reads your ledger, files work with you, chooses how it is delivered and
+						starts zeroshot runs — pi running inside this server, with tools for exactly that and nothing else.
 					</p>
 					<div class="starters">
 						{#each STARTERS as s (s.label)}
@@ -512,7 +512,7 @@
 				bind:value={text}
 				rows={1}
 				autoGrow
-				maxHeight={160}
+				maxRows={10}
 				placeholder="I want to…"
 				aria-label="Message the Chief"
 				onkeydown={key}
