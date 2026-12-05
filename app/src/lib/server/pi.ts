@@ -599,12 +599,12 @@ export type HomeActivation = { ok: true; path: string | null } | { ok: false; st
 export async function activateHomeSession(home: string = env.home, target: string | null): Promise<HomeActivation> {
 	const entry = live.get(HOME_KEY);
 	if (entry?.busy)
-		return { ok: false, status: 409, error: 'the conductor is still answering — wait for it or stop it' };
+		return { ok: false, status: 409, error: 'the Chief is still answering — wait for it or stop it' };
 	const { cwd, sessionDir } = homeDirs(home);
 	if (target) {
 		const found = await SessionManager.list(cwd, sessionDir);
 		if (!found.some((s) => s.path === target)) {
-			return { ok: false, status: 404, error: `no conductor session at ${target}` };
+			return { ok: false, status: 404, error: `no Chief session at ${target}` };
 		}
 	}
 	if (entry) {
@@ -655,7 +655,7 @@ export async function getHomeSession(home: string = env.home): Promise<AgentSess
 	const signature = configSignature(home);
 	const existing = live.get(HOME_KEY);
 	if (existing) {
-		if (existing.busy) throw new ChatError(409, 'the conductor is still answering — wait for it or stop it');
+		if (existing.busy) throw new ChatError(409, 'the Chief is still answering — wait for it or stop it');
 		if (existing.signature === signature) {
 			existing.busy = true;
 			existing.lastUsed = Date.now();

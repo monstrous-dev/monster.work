@@ -187,6 +187,25 @@ ADR-0018 planned a full product port from chief to monster.work, but the Q5 'thi
 
 The inbox (7 tabs), feed, background processor (auto-classify, auto-confirm, one-run-at-a-time), grilling in intake, approval gate, run ledger with verdicts/recap, presence/search/harness status, and auto-start + launcher registration are all in scope. Current state is ~25% of chief; remaining work tracked as a nine-item chief parity board, delivered in order with the standard gates (tests, types, both builds, deploy after each).
 `,
+  "decisions/chief-sessions-project-registry-blank-start-conductor-pi-fil.md": `---
+type: Decision
+title: Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)
+description: "**Decision (accepted, 2026-12-05).** Three connected changes to the conductor surface:"
+tags: [sessions, chief, projects, architecture]
+status: accepted
+timestamp: "2026-12-05T12:20:42.987Z"
+---
+
+# Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)
+
+**Decision (accepted, 2026-12-05).** Three connected changes to the conductor surface:
+
+1. **The chat is Chief.** The conductor persona is Chief, the app's chief of staff. Its system prompt (pi.ts \`homePrompt\`) says so, names all seven tools (\`list_projects\` added), and instructs it to call \`list_projects\` before naming a target — Chief understands the context of registered projects.
+2. **Sessions, not one transcript.** The pi session file under \`pi-sessions/home/\` is the source of truth for a conversation's transcript (the SSE \`history\` frame reads the active session via \`buildSessionContext()\`; \`home_messages\` stays as an append-only audit trail only). The app starts with NO pinned session — \`SessionManager.create\` on first message, so the chat is blank on start. Resume pins a file via \`SessionManager.open\` (\`activateHomeSession\`, 409 while a turn runs); sessions list via \`SessionManager.list\`. UI: Sessions button in the composer opens a drawer; \`/sessions\` rail page is a resumable table. Scroll on open is instant (\`behavior: 'instant'\`, overriding app.css smooth).
+3. **Projects register before work.** Migration v5 adds \`projects\` (name, unique path, createdAt). \`acceptIntake\` and \`confirmClassification\` refuse unregistered targets; the Chief's \`file_work\` inherits the gate through the intake contract. \`/projects\` is the manage+insights page (register form, insights per row: active/total items, runs, failed runs, last activity); unregister is refused while active items target the folder.
+
+Alternatives considered: session grouping via a \`sessionId\` column on home_messages (rejected — two sources of truth, legacy rows unreplayable); free-text targets with a warning (rejected — the gate is the point). Consequences: intake/classify tests register folders via a \`registered()\` helper; legacy unregistered targets in old items still classify only after registration; the Chief's prompt is static between session rebuilds, so live truth comes from \`list_projects\`.
+`,
   "decisions/e2e-testing-strategy-boot-real-adapter-node.md": `---
 type: Decision
 title: "E2E testing strategy: boot real adapter-node server in isolation"
@@ -233,6 +252,7 @@ ADR-0020. Per user directive, the backend embeds pi in-process rather than as an
 - [Pairing gate replaces window.prompt — the hosted SPA renders no ledger until its server accepts it](./pairing-gate-replaces-window-prompt.md) - **Decision (gauntlet r4, J5 — accepted).** The hosted SPA (adapter-static) no longer prompts for the pairing token with \`window.prompt\` inside \`request()\`. \`req
 - [E2E testing strategy: boot real adapter-node server in isolation](./e2e-testing-strategy-boot-real-adapter-node.md) - Adopted the \`e2e-testing-patterns\` skill as the project's standing E2E method. Tests build the real adapter-node output (\`build/index.js\`) and boot it directly
 - [UI offers only engine-wired delivery levels (pr/ship stay stubbed out of the picker)](./ui-offers-only-wired-delivery-levels.md) - **Decision (UX honesty pass, 2026-12-04 — accepted).** The delivery picker and gate copy may never promise what the engine cannot do. \`delivery.ts\` has \`STUB_LE
+- [Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)](./chief-sessions-project-registry-blank-start-conductor-pi-fil.md) - **Decision (accepted, 2026-12-05).** Three connected changes to the conductor surface:
 `,
   "decisions/launch-from-web-via-monster-protocol-handler.md": `---
 type: Decision
@@ -435,7 +455,7 @@ okf_version: "0.2"
 <!-- wiki-nav:start -->
 ## Navigation map
 
-Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 94 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-04T23:48:53.588Z.
+Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 98 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-04T23:51:48.983Z.
 
 Each entry: [title](concept-id.md) — description. Links are clickable in /wiki; pass the concept-id (link target minus .md) to wiki_get.
 
@@ -451,7 +471,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 ### Pages
 
 - [Chief online surface handoff spec (option A)](pages/artifacts/chief-online-surface-handoff-spec-option-a.md) — Approved handoff spec for chief's two-surface architecture: static marketing homepage + hosted static SPA (\`app.<domain>\`) that serves chief's UI and calls the 
-- [E2E test suite (app/e2e)](pages/artifacts/e2e-test-suite-app-e2e.md) — Playwright/Chromium suite, 8 tests in ~8s, covering: gate seam (healthz public, loopback passes gate, 401 without token, 403 foreign origin, full token pairing 
+- [E2E test suite (app/e2e)](pages/artifacts/e2e-test-suite-app-e2e.md) — Playwright/Chromium suite, 11 tests in ~8s: gate seam (5), intake, mailbox, home/conductor, and a 3-test developer-workflow walk on the isolated 5290 server (lifecycle, delivery gate with a real push to a scratch repo, reject-to-queue).
 - [GalaxyBrain-style landing page content](pages/artifacts/galaxybrain-style-landing-page-content.md) — Website landing page expanded with: "What happens when you launch" walkthrough, how-it-works with mono examples, three copyable real-use-case intakes, a "For AI
 - [monster.work chat-first homepage](pages/artifacts/monster-work-chat-first-homepage.md) — The monster.work homepage was redesigned as a chat UI purpose-built for the pi features and zero-shot capabilities, targeting developer/knowledge-worker workflo
 - [monster.work Railway deployment](pages/artifacts/monster-work-railway-deployment.md) — Project 430e0d67 on Railway with two services: \`site\` (https://monster.work — doorway) and \`app\` (https://app.monster.work — app SPA). Both multi-stage Docker b
@@ -485,6 +505,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 
 - [Browser-integration tests need spawn-aware timeouts](rules/browser-integration-tests-spawn-aware-timeouts.md) — Vitest's 5s default is too tight for tests that spawn real processes. \`probeVersion\` was flaky because it did four real spawns; giving it a 20s budget (assertio
 - [Design-loop briefs carry pixel targets, and the builder proves them with a DOM measurement](rules/design-loop-briefs-pixel-targets-and-proof.md) — When briefing a builder in a design gauntlet, every spacing/hierarchy fix carries **measured numbers** (before → target), not adjectives.
+- [Format only touched files, not the repo](rules/format-only-touched-files-not-the-repo.md) — When running the gate, apply prettier/eslint fixes only to files modified in the current turn. The repo has ~25 pre-existing prettier-drift files and ~6 old esl
 - [Never import types from transitive deps; use SDK re-exports](rules/never-import-types-from-transitive-deps.md) — \`@earendil-works/pi-ai\` is only hoisted transitively, so importing \`JsonValue\` from it is fragile. Prefer types re-exported by the direct dependency (\`pi-coding
 - [Never rebuild under a live adapter-node server — stop, build, start](rules/never-rebuild-under-live-adapter-node-server.md) — SvelteKit hashes every chunk with a per-build seed; the server lazy-imports route chunks from build/ and Node's ESM loader caches failed resolutions — building under a live server leaves unvisited routes 500-ing (ERR_MODULE_NOT_FOUND) even after the files come back.
 - [Node adapter last](rules/node-adapter-last.md) — When running multiple adapter builds, always run the **node adapter build last**, then restart the local server by PID only, so the served \`app/build/\` matches
@@ -512,6 +533,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Dev server fixed on port 5190 with strictPort](learnings/dev-server-fixed-on-port-5190-with-strictport.md) — \`npm run dev\` in \`app/\` runs Vite at \`127.0.0.1:5190\` with \`strictPort: true\` (vite.config.ts) — it will never drift to another port. Since the production serve
 - [Developer-journey UX lens for workflow tests](learnings/developer-journey-ux-lens-for-workflow-tests.md) — Tests are now expected to cover not just correctness of workflow execution but the developer experience: shipping features, fixing bugs, understanding implement
 - [dotenv loads from cwd, not project root](learnings/dotenv-loads-from-cwd-not-project-root.md) — The local server runs from \`app/\` via \`scripts/start.mjs\`, and \`dotenv/config\` resolves \`.env\` relative to the **current working directory**, not the repo root.
+- [E2E delivery gate runs real git](learnings/e2e-delivery-gate-runs-real-git.md) — e2e/workflow.spec.ts tests the delivery gate against the engine's actual git: a scratch repo with a bare upstream, asserting the commit lands and upstream parit
 - [ego-browser notes for monster.work E2E](learnings/ego-browser-notes-for-monster-work-e2e.md) — Working notes for driving monster.work E2E through ego-browser (Stage D, 2026-12-03):
 - [Gate bypass: Execute card offers 'Run with zeroshot' while classification pending](learnings/gate-bypass-execute-card-offers-zeroshot-run.md) — The item page's Execute card presents a 'Run with zeroshot' primary action even when the item's classification is still pending, creating a real product path ar
 - [GitHub push blocked: identities outside monstrous-dev org](learnings/github-push-blocked-identities-outside-monstrous.md) — Both signed-in GitHub identities (\`creatuluw\`, \`hoipippeloi\`) are outside the \`monstrous-dev\` org with read-only access to \`monstrous-dev/monster.work\`, and the
@@ -522,6 +544,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Hydra pattern README.md is missing on disk — recoverable from the Recycle Bin](learnings/hydra-pattern-readme-md-is-missing-on-disk.md) — The authoritative pattern document \`E:\\.dev-patterns\\pi-dev-in-process-agent-runtime\\README.md\` does NOT exist on disk (only \`index.md\` and the rendered \`index.
 - [import.meta.env.PUBLIC_* is never baked in SvelteKit — the hosted SPA's API origin was always empty](learnings/import-meta-env-public-never-baked-in-sveltekit.md) — **What happened (gauntlet r4, 2026-12-04).** \`app/src/lib/client/api.ts\` read the hosted SPA's API origin from \`import.meta.env.PUBLIC_API_ORIGIN\`, and the Dock
 - [Inbox board defaults to the Urgent tab — deep-link ?tab=open for filed items](learnings/inbox-board-defaults-to-the-urgent-tab.md) — The Inbox board (\`/inbox\`) defaults to the **Urgent** tab, which is usually empty — filed items sit under \`?tab=open\`. The active tab is a URL param (\`parseTab(
+- [Item detail enriches against the whole board](learnings/item-detail-enriches-against-the-whole-board.md) — \`getWorkItemDetail\` in \`app/src/lib/server/workitems.ts\` must enrich the item against the whole live board (\`enrichBoard(readItems(database))\`), never against a
 - [Loopback requests without Origin bypass the API gate](learnings/loopback-requests-without-origin-bypass-api-gate.md) — Requests from loopback with no \`Origin\` header pass the auth gate (that's how \`curl\` reads \`/api/settings\`). The launcher exploits this by fetching the token it
 - [Machine-only push output yields empty feed text](learnings/machine-only-push-output-yields-empty-feed-text.md) — When a push's output is entirely machine text (paths + hashes), the prose cleaner strips it and the feed row falls back to the generic "A note — open the item t
 - [Midday gauntlet, 20 rounds to 9/9/9: what actually converged it](learnings/midday-gauntlet-20-rounds-to-9-9-9-what-actually.md) — The Midday gauntlet loop ran **20 rounds** (2026-12-03 → 12-04) and took monster.work from **Light 6 / Dark 7 / Doorway 8** to **9 / 9 / 9**. What made it conve
@@ -533,6 +556,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Pairing token seam for local vs hosted build](learnings/pairing-token-seam-for-local-vs-hosted-build.md) — The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build without redesign. Deploy
 - [pi SDK 1.8.0 deltas vs the Hydra pattern (1.6.1) that shaped monster.work's bridge](learnings/pi-sdk-1-8-0-deltas-vs-the-hydra-pattern-1-6-1.md) — Pinned \`@earendil-works/pi-coding-agent\` 1.8.0 for monster.work (\`app/src/lib/server/pi.ts\` + \`chat.ts\`). What differs from the 1.6.1 pattern and what it forced
 - [pi SDK custom tools: noTools 'builtin' not 'all', defineTool generics, tool events](learnings/pi-sdk-custom-tools-notools-builtin-not-all.md) — Empirically confirmed on pi-coding-agent 1.8.0 while building the monster.work conductor (2026-12-03):
+- [Pre-existing lint/format debt in repo](learnings/pre-existing-lint-format-debt-in-repo.md) — The repo carries roughly 25 files with prettier drift and 6 legacy eslint errors predating current sessions, concentrated in files like markdown.ts and prose.ts
 - [Prettier must exclude the runtime e2e ledger](learnings/prettier-must-exclude-the-runtime-e2e-ledger.md) — Prettier's repo-wide scan choked on \`e2e/.ledger\` (the throwaway runtime ledger directory created by the E2E server boot). It needs an explicit ignore entry to
 - [Railway app service is static-only by design](learnings/railway-app-service-is-static-only-by-design.md) — The Railway \`app\` service serves static files via nginx and takes **no app vars** — the API deliberately never leaves loopback (\`127.0.0.1:5190\`). Runtime confi
 - [Railway deploys must be manually re-run after local builds land](learnings/railway-deploys-manual-rerun-after-local-builds.md) — app.monster.work was serving a pre-restyle build because the Railway deploy was never re-run after the Midday restyle — committing does not deploy. Deploy with
@@ -997,6 +1021,10 @@ Refresh 2026-12-04: the empty Urgent tab no longer dead-ends. When \`tab === 'ur
 - [Pre-existing lint/format debt in repo](./pre-existing-lint-format-debt-in-repo.md) - The repo carries roughly 25 files with prettier drift and 6 legacy eslint errors predating current sessions, concentrated in files like markdown.ts and prose.ts
 - [E2E delivery gate runs real git](./e2e-delivery-gate-runs-real-git.md) - e2e/workflow.spec.ts tests the delivery gate against the engine's actual git: a scratch repo with a bare upstream, asserting the commit lands and upstream parit
 - [Item detail enriches against the whole board](./item-detail-enriches-against-the-whole-board.md) - \`getWorkItemDetail\` in \`app/src/lib/server/workitems.ts\` must enrich the item against the whole live board (\`enrichBoard(readItems(database))\`), never against a
+- [Stale deploys on live site can mislead design requests](./stale-deploys-on-live-site-can-mislead-design-requests.md) - A user screenshot showed the old two-button CTA page ('Open in browser' + 'Launch the app') while the code already had a single button — the live site was servi
+- [Railway services were CLI-deployed, not GitHub-connected](./railway-services-were-cli-deployed-not-github-connected.md) - The Railway services were deployed via CLI (\`railway up\`) rather than connected to the GitHub repo, so pushes to GitHub never triggered deploys — the live site
+- [Railway rootDirectory precedence: ServiceInstance overrides trigger](./railway-rootdirectory-precedence-serviceinstance-overrides-t.md) - When Railway GitHub triggers failed to build a monorepo, the \`rootDirectory\` set on the trigger didn't take effect because the **ServiceInstance-level** \`rootDi
+- [npm ci fails if lockfile changes aren't committed](./npm-ci-fails-if-lockfile-changes-aren-t-committed.md) - Adding a dependency (e.g. \`@playwright/test\`) with npm locally updates \`package-lock.json\`; if that lockfile change isn't committed, Docker's \`npm ci\` step fail
 `,
   "learnings/item-detail-enriches-against-the-whole-board.md": `---
 type: Learning
@@ -1129,6 +1157,18 @@ timestamp: "2026-12-03T15:05:32.954Z"
 
 Tailing a long build can catch interleaved or stale lines that look like crashes; the adapter-node build actually passes clean (\`✓ built in 4.58s\`, \`✔ done\`). The \`node:sqlite\` external note is an expected builtin-resolution warning — verify by re-running alone before diagnosing.
 `,
+  "learnings/npm-ci-fails-if-lockfile-changes-aren-t-committed.md": `---
+type: Learning
+title: npm ci fails if lockfile changes aren't committed
+description: Adding a dependency (e.g. \`@playwright/test\`) with npm locally updates \`package-lock.json\`; if that lockfile change isn't committed, Docker's \`npm ci\` step fail
+tags: [docker, npm, ci]
+timestamp: "2026-12-05T11:42:17.269Z"
+---
+
+# npm ci fails if lockfile changes aren't committed
+
+Adding a dependency (e.g. \`@playwright/test\`) with npm locally updates \`package-lock.json\`; if that lockfile change isn't committed, Docker's \`npm ci\` step fails the build. Always ship \`package-lock.json\` alongside dependency changes.
+`,
   "learnings/origin-header-breaks-csrf-check.md": `---
 type: Learning
 title: Origin header breaks CSRF check on same-origin POSTs
@@ -1255,6 +1295,30 @@ timestamp: "2026-12-03T15:19:30.310Z"
 
 After a successful Railway deployment, custom domains 502'd because the router showed "Target port: -". Railways does not infer the listening port from the Dockerfile automatically in this setup; you must set each domain's target port explicitly.
 `,
+  "learnings/railway-rootdirectory-precedence-serviceinstance-overrides-t.md": `---
+type: Learning
+title: "Railway rootDirectory precedence: ServiceInstance overrides trigger"
+description: When Railway GitHub triggers failed to build a monorepo, the \`rootDirectory\` set on the trigger didn't take effect because the **ServiceInstance-level** \`rootDi
+tags: [railway, deploy, monorepo]
+timestamp: "2026-12-05T11:39:12.771Z"
+---
+
+# Railway rootDirectory precedence: ServiceInstance overrides trigger
+
+When Railway GitHub triggers failed to build a monorepo, the \`rootDirectory\` set on the trigger didn't take effect because the **ServiceInstance-level** \`rootDirectory\` (the dashboard's Root Directory setting) wins. Both instances had \`rootDirectory: null\`, causing Railpack to analyze the repo root instead of \`site/\` and \`app/\`.
+`,
+  "learnings/railway-services-were-cli-deployed-not-github-connected.md": `---
+type: Learning
+title: Railway services were CLI-deployed, not GitHub-connected
+description: The Railway services were deployed via CLI (\`railway up\`) rather than connected to the GitHub repo, so pushes to GitHub never triggered deploys — the live site 
+tags: [railway, deploy, ci]
+timestamp: "2026-12-05T11:32:52.802Z"
+---
+
+# Railway services were CLI-deployed, not GitHub-connected
+
+The Railway services were deployed via CLI (\`railway up\`) rather than connected to the GitHub repo, so pushes to GitHub never triggered deploys — the live site served a stale build from ~16:09 the previous day even though services showed 'Online'. Fix: connect services to the GitHub repo via the Railway dashboard (browser automation), since the CLI doesn't support wiring repo integrations. Rule of thumb: if Railway shows Online but the site is stale, check whether auto-deploy from GitHub is actually configured before debugging app code.
+`,
   "learnings/safe-markdown-lite-placeholder-collision.md": `---
 type: Learning
 title: "Safe markdown-lite renderer: placeholder collision gotcha"
@@ -1300,6 +1364,18 @@ timestamp: "2026-12-04T10:45:00.000Z"
 # SSE stream tests need explicit lifecycle cleanup
 
 A live SSE generator never ends on its own, so every reader must close it explicitly. The current \`home.test.ts\` pattern (2026-12-04): read exactly the frames you need with \`stream.next()\`, then \`stream.return(undefined)\` — never read a never-ending stream with a cap. When \`stream.return()\` would race the pump loop (\`for await\` over the stream), abort via the \`AbortSignal\` instead — \`abort.abort()\` closes the queue first, so the parked \`next()\` lets go at once. (The earlier \`collect()\` helper is gone; the lesson survives in the inline pattern.)
+`,
+  "learnings/stale-deploys-on-live-site-can-mislead-design-requests.md": `---
+type: Learning
+title: Stale deploys on live site can mislead design requests
+description: A user screenshot showed the old two-button CTA page ('Open in browser' + 'Launch the app') while the code already had a single button — the live site was servi
+tags: [deploy, railway, frontend]
+timestamp: "2026-12-05T11:13:48.927Z"
+---
+
+# Stale deploys on live site can mislead design requests
+
+A user screenshot showed the old two-button CTA page ('Open in browser' + 'Launch the app') while the code already had a single button — the live site was serving a stale build. Before acting on screenshot-based style feedback, compare against current code; pushing any commit triggers a Railway redeploy.
 `,
   "learnings/static-build-overwrites-app-build-local-server.md": `---
 type: Learning
@@ -1400,19 +1476,20 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-04T23:49:26.563Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-05T12:20:42.999Z.
 
 ## Recent Decisions
 
+- [Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)](decisions/chief-sessions-project-registry-blank-start-conductor-pi-fil.md) — **Decision (accepted, 2026-12-05).** Three connected changes to the conductor surface: (2026-12-05)
+- [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary \`#18181b\`, muted/border \`#e… (2026-12-04)
+- [Archetype profiles ship as standalone zeroshot cluster configs](decisions/archetype-profiles-standalone-zeroshot-configs.md) — app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies of zeroshot 7.0.1's base templates (single-worker / worker-validator / de… (2026-12-04)
 - [UI offers only engine-wired delivery levels (pr/ship stay stubbed out of the picker)](decisions/ui-offers-only-wired-delivery-levels.md) — **Decision (UX honesty pass, 2026-12-04 — accepted).** The delivery picker and gate copy may never promise what the engine cannot do. \`deliv… (2026-12-04)
 - [E2E testing strategy: boot real adapter-node server in isolation](decisions/e2e-testing-strategy-boot-real-adapter-node.md) — Adopted the \`e2e-testing-patterns\` skill as the project's standing E2E method. Tests build the real adapter-node output (\`build/index.js\`) a… (2026-12-04)
 - [Launch-from-web via monster:// protocol handler](decisions/launch-from-web-via-monster-protocol-handler.md) — The monster:// URL protocol (one-time \`npm run install-launcher\`) lets the Doorway's Launch button start the local app — or, as \`monster://l… (2026-12-04)
 - [Pairing gate replaces window.prompt — the hosted SPA renders no ledger until its server accepts it](decisions/pairing-gate-replaces-window-prompt.md) — **Decision (gauntlet r4, J5 — accepted).** The hosted SPA (adapter-static) no longer prompts for the pairing token with \`window.prompt\` insi… (2026-12-04)
 - [System-check endpoint GET /api/capabilities](decisions/system-check-endpoint-get-api-capabilities.md) — The local server answers GET /api/capabilities with ten timeboxed pass/fail probes — node, platform, git, zeroshot CLI, pi credentials, pi C… (2026-12-04)
-- [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary \`#18181b\`, muted/border \`#e… (2026-12-04)
 - [Chat-first homepage: pi conductor with six ledger tools and action chips](decisions/chat-first-homepage-pi-conductor-action-chips.md) — Built 2026-12-03: the monster.work homepage (\`/\`) is now a **chat-first conductor** — a persistent pi session embedded in-process (ADR-0020 … (2026-12-04)
 - [In-process pi embed (Jantje pattern) for backend intelligence](decisions/in-process-pi-embed-jantje-pattern.md) — ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.de… (2026-12-04)
-- [Archetype profiles ship as standalone zeroshot cluster configs](decisions/archetype-profiles-standalone-zeroshot-configs.md) — app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies of zeroshot 7.0.1's base templates (single-worker / worker-validator / de… (2026-12-03)
 - [Chief parity is the bar for monster.work; 'thin manager' reinterpreted](decisions/chief-parity-is-the-bar-for-monster-work.md) — ADR-0018 planned a full product port from chief to monster.work, but the Q5 'thin manager' phrasing was misread as license to drop core feat… (2026-12-03)
 - [Zeroshot-native thin manager for monster.work webapp](decisions/zeroshot-native-thin-manager-for-monster-work.md) — ADR-0021 — Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed… (2026-12-03)
 - [monster.work app core: zeroshot execution + in-process pi runtime, fresh start](decisions/monster-work-app-core-zeroshot-execution.md) — ADR-0019 — Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.c… (2026-12-03)
@@ -1421,6 +1498,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-04T23
 
 ## Active Rules
 
+- [CTA links are plain hrefs, not monster:// handlers](rules/cta-links-are-plain-hrefs-not-monster-handlers.md) — The 'Launch the app' button is a plain link to app.monster.work (carrying the pairing handoff). Do not reintroduce a monster:// custom-proto… (2026-12-05)
 - [Format only touched files, not the repo](rules/format-only-touched-files-not-the-repo.md) — When running the gate, apply prettier/eslint fixes only to files modified in the current turn. The repo has ~25 pre-existing prettier-drift … (2026-12-04)
 - [Browser-integration tests need spawn-aware timeouts](rules/browser-integration-tests-spawn-aware-timeouts.md) — Vitest's 5s default is too tight for tests that spawn real processes. \`probeVersion\` was flaky because it did four real spawns; giving it a … (2026-12-04)
 - [Node adapter last](rules/node-adapter-last.md) — When running multiple adapter builds, always run the **node adapter build last**, then restart the local server by PID only, so the served \`… (2026-12-04)
@@ -1443,7 +1521,10 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-04T23
 
 ## Recent Learnings — development patterns
 
-- [Delivery picker offers only wired levels]() — \`DELIVERY_LEVELS\` in \`app/src/lib/types.ts\` still names four levels, but this build only wires two: \`DELIVERY_WIRED\` in \`app/src/lib/client/… (2026-12-04)
+- [npm ci fails if lockfile changes aren't committed](learnings/npm-ci-fails-if-lockfile-changes-aren-t-committed.md) — Adding a dependency (e.g. \`@playwright/test\`) with npm locally updates \`package-lock.json\`; if that lockfile change isn't committed, Docker'… (2026-12-05)
+- [Railway rootDirectory precedence: ServiceInstance overrides trigger](learnings/railway-rootdirectory-precedence-serviceinstance-overrides-t.md) — When Railway GitHub triggers failed to build a monorepo, the \`rootDirectory\` set on the trigger didn't take effect because the **ServiceInst… (2026-12-05)
+- [Railway services were CLI-deployed, not GitHub-connected](learnings/railway-services-were-cli-deployed-not-github-connected.md) — The Railway services were deployed via CLI (\`railway up\`) rather than connected to the GitHub repo, so pushes to GitHub never triggered depl… (2026-12-05)
+- [Stale deploys on live site can mislead design requests](learnings/stale-deploys-on-live-site-can-mislead-design-requests.md) — A user screenshot showed the old two-button CTA page ('Open in browser' + 'Launch the app') while the code already had a single button — the… (2026-12-05)
 - [Item detail enriches against the whole board](learnings/item-detail-enriches-against-the-whole-board.md) — \`getWorkItemDetail\` in \`app/src/lib/server/workitems.ts\` must enrich the item against the whole live board (\`enrichBoard(readItems(database)… (2026-12-04)
 - [E2E delivery gate runs real git](learnings/e2e-delivery-gate-runs-real-git.md) — e2e/workflow.spec.ts tests the delivery gate against the engine's actual git: a scratch repo with a bare upstream, asserting the commit land… (2026-12-04)
 - [Pre-existing lint/format debt in repo](learnings/pre-existing-lint-format-debt-in-repo.md) — The repo carries roughly 25 files with prettier drift and 6 legacy eslint errors predating current sessions, concentrated in files like mark… (2026-12-04)
@@ -1460,9 +1541,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-04T23
 - [ADR-0022 parked the protocol handler, now un-parked](learnings/adr-0022-parked-the-protocol-handler-now-un-parked.md) — ADR-0022 previously parked the custom protocol handler decision; it was un-parked to record the \`monster://\` launcher approach. Check ADR-00… (2026-12-04)
 - [home-tools hit the app's singleton DB by design](learnings/home-tools-hit-the-app-s-singleton-db-by-design.md) — Tests for pi tools (\`home-tools.ts\`) can't use \`freshDb()\` — the tools operate on the real app's singleton DB, so test them against the real… (2026-12-04)
 - [Origin header breaks CSRF check on same-origin POSTs](learnings/origin-header-breaks-csrf-check.md) — Browsers send an \`Origin\` header even on same-origin POSTs, so the app's CSRF/origin check was rejecting every local form submit with 403. T… (2026-12-04)
-- [SvelteKit resolve typing; pass base path instead](learnings/sveltekit-resolve-typing-pass-base-path-instead.md) — SvelteKit's \`resolve\` is a generic function that TS won't unify with \`(p: string) => string\`; cleanest fix is to design APIs to take the pla… (2026-12-04)
-- [A deadline must resolve before its synchronous kill — and its test should own the clock](learnings/a-deadline-must-resolve-before-synchronous-kill.md) — The flake (2026-12-04)
-- [Chief intake filed for tracking delegates the task to a zeroshot cluster — a second writer on the same files](learnings/chief-intake-delegates-to-zeroshot.md) — What happened (2026-12-04, gauntlet r3 builder) (2026-12-04)
 
 ## Architecture
 
@@ -1962,6 +2040,18 @@ timestamp: "2026-12-04T15:09:46.887Z"
 
 Vitest's 5s default is too tight for tests that spawn real processes. \`probeVersion\` was flaky because it did four real spawns; giving it a 20s budget (assertions unchanged) fixed it. Apply when a unit test touches child_process/spawn — raise the timeout rather than mocking, if the spawn is the behaviour under test.
 `,
+  "rules/cta-links-are-plain-hrefs-not-monster-handlers.md": `---
+type: Rule
+title: "CTA links are plain hrefs, not monster:// handlers"
+description: "The 'Launch the app' button is a plain link to app.monster.work (carrying the pairing handoff). Do not reintroduce a monster:// custom-protocol handler — it was"
+tags: [cta, frontend]
+timestamp: "2026-12-05T11:13:48.943Z"
+---
+
+# CTA links are plain hrefs, not monster:// handlers
+
+The 'Launch the app' button is a plain link to app.monster.work (carrying the pairing handoff). Do not reintroduce a monster:// custom-protocol handler — it was explicitly removed in commit 0b2c8ab when consolidating to a single CTA.
+`,
   "rules/design-loop-briefs-pixel-targets-and-proof.md": `---
 type: Rule
 title: Design-loop briefs carry pixel targets, and the builder proves them with a DOM measurement
@@ -2006,6 +2096,7 @@ When running the gate, apply prettier/eslint fixes only to files modified in the
 - [Node adapter last](./node-adapter-last.md) - When running multiple adapter builds, always run the **node adapter build last**, then restart the local server by PID only, so the served \`app/build/\` matches
 - [Browser-integration tests need spawn-aware timeouts](./browser-integration-tests-spawn-aware-timeouts.md) - Vitest's 5s default is too tight for tests that spawn real processes. \`probeVersion\` was flaky because it did four real spawns; giving it a 20s budget (assertio
 - [Format only touched files, not the repo](./format-only-touched-files-not-the-repo.md) - When running the gate, apply prettier/eslint fixes only to files modified in the current turn. The repo has ~25 pre-existing prettier-drift files and ~6 old esl
+- [CTA links are plain hrefs, not monster:// handlers](./cta-links-are-plain-hrefs-not-monster-handlers.md) - The 'Launch the app' button is a plain link to app.monster.work (carrying the pairing handoff). Do not reintroduce a monster:// custom-protocol handler — it was
 `,
   "rules/never-import-types-from-transitive-deps.md": `---
 type: Rule
@@ -2176,6 +2267,7 @@ var WIKI_PAGES = [
   { path: "decisions/archetype-profiles-standalone-zeroshot-configs.md", label: "Archetype profiles ship as standalone zeroshot cluster configs", group: "Decisions" },
   { path: "decisions/chat-first-homepage-pi-conductor-action-chips.md", label: "Chat-first homepage: pi conductor with six ledger tools and action chips", group: "Decisions" },
   { path: "decisions/chief-parity-is-the-bar-for-monster-work.md", label: "Chief parity is the bar for monster.work; 'thin manager' reinterpreted", group: "Decisions" },
+  { path: "decisions/chief-sessions-project-registry-blank-start-conductor-pi-fil.md", label: "Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)", group: "Decisions" },
   { path: "decisions/index.md", label: "Decisions", group: "Decisions" },
   { path: "decisions/e2e-testing-strategy-boot-real-adapter-node.md", label: "E2E testing strategy: boot real adapter-node server in isolation", group: "Decisions" },
   { path: "decisions/in-process-pi-embed-jantje-pattern.md", label: "In-process pi embed (Jantje pattern) for backend intelligence", group: "Decisions" },
@@ -2222,6 +2314,7 @@ var WIKI_PAGES = [
   { path: "learnings/monster-work-intake-auto-runs-a-zeroshot-cluster.md", label: "monster.work intake auto-runs a zeroshot cluster on the filing session's own tree", group: "Learnings" },
   { path: "learnings/monster-work-repo-railway-project-are-empty.md", label: "monster.work repo & Railway project are empty shells; domain parked at GoDaddy", group: "Learnings" },
   { path: "learnings/node-adapter-build-tail-can-show-stale.md", label: "node-adapter build tail can show stale/interleaved output", group: "Learnings" },
+  { path: "learnings/npm-ci-fails-if-lockfile-changes-aren-t-committed.md", label: "npm ci fails if lockfile changes aren't committed", group: "Learnings" },
   { path: "learnings/origin-header-breaks-csrf-check.md", label: "Origin header breaks CSRF check on same-origin POSTs", group: "Learnings" },
   { path: "learnings/pairing-token-seam-for-local-vs-hosted-build.md", label: "Pairing token seam for local vs hosted build", group: "Learnings" },
   { path: "learnings/pi-sdk-1-8-0-deltas-vs-the-hydra-pattern-1-6-1.md", label: "pi SDK 1.8.0 deltas vs the Hydra pattern (1.6.1) that shaped monster.work's bridge", group: "Learnings" },
@@ -2231,9 +2324,12 @@ var WIKI_PAGES = [
   { path: "learnings/railway-app-service-is-static-only-by-design.md", label: "Railway app service is static-only by design", group: "Learnings" },
   { path: "learnings/railway-deploys-manual-rerun-after-local-builds.md", label: "Railway deploys must be manually re-run after local builds land", group: "Learnings" },
   { path: "learnings/railway-deploys-need-an-explicit-target-port.md", label: "Railway deploys need an explicit target port on custom domains", group: "Learnings" },
+  { path: "learnings/railway-rootdirectory-precedence-serviceinstance-overrides-t.md", label: "Railway rootDirectory precedence: ServiceInstance overrides trigger", group: "Learnings" },
+  { path: "learnings/railway-services-were-cli-deployed-not-github-connected.md", label: "Railway services were CLI-deployed, not GitHub-connected", group: "Learnings" },
   { path: "learnings/safe-markdown-lite-placeholder-collision.md", label: "Safe markdown-lite renderer: placeholder collision gotcha", group: "Learnings" },
   { path: "learnings/seeding-the-delivery-gate-in-e2e.md", label: "Seeding the delivery gate in E2E: run done + item review, bare-remote scratch repos, feed prose cleaning", group: "Learnings" },
   { path: "learnings/sse-stream-tests-need-explicit-lifecycle-cleanup.md", label: "SSE stream tests need explicit lifecycle cleanup", group: "Learnings" },
+  { path: "learnings/stale-deploys-on-live-site-can-mislead-design-requests.md", label: "Stale deploys on live site can mislead design requests", group: "Learnings" },
   { path: "learnings/static-build-overwrites-app-build-local-server.md", label: "Static build overwrites app/build used by local node server", group: "Learnings" },
   { path: "learnings/sveltekit-resolve-typing-pass-base-path-instead.md", label: "SvelteKit resolve typing; pass base path instead", group: "Learnings" },
   { path: "learnings/sveltekit-spa-boot-gotchas-replacestate.md", label: "SvelteKit SPA boot gotchas: replaceState throws during first mount and the router blurs focus on every commit", group: "Learnings" },
@@ -2263,6 +2359,7 @@ var WIKI_PAGES = [
   { path: "preferences/rename-site-cta-to-launch-the-app.md", label: "Rename site CTA to \"Launch the app\" pointing at app.monster.work", group: "Preferences" },
   { path: "preferences/stack-preferences-live-at-e-stack-preferences-smb.md", label: "Stack preferences live at E:\\stack-preferences-smb.md", group: "Preferences" },
   { path: "rules/browser-integration-tests-spawn-aware-timeouts.md", label: "Browser-integration tests need spawn-aware timeouts", group: "Rules" },
+  { path: "rules/cta-links-are-plain-hrefs-not-monster-handlers.md", label: "CTA links are plain hrefs, not monster:// handlers", group: "Rules" },
   { path: "rules/design-loop-briefs-pixel-targets-and-proof.md", label: "Design-loop briefs carry pixel targets, and the builder proves them with a DOM measurement", group: "Rules" },
   { path: "rules/format-only-touched-files-not-the-repo.md", label: "Format only touched files, not the repo", group: "Rules" },
   { path: "rules/never-import-types-from-transitive-deps.md", label: "Never import types from transitive deps; use SDK re-exports", group: "Rules" },

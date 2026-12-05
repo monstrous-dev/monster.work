@@ -8,7 +8,6 @@
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import Mark from '$lib/components/ui/Mark.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import Rail from '$lib/components/Rail.svelte';
@@ -341,7 +340,7 @@
 	$effect(() => {
 		void lines.length;
 		void draft;
-		logEl?.scrollTo({ top: logEl.scrollHeight, behavior: 'instant' as ScrollBehavior });
+		logEl?.scrollTo({ top: logEl.scrollHeight, behavior: 'instant' as never });
 		markClamped();
 	});
 
@@ -385,7 +384,7 @@
 </svelte:head>
 
 <div class="home">
-	<section class="home-main" aria-label="Conductor">
+	<section class="home-main" aria-label="Chief">
 		<!-- svelte-ignore a11y_no_static_element_interactions (delegated: the targets are the notes, each its own focusable control) -->
 		<div class="home-log" bind:this={logEl} aria-live="polite" onclick={logClick} onkeydown={logKeys}>
 			{#if lines.length === 0 && !busy}
@@ -403,7 +402,7 @@
 				<div class="home-empty">
 					<h2 class="home-ask">What is on your mind?</h2>
 					<p>
-						Describe the work once. The conductor reads your ledger, files work with you, chooses how it is delivered
+						Describe the work once. The Chief reads your ledger, files work with you, chooses how it is delivered
 						and starts zeroshot runs — pi running inside this server, with tools for exactly that and nothing else.
 					</p>
 					<div class="starters">
@@ -435,7 +434,7 @@
 					{#if line.role === 'assistant'}
 						<!-- the turn's header row: the role label, then the copy affordance at the far end -->
 						<div class="msg-head">
-							<span class="msg-role">conductor</span>
+							<span class="msg-role">chief</span>
 							<button class="copy" type="button" title="Copy" aria-label="Copy this reply" onclick={() => copy(line)}>
 								{copiedKey === line.key ? 'copied' : 'copy'}
 							</button>

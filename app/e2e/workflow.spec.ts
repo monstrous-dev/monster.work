@@ -191,6 +191,10 @@ test.describe('the workflow a developer drives', () => {
 		await expect(page.getByRole('tabpanel').getByRole('link').filter({ hasText: title })).toBeVisible();
 		publicId = undefined; // done; keep the ledger tidy anyway
 		await app.drop(filed.publicId).catch(() => {});
+		// the registry too: this run's scratch registration, so reruns never accumulate rows
+		const projects = (await (await request.get('/api/projects')).json()).projects as Array<{ id: number; path: string }>;
+		const mine = projects.find((p) => p.path === repo);
+		if (mine) await request.delete(`/api/projects/${mine.id}`);
 	});
 
 	test('reject at the gate sends the work back to the queue with the reason', async ({ page, request }) => {

@@ -78,7 +78,7 @@
 		{:else if error}
 			<Alert variant="destructive" role="alert">{error}</Alert>
 		{:else}
-			<ul class="session-list" aria-label="Conductor sessions">
+			<ul class="session-list" aria-label="Chief sessions">
 				{#each sessions as s (s.path)}
 					<li class="session-row">
 						<div class="session-main">
@@ -96,7 +96,7 @@
 						{/if}
 					</li>
 				{:else}
-					<p class="muted sheet-empty">No sessions yet — say something to the conductor first.</p>
+					<p class="muted sheet-empty">No sessions yet — say something to the Chief first.</p>
 				{/each}
 			</ul>
 		{/if}

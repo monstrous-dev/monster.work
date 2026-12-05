@@ -152,7 +152,7 @@
 		     full-bleed canvas. Every destination is an icon with a tooltip; the inbox carries its unread
 		     count as a small square. -->
 		<aside class="rail-shell" aria-label="Primary">
-			<a class="rail-mark" href={resolve('/')} aria-label="monster.work — conductor" title="monster.work">
+			<a class="rail-mark" href={resolve('/')} aria-label="monster.work — Chief" title="monster.work">
 				<span class="rail-mark-glyph" aria-hidden="true">
 					<svg
 						viewBox="0 0 24 24"

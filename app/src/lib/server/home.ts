@@ -6,8 +6,7 @@ import {
 	EventQueue,
 	runTurn,
 	sseResponse,
-	type PiSessionLike,
-	type StreamDeps
+	type PiSessionLike
 } from '$lib/server/chat';
 import { describeZodIssues } from '$lib/server/validation';
 import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
@@ -87,7 +86,7 @@ export type HomeSendOutcome =
 export async function sendHomeMessage(body: unknown, deps: HomeDeps): Promise<HomeSendOutcome> {
 	const parsed = ChatMessageInput.safeParse(body);
 	if (!parsed.success) return { ok: false, status: 400, error: describeZodIssues(parsed.error.issues) };
-	if (running) return { ok: false, status: 409, error: 'the conductor is still answering — wait for it or stop it' };
+	if (running) return { ok: false, status: 409, error: 'the Chief is still answering — wait for it or stop it' };
 	running = true;
 	let handedOff = false;
 	try {
@@ -158,7 +157,6 @@ export interface HomeStreamDeps {
 }
 
 export async function* homeEvents(deps: HomeStreamDeps, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
-	const database = deps.database ?? db();
 	const queue = new EventQueue<ChatEvent>();
 	const unsubscribe = subscribe((event) => queue.push(event));
 	const onAbort = () => queue.close();

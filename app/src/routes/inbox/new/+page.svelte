@@ -102,7 +102,7 @@
 	<span class="kicker">Intake</span>
 	<h1 class="page-title">File a work item</h1>
 	<p class="page-sub">
-		A title, the work in plain words, and — optionally — the folder zeroshot should run in. The background processor
+		A title, the work in plain words, and — optionally — the registered project the work happens in. The background processor
 		classifies it and starts a run on its own.
 	</p>
 </header>
@@ -299,7 +299,7 @@
 				<li>
 					Not sure it is sharp enough? <b>Grill it first</b> — pi asks the questions whose answers change the work.
 				</li>
-				<li>Name the folder as an absolute path; the cluster runs there.</li>
+				<li>Pick a registered project; its folder is where the cluster runs.</li>
 				<li>Anything beyond <code>leave-local</code> pauses for your yes before it leaves the machine.</li>
 				<li>Blockers are optional: pick the items this one waits on.</li>
 			</ul>

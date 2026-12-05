@@ -2723,26 +2723,20 @@ details.dep > summary::-webkit-details-marker {
 	/* 24px between turns — more than any gap inside a turn (R2) */
 	gap: 24px;
 	overflow-y: auto;
-	padding: var(--sp-2) var(--sp-1) var(--sp-4);
+	/* zero top padding: the greeting card's top border aligns with the rail's Board card */
+	padding: 0 var(--sp-1) var(--sp-4);
 	scrollbar-width: thin;
 	scroll-behavior: smooth;
-}
-
-/* a short transcript rests on the composer, the way a conversation does; once it overflows, the
-   auto margin collapses to nothing and the column simply scrolls */
-.home-log > :first-child {
-	margin-top: auto;
 }
 
 /* the empty state sits directly above the composer like the reference's suggestion rows, never
    floating mid-column; its headline is the page title's size */
 .home-empty {
-	margin: auto 0 0 0;
+	margin: 0;
 	display: grid;
 	gap: var(--sp-3);
 	justify-items: start;
 	width: 100%;
-	max-width: 640px;
 	padding: var(--sp-4) 0;
 }
 
@@ -3662,7 +3656,6 @@ details.recap[open] > summary {
 	border: 1px solid hsl(var(--border));
 	border-radius: var(--radius);
 	background: hsl(var(--card));
-	max-width: 640px;
 }
 
 .home-greeting h1 {
