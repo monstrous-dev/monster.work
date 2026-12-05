@@ -133,6 +133,7 @@ export interface WorkItem {
 	/** The hamster-notes recap (ADR-0014), written when a run settles. */
 	recap: string | null;
 	/** publicIds of the open items this one waits on. */
+	deliverySet: boolean;
 	blockedBy: string[];
 	createdAt: string;
 	updatedAt: string;
@@ -150,6 +151,19 @@ export interface RunSummary {
 	finishedAt: string | null;
 	/** The parsed zeroshot receipt, for the ledger's readable block. */
 	receipt: ZeroshotReceipt | null;
+}
+
+/** One row of the /runs ledger: a run plus the item it belongs to (chief's runs overview). */
+export interface RunLedgerEntry extends RunSummary {
+	itemPublicId: string;
+	itemTitle: string;
+	profile: string | null;
+	/** The profile name for display: null/absent reads as the default cluster. */
+	archetype: string;
+	/** finishedAt - startedAt in ms; null while the run is live. */
+	durationMs: number | null;
+	/** Why the run is where it is: the receipt's error or summary, the refusal note, or nothing. */
+	reason: string | null;
 }
 
 export interface WorkItemWithRun extends WorkItem {
@@ -363,6 +377,24 @@ export interface RegisteredProject {
 }
 
 /** A registered project plus its ledger-derived insights (the /projects table's row). */
+
+/** One work type (a zeroshot profile) with its controls — shared by the server module and the UI. */
+export interface WorkType {
+	key: ZeroshotProfile;
+	slug: string;
+	label: string;
+	description: string;
+	config: unknown;
+	configSource: 'override' | 'bundled';
+	items: number;
+	settings: {
+		deliveryLevel: DeliveryLevel;
+		autoRun: boolean;
+		autoConfirm: boolean;
+		updatedAt: string;
+	};
+}
+
 export type ProjectWithInsights = RegisteredProject & {
 	activeItems: number;
 	totalItems: number;

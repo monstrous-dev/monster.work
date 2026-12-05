@@ -12,6 +12,8 @@ import type {
 	PiStatus,
 	ProcessorState,
 	ProjectWithInsights,
+	RunLedgerEntry,
+	WorkType,
 	RunSummary,
 	SearchResult,
 	UiPresence,
@@ -435,6 +437,13 @@ export const api = {
 		request<{ ok: true }>('/api/projects/' + id, { method: 'DELETE' }, opts),
 	/** Open the OS's own folder dialog on this machine; null when closed without a choice. */
 	pickFolder: (opts: RequestOptions = {}) => post<{ picked: string | null }>('/api/projects/pick', {}, opts),
+	/** Every run across every work item — the /runs ledger. */
+	runs: (opts: RequestOptions = {}) => get<{ runs: RunLedgerEntry[] }>('/api/runs', opts),
+	/** The work types with their settings and effective cluster config. */
+	workTypes: (opts: RequestOptions = {}) => get<{ types: WorkType[] }>('/api/work-types', opts),
+	/** Save one work type's controls (settings and/or cluster config override). */
+	saveWorkType: (slug: string, body: { deliveryLevel?: string; autoRun?: boolean; autoConfirm?: boolean; config?: unknown; resetConfig?: boolean }, opts: RequestOptions = {}) =>
+		post<{ type: WorkType }>('/api/work-types/' + slug, body, opts),
 	stopHomeChat: (opts: RequestOptions = {}) => post<{ stopped: boolean }>('/api/home/chat/stop', {}, opts),
 	/** Every conductor conversation — the Sessions drawer and the /sessions table. */
 	homeSessions: (opts: RequestOptions = {}) => get<{ sessions: HomeSessionInfo[] }>('/api/home/sessions', opts),

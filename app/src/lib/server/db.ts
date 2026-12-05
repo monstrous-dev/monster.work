@@ -6,7 +6,7 @@ import { DELIVERY_LEVELS, ITEM_EVENT_KINDS, STATUSES } from '$lib/types';
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
 const deliveryList = DELIVERY_LEVELS.map((l) => `'${l}'`).join(', ');
@@ -142,6 +142,14 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
 				createdAt TEXT NOT NULL
 			);
 			CREATE INDEX projects_name_idx ON projects(name);
+		`
+	},
+	{
+		// Work types: was the item's delivery level chosen by the person (1) or still the creation
+		// default (0)? The work-type default only applies while the person never picked one.
+		version: 6,
+		sql: `
+			ALTER TABLE work_items ADD COLUMN deliverySet INTEGER NOT NULL DEFAULT 0;
 		`
 	}
 ];

@@ -734,6 +734,19 @@ html[data-theme='dark'] {
 	line-height: 1.3;
 }
 
+/* THE field rhythm: two stacked fields always sit one 16px step apart — a label can never sit
+   flush under the input above it. Gap containers reset it (their own gaps are the ruler there);
+   when a new container adds a gap of its own, add it to this reset list. */
+.ui-field + .ui-field {
+	margin-block-start: var(--sp-4);
+}
+
+:where(.form-grid, .grid-2-col, .form-col, .stack, .ui-card-content, .home-empty, .settings-panel)
+	.ui-field
+	+ .ui-field {
+	margin-block-start: 0;
+}
+
 .ui-field-label {
 	display: inline-flex;
 	align-items: baseline;
@@ -3084,6 +3097,17 @@ details.dep > summary::-webkit-details-marker {
 	white-space: nowrap;
 }
 
+/* the register form: the same 16px rhythm between fields, and the action button below them */
+.register {
+	display: grid;
+	gap: var(--sp-4);
+	justify-items: start;
+}
+
+.register .ui-field {
+	width: 100%;
+}
+
 /* a shorter screen keeps the board, the runs and the shortcuts; the other two modules step aside
    rather than push the column past its bottom */
 @media (max-height: 929px) {
@@ -4597,4 +4621,46 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 	.disclose-body {
 		padding-left: 0;
 	}
+}
+
+/* the runs ledger's status chips: the filter row on /runs */
+.chip-row {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.run-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 32px;
+	padding: 0 12px;
+	border: 1px solid hsl(var(--border));
+	border-radius: 999px;
+	background: transparent;
+	color: hsl(var(--muted-foreground));
+	font: 500 12px/1 var(--font-sans);
+	cursor: pointer;
+	transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.run-chip:hover {
+	border-color: hsl(var(--foreground));
+	color: hsl(var(--foreground));
+}
+
+.run-chip.is-active {
+	background: hsl(var(--primary));
+	border-color: hsl(var(--primary));
+	color: hsl(var(--primary-foreground));
+}
+
+.run-reason {
+	max-width: 420px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: hsl(var(--muted-foreground));
+	font-size: 12.5px;
 }

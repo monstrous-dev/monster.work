@@ -7,7 +7,7 @@ okf_version: "0.2"
 <!-- wiki-nav:start -->
 ## Navigation map
 
-Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 104 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-05T12:20:54.404Z.
+Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 106 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-05T13:12:39.132Z.
 
 Each entry: [title](concept-id.md) — description. Links are clickable in /wiki; pass the concept-id (link target minus .md) to wiki_get.
 
@@ -68,6 +68,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Repeat nginx security headers in every location that sets add_header](rules/repeat-nginx-security-headers-in-every-location.md) — nginx inherits the server block's `add_header` directives into a location **only when that location declares no `add_header` of its own**. A location that sets
 - [Shared zod-issue formatter: import describeZodIssues from $lib/server/validation, never re-implement](rules/shared-zod-issue-formatter-describezodissues.md) — 400 error strings from zod safeParse failures must come from describeZodIssues in $lib/server/validation — never a local copy of the formatter.
 - [Stop endpoint required to kill runaway pi turns](rules/stop-endpoint-required-to-kill-runaway-pi-turns.md) — When integrating long-running agent turns, always expose an explicit stop/kill endpoint — it is the only reliable way to terminate a runaway turn. Evidence: pha
+- [Verify PID before killing/restarting servers](rules/verify-pid-before-killing-restarting-servers.md) — When restarting a dev server, first verify the PID of the process actually holding the port — an unverified kill can miss a stale instance from an earlier run.
 - [Vision via the dedicated vision agent; verify after worker stream death](rules/vision-via-the-dedicated-vision-agent-verify.md) — For vision/pixel-judging needs, use the vision agent at `C:\Users\PTW\.pi\agent\agents\vision-agent.md` (its model `zai/glm-5.3-flash` saw a transient "does not
 
 ### Learnings
@@ -122,6 +123,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Seeding the delivery gate in E2E: run done + item review, bare-remote scratch repos, feed prose cleaning](learnings/seeding-the-delivery-gate-in-e2e.md) — Three facts from driving the full workflow in E2E (`app/e2e/workflow.spec.ts`, 2026-12-04):
 - [SSE stream tests need explicit lifecycle cleanup](learnings/sse-stream-tests-need-explicit-lifecycle-cleanup.md) — Test helpers like `collect()` that read a live SSE generator must always `return()`/close, or a module-level `listeners` Set leaks across tests and detached tur
 - [Stale deploys on live site can mislead design requests](learnings/stale-deploys-on-live-site-can-mislead-design-requests.md) — A user screenshot showed the old two-button CTA page ('Open in browser' + 'Launch the app') while the code already had a single button — the live site was servi
+- [Stale SSR servers replay old builds](learnings/stale-ssr-servers-replay-old-builds.md) — A leftover dev server from an earlier aborted run keeps serving its old build/SSR, making fresh fixes appear missing. Before visual verification or handing the
 - [Static build overwrites app/build used by local node server](learnings/static-build-overwrites-app-build-local-server.md) — Running the static build writes to `app/build/` — the same directory the local node server (`node.exe scripts/start.mjs`) serves from. Building static for deplo
 - [SvelteKit resolve typing; pass base path instead](learnings/sveltekit-resolve-typing-pass-base-path-instead.md) — SvelteKit's `resolve` is a generic function that TS won't unify with `(p: string) => string`; cleanest fix is to design APIs to take the plain `base` string fro
 - [SvelteKit SPA boot gotchas: replaceState throws during first mount and the router blurs focus on every commit](learnings/sveltekit-spa-boot-gotchas-replacestate.md) — Found in monster.work while wiring the one-click pairing handoff (gauntlet r5, `app/src/routes/+layout.svelte`, `app/src/lib/client/pair.ts`).

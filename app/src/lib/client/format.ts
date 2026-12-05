@@ -1,5 +1,6 @@
 import { STATUS_LABEL } from '$lib/types';
 import type {
+	ZeroshotProfile,
 	BoardItem,
 	DeliveryLevel,
 	ErrorReason,
@@ -196,4 +197,15 @@ export function receiptRows(receipt: ZeroshotReceipt | null): Array<[string, str
 		rows.push([k, String(v)]);
 	}
 	return rows;
+}
+
+// ——— work type slugs (chief parity) ———
+
+/** URL slug: the profile key with bugfix spelled the way people say it. */
+export const slugFor = (key: ZeroshotProfile): string => (key === 'bugfix' ? 'bug-fix' : key);
+
+/** The profile key behind a /work-types/[slug] URL. */
+export function keyForSlug(slug: string): ZeroshotProfile | null {
+	const key = (slug === 'bug-fix' ? 'bugfix' : slug) as ZeroshotProfile;
+	return (['default', 'bugfix', 'feature', 'chore'] as const).includes(key) ? key : null;
 }

@@ -12,6 +12,7 @@ import {
 	type ProposalItem
 } from '$lib/server/proposals';
 import { confirmClassification, readItems, refuseRun, setItemStatus } from '$lib/server/workitems';
+import { getWorkTypeSettings } from '$lib/server/work-types';
 import { probeZeroshot, resolveCwd, startZeroshotRun } from '$lib/server/zeroshot';
 import type { ClassificationProposal, ProcessorState, WorkItem, ZeroshotProfile } from '$lib/types';
 
@@ -214,7 +215,11 @@ export class InboxProcessor {
 				queueDepth
 			});
 			const proposal = getProposal(item.id) ?? (await this.kick(item));
-			if (proposal.profile && autoConfirmable(proposal)) {
+			// the work type owns this choice too: autoConfirm off means the person always picks
+			const typeAllowsAuto = proposal.profile
+				? getWorkTypeSettings(proposal.profile, this.database).autoConfirm
+				: true;
+			if (proposal.profile && autoConfirmable(proposal) && typeAllowsAuto) {
 				try {
 					await this.confirm(item.id, proposal.profile, proposal.targetProject);
 					forgetProposal(item.id);
@@ -281,13 +286,13 @@ export class InboxProcessor {
 			if (i.status === 'classifying') return p === null || (p.error === null && autoConfirmable(p));
 			return i.lastRunNote === null;
 		});
-		const start = items.filter(
-			(i) =>
-				i.status === 'queued' &&
-				i.lastRunNote === null &&
-				i.latestRun === null &&
-				i.blockedBy.every((p) => FINISHED.has(statusOf.get(p) ?? 'dropped'))
-		);
+		const start = items.filter((i) => {
+			if (i.status !== 'queued' || i.lastRunNote !== null || i.latestRun !== null) return false;
+			if (!i.blockedBy.every((p) => FINISHED.has(statusOf.get(p) ?? 'dropped'))) return false;
+			// the work type owns this choice too: autoRun off leaves queued work for the person
+			const profile = (i.profile ?? 'default') as Parameters<typeof getWorkTypeSettings>[0];
+			return getWorkTypeSettings(profile, this.database).autoRun;
+		});
 		return { classify, start };
 	}
 

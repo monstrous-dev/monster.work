@@ -1,0 +1,101 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { fmtDuration, profileLabel, statusLabel, timeAgo } from '$lib/client/format';
+	import type { RunLedgerEntry, RunStatus } from '$lib/types';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import Table from '$lib/components/ui/Table.svelte';
+
+	// The runs ledger (chief parity): every run of every visible work item — verdicts, durations
+	// and why a run stopped. Status chips filter the table client-side; the counts sit on the chips.
+
+	let { data }: { data: { runs: RunLedgerEntry[]; error: string | null } } = $props();
+
+	let filter = $state<'all' | RunStatus | 'queued'>('all');
+
+	const CHIPS = [
+		{ key: 'all', label: 'all' },
+		{ key: 'running', label: 'running' },
+		{ key: 'queued', label: 'queued' },
+		{ key: 'done', label: 'passed' },
+		{ key: 'review', label: 'in review' },
+		{ key: 'failed', label: 'failed' }
+	] as const;
+
+	const counts = $derived.by(() => {
+		const c: Record<string, number> = { all: data.runs.length, running: 0, queued: 0, done: 0, review: 0, failed: 0 };
+		for (const r of data.runs) c[r.status] = (c[r.status] ?? 0) + 1;
+		return c;
+	});
+
+	const rows = $derived(filter === 'all' ? data.runs : data.runs.filter((r) => r.status === filter));
+
+	const statusTone = (status: RunStatus): 'ok' | 'warn' | 'danger' | 'neutral' =>
+		status === 'done' ? 'ok' : status === 'failed' ? 'danger' : status === 'review' ? 'warn' : 'neutral';
+</script>
+
+<svelte:head>
+	<title>Runs · monster.work</title>
+</svelte:head>
+
+<div class="page">
+	<header class="page-head">
+		<span class="kicker">Ledger</span>
+		<h1 class="page-title">Runs</h1>
+		<div class="page-sub">
+			<span> Every run of every work item — verdicts, durations and why a run stopped — recorded append-only. </span>
+		</div>
+	</header>
+
+	{#if data.error}
+		<Alert variant="destructive" role="alert">{data.error}</Alert>
+	{/if}
+
+	<div class="chip-row" role="group" aria-label="Filter runs by status">
+		{#each CHIPS as chip (chip.key)}
+			<button
+				class="run-chip"
+				class:is-active={filter === chip.key}
+				type="button"
+				aria-pressed={filter === chip.key}
+				onclick={() => (filter = chip.key)}
+			>
+				{chip.label} <span class="ui-num">{counts[chip.key] ?? 0}</span>
+			</button>
+		{/each}
+	</div>
+
+	{#if rows.length === 0}
+		<div class="page-sub">
+			<span>
+				{data.runs.length === 0
+					? 'No runs yet — queue a work item and the processor (or you) starts one.'
+					: 'No runs match this filter.'}
+			</span>
+		</div>
+	{:else}
+		<Table
+			columns={['Run', 'Work item', 'Archetype', 'Status', 'Started', 'Finished', 'Duration', 'Reason']}
+			caption="Every run across every work item"
+		>
+			{#each rows as r (r.id)}
+				<tr>
+					<td class="ui-num">#{r.id}</td>
+					<td>
+						<a href={resolve(`/work/${r.itemPublicId}`)}>{r.itemTitle}</a>
+					</td>
+					<td>{profileLabel(r.profile)}</td>
+					<td>
+						<Badge variant="tag" tone={statusTone(r.status)}>
+							{statusLabel(r.status === 'done' ? 'done' : r.status)}
+						</Badge>
+					</td>
+					<td>{timeAgo(r.startedAt)}</td>
+					<td>{r.finishedAt ? timeAgo(r.finishedAt) : '—'}</td>
+					<td>{r.durationMs !== null ? fmtDuration(r.startedAt, r.finishedAt) : '…'}</td>
+					<td class="run-reason">{r.reason ?? '—'}</td>
+				</tr>
+			{/each}
+		</Table>
+	{/if}
+</div>

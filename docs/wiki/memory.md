@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-05T12:43:44.823Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-05T13:13:05.751Z.
 
 ## Recent Decisions
 
@@ -54,6 +54,9 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-05T12
 
 ## Recent Learnings — development patterns
 
+- [Cancel-rule can swallow real gate failures](learnings/cancel-rule-can-swallow-real-gate-failures.md) — A 'cancel rule' that suppresses failures indiscriminately hid real test failures during the gate run. Fix: distinguish by exit code so genui… (2026-12-05)
+- [Composer scrollbar root cause: bare-textarea overflow-y auto](learnings/composer-scrollbar-root-cause-bare-textarea-overflow-y-auto.md) — The empty message composer showed a scrollbar because the raw textarea's `overflow-y: auto` marks it scroll-ready even with no overflow — th… (2026-12-05)
+- [Windows path separator mismatch breaks registry scoping](learnings/windows-path-separator-mismatch-breaks-registry-scoping.md) — `path.resolve` in the registry stores project paths with backslashes on Windows, while item targets and test fixtures use forward slashes. S… (2026-12-05)
 - [Stale SSR servers replay old builds](learnings/stale-ssr-servers-replay-old-builds.md) — A leftover dev server from an earlier aborted run keeps serving its old build/SSR, making fresh fixes appear missing. Before visual verifica… (2026-12-05)
 - [npm ci fails if lockfile changes aren't committed](learnings/npm-ci-fails-if-lockfile-changes-aren-t-committed.md) — Adding a dependency (e.g. `@playwright/test`) with npm locally updates `package-lock.json`; if that lockfile change isn't committed, Docker'… (2026-12-05)
 - [Railway rootDirectory precedence: ServiceInstance overrides trigger](learnings/railway-rootdirectory-precedence-serviceinstance-overrides-t.md) — When Railway GitHub triggers failed to build a monorepo, the `rootDirectory` set on the trigger didn't take effect because the **ServiceInst… (2026-12-05)
@@ -71,9 +74,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-05T12
 - [SvelteKit SPA boot gotchas: replaceState throws during first mount and the router blurs focus on every commit](learnings/sveltekit-spa-boot-gotchas-replacestate.md) — Found in monster.work while wiring the one-click pairing handoff (gauntlet r5, `app/src/routes/+layout.svelte`, `app/src/lib/client/pair.ts`… (2026-12-04)
 - [Railway deploys must be manually re-run after local builds land](learnings/railway-deploys-manual-rerun-after-local-builds.md) — app.monster.work was serving a pre-restyle build because the Railway deploy was never re-run after the Midday restyle — committing does not … (2026-12-04)
 - [Static build overwrites app/build used by local node server](learnings/static-build-overwrites-app-build-local-server.md) — Running the static build writes to `app/build/` — the same directory the local node server (`node.exe scripts/start.mjs`) serves from. Build… (2026-12-04)
-- [import.meta.env.PUBLIC_* is never baked in SvelteKit — the hosted SPA's API origin was always empty](learnings/import-meta-env-public-never-baked-in-sveltekit.md) — **What happened (gauntlet r4, 2026-12-04).** `app/src/lib/client/api.ts` read the hosted SPA's API origin from `import.meta.env.PUBLIC_API_O… (2026-12-04)
-- [ADR-0022 parked the protocol handler, now un-parked](learnings/adr-0022-parked-the-protocol-handler-now-un-parked.md) — ADR-0022 previously parked the custom protocol handler decision; it was un-parked to record the `monster://` launcher approach. Check ADR-00… (2026-12-04)
-- [home-tools hit the app's singleton DB by design](learnings/home-tools-hit-the-app-s-singleton-db-by-design.md) — Tests for pi tools (`home-tools.ts`) can't use `freshDb()` — the tools operate on the real app's singleton DB, so test them against the real… (2026-12-04)
 
 ## Architecture
 
@@ -81,6 +81,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-05T12
 
 ## Global Patterns
 
+- [Global spacing system via .page flex rhythm](pages/concepts/global-spacing-system-via-page-flex-rhythm.md) — `.page` is now a single flex container with `gap: 24px` from `--sp-6`; per-page margins that fought the rhythm were removed. Existing pages … (2026-12-05)
+- [Registry as read-scope (disconnect hides, never deletes)](pages/concepts/registry-as-read-scope-disconnect-hides-never-deletes.md) — The project registry is the read-scope for ALL mailbox data: every read path (inbox tabs, counts, feed, rail board, Chief's tools, project s… (2026-12-05)
 - [The dev's five jobs-to-be-done (J1–J5)](pages/concepts/the-dev-s-five-jobs-to-be-done-j1-j5.md) — The conductor app's UX bar is defined as five concrete dev jobs derived from the codebase's own surface (five surfaces, light + dark, plus t… (2026-12-04)
 
 <!-- wiki-memory:end -->

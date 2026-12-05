@@ -4,6 +4,7 @@ import { db } from '$lib/server/db';
 import { listEventsForItem, recordEvent } from '$lib/server/events';
 import { forgetProposal, getProposal, isDirectory, isProposing, needsPick } from '$lib/server/proposals';
 import { isRegisteredProject, registeredScopeSQL } from '$lib/server/projects';
+import { getWorkTypeSettings } from '$lib/server/work-types';
 import { parseReceipt, receiptError, receiptSummary } from '$lib/server/receipt';
 import {
 	DELIVERY_LEVELS,
@@ -15,6 +16,7 @@ import {
 	type ItemPhase,
 	type RunStatus,
 	type RecentRun,
+	type RunLedgerEntry,
 	type RunSummary,
 	type UrgentReason,
 	type WorkItem,
@@ -113,6 +115,7 @@ function toWorkItem(r: Row): WorkItem {
 		status: str(r.status) as WorkItemStatus,
 		runId: nullable(r.runId),
 		deliveryLevel: deliveryLevelOf(r.deliveryLevel),
+		deliverySet: num(r.deliverySet) === 1,
 		lastRunNote: nullable(r.lastRunNote),
 		readAt: nullable(r.readAt),
 		recap: nullable(r.recap),
@@ -158,8 +161,8 @@ export function createWorkItem(input: CreateWorkItemInput, database: DatabaseSyn
 	}
 	const r = database
 		.prepare(
-			`INSERT INTO work_items (publicId, title, spec, targetProject, profile, status, deliveryLevel, blockedBy, createdAt, updatedAt)
-			 VALUES (?, ?, ?, ?, ?, 'captured', ?, ?, ?, ?)`
+			`INSERT INTO work_items (publicId, title, spec, targetProject, profile, status, deliveryLevel, deliverySet, blockedBy, createdAt, updatedAt)
+			 VALUES (?, ?, ?, ?, ?, 'captured', ?, ?, ?, ?, ?)`
 		)
 		.run(
 			publicId,
@@ -168,6 +171,7 @@ export function createWorkItem(input: CreateWorkItemInput, database: DatabaseSyn
 			input.targetProject ?? null,
 			input.profile ?? null,
 			deliveryLevelOf(input.deliveryLevel),
+			input.deliveryLevel ? 1 : 0,
 			blockedBy,
 			now,
 			now
@@ -357,7 +361,7 @@ export function setDeliveryLevel(
 	if (item.status === 'done' || item.status === 'dropped') throw new Error(`"${item.title}" is already ${item.status}`);
 	database.exec('BEGIN');
 	try {
-		database.prepare('UPDATE work_items SET deliveryLevel = ? WHERE id = ?').run(level, item.id);
+		database.prepare('UPDATE work_items SET deliveryLevel = ?, deliverySet = 1 WHERE id = ?').run(level, item.id);
 		touch(database, item.id);
 		if (item.status === 'review' && item.latestRun?.status === 'done' && level === 'leave-local') {
 			database.prepare(`UPDATE work_items SET status = 'done', lastRunNote = NULL WHERE id = ?`).run(item.id);
@@ -420,13 +424,16 @@ export function confirmClassification(
 		throw new Error(`project is not registered: ${target} — register it at /projects first`);
 	}
 	if (target && !isDirectory(target)) throw new Error(`target project is not a directory: ${target}`);
+	// The work type's delivery default applies only when the person never chose a level themselves.
+	const settings = getWorkTypeSettings(profile, database);
+	const level = item.deliverySet ? item.deliveryLevel : settings.deliveryLevel;
 	database.exec('BEGIN');
 	try {
 		database
 			.prepare(
-				`UPDATE work_items SET profile = ?, targetProject = ?, status = 'queued', lastRunNote = NULL WHERE id = ?`
+				`UPDATE work_items SET profile = ?, targetProject = ?, deliveryLevel = ?, status = 'queued', lastRunNote = NULL WHERE id = ?`
 			)
-			.run(profile, target, item.id);
+			.run(profile, target, level, item.id);
 		touch(database, item.id);
 		database.exec('COMMIT');
 	} catch (e) {
@@ -472,6 +479,36 @@ export function getRun(id: number, database: DatabaseSync = db()): RunSummary | 
 
 /** A recent run with the raw summary/error the sentence is built from — server-side only; the API strips them. */
 export type RecentRunRecord = RecentRun & { summary: string | null; error: string | null };
+
+export type RunLedgerRow = RunLedgerEntry & { targetProject: string | null };
+
+/** Every run across every visible item, newest first — the /runs ledger (chief parity). */
+export function listAllRuns(limit = 200, database: DatabaseSync = db()): RunLedgerRow[] {
+	const rows = database
+		.prepare(
+			`SELECT r.*, w.publicId AS itemPublicId, w.title AS itemTitle, w.profile, w.targetProject,
+					(w.readAt IS NULL AND w.status != 'dropped') AS unread
+				 FROM runs r JOIN work_items w ON w.id = r.workItemId
+				 WHERE w.deletedAt IS NULL AND ${registeredScopeSQL('w')}
+				 ORDER BY COALESCE(r.finishedAt, r.startedAt) DESC, r.id DESC LIMIT ?`
+		)
+		.all(limit) as Row[];
+	return rows.map((row) => {
+		const run = toRun({ ...row, workItemId: num(row.workItemId) });
+		const profile = row.profile === null || row.profile === undefined ? null : str(row.profile);
+		return {
+			...run,
+			itemPublicId: str(row.itemPublicId),
+			itemTitle: str(row.itemTitle),
+			profile,
+			archetype: profile ?? 'default',
+			durationMs:
+				run.finishedAt && run.startedAt ? Date.parse(run.finishedAt) - Date.parse(run.startedAt) : null,
+			reason: run.error ?? run.summary ?? null,
+			targetProject: row.targetProject === null || row.targetProject === undefined ? null : str(row.targetProject)
+		};
+	});
+}
 
 /** The last finished runs across all items, newest first, with the item they belong to (the settings page's Recent runs). */
 export function recentRuns(limit = 5, database: DatabaseSync = db()): RecentRunRecord[] {

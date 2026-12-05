@@ -84,13 +84,17 @@
 				? '/inbox/new'
 				: path === '/inbox' || path.startsWith('/work/')
 					? '/inbox'
-					: path === '/projects'
-						? '/projects'
-						: path === '/sessions'
-							? '/sessions'
-							: path === '/settings'
-								? '/settings'
-								: null
+					: path === '/work-types'
+						? '/work-types'
+						: path === '/runs'
+							? '/runs'
+							: path === '/projects'
+								? '/projects'
+								: path === '/sessions'
+									? '/sessions'
+									: path === '/settings'
+										? '/settings'
+										: null
 	);
 
 	onMount(() => {
@@ -223,6 +227,46 @@
 						aria-hidden="true"
 					>
 						<path d="M12 5v14M5 12h14" />
+					</svg>
+				</a>
+				<a
+					class="rail-item"
+					href={resolve('/work-types')}
+					aria-current={current === '/work-types' ? 'page' : undefined}
+					aria-label="Work types"
+					data-tip="Work types"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="m12 2 8 4.5v9L12 20l-8-4.5v-9z" /><path d="m12 11 8-4.5" /><path d="M12 11v9" /><path
+							d="m4 6.5 8 4.5"
+						/>
+					</svg>
+				</a>
+				<a
+					class="rail-item"
+					href={resolve('/runs')}
+					aria-current={current === '/runs' ? 'page' : undefined}
+					aria-label="Runs"
+					data-tip="Runs"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M3 12h4l3-8 4 16 3-8h4" />
 					</svg>
 				</a>
 				<a
