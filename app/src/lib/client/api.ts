@@ -442,7 +442,7 @@ export const api = {
 	/** The work types with their settings and effective cluster config. */
 	workTypes: (opts: RequestOptions = {}) => get<{ types: WorkType[] }>('/api/work-types', opts),
 	/** Save one work type's controls (settings and/or cluster config override). */
-	saveWorkType: (slug: string, body: { deliveryLevel?: string; autoRun?: boolean; autoConfirm?: boolean; config?: unknown; resetConfig?: boolean }, opts: RequestOptions = {}) =>
+	saveWorkType: (slug: string, body: { deliveryLevel?: string; autoRun?: boolean; timeoutMinutes?: number; autoConfirm?: boolean; config?: unknown; resetConfig?: boolean }, opts: RequestOptions = {}) =>
 		post<{ type: WorkType }>('/api/work-types/' + slug, body, opts),
 	stopHomeChat: (opts: RequestOptions = {}) => post<{ stopped: boolean }>('/api/home/chat/stop', {}, opts),
 	/** Every conductor conversation — the Sessions drawer and the /sessions table. */

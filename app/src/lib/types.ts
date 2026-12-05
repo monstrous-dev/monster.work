@@ -390,6 +390,7 @@ export interface WorkType {
 	settings: {
 		deliveryLevel: DeliveryLevel;
 		autoRun: boolean;
+		timeoutMinutes: number;
 		autoConfirm: boolean;
 		updatedAt: string;
 	};
