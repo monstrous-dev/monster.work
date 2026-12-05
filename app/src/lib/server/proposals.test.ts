@@ -11,6 +11,7 @@ import {
 	rememberProposal
 } from './proposals';
 import { confirmClassification, createWorkItem, getWorkItemByPublicId, getWorkItemDetail } from './workitems';
+import { registerProject } from './projects';
 import { freshDb } from './testing';
 
 // ——— The proposal store and the one rule the processor and the inbox share ———
@@ -63,6 +64,9 @@ describe('confirmClassification — the yes', () => {
 		const d = freshDb();
 		const item = createWorkItem({ title: 'Confirm me', spec: SPEC }, d);
 		rememberProposal(item.id, { profile: 'feature', targetProject: null, rationale: 'r', error: null });
+		// the registry gates targets: the folder must be registered before a pick can pin it
+		const reg = registerProject({ name: 'tmp', path: os.tmpdir() }, d);
+		if (!reg.ok) throw new Error(reg.error);
 		const queued = confirmClassification(item.publicId, 'feature', os.tmpdir(), d);
 		expect(queued).toMatchObject({
 			status: 'queued',
@@ -76,9 +80,10 @@ describe('confirmClassification — the yes', () => {
 	it('refuses a target that is not a folder, and an item that is already past classification', () => {
 		const d = freshDb();
 		const item = createWorkItem({ title: 'Confirm me', spec: SPEC }, d);
+		// an unregistered folder is refused before it is ever a directory question
 		expect(() =>
 			confirmClassification(item.publicId, 'bugfix', path.join(os.tmpdir(), 'no-such-folder-xyz'), d)
-		).toThrow(/not a directory/);
+		).toThrow(/not registered/);
 		expect(getWorkItemByPublicId(item.publicId, d)?.status).toBe('captured');
 		confirmClassification(item.publicId, 'bugfix', undefined, d);
 		expect(() => confirmClassification(item.publicId, 'bugfix', undefined, d)).toThrow(/already queued/);

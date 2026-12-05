@@ -12,6 +12,7 @@
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import Rail from '$lib/components/Rail.svelte';
+	import SessionDrawer from '$lib/components/SessionDrawer.svelte';
 
 	// The chat-first homepage: one persistent conversation with the conductor — pi running inside
 	// this server with five tools (ledger, list, read, file, run). Every tool call is an action chip
@@ -54,6 +55,7 @@
 	let logEl = $state<HTMLElement | null>(null);
 	let taEl = $state<HTMLTextAreaElement | null>(null);
 	let source: EventSource | null = null;
+	let sessionsOpen = $state(false);
 	let copiedKey = $state<string | null>(null);
 	/** publicId -> title, so a /work/<id> the conductor writes reads as the item's name. */
 	let titles = $state<Record<string, string>>({});
@@ -100,9 +102,19 @@
 			case 'get_item':
 				return first.replace(/^#\s*/, '').slice(0, 60) || undefined;
 			case 'file_work':
-				return first.replace(/^Filed\s+/, '').replace(/\s*\(\w+\).*$/, '').slice(0, 60) || undefined;
+				return (
+					first
+						.replace(/^Filed\s+/, '')
+						.replace(/\s*\(\w+\).*$/, '')
+						.slice(0, 60) || undefined
+				);
 			case 'run_item':
-				return first.replace(/^Started a zeroshot run for\s+/, '').replace(/\s*→.*$/, '').slice(0, 60) || undefined;
+				return (
+					first
+						.replace(/^Started a zeroshot run for\s+/, '')
+						.replace(/\s*→.*$/, '')
+						.slice(0, 60) || undefined
+				);
 			default:
 				return first.slice(0, 60) || undefined;
 		}
@@ -211,6 +223,7 @@
 
 	function connect() {
 		source?.close();
+		connected = false;
 		blocked = null;
 		error = null;
 		const es = new EventSource(homeStreamUrl({ token: pairingToken() }));
@@ -298,6 +311,22 @@
 		}
 	}
 
+	/** Point the conductor at another conversation (or a blank one); the fresh stream replays its history. */
+	async function resumeSession(path: string | null) {
+		try {
+			await api.activateHomeSession({ path: path ?? undefined, fresh: path === null });
+			sessionsOpen = false;
+			lines = [];
+			chips = [];
+			draft = '';
+			status = null;
+			busy = false;
+			connect();
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		}
+	}
+
 	async function copy(line: Line) {
 		try {
 			await navigator.clipboard.writeText(line.content);
@@ -312,7 +341,7 @@
 	$effect(() => {
 		void lines.length;
 		void draft;
-		logEl?.scrollTo({ top: logEl.scrollHeight });
+		logEl?.scrollTo({ top: logEl.scrollHeight, behavior: 'instant' as ScrollBehavior });
 		markClamped();
 	});
 
@@ -364,7 +393,11 @@
 					<div class="kicker">{greetingKicker}</div>
 					<h1>{greeting}<em>{greetingName}</em></h1>
 					{#if board}
-						<p class="muted">{board.total === 0 ? 'A clean ledger. Nothing filed yet.' : `${board.total} item${board.total === 1 ? '' : 's'} in the ledger · ${board.running + board.review} active · ${board.done} done`}</p>
+						<p class="muted">
+							{board.total === 0
+								? 'A clean ledger. Nothing filed yet.'
+								: `${board.total} item${board.total === 1 ? '' : 's'} in the ledger · ${board.running + board.review} active · ${board.done} done`}
+						</p>
 					{/if}
 				</div>
 				<div class="home-empty">
@@ -421,7 +454,10 @@
 			{#if chips.length > 0}
 				<div class="chips">
 					{#each chips as c (c.key)}
-						<Badge variant="tag" class={`tool-chip ${c.phase === 'start' ? 'is-live' : c.phase === 'end' && !c.ok ? 'is-failed' : ''}`}>
+						<Badge
+							variant="tag"
+							class={`tool-chip ${c.phase === 'start' ? 'is-live' : c.phase === 'end' && !c.ok ? 'is-failed' : ''}`}
+						>
 							<span class="chip-dot" aria-hidden="true"></span>
 							<svg
 								viewBox="0 0 24 24"
@@ -479,11 +515,32 @@
 				autoGrow
 				maxHeight={160}
 				placeholder="I want to…"
-				aria-label="Message the conductor"
+				aria-label="Message the Chief"
 				onkeydown={key}
 			></Textarea>
 			<div class="composer-bar">
-				<!-- the two tools carry their words on a desktop composer: an icon alone is not a label -->
+				<!-- the tools carry their words on a desktop composer: an icon alone is not a label -->
+				<button
+					class="ui-tool-btn"
+					type="button"
+					onclick={() => (sessionsOpen = true)}
+					title="Sessions — resume a conversation or start a blank one"
+					aria-label="Sessions"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M21 12a9 9 0 1 1-9-9" />
+						<path d="M12 3a9 9 0 0 1 9 9h-9z" />
+					</svg>
+					<span class="ui-tool-label">Sessions</span>
+				</button>
 				<button
 					class="ui-tool-btn"
 					type="button"
@@ -550,12 +607,13 @@
 				{/if}
 			</div>
 		</form>
+		<SessionDrawer open={sessionsOpen} onclose={() => (sessionsOpen = false)} onactivate={resumeSession} />
 		<p class="home-foot">
 			<span>{connected ? 'Connected' : 'Reconnecting…'}</span>
 			<span aria-hidden="true">·</span>
 			<span>Enter to send, Shift+Enter for a line</span>
 			<span aria-hidden="true">·</span>
-			<span>the conductor never edits files — work runs in zeroshot clusters</span>
+			<span>the Chief never edits files — work runs in zeroshot clusters</span>
 		</p>
 	</section>
 

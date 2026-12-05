@@ -84,9 +84,13 @@
 				? '/inbox/new'
 				: path === '/inbox' || path.startsWith('/work/')
 					? '/inbox'
-					: path === '/settings'
-						? '/settings'
-						: null
+					: path === '/projects'
+						? '/projects'
+						: path === '/sessions'
+							? '/sessions'
+							: path === '/settings'
+								? '/settings'
+								: null
 	);
 
 	onMount(() => {
@@ -167,8 +171,8 @@
 					class="rail-item"
 					href={resolve('/')}
 					aria-current={current === '/' ? 'page' : undefined}
-					aria-label="Conductor"
-					data-tip="Conductor"
+					aria-label="Chief"
+					data-tip="Chief"
 				>
 					<svg
 						viewBox="0 0 24 24"
@@ -219,6 +223,44 @@
 						aria-hidden="true"
 					>
 						<path d="M12 5v14M5 12h14" />
+					</svg>
+				</a>
+				<a
+					class="rail-item"
+					href={resolve('/projects')}
+					aria-current={current === '/projects' ? 'page' : undefined}
+					aria-label="Projects"
+					data-tip="Projects"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+					</svg>
+				</a>
+				<a
+					class="rail-item"
+					href={resolve('/sessions')}
+					aria-current={current === '/sessions' ? 'page' : undefined}
+					aria-label="Sessions"
+					data-tip="Sessions"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M17 3a4 4 0 1 0 4 4V3z" /><path d="M9 3h6" /><path d="M21 7v6a8 8 0 1 1-16 0V7" />
 					</svg>
 				</a>
 				<a

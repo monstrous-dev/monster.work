@@ -15,3 +15,16 @@ build/
 .cache/
 __pycache__/
 .DS_Store
+
+# Vitest cache (app/.gitignore) — runtime state, never a doc gap
+.vitest/
+
+# E2E runtime ledger — throwaway SQLite + pi-agent auth state created by the e2e server boot
+app/e2e/.ledger/
+
+# Playwright output — HTML report and failure artifacts, regenerated every run
+app/playwright-report/
+app/test-results/
+
+# Lockfile — dependency resolution state; app/package.json is the doc-worthy surface
+app/package-lock.json

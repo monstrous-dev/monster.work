@@ -1,7 +1,16 @@
 import { Type } from 'typebox';
-import type { BoardCounts, DeliveryLevel, RunSummary, WorkItem, WorkItemDetail, ZeroshotProfile } from '$lib/types';
+import type {
+	BoardCounts,
+	DeliveryLevel,
+	ProjectWithInsights,
+	RunSummary,
+	WorkItem,
+	WorkItemDetail,
+	ZeroshotProfile
+} from '$lib/types';
 import { DELIVERY_LEVELS, STATUS_LABEL, ZEROSHOT_PROFILES } from '$lib/types';
 import { defineTool, type ToolDefinition } from '@earendil-works/pi-coding-agent';
+import { listProjectsWithInsights } from '$lib/server/projects';
 import { acceptIntake } from '$lib/server/intake';
 import { listTab, readBoard } from '$lib/server/inbox';
 import { INBOX_TABS, type ItemTab } from '$lib/tabs';
@@ -44,6 +53,7 @@ const known = (v: string, list: ReadonlyArray<string>): boolean => list.includes
 export const HOME_TOOL_NAMES = [
 	'ledger_summary',
 	'list_items',
+	'list_projects',
 	'get_item',
 	'file_work',
 	'set_delivery',
@@ -61,6 +71,25 @@ export const homeTools: ToolDefinition[] = [
 			const c = boardCounts();
 			const detail = `${c.total} item(s): ${c.captured} captured, ${c.classifying} classifying, ${c.queued} queued, ${c.running} running, ${c.review} in review, ${c.done} done, ${c.failed} failed, ${c.dropped} closed${c.unread ? ` · ${c.unread} unread` : ''}`;
 			return { content: say(detail), details: c, structuredContent: JSON.parse(JSON.stringify(c)) as never };
+		}
+	}),
+	defineTool<Record<never, never>, ProjectWithInsights[]>({
+		name: 'list_projects',
+		label: 'List registered projects',
+		description:
+			'List the registered projects: name, folder and ledger facts (active items, total items, runs, failed runs, last activity). Work may only be filed or run against a REGISTERED project — check here before naming a target.',
+		parameters: Type.Object({}),
+		async execute() {
+			const rows = listProjectsWithInsights();
+			const detail = rows.length
+				? rows
+						.map(
+							(p) =>
+								`${p.name} — ${p.path} (active ${p.activeItems}/${p.totalItems} items, ${p.runs} runs, ${p.failedRuns} failed)`
+						)
+						.join('\n')
+				: 'no projects registered yet — ask the person to register one at /projects';
+			return { content: say(detail), details: rows, structuredContent: JSON.parse(JSON.stringify(rows)) as never };
 		}
 	}),
 	defineTool<typeof ListParams, Listed[]>({

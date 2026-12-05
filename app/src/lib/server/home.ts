@@ -149,14 +149,22 @@ async function runHomeTurn(text: string, deps: HomeDeps): Promise<void> {
 }
 
 /** Replay + live for the home stream; same ordering guarantee as chat.ts chatEvents. */
-export async function* homeEvents(deps: StreamDeps, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
+export interface HomeStreamDeps {
+	database?: DatabaseSync;
+	/** The ACTIVE session's transcript, read fresh per connection — the pi session file is the truth. */
+	history: () => ChatMessage[];
+	isReady: () => Promise<boolean>;
+	notAuthenticatedMessage: string;
+}
+
+export async function* homeEvents(deps: HomeStreamDeps, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
 	const database = deps.database ?? db();
 	const queue = new EventQueue<ChatEvent>();
 	const unsubscribe = subscribe((event) => queue.push(event));
 	const onAbort = () => queue.close();
 	signal?.addEventListener('abort', onAbort, { once: true });
 	try {
-		const messages = listHomeMessages(database);
+		const messages = deps.history();
 		yield { type: 'history', messages };
 		const seen = new Set(messages.map((m) => m.id));
 		const buffered = queue.drain().filter((event) => {

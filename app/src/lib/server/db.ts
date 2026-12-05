@@ -6,7 +6,7 @@ import { DELIVERY_LEVELS, ITEM_EVENT_KINDS, STATUSES } from '$lib/types';
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
 const deliveryList = DELIVERY_LEVELS.map((l) => `'${l}'`).join(', ');
@@ -128,6 +128,20 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
 				createdAt TEXT NOT NULL
 			);
 			CREATE INDEX item_events_workItemId_idx ON item_events(workItemId, id);
+		`
+	},
+	{
+		// The project registry: every folder work targets must be registered first. Items keep their
+		// own targetProject string; this table is the gate and the Chief's map of where work lives.
+		version: 5,
+		sql: `
+			CREATE TABLE projects (
+				id INTEGER PRIMARY KEY,
+				name TEXT NOT NULL,
+				path TEXT NOT NULL UNIQUE,
+				createdAt TEXT NOT NULL
+			);
+			CREATE INDEX projects_name_idx ON projects(name);
 		`
 	}
 ];

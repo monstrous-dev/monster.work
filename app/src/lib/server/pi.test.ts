@@ -53,7 +53,10 @@ vi.mock('@earendil-works/pi-coding-agent', () => ({
 	},
 	SessionManager: {
 		continueRecent: vi.fn(() => 'session-manager:recent'),
-		inMemory: vi.fn(() => 'session-manager:memory')
+		inMemory: vi.fn(() => 'session-manager:memory'),
+		create: vi.fn(() => 'session-manager:created'),
+		open: vi.fn(() => 'session-manager:open'),
+		list: vi.fn(async () => [])
 	},
 	SettingsManager: { inMemory: vi.fn((settings: unknown, options: unknown) => ({ settings, options })) },
 	// home-tools.ts (imported by pi.ts for the conductor's tools) calls defineTool at module load.
@@ -68,6 +71,10 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import {
 	SESSION_IDLE_MS,
+	activateHomeSession,
+	getHomeSession,
+	listHomeSessions,
+	releaseHomeSession,
 	abortItemSession,
 	chooseModel,
 	configSignature,
@@ -85,6 +92,7 @@ import {
 	piPaths,
 	piReady,
 	piStatus,
+	readHomeHistory,
 	releaseItemSession
 } from '$lib/server/pi';
 
@@ -387,5 +395,53 @@ describe('createGrillSession', () => {
 		expect(SessionManager.inMemory).toHaveBeenCalledTimes(1);
 		expect(lastOptions()).toMatchObject({ noTools: 'all', sessionManager: 'session-manager:memory' });
 		expect(String(sdk.loaders.at(-1)!.opts.systemPrompt)).toBe(grillPrompt());
+	});
+});
+
+describe('the conductor sessions', () => {
+	it('a blank start builds a fresh session (SessionManager.create) — the chat starts empty', async () => {
+		const h = home();
+		await getHomeSession(h);
+		expect(SessionManager.create).toHaveBeenCalledWith(path.join(h, 'home'), path.join(h, 'pi-sessions', 'home'));
+		expect(SessionManager.open).not.toHaveBeenCalled();
+	});
+
+	it('resume pins the chosen file (SessionManager.open) and listHomeSessions flags it active', async () => {
+		const h = home();
+		const file = path.join(h, 'pi-sessions', 'home', 'session-1.jsonl');
+		vi.mocked(SessionManager.list).mockResolvedValue([
+			{
+				path: file,
+				id: 'session-1',
+				cwd: '',
+				created: new Date(0),
+				modified: new Date(1),
+				messageCount: 3,
+				firstMessage: 'hello there',
+				allMessagesText: ''
+			}
+		] as never);
+		// the real open() returns a manager that knows its own file
+		vi.mocked(SessionManager.open).mockReturnValue({ getSessionFile: () => file } as never);
+		const out = await activateHomeSession(h, file);
+		expect(out).toEqual({ ok: true, path: file });
+		expect(SessionManager.open).toHaveBeenCalledWith(file, path.join(h, 'pi-sessions', 'home'), path.join(h, 'home'));
+		const sessions = await listHomeSessions(h);
+		expect(sessions).toHaveLength(1);
+		expect(sessions[0]).toMatchObject({ id: 'session-1', messageCount: 3, firstMessage: 'hello there', active: true });
+	});
+
+	it('activation is refused 409 while a turn runs, and an unknown file 404s', async () => {
+		const h = home();
+		await getHomeSession(h); // marks the conductor busy
+		const busy = await activateHomeSession(h, null);
+		expect(busy).toMatchObject({ ok: false, status: 409 });
+		releaseHomeSession(); // stop the turn first — then other targets are reachable again
+		const unknown = await activateHomeSession(h, path.join(h, 'pi-sessions', 'home', 'nope.jsonl'));
+		expect(unknown).toMatchObject({ ok: false, status: 404 });
+	});
+
+	it('readHomeHistory is empty without an active session', () => {
+		expect(readHomeHistory()).toEqual([]);
 	});
 });

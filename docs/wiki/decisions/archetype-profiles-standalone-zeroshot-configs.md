@@ -5,7 +5,7 @@ description: app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies 
 tags: [zeroshot, profiles, adr-0021, classification, execution]
 status: accepted
 resource: app/src/lib/server/zeroshot.ts
-timestamp: "2026-12-03T21:01:26.255Z"
+timestamp: "2026-12-04T23:49:17.921Z"
 ---
 
 # Archetype profiles ship as standalone zeroshot cluster configs
@@ -39,6 +39,10 @@ file, overwritten freely, never a person's.
    ship later; not found → zeroshot's own error lands in the ledger).
 4. **`default`** (and anything that is not a plain lowercase name) — **no `--config` flag at all**;
    zeroshot uses its own default conductor config.
+
+## Where the recipe is said (2026-12-04)
+
+The UI surfaces each profile's one-line recipe from `PROFILE_RECIPE` in `app/src/lib/client/format.ts` — engine truth written once, next to the configs it describes (ADR-0021): `bugfix` → Debug Workflow (planner → worker → validator), `feature` → Worker + Validator, `chore` → Single Worker, `default` → zeroshot's own default, no flag. It shows on the Classification panel under the proposal, as help text beside the profile select, and as the work page's profile chip tooltip. When a profile's cluster shape changes, update both the JSON and `PROFILE_RECIPE`.
 
 ## Alternatives rejected
 

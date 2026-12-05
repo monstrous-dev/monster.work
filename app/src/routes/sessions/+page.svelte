@@ -1,0 +1,98 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { api } from '$lib/client/api';
+	import { timeAgo } from '$lib/client/format';
+	import type { HomeSessionInfo } from '$lib/types';
+	import Alert from '$lib/components/ui/Alert.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Table from '$lib/components/ui/Table.svelte';
+
+	// Every conductor conversation, one row each: what it was about, when it moved, how big it got,
+	// and whether it is the one on the conductor right now. Resume hands the session to the
+	// homepage's chat; New chat starts a blank one there.
+
+	let { data }: { data: { sessions: HomeSessionInfo[]; error: string | null } } = $props();
+
+	let busyPath = $state<string | 'new' | null>(null);
+	let error = $derived(data.error);
+
+	async function resume(s: HomeSessionInfo) {
+		busyPath = s.path;
+		error = null;
+		try {
+			await api.activateHomeSession({ path: s.path }, { fetch });
+			await goto(resolve('/'));
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		} finally {
+			busyPath = null;
+		}
+	}
+
+	async function startNew() {
+		busyPath = 'new';
+		error = null;
+		try {
+			await api.activateHomeSession({ fresh: true }, { fetch });
+			await goto(resolve('/'));
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		} finally {
+			busyPath = null;
+		}
+	}
+</script>
+
+<svelte:head>
+	<title>Sessions · monster.work</title>
+</svelte:head>
+
+<div class="page">
+	<header class="page-head">
+		<span class="kicker">Chief</span>
+		<h1 class="page-title">Sessions</h1>
+		<div class="page-sub">
+			<span>Every conversation with the Chief. Resume one, or start fresh.</span>
+			<span aria-hidden="true">·</span>
+			<Button variant="outline" size="sm" type="button" disabled={busyPath !== null} onclick={startNew}>
+				{busyPath === 'new' ? 'Starting…' : 'New chat'}
+			</Button>
+		</div>
+	</header>
+
+	{#if error}
+		<Alert variant="destructive" role="alert" style="margin-bottom:12px">{error}</Alert>
+	{/if}
+
+	{#if data.sessions.length === 0}
+		<div class="page-sub" style="margin-top:24px">
+			<span>No sessions yet — say something to the Chief first, and it lands here.</span>
+		</div>
+	{:else}
+		<Table
+			columns={['Conversation', 'Started', 'Last activity', 'Messages', 'Status', '']}
+			caption="All conductor sessions"
+		>
+			{#each data.sessions as s (s.path)}
+				<tr>
+					<td>{s.firstMessage ?? '(empty conversation)'}</td>
+					<td>{timeAgo(s.created)}</td>
+					<td>{timeAgo(s.modified)}</td>
+					<td>{s.messageCount}</td>
+					<td>
+						{#if s.active}<Badge variant="tag" tone="ok">active</Badge>{:else}<span class="muted">—</span>{/if}
+					</td>
+					<td>
+						{#if !s.active}
+							<Button variant="outline" size="sm" type="button" disabled={busyPath !== null} onclick={() => resume(s)}>
+								{busyPath === s.path ? 'Resuming…' : 'Resume'}
+							</Button>
+						{/if}
+					</td>
+				</tr>
+			{/each}
+		</Table>
+	{/if}
+</div>

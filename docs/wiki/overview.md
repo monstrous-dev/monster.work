@@ -2,7 +2,7 @@
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-04T10:26:46.161Z"
+timestamp: "2026-12-04T15:17:53.535Z"
 ---
 
 # Overview
@@ -16,19 +16,25 @@ splits into three top-level pieces:
   server** on loopback (port 5190, SQLite ledger under `~/.monster.work`,
   in-process pi runtime per ADR-0020, zeroshot runs per ADR-0021) and a
   **hosted static SPA** (adapter-static build served by nginx on Railway) that
-  pairs back to a user's local server with the pairing token. Key surfaces:
-  intake → grill → work-item mailbox, per-item chat, a background processor
-  (classify → queue → run, one run at a time), approval/delivery gates, run
-  ledger + recap, search, presence, system check (GET /api/capabilities),
-  settings. Execution ships one bundled zeroshot cluster config per archetype
+  pairs back to a user's local server with the pairing token — a full-canvas
+  pairing gate until the probe says paired (gauntlet r4), and one-click
+  pairing: the site's Launch button fires `monster://launch/hosted` and the
+  local launcher hands the token over in the URL fragment (gauntlet r5). Key
+  surfaces: intake → grill → work-item mailbox, per-item chat, a background
+  processor (classify → queue → run, one run at a time), approval/delivery
+  gates, run ledger + recap, search, presence, tabbed settings
+  (Connection/Checks/Runtime/Storage) with the system check
+  (GET /api/capabilities) on Checks. Execution ships one bundled zeroshot
+  cluster config per archetype
   (`app/src/lib/server/profiles/{bugfix,feature,chore}.json`) so classifier
   choices actually run; `app/scripts/install-launcher.mjs` + `launch.mjs`
   register the `monster://` protocol so the website's Launch button can start
-  the local app, and `install-autostart.mjs` makes it always-up at logon
-  (ADR-0022).
+  the local app and open the hosted one paired, and `install-autostart.mjs`
+  makes it always-up at logon (ADR-0022).
 - **`site/`** — the Doorway: a static marketing/landing page (nginx on
-  Railway at the `monster.work` apex) with the Launch button that fires
-  `monster://`.
+  Railway at the `monster.work` apex) with the **Launch the app** button that
+  fires `monster://launch/hosted` (plus an "Open in the browser" ghost link
+  to `app.monster.work`).
 - **`docs/design/`** — written audit bars for the design gauntlet loops:
   `gestalt-ux-bar.md` scores each of the nine Gestalt laws 0/1/2 (18/18 to
   pass) plus five developer jobs-to-be-done (5/5 to pass).

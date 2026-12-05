@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { acceptIntake } from '$lib/server/intake';
+import { registerProject } from '$lib/server/projects';
 import { boardCounts, getWorkItemByPublicId } from '$lib/server/workitems';
 import { freshDb } from '$lib/server/testing';
 
 const SPEC = 'The login button never submits on Safari 17. Make it submit and verify with a unit test.';
 const ok = (over: Record<string, unknown> = {}) => ({ title: 'Fix the login button', spec: SPEC, ...over });
+
+// The registry gates targets: point a test at a folder that really exists, registered first.
+function registered(d: import('node:sqlite').DatabaseSync, at?: string): string {
+	const dir = at ?? fs.mkdtempSync(path.join(os.tmpdir(), 'mw-intake-'));
+	fs.mkdirSync(dir, { recursive: true });
+	const r = registerProject({ name: path.basename(dir), path: dir }, d);
+	if (!r.ok) throw new Error(r.error);
+	return r.project.path;
+}
 
 describe('acceptIntake — THE intake contract', () => {
 	it('creates a work item in captured with a uuid publicId', () => {
@@ -47,11 +60,12 @@ describe('acceptIntake — THE intake contract', () => {
 
 	it("accepts chief's rawText as the spec alias and ignores provenance/grill", () => {
 		const d = freshDb();
+		const dir = registered(d, 'E:/monster.work');
 		const o = acceptIntake(
 			{
 				title: 'Port the thing',
 				rawText: SPEC,
-				targetProject: 'E:/monster.work',
+				targetProject: dir,
 				provenance: 'pi-session',
 				grill: false
 			},
@@ -60,17 +74,18 @@ describe('acceptIntake — THE intake contract', () => {
 		expect(o.ok).toBe(true);
 		if (!o.ok) return;
 		expect(o.item.spec).toBe(SPEC);
-		expect(o.item.targetProject).toBe('E:/monster.work');
+		expect(o.item.targetProject).toBe(dir);
 		expect('provenance' in o.item).toBe(false);
 	});
 
 	it('trims title and targetProject but keeps the spec verbatim; no target -> null', () => {
 		const d = freshDb();
-		const o = acceptIntake(ok({ title: '  Padded  ', spec: `  ${SPEC}\n`, targetProject: '  E:/repo  ' }), d);
+		const dir = registered(d);
+		const o = acceptIntake(ok({ title: '  Padded  ', spec: `  ${SPEC}\n`, targetProject: '  ' + dir + '  ' }), d);
 		expect(o.ok).toBe(true);
 		if (!o.ok) return;
 		expect(o.item.title).toBe('Padded');
-		expect(o.item.targetProject).toBe('E:/repo');
+		expect(o.item.targetProject).toBe(dir);
 		expect(o.item.spec).toBe(`  ${SPEC}\n`);
 		expect(acceptIntake(ok(), d)).toMatchObject({ ok: true, item: { targetProject: null } });
 	});

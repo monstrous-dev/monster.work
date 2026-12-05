@@ -60,16 +60,23 @@ function deps<T extends PiSessionLike>(
 }
 
 describe('home conversation', () => {
-	it('persists lines to home_messages and replays them first', async () => {
+	it('history comes from the injected reader (the active session), appends still persist as the audit trail', async () => {
 		const d = freshDb();
 		appendHomeMessage('user', 'hi', d);
 		appendHomeMessage('assistant', 'hello', d);
 		expect(listHomeMessages(d).map((m) => m.content)).toEqual(['hi', 'hello']);
-		const stream = homeEvents({ database: d, isReady: async () => true, notAuthenticatedMessage: 'x' });
+		// The wire history is the ACTIVE pi session's transcript — a blank chat replays nothing,
+		// a resumed session replays its own words — never the global home_messages table.
+		const stream = homeEvents({
+			database: d,
+			history: () => [],
+			isReady: async () => true,
+			notAuthenticatedMessage: 'x'
+		});
 		// A live stream never ends on its own: read the opening frames, then close it.
 		const first = await stream.next();
 		expect(first.value).toMatchObject({ type: 'history' });
-		expect((first.value as { messages: unknown[] }).messages).toHaveLength(2);
+		expect((first.value as { messages: unknown[] }).messages).toHaveLength(0);
 		const second = await stream.next();
 		expect(second.value).toEqual({ type: 'ready' });
 		expect(homeStreamCount()).toBe(1);
@@ -81,7 +88,7 @@ describe('home conversation', () => {
 		const session = filingSession();
 		const abort = new AbortController();
 		const stream = homeEvents(
-			{ database: freshDb(), isReady: async () => true, notAuthenticatedMessage: 'x' },
+			{ database: freshDb(), history: () => [], isReady: async () => true, notAuthenticatedMessage: 'x' },
 			abort.signal
 		);
 		await stream.next(); // history (empty)
@@ -135,15 +142,23 @@ describe('home conversation', () => {
 });
 
 describe('the conductor tools', () => {
-	it('are exactly six, with the names the prompt promises', () => {
+	it('are exactly seven, with the names the prompt promises', () => {
 		expect(homeTools.map((t) => t.name).sort()).toEqual([
 			'file_work',
 			'get_item',
 			'ledger_summary',
 			'list_items',
+			'list_projects',
 			'run_item',
 			'set_delivery'
 		]);
+	});
+
+	it('list_projects answers from the registry, empty or not', async () => {
+		const tool = homeTools.find((t) => t.name === 'list_projects')!;
+		const r = await tool.execute('x', {}, undefined, undefined, {} as never);
+		expect(r.content[0]).toMatchObject({ type: 'text' });
+		expect(r.isError).toBeFalsy();
 	});
 
 	it('ledger_summary reads the board', async () => {

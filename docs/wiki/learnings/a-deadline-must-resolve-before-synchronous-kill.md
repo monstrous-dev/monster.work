@@ -3,6 +3,7 @@ type: Learning
 title: A deadline must resolve before its synchronous kill — and its test should own the clock
 description: The flake
 tags: [testing, vitest, windows, timebox, flaky]
+resource: app/src/lib/server/capabilities.ts
 timestamp: "2026-12-04T11:54:02.687Z"
 ---
 

@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InboxProcessor, TICK_MS, type Confirm, type Kick, type Start } from '$lib/server/processor';
 import { clearProposals, getProposal, needsPick, rememberProposal } from '$lib/server/proposals';
+import { registerProject } from '$lib/server/projects';
 import {
 	REFUSAL_PREFIX,
 	confirmClassification,
@@ -272,6 +273,8 @@ describe('InboxProcessor', () => {
 	it('the real confirm resolves the item by id and queues it through confirmClassification', async () => {
 		const db = freshDb();
 		const target = os.tmpdir(); // a real folder, so the confirm's own directory check passes
+		const reg = registerProject({ name: 'tmp', path: target }, db); // the registry gates targets
+		if (!reg.ok) throw new Error(reg.error);
 		const item = createWorkItem({ title: 'Real confirm', spec: SPEC, targetProject: target }, db);
 		setItemStatus(item.id, 'classifying', db);
 		rememberProposal(item.id, { profile: 'bugfix', targetProject: target, rationale: 'seen in the text', error: null });

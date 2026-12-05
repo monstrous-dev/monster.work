@@ -340,6 +340,39 @@ export interface DeliveryResult {
 
 export type ChatRole = 'user' | 'assistant';
 
+/** One conductor conversation (a pi session file under pi-sessions/home): the Sessions list's row. */
+export interface HomeSessionInfo {
+	id: string;
+	/** The session file's path — the activate endpoint's handle. */
+	path: string;
+	name: string | null;
+	created: string;
+	modified: string;
+	messageCount: number;
+	firstMessage: string | null;
+	/** True when this file is the conductor's currently open session. */
+	active: boolean;
+}
+
+/** A folder registered for work — the only target intake, classification and the Chief accept. */
+export interface RegisteredProject {
+	id: number;
+	name: string;
+	path: string;
+	createdAt: string;
+}
+
+/** A registered project plus its ledger-derived insights (the /projects table's row). */
+export type ProjectWithInsights = RegisteredProject & {
+	activeItems: number;
+	totalItems: number;
+	doneItems: number;
+	failedItems: number;
+	runs: number;
+	failedRuns: number;
+	lastActivity: string | null;
+};
+
 /** One persisted line of a conversation — a work item's (workItemId set) or the home chat's (null). */
 export interface ChatMessage {
 	id: number;

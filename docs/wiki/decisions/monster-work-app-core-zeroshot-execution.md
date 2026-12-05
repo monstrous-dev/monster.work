@@ -4,6 +4,7 @@ title: "monster.work app core: zeroshot execution + in-process pi runtime, fresh
 description: "ADR-0019 — Refined during the grill-docs session (2026-12-03): the `app/` rebuild is a **fresh app with no history** — no migration of `~/.chief/data`. Its execution core "
 tags: [monster.work, zeroshot, pi, architecture, rebuild, adr-0019]
 status: accepted
+resource: app/src/lib/server/zeroshot.ts
 timestamp: "2026-12-03T13:24:15.693Z"
 ---
 

@@ -162,7 +162,7 @@
 	</Card>
 
 	{#if !compact}
-		<Card kicker="The conductor" compact class="rail-conductor">
+		<Card kicker="The Chief" compact class="rail-conductor">
 			{#snippet icon()}
 				<svg
 					viewBox="0 0 24 24"
@@ -178,7 +178,7 @@
 					/>
 				</svg>
 			{/snippet}
-			<table class="rail-table rail-tools" aria-label="What the conductor can do">
+			<table class="rail-table rail-tools" aria-label="What the Chief can do">
 				<tbody>
 					<tr>
 						<th scope="row">reads the ledger</th>

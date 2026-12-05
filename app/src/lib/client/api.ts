@@ -6,10 +6,12 @@ import type {
 	DeliveryLevel,
 	DeliveryResult,
 	HarnessInfo,
+	HomeSessionInfo,
 	InboxResponse,
 	ItemEvent,
 	PiStatus,
 	ProcessorState,
+	ProjectWithInsights,
 	RunSummary,
 	SearchResult,
 	UiPresence,
@@ -424,7 +426,19 @@ export const api = {
 	/** The home conductor (chat-first homepage). */
 	sendHomeMessage: (body: { text: string }, opts: RequestOptions = {}) =>
 		post<{ message: ChatMessage }>('/api/home/chat', body, opts),
+	/** The project registry with per-project insights (the /projects table). */
+	projects: (opts: RequestOptions = {}) => get<{ projects: ProjectWithInsights[] }>('/api/projects', opts),
+	/** Register a folder for work: an existing directory, a unique path, a name. */
+	registerProject: (body: { name: string; path: string }, opts: RequestOptions = {}) =>
+		post<{ project: ProjectWithInsights }>('/api/projects', body, opts),
+	deleteProject: (id: number, opts: RequestOptions = {}) =>
+		request<{ ok: true }>('/api/projects/' + id, { method: 'DELETE' }, opts),
 	stopHomeChat: (opts: RequestOptions = {}) => post<{ stopped: boolean }>('/api/home/chat/stop', {}, opts),
+	/** Every conductor conversation — the Sessions drawer and the /sessions table. */
+	homeSessions: (opts: RequestOptions = {}) => get<{ sessions: HomeSessionInfo[] }>('/api/home/sessions', opts),
+	/** Point the conductor at another session ({ path }) or start a blank one ({ fresh: true }). */
+	activateHomeSession: (body: { path?: string; fresh?: boolean }, opts: RequestOptions = {}) =>
+		post<{ active: { path: string | null } }>('/api/home/sessions/activate', body, opts),
 	grill: (body: { spec: string; title?: string }, opts: RequestOptions = {}) =>
 		post<{ questions: string[] }>('/api/grill', body, opts),
 	settings: (opts: RequestOptions = {}) => get<SettingsInfo>('/api/settings', opts),

@@ -13,7 +13,14 @@ import { env } from '$lib/server/env';
 import { ChatError, type PiSessionLike } from '$lib/server/chat';
 import { classifyPrompt } from '$lib/server/classify';
 import { homeTools } from '$lib/server/home-tools';
-import { PI_NOT_AUTHENTICATED, type PiStatus, type WorkItem } from '$lib/types';
+import {
+	PI_NOT_AUTHENTICATED,
+	type ChatMessage,
+	type ChatRole,
+	type HomeSessionInfo,
+	type PiStatus,
+	type WorkItem
+} from '$lib/types';
 
 // ——— The in-process pi runtime (ADR-0020), after the Hydra pattern ———
 // pi.dev embedded in this Node process through its SDK: every boundary of the session factory is
@@ -414,9 +421,10 @@ export async function createRecapSession(prompt: string, home: string = env.home
  */
 export function homePrompt(): string {
 	return [
-		'You are the conductor of monster.work, a local dev-work app, chatting with the one person who owns it.',
+		"You are Chief — monster.work's chief of staff — chatting with the one person who owns every project here.",
 		'',
-		'You have six tools: ledger_summary, list_items, get_item, file_work, set_delivery, run_item.',
+		'You have seven tools: ledger_summary, list_items, list_projects, get_item, file_work, set_delivery, run_item.',
+		'- You understand the context of the registered projects: call list_projects before naming or choosing a target folder; work may only be filed or run against a REGISTERED project (the person registers folders at /projects).',
 		'- Answer questions about the work from the ledger — look before you claim; never invent items, statuses, runs, proposals or approvals.',
 		'- Statuses: captured (filed, not classified), classifying (a proposal is out or needs a pick), queued (waiting for a run), running, review (awaiting the person\'s yes), done, failed, dropped (closed). list_items also takes "urgent" and "errors".',
 		'- The background processor classifies and starts queued items by itself; a failed or refused item is never retried automatically — the person decides. An item in review waits for their approve or reject, never yours.',
@@ -427,22 +435,26 @@ export function homePrompt(): string {
 		'- Nothing here edits files or runs commands: work happens in zeroshot clusters, not in this chat. Say so when asked to do the work yourself.',
 		'',
 		'Be direct and brief. Plain text or light Markdown. Lead with the answer, then the detail.',
-		'Mention items by their title, then the full id in parentheses as /work/<publicId> (the complete id, never a prefix).',
+		'Mention items by their title, then the full id in parentheses as /work/<publicId> (the complete id, never a prefix).'
 	].join('\n');
 }
 
-/** One persistent conductor session: the home conversation survives restarts through its own session file. */
-export async function createHomeSession(home: string = env.home): Promise<AgentSession> {
-	const p = piPaths(home);
-	const cwd = path.join(home, 'home');
+/** One persistent conductor session: fresh (a blank chat) by default, or a pinned file on resume. */
+export async function createHomeSession(home: string = env.home, sessionPath?: string | null): Promise<AgentSession> {
+	const { cwd, sessionDir } = homeDirs(home);
 	fs.mkdirSync(cwd, { recursive: true });
-	const sessionDir = path.join(p.sessionsDir, 'home');
 	fs.mkdirSync(sessionDir, { recursive: true });
+	// A path resumes that exact conversation (SessionManager.open); null starts a fresh one whose
+	// file only materializes with its first message — so an untouched new chat leaves no litter.
+	const manager = sessionPath
+		? SessionManager.open(sessionPath, sessionDir, cwd)
+		: SessionManager.create(cwd, sessionDir);
+	homeActive = manager;
 	return buildSession({
 		cwd,
 		home,
 		systemPrompt: homePrompt(),
-		sessionManager: SessionManager.continueRecent(cwd, sessionDir),
+		sessionManager: manager,
 		noTools: 'builtin',
 		customTools: homeTools
 	});
@@ -540,6 +552,101 @@ export function releaseItemSession(publicId: string): void {
 
 const HOME_KEY = 'home';
 
+// ——— the conductor's sessions: many pi sessions, one active at a time ———
+// The app starts with NO pinned session: the first message creates a fresh session file, so the
+// chat is blank on start. Resume pins an existing file (SessionManager.open) until replaced.
+let homeActive: SessionManager | null = null;
+
+function homeDirs(home: string): { cwd: string; sessionDir: string } {
+	const p = piPaths(home);
+	return { cwd: path.join(home, 'home'), sessionDir: path.join(p.sessionsDir, 'home') };
+}
+
+/** The active session's file once it exists (a fresh session writes nothing until its first message). */
+function activeHomeFile(): string | null {
+	try {
+		const file = homeActive?.getSessionFile();
+		return typeof file === 'string' && file.length > 0 ? file : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Every conductor conversation, oldest to newest, with the active one flagged. */
+export async function listHomeSessions(home: string = env.home): Promise<HomeSessionInfo[]> {
+	const { cwd, sessionDir } = homeDirs(home);
+	const active = activeHomeFile();
+	const found = await SessionManager.list(cwd, sessionDir);
+	return found.map((s) => ({
+		id: s.id,
+		path: s.path,
+		name: s.name ?? null,
+		created: s.created.toISOString(),
+		modified: s.modified.toISOString(),
+		messageCount: s.messageCount,
+		firstMessage: s.firstMessage || null,
+		active: active !== null && s.path === active
+	}));
+}
+
+/**
+ * Point the conductor at another conversation: a session file to resume, or null for a blank
+ * chat. Refused while a turn is running (stop it first); the warm session is disposed so the
+ * next message rebuilds on the chosen file.
+ */
+export type HomeActivation = { ok: true; path: string | null } | { ok: false; status: number; error: string };
+
+export async function activateHomeSession(home: string = env.home, target: string | null): Promise<HomeActivation> {
+	const entry = live.get(HOME_KEY);
+	if (entry?.busy)
+		return { ok: false, status: 409, error: 'the conductor is still answering — wait for it or stop it' };
+	const { cwd, sessionDir } = homeDirs(home);
+	if (target) {
+		const found = await SessionManager.list(cwd, sessionDir);
+		if (!found.some((s) => s.path === target)) {
+			return { ok: false, status: 404, error: `no conductor session at ${target}` };
+		}
+	}
+	if (entry) {
+		entry.session.dispose();
+		live.delete(HOME_KEY);
+	}
+	homeActive = target ? SessionManager.open(target, sessionDir, cwd) : null;
+	return { ok: true, path: target };
+}
+
+function textOfContent(content: unknown): string {
+	if (typeof content === 'string') return content;
+	if (Array.isArray(content)) {
+		return content
+			.map((c) => (c && typeof c === 'object' && 'text' in c ? String((c as { text: unknown }).text) : ''))
+			.join('');
+	}
+	return '';
+}
+
+/** The active session's transcript, straight from its pi file — the history frame's source of truth. */
+export function readHomeHistory(): ChatMessage[] {
+	const m = homeActive;
+	if (!m || typeof m.buildSessionContext !== 'function') return [];
+	try {
+		const ctx = m.buildSessionContext() as unknown as {
+			messages?: ReadonlyArray<{ role?: unknown; content?: unknown }>;
+		};
+		return (ctx.messages ?? [])
+			.filter((x) => x.role === 'user' || x.role === 'assistant')
+			.map((x, i) => ({
+				id: -(i + 1),
+				workItemId: null,
+				role: x.role as ChatRole,
+				content: textOfContent(x.content),
+				createdAt: ''
+			}));
+	} catch {
+		return [];
+	}
+}
+
 /** The conductor's session, same lifecycle as an item's: warm while used, evicted when idle, rebuilt when credentials change. */
 export async function getHomeSession(home: string = env.home): Promise<AgentSession> {
 	ensureSweeper();
@@ -557,7 +664,7 @@ export async function getHomeSession(home: string = env.home): Promise<AgentSess
 		existing.session.dispose();
 		live.delete(HOME_KEY);
 	}
-	const session = await createHomeSession(home);
+	const session = await createHomeSession(home, activeHomeFile());
 	live.set(HOME_KEY, { session, busy: true, lastUsed: Date.now(), signature });
 	evictIdleSessions();
 	return session;

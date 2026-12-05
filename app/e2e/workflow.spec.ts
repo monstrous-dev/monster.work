@@ -142,6 +142,9 @@ test.describe('the workflow a developer drives', () => {
 			'Feature work seeded to review so the gate can be driven without a zeroshot run.'
 		);
 		publicId = filed.publicId;
+		// The registry gates targets: the scratch repo must be registered before classify can pin it.
+		const reg = await request.post('/api/projects', { data: { name: 'E2E gate scratch', path: repo } });
+		expect(reg.status(), await reg.text()).toBe(201);
 		await request.post(`/api/items/${publicId}/classify`, { data: { profile: 'feature', targetProject: repo } });
 		await request.post(`/api/items/${publicId}/delivery`, { data: { level: 'push' } });
 		seedReviewRun(

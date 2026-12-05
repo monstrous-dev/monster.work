@@ -3,6 +3,7 @@ import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { listEventsForItem, recordEvent } from '$lib/server/events';
 import { forgetProposal, getProposal, isDirectory, isProposing, needsPick } from '$lib/server/proposals';
+import { isRegisteredProject } from '$lib/server/projects';
 import { parseReceipt, receiptError, receiptSummary } from '$lib/server/receipt';
 import {
 	DELIVERY_LEVELS,
@@ -412,6 +413,9 @@ export function confirmClassification(
 		throw new Error(`"${item.title}" is already ${item.status}`);
 	}
 	const target = targetProject?.trim() || item.targetProject || null;
+	if (target && !isRegisteredProject(target, database)) {
+		throw new Error(`project is not registered: ${target} — register it at /projects first`);
+	}
 	if (target && !isDirectory(target)) throw new Error(`target project is not a directory: ${target}`);
 	database.exec('BEGIN');
 	try {

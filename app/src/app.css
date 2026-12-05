@@ -1176,6 +1176,97 @@ html[data-theme='dark'] {
 	animation: ui-pop 0.15s ease-out;
 }
 
+/* The sessions drawer: a right-hand sheet over the same overlay. */
+.ui-sheet {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 31;
+	width: min(440px, 94vw);
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 20px;
+	border-left: 1px solid hsl(var(--border));
+	background: hsl(var(--card));
+	box-shadow:
+		0 10px 15px -3px rgb(0 0 0 / 0.1),
+		0 4px 6px -4px rgb(0 0 0 / 0.1);
+	overflow-y: auto;
+	animation: ui-slide-in 0.15s ease-out;
+}
+
+.ui-sheet .sheet-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.ui-sheet .sheet-title {
+	font-size: 18px;
+	font-weight: 600;
+	margin: 2px 0 0;
+}
+
+.ui-sheet .sheet-actions {
+	display: flex;
+	gap: 8px;
+}
+
+.ui-sheet .sheet-empty {
+	margin: 12px 0 0;
+}
+
+.ui-sheet .session-list {
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+}
+
+.ui-sheet .session-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 10px 12px;
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius);
+}
+
+.ui-sheet .session-main {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.ui-sheet .session-preview {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 240px;
+}
+
+.ui-sheet .session-meta {
+	font-size: 12px;
+}
+
+@keyframes ui-slide-in {
+	from {
+		transform: translateX(24px);
+		opacity: 0;
+	}
+	to {
+		transform: translateX(0);
+		opacity: 1;
+	}
+}
+
 @keyframes ui-spin {
 	to {
 		transform: rotate(360deg);
