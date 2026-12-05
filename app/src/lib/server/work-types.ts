@@ -22,6 +22,8 @@ export interface WorkTypeSettings {
 	deliveryLevel: DeliveryLevel;
 	/** The processor starts a run as soon as an item of this type is queued. */
 	autoRun: boolean;
+	/** The rope a cluster gets for one run, in minutes (5–120). */
+	timeoutMinutes: number;
 	/** The processor confirms the classifier's proposal for this type without asking. */
 	autoConfirm: boolean;
 	/** Last save, for the cards' 'updated' line. */
@@ -32,12 +34,13 @@ const SETTING_PREFIX = 'work-type:';
 
 /* the delivery default is UI-honest too: only levels the engine actually delivers */
 const WIRED_DELIVERY = z.enum(['leave-local', 'push']);
+const TIMEOUT_MINUTES = z.coerce.number().int().min(5).max(120);
 
 const DEFAULTS: Record<ZeroshotProfile, WorkTypeSettings> = {
-	default: { deliveryLevel: 'leave-local', autoRun: true, autoConfirm: true, updatedAt: '' },
-	bugfix: { deliveryLevel: 'leave-local', autoRun: true, autoConfirm: true, updatedAt: '' },
-	feature: { deliveryLevel: 'leave-local', autoRun: true, autoConfirm: true, updatedAt: '' },
-	chore: { deliveryLevel: 'leave-local', autoRun: true, autoConfirm: true, updatedAt: '' }
+	default: { deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, updatedAt: '' },
+	bugfix: { deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, updatedAt: '' },
+	feature: { deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 40, autoConfirm: true, updatedAt: '' },
+	chore: { deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 15, autoConfirm: true, updatedAt: '' }
 };
 
 export const WORK_TYPE_LABELS: Record<ZeroshotProfile, string> = {
@@ -57,6 +60,7 @@ export const WORK_TYPE_DESCRIPTIONS: Record<ZeroshotProfile, string> = {
 const SettingsInput = z.object({
 	deliveryLevel: WIRED_DELIVERY,
 	autoRun: z.boolean(),
+	timeoutMinutes: TIMEOUT_MINUTES,
 	autoConfirm: z.boolean(),
 	updatedAt: z.string().optional()
 });
@@ -80,6 +84,7 @@ export function getWorkTypeSettings(key: ZeroshotProfile, database: DatabaseSync
 const SettingsPatch = z.object({
 	deliveryLevel: WIRED_DELIVERY.optional(),
 	autoRun: z.boolean().optional(),
+	timeoutMinutes: TIMEOUT_MINUTES.optional(),
 	autoConfirm: z.boolean().optional()
 });
 

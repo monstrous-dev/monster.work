@@ -216,9 +216,7 @@ export class InboxProcessor {
 			});
 			const proposal = getProposal(item.id) ?? (await this.kick(item));
 			// the work type owns this choice too: autoConfirm off means the person always picks
-			const typeAllowsAuto = proposal.profile
-				? getWorkTypeSettings(proposal.profile, this.database).autoConfirm
-				: true;
+			const typeAllowsAuto = proposal.profile ? getWorkTypeSettings(proposal.profile, this.database).autoConfirm : true;
 			if (proposal.profile && autoConfirmable(proposal) && typeAllowsAuto) {
 				try {
 					await this.confirm(item.id, proposal.profile, proposal.targetProject);

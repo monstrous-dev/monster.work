@@ -502,8 +502,7 @@ export function listAllRuns(limit = 200, database: DatabaseSync = db()): RunLedg
 			itemTitle: str(row.itemTitle),
 			profile,
 			archetype: profile ?? 'default',
-			durationMs:
-				run.finishedAt && run.startedAt ? Date.parse(run.finishedAt) - Date.parse(run.startedAt) : null,
+			durationMs: run.finishedAt && run.startedAt ? Date.parse(run.finishedAt) - Date.parse(run.startedAt) : null,
 			reason: run.error ?? run.summary ?? null,
 			targetProject: row.targetProject === null || row.targetProject === undefined ? null : str(row.targetProject)
 		};

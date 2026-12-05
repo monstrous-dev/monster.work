@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
+import { getWorkTypeSettings } from '$lib/server/work-types';
 import { env } from '$lib/server/env';
 import { classifyRun, parseReceipt, receiptRunId, receiptSummary } from '$lib/server/receipt';
 import { finishRun, startRun, type RunOutcome } from '$lib/server/workitems';
@@ -332,7 +333,9 @@ function outcomeFromClassified(
 async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<RunSummary | null> {
 	const database = deps.database ?? db();
 	const runner = deps.runner ?? defaultRunner;
-	const timeoutMs = deps.timeoutMs ?? RUN_TIMEOUT_MS;
+	// The rope comes from the item's work type (chief parity: Feature gets more than Chore).
+	const typeSettings = getWorkTypeSettings((item.profile ?? 'default') as ZeroshotProfile, database);
+	const timeoutMs = deps.timeoutMs ?? typeSettings.timeoutMinutes * 60_000;
 	const entry: LiveRun = { pid: undefined, kill: () => {}, abortReason: null, database };
 	live.set(runId, entry);
 	// A settled run gets its hamster recap (ADR-0014) — fire-and-forget; a recap never fails a run.

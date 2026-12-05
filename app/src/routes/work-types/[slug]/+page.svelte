@@ -20,6 +20,7 @@
 	let deliveryLevel = $state<string>('leave-local');
 	let autoRun = $state(true);
 	let autoConfirm = $state(true);
+	let timeoutMinutes = $state(20);
 	let configText = $state('');
 	let busy = $state(false);
 	let error = $state<string | null>(null);
@@ -29,6 +30,7 @@
 		deliveryLevel = data.type.settings.deliveryLevel;
 		autoRun = data.type.settings.autoRun;
 		autoConfirm = data.type.settings.autoConfirm;
+		timeoutMinutes = data.type.settings.timeoutMinutes;
 		configText = JSON.stringify(data.type.config, null, '\t');
 	});
 
@@ -53,6 +55,7 @@
 					deliveryLevel,
 					autoRun,
 					autoConfirm,
+					timeoutMinutes,
 					...(resetConfig ? { resetConfig: true } : { config })
 				},
 				{ fetch }
@@ -110,6 +113,22 @@
 					<span class="ui-help">The processor accepts the classifier's proposal without asking you.</span>
 				</div>
 			</div>
+			<label class="ui-field">
+				<span class="ui-field-label">Run timeout</span>
+				<div class="folder-row">
+					<input
+						class="ui-input"
+						type="number"
+						min="5"
+						max="120"
+						bind:value={timeoutMinutes}
+						disabled={busy}
+						aria-label="Run timeout in minutes"
+					/>
+					<span class="ui-help-inline">minutes</span>
+				</div>
+				<span class="ui-help">The rope one cluster gets for a run before it is stopped (5–120 minutes).</span>
+			</label>
 		</div>
 	</Card>
 
