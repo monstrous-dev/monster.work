@@ -1,0 +1,32 @@
+{
+ "input": "E:/monster.work/docs/feedback/originals/2-inbox.png",
+ "scale": 1,
+ "look": "monsterlook",
+ "name": "audit-inbox",
+ "marks": [
+  {
+   "type": "box",
+   "rect": [
+    106,
+    318,
+    1304,
+    548
+   ],
+   "label": "MERGE PAIR",
+   "color": "#2563EB",
+   "badge": "tr"
+  },
+  {
+   "type": "box",
+   "rect": [
+    1334,
+    325,
+    1684,
+    624
+   ],
+   "label": "DUPLICATE FACTS",
+   "color": "#16A34A",
+   "badge": "tr"
+  }
+ ]
+}

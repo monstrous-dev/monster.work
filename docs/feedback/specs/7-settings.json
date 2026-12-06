@@ -1,0 +1,32 @@
+{
+ "input": "E:/monster.work/docs/feedback/originals/7-settings.png",
+ "scale": 1,
+ "look": "monsterlook",
+ "name": "audit-settings",
+ "marks": [
+  {
+   "type": "box",
+   "rect": [
+    400,
+    150,
+    1370,
+    610
+   ],
+   "label": "OFF GRID",
+   "color": "#2563EB",
+   "badge": "tr"
+  },
+  {
+   "type": "box",
+   "rect": [
+    400,
+    620,
+    1690,
+    1340
+   ],
+   "label": "DEAD SPACE",
+   "color": "#16A34A",
+   "badge": "tr"
+  }
+ ]
+}

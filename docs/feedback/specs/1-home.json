@@ -1,0 +1,44 @@
+{
+ "input": "E:/monster.work/docs/feedback/originals/1-home.png",
+ "scale": 1,
+ "look": "monsterlook",
+ "name": "audit-home",
+ "marks": [
+  {
+   "type": "box",
+   "rect": [
+    106,
+    650,
+    1300,
+    1210
+   ],
+   "label": "DEAD ZONE",
+   "color": "#2563EB",
+   "badge": "tr"
+  },
+  {
+   "type": "box",
+   "rect": [
+    1334,
+    808,
+    1684,
+    1081
+   ],
+   "label": "SPLIT GROUPS",
+   "color": "#16A34A",
+   "badge": "tr"
+  },
+  {
+   "type": "box",
+   "rect": [
+    1334,
+    1097,
+    1684,
+    1215
+   ],
+   "label": "STRANDED",
+   "color": "#DC2626",
+   "badge": "tr"
+  }
+ ]
+}

@@ -1781,6 +1781,14 @@ main {
 	text-align: left;
 }
 
+/* the processor line folded into an empty state (one quiet state, one card — grouping audit
+   2026-12-06); a block under the empty copy, never a second bordered card below it */
+.empty-proc {
+	display: block;
+	margin-top: 6px;
+	font-size: 12px;
+}
+
 .empty a,
 .muted a {
 	color: hsl(var(--foreground));
@@ -2759,10 +2767,11 @@ details.dep > summary::-webkit-details-marker {
 	scroll-behavior: smooth;
 }
 
-/* the empty state sits directly above the composer like the reference's suggestion rows, never
-   floating mid-column; its headline is the page title's size */
+/* the empty state floats centered in the transcript's slack — greeting pins the top, the ask
+   block takes the middle, the composer rests at the foot; no dead band between the suggestion
+   rows and the composer (grouping audit 2026-12-06). Its headline is the page title's size. */
 .home-empty {
-	margin: 0;
+	margin-block: auto;
 	display: grid;
 	gap: var(--sp-3);
 	justify-items: start;
@@ -3197,6 +3206,22 @@ details.dep > summary::-webkit-details-marker {
 
 /* the Processor module keeps only what the status line above does not say: the last tick and how
    the machine behaves — never the state word again */
+/* the project register form reads as a form, not a banner: one comfortable measure (grouping
+   audit 2026-12-06 — the Name/Folder inputs stretched across the whole canvas) */
+.register {
+	max-width: 640px;
+}
+
+.register-actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.register-why {
+	margin: 0;
+}
+
 .list-foot {
 	border: 1px solid hsl(var(--border));
 	border-radius: var(--radius);
@@ -3852,7 +3877,10 @@ details.recap[open] > summary {
 /* intake: the page is a workspace that reaches the floor — the form card fills the height with its
    Spec field taking the slack (the thing you write in is the hero), the rail ends level with it */
 .intake-grid {
-	flex: 1;
+	/* content-sized: the spec textarea grows to match the controls column ("same edge") but no
+	   longer stretches to the viewport, which pushed the grill card and the actions below the
+	   fold (grouping audit 2026-12-06) */
+	flex: 0 1 auto;
 	min-height: 0;
 	align-items: stretch;
 }
@@ -4419,7 +4447,9 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 .settings {
 	width: 100%;
 	max-width: 760px;
-	margin: 0 auto;
+	/* left-aligned on the page grid like every other page — the centered island broke the
+	   common starting line across pages (grouping audit 2026-12-06) */
+	margin: 0;
 	padding-top: 20px;
 }
 

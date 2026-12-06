@@ -276,7 +276,7 @@
 			<ol class="pipeline">
 				<li>
 					<span class="ui-num">01</span>
-					<div><b>Classify</b><span>pi reads the spec and proposes an archetype and profile.</span></div>
+					<div><b>Classify</b><span>pi reads the spec and proposes a work type.</span></div>
 				</li>
 				<li>
 					<span class="ui-num">02</span>
@@ -301,7 +301,6 @@
 				</li>
 				<li>Pick a registered project; its folder is where the cluster runs.</li>
 				<li>Anything beyond <code>leave-local</code> pauses for your yes before it leaves the machine.</li>
-				<li>Blockers are optional: pick the items this one waits on.</li>
 			</ul>
 		</Card>
 	</aside>

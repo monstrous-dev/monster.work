@@ -24,13 +24,17 @@
 		board = null,
 		active = null,
 		compact = false,
-		recent = []
+		recent = [],
+		showBoard = true
 	}: {
 		board?: BoardCounts | null;
 		active?: InboxTab | null;
 		compact?: boolean;
 		/** The newest feed events — the rail's "Recent activity" module on the inbox. */
 		recent?: FeedEntry[];
+		/** The board counts table. Off on the inbox, whose own tabs carry the identical numbers —
+		    the same facts twice on one screen read as noise (grouping audit 2026-12-06). */
+		showBoard?: boolean;
 	} = $props();
 
 	let counts = $state<BoardCounts>(normalizeBoard(null));
@@ -91,6 +95,7 @@
 </script>
 
 <div class="rail">
+	{#if showBoard}
 	<Card kicker="Board" compact>
 		{#snippet icon()}
 			<svg
@@ -124,42 +129,7 @@
 			</tbody>
 		</table>
 	</Card>
-
-	<Card kicker="Runs" compact>
-		{#snippet icon()}
-			<svg
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="1.75"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				aria-hidden="true"
-			>
-				<path d="M3 12h4l3-8 4 16 3-8h4" />
-			</svg>
-		{/snippet}
-		{#if harness && harness.liveRuns.length > 0}
-			<ul class="rail-list">
-				{#each harness.liveRuns as run (run.id)}
-					<li>
-						<a href={resolve(`/work/${run.publicId}`)}>{run.title}</a>
-						<span class="ui-num"># {run.id} · since {timeAgo(run.startedAt)}</span>
-					</li>
-				{/each}
-			</ul>
-		{:else if harness}
-			<!-- no zeroshot run is live; while the classifier is out, the same line the inbox header
-			     says — never a second word for the same state -->
-			<p class="rail-note" class:is-working={line?.state === 'classifying'}>
-				<span class="rail-note-line">
-					{#if line?.state === 'classifying'}<span class="proc-dot is-working" aria-hidden="true"></span>{/if}
-					No zeroshot run live
-				</span>
-				{#if line?.state === 'classifying'}<span class="muted rail-note-sub" title={line.text}>{line.text}</span>{/if}
-			</p>
-		{/if}
-	</Card>
+	{/if}
 
 	{#if !compact}
 		<Card kicker="The Chief" compact class="rail-conductor">
@@ -231,7 +201,19 @@
 			Settings &amp; system check
 			<span class="muted" aria-hidden="true">↗</span>
 		</a>
-		{#if !compact}
+	</Card>
+
+	<!-- the composer's keys live in their own module on the home (grouping: page shortcuts and
+	     keyboard reference are two groups, not one card with a silent gap) -->
+	{#if !compact}
+	<Card kicker="Composer keys" compact>
+		{#snippet icon()}
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<rect x="4" y="7" width="16" height="10" rx="2" />
+				<path d="M8 11h8" />
+			</svg>
+		{/snippet}
+
 			<table class="rail-table rail-keys" aria-label="Keyboard shortcuts">
 				<tbody>
 					<tr>
@@ -248,6 +230,45 @@
 					</tr>
 				</tbody>
 			</table>
+	</Card>
+	{/if}
+
+	<!-- the live pair sits together at the foot: what is running right now, then what just
+	     happened (grouping audit 2026-12-06 — Recent activity stranded alone below the
+	     reference cards) -->
+	<Card kicker="Runs" compact>
+		{#snippet icon()}
+			<svg
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.75"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M3 12h4l3-8 4 16 3-8h4" />
+			</svg>
+		{/snippet}
+		{#if harness && harness.liveRuns.length > 0}
+			<ul class="rail-list">
+				{#each harness.liveRuns as run (run.id)}
+					<li>
+						<a href={resolve(`/work/${run.publicId}`)}>{run.title}</a>
+						<span class="ui-num"># {run.id} · since {timeAgo(run.startedAt)}</span>
+					</li>
+				{/each}
+			</ul>
+		{:else if harness}
+			<!-- no zeroshot run is live; while the classifier is out, the same line the inbox header
+			     says — never a second word for the same state -->
+			<p class="rail-note" class:is-working={line?.state === 'classifying'}>
+				<span class="rail-note-line">
+					{#if line?.state === 'classifying'}<span class="proc-dot is-working" aria-hidden="true"></span>{/if}
+					No zeroshot run live
+				</span>
+				{#if line?.state === 'classifying'}<span class="muted rail-note-sub" title={line.text}>{line.text}</span>{/if}
+			</p>
 		{/if}
 	</Card>
 

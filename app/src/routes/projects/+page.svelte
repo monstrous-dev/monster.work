@@ -106,10 +106,14 @@
 					The folder zeroshot clusters run in — it must exist on this machine. Browse opens your OS folder dialog.
 				</span>
 			</label>
-			<div>
+			<div class="register-actions">
 				<Button type="submit" disabled={busy || !name.trim() || !path.trim()}>
 					{busy ? 'Registering…' : 'Register project'}
 				</Button>
+				<!-- the disabled button says why: no silent dead button (grouping audit 2026-12-06) -->
+				{#if !busy && (!name.trim() || !path.trim())}
+					<span class="ui-help register-why">A name and an existing folder are required.</span>
+				{/if}
 			</div>
 		</form>
 	</Card>

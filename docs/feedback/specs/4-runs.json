@@ -1,0 +1,44 @@
+{
+ "input": "E:/monster.work/docs/feedback/originals/4-runs.png",
+ "scale": 1,
+ "look": "monsterlook",
+ "name": "audit-runs",
+ "marks": [
+  {
+   "type": "box",
+   "rect": [
+    596,
+    328,
+    700,
+    358
+   ],
+   "label": "OLD NAME",
+   "color": "#2563EB",
+   "badge": "tr"
+  },
+  {
+   "type": "box",
+   "rect": [
+    1140,
+    495,
+    1690,
+    560
+   ],
+   "label": "RAW ERRORS",
+   "color": "#16A34A",
+   "badge": "tr"
+  },
+  {
+   "type": "box",
+   "rect": [
+    715,
+    575,
+    805,
+    605
+   ],
+   "label": "SAYS DONE",
+   "color": "#DC2626",
+   "badge": "tr"
+  }
+ ]
+}

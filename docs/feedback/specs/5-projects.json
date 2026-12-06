@@ -1,0 +1,32 @@
+{
+ "input": "E:/monster.work/docs/feedback/originals/5-projects.png",
+ "scale": 1,
+ "look": "monsterlook",
+ "name": "audit-projects",
+ "marks": [
+  {
+   "type": "box",
+   "rect": [
+    120,
+    288,
+    1650,
+    348
+   ],
+   "label": "TOO WIDE",
+   "color": "#2563EB",
+   "badge": "tr"
+  },
+  {
+   "type": "box",
+   "rect": [
+    118,
+    478,
+    300,
+    538
+   ],
+   "label": "WHY DISABLED",
+   "color": "#16A34A",
+   "badge": "tr"
+  }
+ ]
+}

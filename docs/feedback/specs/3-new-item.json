@@ -1,0 +1,44 @@
+{
+ "input": "E:/monster.work/docs/feedback/originals/3-new-item.png",
+ "scale": 1,
+ "look": "monsterlook",
+ "name": "audit-new-item",
+ "marks": [
+  {
+   "type": "box",
+   "rect": [
+    127,
+    385,
+    794,
+    1129
+   ],
+   "label": "TOO TALL",
+   "color": "#2563EB",
+   "badge": "tr"
+  },
+  {
+   "type": "box",
+   "rect": [
+    1350,
+    300,
+    1684,
+    375
+   ],
+   "label": "OLD NAME",
+   "color": "#DC2626",
+   "badge": "tr"
+  },
+  {
+   "type": "box",
+   "rect": [
+    1335,
+    665,
+    1684,
+    985
+   ],
+   "label": "TRIM",
+   "color": "#7C3AED",
+   "badge": "tr"
+  }
+ ]
+}

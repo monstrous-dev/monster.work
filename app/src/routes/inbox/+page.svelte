@@ -45,6 +45,10 @@
 
 	const tab = $derived(inbox.tab);
 	const rows = $derived(inbox.tab === 'feed' ? [] : inbox.items);
+	/** True when the current tab's list has nothing to show — the processor line then folds into
+	    the empty state instead of a second card below it (grouping audit 2026-12-06: one quiet
+	    state, one card). */
+	const listEmpty = $derived(inbox.tab === 'feed' ? inbox.events.length === 0 : rows.length === 0);
 	const titles = $derived(new Map(rows.map((i) => [i.publicId, i.title])));
 
 	// One entry per tab for the tab bar: its label, its count, its unread dot.
@@ -288,6 +292,14 @@
 					<div class="empty">
 						{#if tab === 'urgent'}
 							New milestones and anything that needs you land in this view.
+							<span class="empty-proc muted">
+								last tick {inbox.processor.lastTickAt ? timeAgo(inbox.processor.lastTickAt) : '—'} ·
+								{#if !inbox.processor.started}
+									Switch the processor on in Settings; then new items classify and run on their own.
+								{:else}
+									New items classify on their own; the queue starts one run at a time, newest first.
+								{/if}
+							</span>
 						{:else if tab === 'errors'}
 							A run that fails or is refused shows up here with its reason.
 						{:else if tab === 'open'}
@@ -356,7 +368,9 @@
 			</div>
 
 			<!-- the Processor module keeps only what the status line above does not say: the last tick
-			     and how the machine behaves — never the state word or the queue again -->
+			     and how the machine behaves — never the state word or the queue again. An empty list
+			     already says it inside the empty state: one quiet state, one card. -->
+			{#if !listEmpty}
 			<section class="list-foot" aria-label="Processor">
 				<div class="list-foot-head">
 					<span class="kicker">Processor</span>
@@ -373,10 +387,11 @@
 					{/if}
 				</p>
 			</section>
+			{/if}
 		</div>
 
-		<aside class="rail-col" aria-label="Board, runs and shortcuts">
-			<Rail active={tab} compact {recent} />
+		<aside class="rail-col" aria-label="Runs, shortcuts and recent activity">
+			<Rail active={tab} compact {recent} showBoard={false} />
 		</aside>
 	</div>
 </div>

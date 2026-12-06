@@ -72,18 +72,20 @@
 		</div>
 	{:else}
 		<Table
-			columns={['Conversation', 'Started', 'Last activity', 'Messages', 'Status', '']}
+			columns={['Conversation', 'Started', 'Last activity', 'Messages', '']}
 			caption="All conductor sessions"
 		>
 			{#each data.sessions as s (s.path)}
 				<tr>
-					<td>{s.firstMessage ?? '(empty conversation)'}</td>
+					<td>
+						<!-- active is a mark on the row, not a column: a column that is empty for every
+						     inactive session is 150px of dashes (grouping audit 2026-12-06) -->
+						{s.firstMessage ?? '(empty conversation)'}
+						{#if s.active}<Badge variant="tag" tone="ok">active</Badge>{/if}
+					</td>
 					<td>{timeAgo(s.created)}</td>
 					<td>{timeAgo(s.modified)}</td>
 					<td>{s.messageCount}</td>
-					<td>
-						{#if s.active}<Badge variant="tag" tone="ok">active</Badge>{:else}<span class="muted">—</span>{/if}
-					</td>
 					<td>
 						{#if !s.active}
 							<Button variant="outline" size="sm" type="button" disabled={busyPath !== null} onclick={() => resume(s)}>

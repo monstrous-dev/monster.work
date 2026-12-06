@@ -1,0 +1,20 @@
+{
+ "input": "E:/monster.work/docs/feedback/originals/6-sessions.png",
+ "scale": 1,
+ "look": "monsterlook",
+ "name": "audit-sessions",
+ "marks": [
+  {
+   "type": "box",
+   "rect": [
+    1330,
+    296,
+    1490,
+    400
+   ],
+   "label": "EMPTY COLUMN",
+   "color": "#2563EB",
+   "badge": "tr"
+  }
+ ]
+}

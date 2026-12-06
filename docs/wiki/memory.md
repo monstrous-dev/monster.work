@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-06T10:53:43.456Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-06T11:20:18.373Z.
 
 ## Recent Decisions
 
@@ -62,6 +62,10 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-06T10
 
 ## Recent Learnings — development patterns
 
+- [Pairing token survives server restarts via localStorage](learnings/pairing-token-survives-server-restarts-via-localstorage.md) — The hosted SPA tab holds its pairing token in localStorage, so restarting the local server does not force re-pairing; an untokened request g… (2026-12-06)
+- [Old local server must be killed by exact PID tree before relaunch](learnings/old-local-server-must-be-killed-by-exact-pid-tree-before-rel.md) — The local server persists across restarts; identify the old process (e.g. PID running `node app\scripts\start.mjs`) and kill that exact tree… (2026-12-06)
+- [Chrome reports a refused local-server connection as a CORS failure](learnings/chrome-reports-a-refused-local-server-connection-as-a-cors-f.md) — When the local server (127.0.0.1:5190) is down during a restart, the hosted SPA's preflight gets connection-refused, and Chrome surfaces it … (2026-12-06)
+- [Hosted SPA deploys via Railway auto-deploy from GitHub push](learnings/hosted-spa-deploys-via-railway-auto-deploy-from-github-push.md) — Pushing to GitHub triggers the Railway `app` service to build and deploy automatically (no railway.json in-repo; build config lives on Railw… (2026-12-06)
 - [E2E server needs MONSTER_FAKE_CHAT explicitly and Git Bash mangles flags](learnings/e2e-server-needs-monster-fake-chat-explicitly-and-git-bash-m.md) — The fake-chat seam in env.ts must be passed to the server process at launch — setting it only for the client script does nothing. Also Git B… (2026-12-06)
 - [FACTS lookup in work-type-graphs selected an unaliased column](learnings/facts-lookup-in-work-type-graphs-selected-an-unaliased-colum.md) — The `FACTS` query in `work-type-graphs.ts` selected `version` without an `AS v` alias but the code read the row's `.v` property, so it alway… (2026-12-06)
 - [E2E seams for the work-type graph chat: MONSTER_FAKE_CHAT + fresh temp home](learnings/e2e-seams-for-the-work-type-graph-chat-monster-fake-chat-fre.md) — Two seams made the chief-stack port testable end to end without a model or the user's real data: (2026-12-06)
@@ -78,10 +82,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-06T10
 - [Plugins can't ship slash-prompts; templates live in ~/.pi/agent/prompts/](learnings/plugins-can-t-ship-slash-prompts-templates-live.md) — pi plugins cannot natively provide slash-command prompt templates — the plugin `commands` block only runs CLIs. To ship a `/annotate`-style … (2026-12-06)
 - [AInotate spec mechanics on Windows (annotate plugin e2e)](learnings/ainotate-spec-mechanics-on-windows-annotate-plugin.md) — Discovered while building + e2e-testing the `annotate` plugin (E:\plugins.monster\annotate) against app.monster.work on Windows 11, 2026-12-… (2026-12-06)
 - [AI-annotates-screenshot tool landscape](learnings/ai-annotates-screenshot-tool-landscape.md) — For the goal 'LLM screenshots an image and draws annotations on elements', the fitting tools are: **AInotate** (MCP server + CLI, AGPL-3.0, … (2026-12-06)
-- [Z.ai showcase surfaces map (login-gated /sites vs public /space)](learnings/z-ai-showcase-surfaces-map-login-gated-sites-vs.md) — `chat.z.ai/sites` (the curated gallery) requires login; guests get a sign-in gate. The de-facto public showcase surface is `chat.z.ai/space/… (2026-12-06)
-- [Engine runs cap at 20 minutes](learnings/engine-runs-cap-at-20-minutes.md) — Real dogfood run building a 5-page marketing site hit the engine's 20-minute cap (`timed out after 20 min`) with the site ~90% built on disk… (2026-12-06)
-- [pi scans multiple skill locations](learnings/pi-scans-multiple-skill-locations.md) — Besides `~/.pi/agent/skills/`, pi also scans the cross-client standard path `~/.agents/skills/` (where most of this user's skills actually l… (2026-12-06)
-- [A 9/9 visual language can score 7/18 on Gestalt: perception ≠ styling](learnings/a-9-9-visual-language-can-score-7-18-on-gestalt.md) — Two gauntlet loops on the same app taught two different lessons. The **Midday loop** (20 rounds) scored *visual language* against a referenc… (2026-12-06)
 
 ## Architecture
 

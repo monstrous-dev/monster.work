@@ -32,6 +32,17 @@
 
 	const statusTone = (status: RunStatus): 'ok' | 'warn' | 'danger' | 'neutral' =>
 		status === 'done' ? 'ok' : status === 'failed' ? 'danger' : status === 'review' ? 'warn' : 'neutral';
+
+	/**
+	 * The reason a human reads: the first line, the leading "Error: " gone, capped at ~90 chars —
+	 * the raw receipt string stays in the title attribute and on the item's page (progressive
+	 * disclosure: one glanceable line here, the whole truth one click away).
+	 */
+	const reasonLine = (reason: string | null): string | null => {
+		if (!reason) return null;
+		const first = reason.split(/\r?\n/)[0].replace(/^Error:\s*/i, '').trim();
+		return first.length > 90 ? `${first.slice(0, 89)}…` : first;
+	};
 </script>
 
 <svelte:head>
@@ -75,7 +86,7 @@
 		</div>
 	{:else}
 		<Table
-			columns={['Run', 'Work item', 'Archetype', 'Status', 'Started', 'Finished', 'Duration', 'Reason']}
+			columns={['Run', 'Work item', 'Type', 'Status', 'Started', 'Finished', 'Duration', 'Reason']}
 			caption="Every run across every work item"
 		>
 			{#each rows as r (r.id)}
@@ -86,14 +97,16 @@
 					</td>
 					<td>{profileLabel(r.profile)}</td>
 					<td>
+<!-- the ledger's word for a finished run is PASSED — the same word the filter above uses;
+     never "done" in a row and "passed" on the chips (verdict vocabulary, grouping audit) -->
 						<Badge variant="tag" tone={statusTone(r.status)}>
-							{statusLabel(r.status === 'done' ? 'done' : r.status)}
+							{r.status === 'done' ? 'passed' : statusLabel(r.status)}
 						</Badge>
 					</td>
 					<td>{timeAgo(r.startedAt)}</td>
 					<td>{r.finishedAt ? timeAgo(r.finishedAt) : '—'}</td>
 					<td>{r.durationMs !== null ? fmtDuration(r.startedAt, r.finishedAt) : '…'}</td>
-					<td class="run-reason">{r.reason ?? '—'}</td>
+					<td class="run-reason" title={r.reason ?? ''}>{reasonLine(r.reason)}</td>
 				</tr>
 			{/each}
 		</Table>
