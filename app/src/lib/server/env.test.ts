@@ -26,7 +26,8 @@ describe('parseEnv', () => {
 			dbPath: path.join(home, 'monster.db'),
 			itemsDir: path.join(home, 'items'),
 			appOrigin: null,
-			noProcessor: false
+			noProcessor: false,
+			fakeChat: null
 		});
 	});
 

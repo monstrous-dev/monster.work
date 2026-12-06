@@ -4,7 +4,7 @@ title: home-tools hit the app's singleton DB by design
 description: Tests for pi tools (`home-tools.ts`) can't use `freshDb()` — the tools operate on the real app's singleton DB, so test them against the real temp home, not an i
 tags: [testing, architecture]
 resource: app/src/lib/server/home-tools.ts
-timestamp: "2026-12-04T12:07:08.000Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # home-tools hit the app's singleton DB by design

@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import { env } from '$lib/server/env';
+import { seedWorkTypeGraphs } from '$lib/server/seed';
 import { DELIVERY_LEVELS, ITEM_EVENT_KINDS, STATUSES } from '$lib/types';
 
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
 const deliveryList = DELIVERY_LEVELS.map((l) => `'${l}'`).join(', ');
@@ -151,6 +152,55 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
 		sql: `
 			ALTER TABLE work_items ADD COLUMN deliverySet INTEGER NOT NULL DEFAULT 0;
 		`
+	},
+	{
+		// Work-type process graphs (chief's archetype stack): each work type carries ONE versioned
+		// graph (work_type_graphs → its active graph_versions row), a chat may propose edits as
+		// work_type_drafts (pending → approved/rejected), and work_type_chat is the dock's display
+		// + audit trail. Items pin the graph version they were queued with (NULL = the type's
+		// active graph at run time, for rows that predate the pin).
+		version: 7,
+		sql: `
+			CREATE TABLE work_type_graphs (
+				id INTEGER PRIMARY KEY,
+				key TEXT NOT NULL UNIQUE,
+				currentVersionId INTEGER REFERENCES graph_versions(id),
+				createdAt TEXT NOT NULL,
+				updatedAt TEXT NOT NULL
+			);
+			CREATE TABLE graph_versions (
+				id INTEGER PRIMARY KEY,
+				typeKey TEXT NOT NULL REFERENCES work_type_graphs(key),
+				version INTEGER NOT NULL,
+				spec TEXT NOT NULL,
+				note TEXT,
+				createdAt TEXT NOT NULL,
+				updatedAt TEXT NOT NULL,
+				UNIQUE (typeKey, version)
+			);
+			CREATE TABLE work_type_drafts (
+				id INTEGER PRIMARY KEY,
+				typeKey TEXT NOT NULL REFERENCES work_type_graphs(key),
+				baseVersionId INTEGER NOT NULL REFERENCES graph_versions(id),
+				spec TEXT NOT NULL,
+				summary TEXT,
+				status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+				decidedAt TEXT,
+				createdAt TEXT NOT NULL,
+				updatedAt TEXT NOT NULL
+			);
+			CREATE TABLE work_type_chat (
+				id INTEGER PRIMARY KEY,
+				typeKey TEXT NOT NULL REFERENCES work_type_graphs(key) ON DELETE CASCADE,
+				role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
+				text TEXT NOT NULL,
+				draftId INTEGER REFERENCES work_type_drafts(id),
+				createdAt TEXT NOT NULL
+			);
+			CREATE INDEX work_type_chat_typeKey_idx ON work_type_chat(typeKey, id);
+			CREATE INDEX work_type_drafts_typeKey_idx ON work_type_drafts(typeKey);
+			ALTER TABLE work_items ADD COLUMN graphVersionId INTEGER REFERENCES graph_versions(id);
+		`
 	}
 ];
 
@@ -206,6 +256,7 @@ export function db(): DatabaseSync {
 		d.exec('PRAGMA journal_mode = WAL;');
 		d.exec('PRAGMA foreign_keys = ON;');
 		migrate(d);
+		seedWorkTypeGraphs(d);
 	} catch (e) {
 		d.close();
 		throw e;

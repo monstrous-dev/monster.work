@@ -4,7 +4,7 @@ title: CapabilityReport/CapabilitiesInfo type-name drift
 description: "Found 2026-12-03 while syncing the wiki to the capabilities feature: `app/src/lib/types.ts` exports the system-check payload type as `CapabilitiesInfo`, but eve"
 tags: [type-drift, capabilities, svelte-check, gotcha]
 resource: app/src/lib/types.ts
-timestamp: "2026-12-04T10:45:00.000Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # CapabilityReport/CapabilitiesInfo type-name drift

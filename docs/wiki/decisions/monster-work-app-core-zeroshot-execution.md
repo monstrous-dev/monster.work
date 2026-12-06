@@ -5,7 +5,7 @@ description: "ADR-0019 — Refined during the grill-docs session (2026-12-03): t
 tags: [monster.work, zeroshot, pi, architecture, rebuild, adr-0019]
 status: accepted
 resource: app/src/lib/server/zeroshot.ts
-timestamp: "2026-12-03T13:24:15.693Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # monster.work app core: zeroshot execution + in-process pi runtime, fresh start

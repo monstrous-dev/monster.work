@@ -4,7 +4,7 @@ title: Developer-journey UX lens for workflow tests
 description: "Tests are now expected to cover not just correctness of workflow execution but the developer experience: shipping features, fixing bugs, understanding implement"
 tags: [testing, ux, workflow]
 resource: app/e2e/workflow.spec.ts
-timestamp: "2026-12-04T15:24:43.072Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # Developer-journey UX lens for workflow tests

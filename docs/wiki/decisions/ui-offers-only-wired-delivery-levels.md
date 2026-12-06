@@ -3,9 +3,10 @@ type: Decision
 title: UI offers only engine-wired delivery levels (pr/ship stay stubbed out of the picker)
 description: **Decision (UX honesty pass, 2026-12-04 — accepted).** The delivery picker and gate copy may never promise what the engine cannot do. `delivery.ts` has `STUB_LE
 tags: [ux, delivery, honesty, gates]
+resource: app/src/lib/server/delivery.ts
 status: accepted
 supersedes: "[]"
-timestamp: "2026-12-04T23:48:45.526Z"
+timestamp: "2026-12-06T09:07:47.824Z"
 ---
 
 # UI offers only engine-wired delivery levels (pr/ship stay stubbed out of the picker)

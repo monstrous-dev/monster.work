@@ -4,7 +4,7 @@ title: "A 9/9 visual language can score 7/18 on Gestalt: perception ≠ styling"
 description: Two gauntlet loops on the same app taught two different lessons. The **Midday loop** (20 rounds) scored *visual language* against a reference product — tokens, 
 tags: [design, gestalt, ux, monster.work, method]
 resource: docs/design/gestalt-ux-bar.md
-timestamp: "2026-12-04T10:15:33.370Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # A 9/9 visual language can score 7/18 on Gestalt: perception ≠ styling

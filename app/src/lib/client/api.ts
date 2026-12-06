@@ -14,6 +14,9 @@ import type {
 	ProjectWithInsights,
 	RunLedgerEntry,
 	WorkType,
+	WorkTypeCard,
+	WorkTypeChatTurn,
+	WorkTypeGraphDetail,
 	RunSummary,
 	SearchResult,
 	UiPresence,
@@ -439,11 +442,20 @@ export const api = {
 	pickFolder: (opts: RequestOptions = {}) => post<{ picked: string | null }>('/api/projects/pick', {}, opts),
 	/** Every run across every work item — the /runs ledger. */
 	runs: (opts: RequestOptions = {}) => get<{ runs: RunLedgerEntry[] }>('/api/runs', opts),
-	/** The work types with their settings and effective cluster config. */
-	workTypes: (opts: RequestOptions = {}) => get<{ types: WorkType[] }>('/api/work-types', opts),
+	/** The work types with their settings, effective cluster config and graph facts. */
+	workTypes: (opts: RequestOptions = {}) => get<{ types: WorkTypeCard[] }>('/api/work-types', opts),
 	/** Save one work type's controls (settings and/or cluster config override). */
 	saveWorkType: (slug: string, body: { deliveryLevel?: string; autoRun?: boolean; timeoutMinutes?: number; autoConfirm?: boolean; config?: unknown; resetConfig?: boolean }, opts: RequestOptions = {}) =>
 		post<{ type: WorkType }>('/api/work-types/' + slug, body, opts),
+	/** One work type's graph page payload: versions, pele SVGs, the pending draft, the chat. */
+	workTypeDetail: (slug: string, version?: number, opts: RequestOptions = {}) =>
+		get<{ detail: WorkTypeGraphDetail; type: WorkType }>(`/api/work-types/${slug}${version ? `?v=${version}` : ''}`, opts),
+	/** One process-chat turn: a change comes back as a draft, never applied by itself. */
+	workTypeChat: (slug: string, message: string, opts: RequestOptions = {}) =>
+		post<{ ok: true } & WorkTypeChatTurn>('/api/work-types/' + slug + '/chat', { message }, opts),
+	/** The draft decision: approve makes the next version active; discard keeps the current graph. */
+	decideWorkTypeDraft: (slug: string, body: { draftId: number; decision: 'approve' | 'discard' }, opts: RequestOptions = {}) =>
+		post<{ ok: true }>('/api/work-types/' + slug + '/draft', body, opts),
 	stopHomeChat: (opts: RequestOptions = {}) => post<{ stopped: boolean }>('/api/home/chat/stop', {}, opts),
 	/** Every conductor conversation — the Sessions drawer and the /sessions table. */
 	homeSessions: (opts: RequestOptions = {}) => get<{ sessions: HomeSessionInfo[] }>('/api/home/sessions', opts),

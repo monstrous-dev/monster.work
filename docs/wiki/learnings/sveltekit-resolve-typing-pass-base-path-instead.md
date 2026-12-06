@@ -4,7 +4,7 @@ title: SvelteKit resolve typing; pass base path instead
 description: "SvelteKit's `resolve` is a generic function that TS won't unify with `(p: string) => string`; cleanest fix is to design APIs to take the plain `base` string fro"
 tags: [sveltekit, typescript]
 resource: app/src/lib/client/api.ts
-timestamp: "2026-12-04T12:07:08.000Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # SvelteKit resolve typing; pass base path instead

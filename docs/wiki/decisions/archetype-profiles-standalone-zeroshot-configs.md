@@ -5,7 +5,7 @@ description: app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies 
 tags: [zeroshot, profiles, adr-0021, classification, execution]
 status: accepted
 resource: app/src/lib/server/zeroshot.ts
-timestamp: "2026-12-04T23:49:17.921Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # Archetype profiles ship as standalone zeroshot cluster configs

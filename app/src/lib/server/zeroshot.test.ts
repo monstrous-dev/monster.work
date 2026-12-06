@@ -91,6 +91,19 @@ describe('buildZeroshotArgs / composeSpec', () => {
 		expect(md).toContain('Finish with a short summary');
 		expect(composeSpec({ publicId: 'pub-1', title: 't', spec: 's', targetProject: null })).toContain('(none');
 	});
+
+	it('the pinned work-type graph rides as the process contract; no graph, no contract', () => {
+		const md = composeSpec(
+			{ publicId: 'pub-1', title: 'Fix login', spec: 'Button does nothing.', targetProject: null },
+			['## Process contract', '', '### Fix the bug — worker (do this work)', '', 'Reproduce it.'].join('\n')
+		);
+		expect(md).toContain('## Process contract');
+		expect(md.indexOf('Process contract')).toBeGreaterThan(md.indexOf('Button does nothing.'));
+		expect(md).toContain('Reproduce it.');
+		// without a graph (pre-seed rows) the spec carries no contract section
+		const plain = composeSpec({ publicId: 'pub-1', title: 't', spec: 's', targetProject: null });
+		expect(plain).not.toContain('Process contract');
+	});
 });
 
 describe('resolveCwd', () => {

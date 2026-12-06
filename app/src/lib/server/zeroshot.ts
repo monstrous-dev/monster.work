@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { getWorkTypeSettings } from '$lib/server/work-types';
+import { graphForRun, graphProcessContract } from '$lib/server/work-type-graphs';
 import { env } from '$lib/server/env';
 import { classifyRun, parseReceipt, receiptRunId, receiptSummary } from '$lib/server/receipt';
 import { finishRun, startRun, type RunOutcome } from '$lib/server/workitems';
@@ -216,7 +217,7 @@ export function buildZeroshotArgs(
 }
 
 /** The markdown file the CLI consumes: the item's spec, its target, and how to finish. */
-export function composeSpec(item: Pick<WorkItem, 'publicId' | 'title' | 'spec' | 'targetProject'>): string {
+export function composeSpec(item: Pick<WorkItem, 'publicId' | 'title' | 'spec' | 'targetProject'>, processContract?: string | null): string {
 	return [
 		`# ${item.title.trim()}`,
 		'',
@@ -226,6 +227,7 @@ export function composeSpec(item: Pick<WorkItem, 'publicId' | 'title' | 'spec' |
 		'',
 		item.targetProject ? item.targetProject : '(none — work in the current directory)',
 		'',
+		...(processContract ? [processContract.trim(), ''] : []),
 		'## Instructions',
 		'',
 		'Work inside the current directory. Finish with a short summary of what changed and how it was verified.',
@@ -352,7 +354,10 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 		fs.mkdirSync(dir, { recursive: true });
 		const specFile = path.join(dir, 'spec.md');
 		const resultFile = path.join(dir, `run-${runId}.zsresult.json`);
-		fs.writeFileSync(specFile, composeSpec(item), 'utf8');
+		// The pinned graph (or the type's active one) rides as the run input's process contract —
+		// the work type's process graph is real, not decoration: edits reach the next run.
+		const runGraph = graphForRun(item.profile ?? null, item.graphVersionId ?? null, database);
+		fs.writeFileSync(specFile, composeSpec(item, runGraph ? graphProcessContract(runGraph.spec) : null), 'utf8');
 
 		const cwd = resolveCwd(item.targetProject, deps.home ?? env.home);
 		if ('error' in cwd) {

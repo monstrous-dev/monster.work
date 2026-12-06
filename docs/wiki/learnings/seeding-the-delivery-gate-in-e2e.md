@@ -4,7 +4,7 @@ title: "Seeding the delivery gate in E2E: run done + item review, bare-remote sc
 description: "Three facts from driving the full workflow in E2E (`app/e2e/workflow.spec.ts`, 2026-12-04):"
 tags: [e2e, seeding, git, feed, gotcha]
 resource: app/e2e/workflow.spec.ts
-timestamp: "2026-12-04T23:48:45.535Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # Seeding the delivery gate in E2E: run done + item review, bare-remote scratch repos, feed prose cleaning

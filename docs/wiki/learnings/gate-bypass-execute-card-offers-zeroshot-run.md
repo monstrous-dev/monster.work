@@ -4,7 +4,7 @@ title: "Gate bypass: Execute card offers 'Run with zeroshot' while classificatio
 description: The item page's Execute card presents a 'Run with zeroshot' primary action even when the item's classification is still pending, creating a real product path ar
 tags: [gate, product-bug, ux]
 resource: app/src/lib/client/next-action.ts
-timestamp: "2026-12-04T10:33:33.924Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # Gate bypass: Execute card offers 'Run with zeroshot' while classification pending

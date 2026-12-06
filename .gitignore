@@ -24,3 +24,7 @@ Thumbs.db
 
 # agent session state (pi todos etc.) — per user, per machine
 .pi/
+
+# local working artifacts (e2e evidence, annotate tool output)
+.e2e-shots/
+.monster/

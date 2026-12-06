@@ -460,6 +460,39 @@ export async function createHomeSession(home: string = env.home, sessionPath?: s
 	});
 }
 
+/** The process chat's persona. The graph-design contract rides at the top of EVERY turn's prompt instead (chief's composePrompt precedent) — robust to a resume, and the "current spec" it carries is re-read each turn. */
+export function workTypeChatPrompt(): string {
+	return [
+		'You help refine the process graph of one work type in monster.work — a local dev-work manager.',
+		'The operator asks for changes or explanations in plain words; you answer briefly and concretely.',
+		'When you propose a change it lands as a draft the operator approves — you never apply anything yourself.',
+		'No tools: never claim to have read, run or changed anything.'
+	].join('\n');
+}
+
+/**
+ * One resumable process-chat session per work type: a FIXED session id, so findById re-opens
+ * the same conversation file every turn (chief's one-session-per-archetype pattern, in-process).
+ * The caller disposes the session when the turn ends; the file keeps the LLM context.
+ */
+export async function createWorkTypeChatSession(typeKey: string, home: string = env.home): Promise<AgentSession> {
+	const p = piPaths(home);
+	const cwd = home; // the app's own home — the chat reasons about a graph, it never touches a project
+	fs.mkdirSync(cwd, { recursive: true });
+	const sessionDir = path.join(p.sessionsDir, 'work-type-chat');
+	fs.mkdirSync(sessionDir, { recursive: true });
+	const sessionId = `wtchat-${typeKey}`;
+	const existing = SessionManager.findById(cwd, sessionId, sessionDir);
+	return buildSession({
+		cwd,
+		home,
+		systemPrompt: workTypeChatPrompt(),
+		sessionManager: existing
+			? SessionManager.open(existing, sessionDir, cwd)
+			: SessionManager.create(cwd, sessionDir, { id: sessionId })
+	});
+}
+
 // ——— the live-session cache (pattern: bounded, idle-evicted, disposed on teardown) ———
 
 interface LiveSession {

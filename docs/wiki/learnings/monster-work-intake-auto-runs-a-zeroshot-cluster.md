@@ -4,7 +4,7 @@ title: monster.work intake auto-runs a zeroshot cluster on the filing session's 
 description: "Filing a work item at `POST http://127.0.0.1:5190/api/intake` (the chief-first gate) is not just tracking: monster.work's background processor classifies the ne"
 tags: [monster-work, background-processor, zeroshot, gotcha, process-safety]
 resource: app/src/lib/server/processor.ts
-timestamp: "2026-12-03T22:12:31.245Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # monster.work intake auto-runs a zeroshot cluster on the filing session's own tree
@@ -13,6 +13,7 @@ Filing a work item at `POST http://127.0.0.1:5190/api/intake` (the chief-first g
 
 ## What to know
 
+- **Work types gate this (2026-12-05):** the processor only confirms a proposal when the work type's `autoConfirm` is on, and only auto-starts queued work when its `autoRun` is on (`getWorkTypeSettings` in work-types.ts). Both default to on, so the auto-run behaviour below still holds — but a type switched off at `/work-types` leaves its queueing/starting to the person.
 - **The session that will do the work must not let the processor dispatch it.** Either file the item with a `targetProject` that is not the code tree, or pause the processor / set `MONSTER_NO_PROCESSOR=1` first, or file only after the work is done (as a record).
 - `chief_check` still targets the **retired chief on 5191** (`~/.chief/data/lock.json`), not monster.work on 5190 — it reports "item not found / session unlinked" and can resurrect that chief, whose processor then also dispatches against `E:/monster.work/app`.
 - **A run is two process trees.** The 5190 server spawns `cmd.exe /c zeroshot.cmd run <spec.md>` (that PID is what the server records), but zeroshot also starts a **detached supervisor** `node …/@the-open-engine/zeroshot/task-lib/watcher.js <task-name> <cwd> <log>` whose child is the `pi --mode json` worker. Killing only the recorded tree leaves the watcher + worker alive and still writing files.

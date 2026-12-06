@@ -7,6 +7,7 @@ import { getPairingToken } from '$lib/server/pairing';
 import { disposeAllSessions } from '$lib/server/pi';
 import { startProcessor, stopProcessor } from '$lib/server/processor';
 import { writeRecapForRun } from '$lib/server/recap';
+import { resetWorkTypeChat } from '$lib/server/work-type-graphs';
 import { setRecapWriter, stopAllRuns } from '$lib/server/zeroshot';
 
 // ——— The W3 seam (ADR-0017): every browser-origin request is gated; same-origin local traffic is not ———
@@ -151,6 +152,11 @@ function wireShutdown(): void {
 			disposeAllSessions();
 		} catch {
 			/* a session that refuses to let go is dropped with the process */
+		}
+		try {
+			resetWorkTypeChat(); // the work-type process chats' live sessions, if any
+		} catch {
+			/* ditto */
 		}
 		try {
 			stopAllRuns('server shutdown');

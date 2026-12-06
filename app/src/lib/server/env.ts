@@ -31,7 +31,9 @@ const schema = z.object({
 		.transform((v) => v.replace(/\/+$/, ''))
 		.optional(),
 	/** A test seam (like chief's CHIEF_NO_PROCESSOR): keeps the background processor from ever starting — never set it for a real run. */
-	MONSTER_NO_PROCESSOR: z.enum(['1', 'true', '0', 'false']).optional()
+	MONSTER_NO_PROCESSOR: z.enum(['1', 'true', '0', 'false']).optional(),
+	/** A test seam (chief's CHIEF_FAKE_CHAT): the work-type process chat answers from a script — add-reviewer | invalid | plain. */
+	MONSTER_FAKE_CHAT: z.enum(['add-reviewer', 'invalid', 'plain']).optional()
 });
 
 export interface MonsterEnv {
@@ -47,6 +49,8 @@ export interface MonsterEnv {
 	appOrigin: string | null;
 	/** True when MONSTER_NO_PROCESSOR is set — the processor never starts (tests, smoke scripts). */
 	noProcessor: boolean;
+	/** MONSTER_FAKE_CHAT when set — the work-type process chat answers from a script (tests, smoke). */
+	fakeChat: 'add-reviewer' | 'invalid' | 'plain' | null;
 }
 
 /** Validate a raw environment (exported so tests can feed it fixtures). */
@@ -65,7 +69,8 @@ export function parseEnv(src: NodeJS.ProcessEnv): MonsterEnv {
 		dbPath: path.join(home, 'monster.db'),
 		itemsDir: path.join(home, 'items'),
 		appOrigin: parsed.APP_ORIGIN ?? null,
-		noProcessor: parsed.MONSTER_NO_PROCESSOR === '1' || parsed.MONSTER_NO_PROCESSOR === 'true'
+		noProcessor: parsed.MONSTER_NO_PROCESSOR === '1' || parsed.MONSTER_NO_PROCESSOR === 'true',
+		fakeChat: parsed.MONSTER_FAKE_CHAT ?? null
 	};
 }
 

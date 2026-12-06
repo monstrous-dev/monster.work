@@ -5,13 +5,31 @@ import {
 	keyForSlug,
 	saveConfigOverride,
 	resetConfigOverride,
-	saveWorkTypeSettings
+	saveWorkTypeSettings,
+	WORK_TYPE_DESCRIPTIONS,
+	WORK_TYPE_LABELS
 } from '$lib/server/work-types';
+import { getWorkTypeGraphDetail } from '$lib/server/work-type-graphs';
 import { env } from '$lib/server/env';
 import { db } from '$lib/server/db';
 
-// One work type's controls. PUT body: { deliveryLevel?, autoRun?, autoConfirm?, config?, resetConfig? }.
-// config saves an edited cluster config (JSON object) as the override file; resetConfig removes it.
+// One work type's page payload. GET (?v=N renders a past version): the graph detail with its
+// pele diagrams rendered server-side, the version timeline, the pending draft and the chat's
+// messages. PUT: the controls — { deliveryLevel?, autoRun?, timeoutMinutes?, autoConfirm?,
+// config?, resetConfig? }; config saves an edited cluster config (JSON object) as the
+// override file, resetConfig removes it.
+
+export const GET: RequestHandler = async ({ params, url }) => {
+	const key = keyForSlug(params.slug);
+	if (!key) return json({ error: `unknown work type '${params.slug}'` }, { status: 404 });
+	const detail = getWorkTypeGraphDetail(params.slug, url.searchParams.get('v'));
+	if (!detail) return json({ error: `unknown work type '${params.slug}'` }, { status: 404 });
+	const type = getWorkType(key, db(), env.home);
+	return json({
+		detail: { ...detail, slug: params.slug, label: WORK_TYPE_LABELS[key], description: WORK_TYPE_DESCRIPTIONS[key] },
+		type
+	});
+};
 
 export const PUT: RequestHandler = async ({ params, request }) => {
 	const key = keyForSlug(params.slug);
@@ -22,7 +40,7 @@ export const PUT: RequestHandler = async ({ params, request }) => {
 	if (body.resetConfig === true) resetConfigOverride(key, env.home);
 
 	const settingsPatch: Record<string, unknown> = {};
-	for (const field of ['deliveryLevel', 'autoRun', 'autoConfirm'] as const) {
+	for (const field of ['deliveryLevel', 'autoRun', 'timeoutMinutes', 'autoConfirm'] as const) {
 		if (body[field] !== undefined) settingsPatch[field] = body[field];
 	}
 	if (Object.keys(settingsPatch).length > 0) {

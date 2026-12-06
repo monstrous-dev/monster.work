@@ -116,6 +116,7 @@ function toWorkItem(r: Row): WorkItem {
 		runId: nullable(r.runId),
 		deliveryLevel: deliveryLevelOf(r.deliveryLevel),
 		deliverySet: num(r.deliverySet) === 1,
+		graphVersionId: r.graphVersionId === null || r.graphVersionId === undefined ? null : num(r.graphVersionId),
 		lastRunNote: nullable(r.lastRunNote),
 		readAt: nullable(r.readAt),
 		recap: nullable(r.recap),
@@ -405,7 +406,8 @@ export function setDependencies(
 
 /**
  * The yes on a classification — the person's (the work page) or the processor's: pin the
- * profile and the target, queue the item, forget the proposal. Only a captured/classifying item
+ * profile, the target and the work type's ACTIVE graph version (chief parity: items keep the
+ * version they were queued with), queue the item, forget the proposal. Only a captured/classifying item
  * can be confirmed; a target that is not a folder is refused before it can become a run's cwd.
  */
 export function confirmClassification(
@@ -431,9 +433,10 @@ export function confirmClassification(
 	try {
 		database
 			.prepare(
-				`UPDATE work_items SET profile = ?, targetProject = ?, deliveryLevel = ?, status = 'queued', lastRunNote = NULL WHERE id = ?`
+				`UPDATE work_items SET profile = ?, targetProject = ?, deliveryLevel = ?, status = 'queued', lastRunNote = NULL,
+				 graphVersionId = (SELECT currentVersionId FROM work_type_graphs WHERE key = ?) WHERE id = ?`
 			)
-			.run(profile, target, level, item.id);
+			.run(profile, target, level, profile, item.id);
 		touch(database, item.id);
 		database.exec('COMMIT');
 	} catch (e) {

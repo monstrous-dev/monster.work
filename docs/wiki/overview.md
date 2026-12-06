@@ -2,7 +2,7 @@
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-04T15:17:53.535Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # Overview
@@ -24,8 +24,12 @@ splits into three top-level pieces:
   processor (classify → queue → run, one run at a time), approval/delivery
   gates, run ledger + recap, search, presence, tabbed settings
   (Connection/Checks/Runtime/Storage) with the system check
-  (GET /api/capabilities) on Checks. Execution ships one bundled zeroshot
-  cluster config per archetype
+  (GET /api/capabilities) on Checks. **Work types** (`/work-types`, chief's
+  archetype controls under their honest name) give each zeroshot profile a
+  delivery default, auto-run, auto-confirm, a timeout rope in minutes (5–120;
+  Feature 40, Chore 15) and a cluster-config override; `/runs` is the
+  cross-item run ledger. Execution ships one bundled zeroshot
+  cluster config per work type
   (`app/src/lib/server/profiles/{bugfix,feature,chore}.json`) so classifier
   choices actually run; `app/scripts/install-launcher.mjs` + `launch.mjs`
   register the `monster://` protocol so the website's Launch button can start

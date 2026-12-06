@@ -134,6 +134,8 @@ export interface WorkItem {
 	recap: string | null;
 	/** publicIds of the open items this one waits on. */
 	deliverySet: boolean;
+	/** The graph version the item was pinned to at queue time (schema v7); null = follow the type's active graph. */
+	graphVersionId: number | null;
 	blockedBy: string[];
 	createdAt: string;
 	updatedAt: string;
@@ -394,6 +396,78 @@ export interface WorkType {
 		autoConfirm: boolean;
 		updatedAt: string;
 	};
+}
+
+/** The work type's process-graph facts, added to every card (chief parity). */
+export interface WorkTypeCard extends WorkType {
+	/** The active graph's version number; null only before seeding ran. */
+	currentVersion: number | null;
+	/** How many graph versions the type has. */
+	versionCount: number;
+	/** The pending draft's id, when the process chat proposed one. */
+	pendingDraftId: number | null;
+}
+
+/** One node-level change a graph draft carries. */
+export interface SpecDiff {
+	node: string;
+	change: 'added' | 'removed' | 'changed' | 'edge-changed';
+	detail: string;
+}
+
+/** A version row of a work type's graph, as the pages see it. */
+export interface GraphVersionBrief {
+	id: number;
+	version: number;
+	note: string | null;
+	createdAt: string;
+}
+
+export type WorkTypeChatRole = 'user' | 'assistant' | 'system';
+
+/** One turn of the process-editing chat docked to a work type. */
+export interface GraphChatMessage {
+	id: number;
+	typeKey: string;
+	role: WorkTypeChatRole;
+	draftId: number | null;
+	text: string;
+	createdAt: string;
+}
+
+/** The graph-draft summary the chat endpoint and the detail payload share. */
+export interface GraphDraftBrief {
+	id: number;
+	baseVersion: number;
+	createdAt: string;
+	diff: SpecDiff[];
+}
+
+/** One work type's whole graph page payload — diagrams are rendered server-side (pele SVG). */
+export interface WorkTypeGraphDetail {
+	key: ZeroshotProfile;
+	slug: string;
+	label: string;
+	description: string;
+	current: GraphVersionBrief | null;
+	versions: GraphVersionBrief[];
+	selected: (GraphVersionBrief & { isCurrent: boolean }) | null;
+	currentSvg: string | null;
+	selectedSvg: string | null;
+	errors: string[];
+	selectedNodes: Array<{ key: string; kind: string; title: string }>;
+	draft: GraphDraftBrief | null;
+	draftSvg: string | null;
+	draftNodes: Array<{ key: string; kind: string; title: string }>;
+	messages: GraphChatMessage[];
+}
+
+/** One process-chat turn's result — the dock appends nothing locally that the ledger contradicts. */
+export interface WorkTypeChatTurn {
+	reply: string;
+	draft: GraphDraftBrief | null;
+	errors: string[];
+	note: string | null;
 }
 
 export type ProjectWithInsights = RegisteredProject & {

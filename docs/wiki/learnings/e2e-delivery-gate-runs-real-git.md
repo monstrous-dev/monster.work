@@ -4,7 +4,7 @@ title: E2E delivery gate runs real git
 description: "e2e/workflow.spec.ts tests the delivery gate against the engine's actual git: a scratch repo with a bare upstream, asserting the commit lands and upstream parit"
 tags: [e2e, git, testing]
 resource: app/e2e/workflow.spec.ts
-timestamp: "2026-12-04T23:49:12.233Z"
+timestamp: "2026-12-06T09:02:33.455Z"
 ---
 
 # E2E delivery gate runs real git
