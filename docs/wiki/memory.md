@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T17:50:20.318Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T18:19:03.507Z.
 
 ## Recent Decisions
 
@@ -69,6 +69,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T17
 
 ## Recent Learnings — development patterns
 
+- [max-width: 0 column clamp hides cell content](learnings/max-width-0-column-clamp-hides-cell-content.md) — The settings runtime page used `max-width: 0` on the RUN column (presumably with overflow/ellipsis) to force truncation, which clamps the ce… (2026-12-08)
+- [Playwright reuseExistingServer serves a stale build — rebuild + kill port before visual audits](learnings/playwright-reuseexistingserver-serves-a-stale-build-rebuild-.md) — **Discovery (2026-12-08 gauntlet):** `app/playwright.config.ts` uses `reuseExistingServer: !process.env.CI` with `webServer.command: 'node b… (2026-12-08)
 - [Storage demo row FAIL was an unlabeled toggle](learnings/storage-demo-row-fail-was-an-unlabeled-toggle.md) — In the storage surface demo, the toggle lacked a `Visibility` label and legible state words; this was its only FAIL in the 15/18 score and w… (2026-12-08)
 - [Bar ≥17/18 with no zero laws gates builder rounds](learnings/bar-17-18-with-no-zero-laws-gates-builder-rounds.md) — The quality loop's acceptance bar for each UI surface is ≥17/18 critic score with no zero-score laws. Surfaces below the bar after a critic … (2026-12-08)
 - [Reaped job outputs lose full bodies, only tails persist](learnings/reaped-job-outputs-lose-full-bodies-only-tails-persist.md) — Once background jobs are reaped, their full outputs are no longer retrievable — only the trailing tail survives. Any critique or build outpu… (2026-12-08)
@@ -87,8 +89,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T17
 - [SDK tools allowlist controls file access](learnings/sdk-tools-allowlist-controls-file-access.md) — The pi SDK supports a `tools` allowlist on sessions; restricting `files` access is simply `tools: ['read','edit','write']` — cleaner than ha… (2026-12-08)
 - [AgentSession hides its session manager](learnings/agentsession-hides-its-session-manager.md) — `AgentSession` does not expose its session manager, so code that needs to record files must obtain it from the factory at creation time and … (2026-12-08)
 - [HTTPS app cannot iframe a local http dev server](learnings/https-app-cannot-iframe-a-local-http-dev-server.md) — An https page can't iframe a local http server (mixed content), so the in-app server preview uses top-level loopback navigation to open the … (2026-12-08)
-- [zeroshot clusters take no stdin — no mid-run steering](learnings/zeroshot-no-stdin-no-steering.md) — Zeroshot runs are spawned children with stdin ignored; there is no way to inject messages into a live cluster run. The engine's only steerin… (2026-12-08)
-- [Local app server 302-redirects to hosted UI](learnings/local-app-server-302-redirects-to-hosted-ui.md) — The local app server on 47190 serves no UI; `/settings` returns a 302 to `https://app.monster.work/settings`. Pairing token lives in the bro… (2026-12-08)
 
 ## Architecture
 
