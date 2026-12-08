@@ -1449,6 +1449,7 @@ html[data-theme='dark'] {
 /* the icon rail: the reference's own shell — mark, four places, the toggle at the foot */
 .rail-shell {
 	position: sticky;
+	z-index: 30;
 	top: 0;
 	height: 100vh;
 	display: flex;
@@ -1537,7 +1538,7 @@ html[data-theme='dark'] {
 	transition:
 		opacity 0.12s,
 		transform 0.12s;
-	z-index: 20;
+	z-index: 60;
 }
 
 .rail-item[data-tip]:hover::after,
@@ -2221,6 +2222,7 @@ details.dep > summary::-webkit-details-marker {
 	gap: var(--sp-3);
 	max-height: 420px;
 	overflow-y: auto;
+	overflow-x: hidden;
 	padding: 2px var(--sp-5) var(--sp-3) 14px;
 	scrollbar-width: thin;
 	justify-content: flex-end;
@@ -3132,6 +3134,7 @@ details.dep > summary::-webkit-details-marker {
 	/* 24px between turns — more than any gap inside a turn (R2) */
 	gap: 24px;
 	overflow-y: auto;
+	overflow-x: hidden;
 	/* a right gutter: the mono transcript keeps clear of the scrollbar edge (2026-12-08); the
 	   left 14px is the turn-bar gutter, so pill and text left-align with the date above */
 	padding: 0 var(--sp-5) var(--sp-4) 14px;
@@ -3459,7 +3462,7 @@ details.dep > summary::-webkit-details-marker {
 	transition:
 		opacity 0.15s,
 		transform 0.15s;
-	z-index: 20;
+	z-index: 60;
 }
 
 .rail-col-toggle[data-tip]:hover::after,
