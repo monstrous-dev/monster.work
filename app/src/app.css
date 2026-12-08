@@ -3344,6 +3344,9 @@ details.dep > summary::-webkit-details-marker {
 	   right padding so it hugs the viewport edge — mirroring the left rail */
 	margin-top: 0;
 	height: auto;
+	/* no top padding in the strip: the handle centers on the mode switch's center, as in the
+	   open state */
+	padding-top: 0;
 	margin-right: calc(-1 * var(--sp-7));
 	padding-left: 0;
 	border-left-width: 0;
@@ -3362,16 +3365,20 @@ details.dep > summary::-webkit-details-marker {
 	   Managed/Direct switch share one baseline and the Board card top-aligns with the greeting */
 	justify-content: flex-start;
 	align-items: center;
-	height: 38px;
-	margin-bottom: 1px;
+	/* the pill is 29px tall, exactly the mode switch's height — its center IS the switch's
+	   center, and the Board card below top-aligns with the greeting card (20 + 29 + 10 = 59) */
+	height: 29px;
+	margin-bottom: 10px;
 }
 
 .rail-col-toggle,
 .rail-col-handle {
 	/* one recipe, one size: ghost icon buttons, no border, no card — they read as controls of
 	   the rail, not as chips floating on it */
+	position: relative;
 	display: grid;
-	place-items: center;
+	/* the glyph's left edge sits on the board card's left border: start-aligned, not centered */
+	place-items: center start;
 	width: 32px;
 	height: 32px;
 	border: 0;
@@ -3396,14 +3403,40 @@ details.dep > summary::-webkit-details-marker {
 	color: hsl(var(--foreground));
 }
 
-/* the reopen button lives in the strip, centered under the mode switch's row — the same ghost
-   recipe as the close button: same size, no border, no card */
-.rail-col-handle {
-	margin: 3px auto 0;
+/* the same tooltip the rail items carry, anchored to the right of the sidebar buttons */
+.rail-col-toggle[data-tip]::after,
+.rail-col-handle[data-tip]::after {
+	content: attr(data-tip);
+	position: absolute;
+	left: calc(100% + 10px);
+	top: 50%;
+	transform: translateY(-50%) translateX(-4px);
+	padding: 5px 8px;
+	border-radius: var(--radius-sm);
+	background: hsl(var(--primary));
+	color: hsl(var(--primary-foreground));
+	font: 500 11px/1 var(--font-sans);
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		opacity 0.15s,
+		transform 0.15s;
+	z-index: 20;
 }
 
-.rail-col-handle:hover {
-	color: hsl(var(--foreground));
+.rail-col-toggle[data-tip]:hover::after,
+.rail-col-toggle[data-tip]:focus-visible::after,
+.rail-col-handle[data-tip]:hover::after,
+.rail-col-handle[data-tip]:focus-visible::after {
+	opacity: 1;
+	transform: translateY(-50%) translateX(0);
+}
+
+/* the reopen button lives in the strip, centered on the mode switch's center (34.5) — the same
+   ghost recipe as the close button: same size, no border, no card */
+.rail-col-handle {
+	margin: -1.5px auto 0;
 }
 
 .rail {
