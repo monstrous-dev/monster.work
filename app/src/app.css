@@ -2277,18 +2277,33 @@ details.dep > summary::-webkit-details-marker {
 	gap: 8px;
 	max-width: 86%;
 	/* the chat is the one mono surface: every message reads like the terminal transcript
-	   (2026-12-08, per the Agent-P reference) — a left bar carries the turn, no bubbles */
+	   (2026-12-08, per the Agent-P reference). The turn bar hangs in the container's left
+	   gutter — the pill and the text stay left-aligned with the date above the transcript */
 	font-size: 13px;
-	border-left: 2px solid hsl(var(--border));
-	padding-left: 12px;
+	margin-left: -14px;
+}
+
+.msg::before {
+	content: '';
+	position: absolute;
+	left: -14px;
+	top: 2px;
+	bottom: 2px;
+	width: 2px;
+	border-radius: 1px;
+	background: hsl(var(--border));
+}
+
+.m-user::before {
+	/* the person's bar is ink; the Chief's stays the quiet hairline gray */
+	background: hsl(var(--foreground));
 }
 
 .m-user {
-	/* the person's bar is ink; the Chief's stays the quiet hairline gray */
+	/* both speakers sit left-aligned like the reference; the ink bar marks the person's turn */
 	align-self: flex-start;
 	align-items: flex-start;
 	max-width: 80%;
-	border-left-color: hsl(var(--foreground));
 	color: hsl(var(--foreground));
 }
 

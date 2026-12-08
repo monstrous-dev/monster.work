@@ -32,870 +32,906 @@ Call log:
     - navigation [ref=e9]:
       - link "Chief" [ref=e10] [cursor=pointer]:
         - /url: /
-      - link "Inbox, 45 unread" [ref=e14] [cursor=pointer]:
+      - link "Inbox, 47 unread" [ref=e15] [cursor=pointer]:
         - /url: /inbox
-        - generic [aria-hidden] [ref=e18]: "45"
+        - generic [aria-hidden] [ref=e19]: "47"
         - text: Inbox
-      - link "New item" [ref=e19] [cursor=pointer]:
+      - link "New item" [ref=e20] [cursor=pointer]:
         - /url: /inbox/new?tab=new
-      - link "Work types" [ref=e21] [cursor=pointer]:
+      - link "Work types" [ref=e22] [cursor=pointer]:
         - /url: /work-types
-      - link "Runs" [ref=e25] [cursor=pointer]:
+      - link "Runs" [ref=e26] [cursor=pointer]:
         - /url: /runs
-      - link "Projects" [ref=e28] [cursor=pointer]:
+      - link "Projects" [ref=e29] [cursor=pointer]:
         - /url: /projects
-      - link "Sessions" [ref=e31] [cursor=pointer]:
+      - link "Sessions" [ref=e32] [cursor=pointer]:
         - /url: /sessions
-      - link "Settings" [ref=e34] [cursor=pointer]:
+      - link "Settings" [ref=e35] [cursor=pointer]:
         - /url: /settings
-    - button "Switch to dark" [ref=e39] [cursor=pointer]
-  - main [ref=e47]:
-    - generic [ref=e48]:
-      - generic [ref=e50]:
-        - generic [ref=e51]:
+    - button "Switch to dark" [ref=e40] [cursor=pointer]
+  - main [ref=e48]:
+    - generic [ref=e49]:
+      - generic [ref=e51]:
+        - generic [ref=e52]:
           - text: Registry
-          - heading "Projects" [level=1] [ref=e52]
-          - generic [ref=e53]: Work only happens in registered folders. Register one, then file against it anywhere.
-        - button "New project" [ref=e55] [cursor=pointer]
-      - table "Registered projects with their insights" [ref=e56]:
-        - caption [ref=e57]: Registered projects with their insights
-        - rowgroup [ref=e58]:
-          - row [ref=e59]:
-            - columnheader "Project" [ref=e60]
-            - columnheader "Work" [ref=e61]
-            - columnheader "Runs" [ref=e62]
-            - columnheader "Last activity" [ref=e63]
-            - columnheader "Status" [ref=e64]
-            - columnheader "Actions" [ref=e65]
-        - rowgroup [ref=e66]:
-          - row [ref=e67]:
-            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-Y36C6I" [ref=e68]:
-              - strong [ref=e69]: E2E gate scratch
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-Y36C6I" [ref=e70]
-              - textbox "Dev command for E2E gate scratch" [ref=e72]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e73]
-            - cell "1 run" [ref=e74]
-            - cell "3 d ago" [ref=e75]
-            - cell "quiet" [ref=e76]
-            - cell [ref=e77]:
-              - button "Unregister" [ref=e78] [cursor=pointer]
-          - row [ref=e79]:
-            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-6sFZMI" [ref=e80]:
-              - strong [ref=e81]: E2E gate scratch
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-6sFZMI" [ref=e82]
-              - textbox "Dev command for E2E gate scratch" [ref=e84]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e85]
-            - cell "1 run" [ref=e86]
-            - cell "3 d ago" [ref=e87]
-            - cell "quiet" [ref=e88]
-            - cell [ref=e89]:
-              - button "Unregister" [ref=e90] [cursor=pointer]
-          - row [ref=e91]:
-            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-dSFPNn" [ref=e92]:
-              - strong [ref=e93]: E2E gate scratch
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-dSFPNn" [ref=e94]
-              - textbox "Dev command for E2E gate scratch" [ref=e96]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e97]
-            - cell "1 run" [ref=e98]
-            - cell "3 d ago" [ref=e99]
-            - cell "quiet" [ref=e100]
-            - cell [ref=e101]:
-              - button "Unregister" [ref=e102] [cursor=pointer]
-          - row [ref=e103]:
-            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-wdFc6B" [ref=e104]:
-              - strong [ref=e105]: E2E gate scratch
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-wdFc6B" [ref=e106]
-              - textbox "Dev command for E2E gate scratch" [ref=e108]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e109]
-            - cell "1 run" [ref=e110]
-            - cell "3 d ago" [ref=e111]
-            - cell "quiet" [ref=e112]
-            - cell [ref=e113]:
-              - button "Unregister" [ref=e114] [cursor=pointer]
-          - row [ref=e115]:
-            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-1YhIkP" [ref=e116]:
-              - strong [ref=e117]: E2E gate scratch
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-1YhIkP" [ref=e118]
-              - textbox "Dev command for E2E gate scratch" [ref=e120]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e121]
-            - cell "1 run" [ref=e122]
-            - cell "3 d ago" [ref=e123]
-            - cell "quiet" [ref=e124]
-            - cell [ref=e125]:
-              - button "Unregister" [ref=e126] [cursor=pointer]
-          - row [ref=e127]:
-            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-x4iMhc" [ref=e128]:
-              - strong [ref=e129]: E2E gate scratch
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-x4iMhc" [ref=e130]
-              - textbox "Dev command for E2E gate scratch" [ref=e132]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e133]
-            - cell "1 run" [ref=e134]
-            - cell "3 d ago" [ref=e135]
-            - cell "quiet" [ref=e136]
-            - cell [ref=e137]:
-              - button "Unregister" [ref=e138] [cursor=pointer]
-          - row [ref=e139]:
-            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-y9vN5p" [ref=e140]:
-              - strong [ref=e141]: E2E gate scratch
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-y9vN5p" [ref=e142]
-              - textbox "Dev command for E2E gate scratch" [ref=e144]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e145]
-            - cell "1 run" [ref=e146]
-            - cell "3 d ago" [ref=e147]
-            - cell "quiet" [ref=e148]
-            - cell [ref=e149]:
-              - button "Unregister" [ref=e150] [cursor=pointer]
-          - row [ref=e151]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-2I2B5I" [ref=e152]:
-              - strong [ref=e153]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-2I2B5I" [ref=e154]
-              - textbox "Dev command for E2E gate scratch" [ref=e156]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e157]
-            - cell "1 run" [ref=e158]
-            - cell "3 d ago" [ref=e159]
-            - cell "quiet" [ref=e160]
-            - cell [ref=e161]:
-              - button "Unregister" [ref=e162] [cursor=pointer]
-          - row [ref=e163]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-IwSRjd" [ref=e164]:
-              - strong [ref=e165]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-IwSRjd" [ref=e166]
-              - textbox "Dev command for E2E gate scratch" [ref=e168]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e169]
-            - cell "1 run" [ref=e170]
-            - cell "3 d ago" [ref=e171]
-            - cell "quiet" [ref=e172]
-            - cell [ref=e173]:
-              - button "Unregister" [ref=e174] [cursor=pointer]
-          - row [ref=e175]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Z90ZFd" [ref=e176]:
-              - strong [ref=e177]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Z90ZFd" [ref=e178]
-              - textbox "Dev command for E2E gate scratch" [ref=e180]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e181]
-            - cell "1 run" [ref=e182]
-            - cell "3 d ago" [ref=e183]
-            - cell "quiet" [ref=e184]
-            - cell [ref=e185]:
-              - button "Unregister" [ref=e186] [cursor=pointer]
-          - row [ref=e187]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-zQKH2c" [ref=e188]:
-              - strong [ref=e189]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-zQKH2c" [ref=e190]
-              - textbox "Dev command for E2E gate scratch" [ref=e192]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e193]
-            - cell "1 run" [ref=e194]
-            - cell "3 d ago" [ref=e195]
-            - cell "quiet" [ref=e196]
-            - cell [ref=e197]:
-              - button "Unregister" [ref=e198] [cursor=pointer]
-          - row [ref=e199]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Qdffya" [ref=e200]:
-              - strong [ref=e201]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Qdffya" [ref=e202]
-              - textbox "Dev command for E2E gate scratch" [ref=e204]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e205]
-            - cell "1 run" [ref=e206]
-            - cell "3 d ago" [ref=e207]
-            - cell "quiet" [ref=e208]
-            - cell [ref=e209]:
-              - button "Unregister" [ref=e210] [cursor=pointer]
-          - row [ref=e211]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-6OhLoi" [ref=e212]:
-              - strong [ref=e213]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-6OhLoi" [ref=e214]
-              - textbox "Dev command for E2E gate scratch" [ref=e216]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e217]
-            - cell "1 run" [ref=e218]
-            - cell "3 d ago" [ref=e219]
-            - cell "quiet" [ref=e220]
-            - cell [ref=e221]:
-              - button "Unregister" [ref=e222] [cursor=pointer]
-          - row [ref=e223]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-BjV2c3" [ref=e224]:
-              - strong [ref=e225]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-BjV2c3" [ref=e226]
-              - textbox "Dev command for E2E gate scratch" [ref=e228]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e229]
-            - cell "1 run" [ref=e230]
-            - cell "3 d ago" [ref=e231]
-            - cell "quiet" [ref=e232]
-            - cell [ref=e233]:
-              - button "Unregister" [ref=e234] [cursor=pointer]
-          - row [ref=e235]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-1gxkfN" [ref=e236]:
-              - strong [ref=e237]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-1gxkfN" [ref=e238]
-              - textbox "Dev command for E2E gate scratch" [ref=e240]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e241]
-            - cell "1 run" [ref=e242]
-            - cell "3 d ago" [ref=e243]
-            - cell "quiet" [ref=e244]
-            - cell [ref=e245]:
-              - button "Unregister" [ref=e246] [cursor=pointer]
-          - row [ref=e247]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-xiQyF6" [ref=e248]:
-              - strong [ref=e249]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-xiQyF6" [ref=e250]
-              - textbox "Dev command for E2E gate scratch" [ref=e252]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e253]
-            - cell "1 run" [ref=e254]
-            - cell "4 h ago" [ref=e255]
-            - cell "quiet" [ref=e256]
-            - cell [ref=e257]:
-              - button "Unregister" [ref=e258] [cursor=pointer]
-          - row [ref=e259]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-l18pTM" [ref=e260]:
-              - strong [ref=e261]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-l18pTM" [ref=e262]
-              - textbox "Dev command for E2E gate scratch" [ref=e264]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e265]
-            - cell "1 run" [ref=e266]
-            - cell "4 h ago" [ref=e267]
-            - cell "quiet" [ref=e268]
-            - cell [ref=e269]:
-              - button "Unregister" [ref=e270] [cursor=pointer]
-          - row [ref=e271]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-NtPpKt" [ref=e272]:
-              - strong [ref=e273]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-NtPpKt" [ref=e274]
-              - textbox "Dev command for E2E gate scratch" [ref=e276]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e277]
-            - cell "1 run" [ref=e278]
-            - cell "4 h ago" [ref=e279]
-            - cell "quiet" [ref=e280]
-            - cell [ref=e281]:
-              - button "Unregister" [ref=e282] [cursor=pointer]
-          - row [ref=e283]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-1GGE72" [ref=e284]:
-              - strong [ref=e285]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-1GGE72" [ref=e286]
-              - textbox "Dev command for E2E gate scratch" [ref=e288]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e289]
-            - cell "1 run" [ref=e290]
-            - cell "3 h ago" [ref=e291]
-            - cell "quiet" [ref=e292]
-            - cell [ref=e293]:
-              - button "Unregister" [ref=e294] [cursor=pointer]
-          - row [ref=e295]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-bLtybA" [ref=e296]:
-              - strong [ref=e297]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-bLtybA" [ref=e298]
-              - textbox "Dev command for E2E gate scratch" [ref=e300]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e301]
-            - cell "1 run" [ref=e302]
-            - cell "2 h ago" [ref=e303]
-            - cell "quiet" [ref=e304]
-            - cell [ref=e305]:
-              - button "Unregister" [ref=e306] [cursor=pointer]
-          - row [ref=e307]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Y6NtNR" [ref=e308]:
-              - strong [ref=e309]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Y6NtNR" [ref=e310]
-              - textbox "Dev command for E2E gate scratch" [ref=e312]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e313]
-            - cell "1 run" [ref=e314]
-            - cell "53 min ago" [ref=e315]
-            - cell "quiet" [ref=e316]
-            - cell [ref=e317]:
-              - button "Unregister" [ref=e318] [cursor=pointer]
-          - row [ref=e319]:
-            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-NChwuQ" [ref=e320]:
-              - strong [ref=e321]: E2E gate scratch
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-NChwuQ" [ref=e322]
-              - textbox "Dev command for E2E gate scratch" [ref=e324]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 1 total" [ref=e325]
-            - cell "1 run" [ref=e326]
-            - cell "20 min ago" [ref=e327]
-            - cell "quiet" [ref=e328]
-            - cell [ref=e329]:
-              - button "Unregister" [ref=e330] [cursor=pointer]
-          - row [ref=e331]:
-            - cell "E2E Project 1796473039917 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-project-UeyrZM" [ref=e332]:
-              - strong [ref=e333]: E2E Project 1796473039917
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-project-UeyrZM" [ref=e334]
-              - textbox "Dev command for E2E Project 1796473039917" [ref=e336]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 0 total" [ref=e337]
-            - cell "0 runs" [ref=e338]
-            - cell "—" [ref=e339]
-            - cell "quiet" [ref=e340]
-            - cell [ref=e341]:
-              - button "Unregister" [ref=e342] [cursor=pointer]
-          - row [ref=e343]:
-            - cell "E2E Project 1796473090916 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-project-ETlCuQ" [ref=e344]:
-              - strong [ref=e345]: E2E Project 1796473090916
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-project-ETlCuQ" [ref=e346]
-              - textbox "Dev command for E2E Project 1796473090916" [ref=e348]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "0 active · 0 total" [ref=e349]
-            - cell "0 runs" [ref=e350]
-            - cell "—" [ref=e351]
-            - cell "quiet" [ref=e352]
-            - cell [ref=e353]:
-              - button "Unregister" [ref=e354] [cursor=pointer]
-          - row [ref=e355]:
-            - cell "E2E Project 1796476224941 again C:/Users/PTW/AppData/Local/Temp/mw-e2e-project-WjEgtF" [ref=e356]:
-              - strong [ref=e357]: E2E Project 1796476224941 again
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-project-WjEgtF" [ref=e358]
-              - textbox "Dev command for E2E Project 1796476224941 again" [ref=e360]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e361]
-            - cell "0 runs" [ref=e362]
-            - cell "3 d ago" [ref=e363]
-            - cell "1 in flight" [ref=e364]
-            - cell [ref=e367]:
-              - button "Unregister" [ref=e368] [cursor=pointer]
-          - row [ref=e369]:
-            - cell "Gauntlet Demo 1796744237589 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-AnYxVG" [ref=e370]:
-              - strong [ref=e371]: Gauntlet Demo 1796744237589
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-AnYxVG" [ref=e372]
-              - textbox "Dev command for Gauntlet Demo 1796744237589" [ref=e374]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e375]
-            - cell "0 runs" [ref=e376]
-            - cell "7 h ago" [ref=e377]
-            - cell "2 in flight" [ref=e378]
-            - cell [ref=e381]:
-              - button "Unregister" [ref=e382] [cursor=pointer]
-          - row [ref=e383]:
-            - cell "Gauntlet Demo 1796744933457 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-6B2vAf" [ref=e384]:
-              - strong [ref=e385]: Gauntlet Demo 1796744933457
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-6B2vAf" [ref=e386]
-              - textbox "Dev command for Gauntlet Demo 1796744933457" [ref=e388]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e389]
-            - cell "0 runs" [ref=e390]
-            - cell "7 h ago" [ref=e391]
-            - cell "2 in flight" [ref=e392]
-            - cell [ref=e395]:
-              - button "Unregister" [ref=e396] [cursor=pointer]
-          - row [ref=e397]:
-            - cell "Gauntlet Demo 1796744980793 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-vADrgT" [ref=e398]:
-              - strong [ref=e399]: Gauntlet Demo 1796744980793
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-vADrgT" [ref=e400]
-              - textbox "Dev command for Gauntlet Demo 1796744980793" [ref=e402]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e403]
-            - cell "0 runs" [ref=e404]
-            - cell "7 h ago" [ref=e405]
-            - cell "2 in flight" [ref=e406]
-            - cell [ref=e409]:
-              - button "Unregister" [ref=e410] [cursor=pointer]
-          - row [ref=e411]:
-            - cell "Gauntlet Demo 1796745042032 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-bz5Xct" [ref=e412]:
-              - strong [ref=e413]: Gauntlet Demo 1796745042032
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-bz5Xct" [ref=e414]
-              - textbox "Dev command for Gauntlet Demo 1796745042032" [ref=e416]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e417]
-            - cell "0 runs" [ref=e418]
-            - cell "7 h ago" [ref=e419]
-            - cell "2 in flight" [ref=e420]
-            - cell [ref=e423]:
-              - button "Unregister" [ref=e424] [cursor=pointer]
-          - row [ref=e425]:
-            - cell "Gauntlet Demo 1796752148414 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-lcTYLS" [ref=e426]:
-              - strong [ref=e427]: Gauntlet Demo 1796752148414
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-lcTYLS" [ref=e428]
-              - textbox "Dev command for Gauntlet Demo 1796752148414" [ref=e430]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e431]
-            - cell "0 runs" [ref=e432]
-            - cell "5 h ago" [ref=e433]
-            - cell "2 in flight" [ref=e434]
-            - cell [ref=e437]:
-              - button "Unregister" [ref=e438] [cursor=pointer]
-          - row [ref=e439]:
-            - cell "Gauntlet Demo 1796752734724 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-MPRcmz" [ref=e440]:
-              - strong [ref=e441]: Gauntlet Demo 1796752734724
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-MPRcmz" [ref=e442]
-              - textbox "Dev command for Gauntlet Demo 1796752734724" [ref=e444]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e445]
-            - cell "0 runs" [ref=e446]
-            - cell "5 h ago" [ref=e447]
-            - cell "2 in flight" [ref=e448]
-            - cell [ref=e451]:
-              - button "Unregister" [ref=e452] [cursor=pointer]
-          - row [ref=e453]:
-            - cell "Gauntlet Demo 1796753249794 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-goMkAs" [ref=e454]:
-              - strong [ref=e455]: Gauntlet Demo 1796753249794
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-goMkAs" [ref=e456]
-              - textbox "Dev command for Gauntlet Demo 1796753249794" [ref=e458]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e459]
-            - cell "0 runs" [ref=e460]
-            - cell "5 h ago" [ref=e461]
-            - cell "2 in flight" [ref=e462]
-            - cell [ref=e465]:
-              - button "Unregister" [ref=e466] [cursor=pointer]
-          - row [ref=e467]:
-            - cell "Gauntlet Demo 1796753373446 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-XV3RJq" [ref=e468]:
-              - strong [ref=e469]: Gauntlet Demo 1796753373446
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-XV3RJq" [ref=e470]
-              - textbox "Dev command for Gauntlet Demo 1796753373446" [ref=e472]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e473]
-            - cell "0 runs" [ref=e474]
-            - cell "5 h ago" [ref=e475]
-            - cell "2 in flight" [ref=e476]
-            - cell [ref=e479]:
-              - button "Unregister" [ref=e480] [cursor=pointer]
-          - row [ref=e481]:
-            - cell "Gauntlet Demo 1796753442423 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-QZ46eN" [ref=e482]:
-              - strong [ref=e483]: Gauntlet Demo 1796753442423
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-QZ46eN" [ref=e484]
-              - textbox "Dev command for Gauntlet Demo 1796753442423" [ref=e486]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e487]
-            - cell "0 runs" [ref=e488]
-            - cell "5 h ago" [ref=e489]
-            - cell "2 in flight" [ref=e490]
-            - cell [ref=e493]:
-              - button "Unregister" [ref=e494] [cursor=pointer]
-          - row [ref=e495]:
-            - cell "Gauntlet Demo 1796753626918 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-88IgLh" [ref=e496]:
-              - strong [ref=e497]: Gauntlet Demo 1796753626918
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-88IgLh" [ref=e498]
-              - textbox "Dev command for Gauntlet Demo 1796753626918" [ref=e500]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e501]
-            - cell "0 runs" [ref=e502]
-            - cell "5 h ago" [ref=e503]
-            - cell "2 in flight" [ref=e504]
-            - cell [ref=e507]:
-              - button "Unregister" [ref=e508] [cursor=pointer]
-          - row [ref=e509]:
-            - cell "Gauntlet Demo 1796755058267 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-K9rSfJ" [ref=e510]:
-              - strong [ref=e511]: Gauntlet Demo 1796755058267
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-K9rSfJ" [ref=e512]
-              - textbox "Dev command for Gauntlet Demo 1796755058267" [ref=e514]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e515]
-            - cell "0 runs" [ref=e516]
-            - cell "4 h ago" [ref=e517]
-            - cell "2 in flight" [ref=e518]
-            - cell [ref=e521]:
-              - button "Unregister" [ref=e522] [cursor=pointer]
-          - row [ref=e523]:
-            - cell "Gauntlet Demo 1796755913687 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-Y9DR2Y" [ref=e524]:
-              - strong [ref=e525]: Gauntlet Demo 1796755913687
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-Y9DR2Y" [ref=e526]
-              - textbox "Dev command for Gauntlet Demo 1796755913687" [ref=e528]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e529]
-            - cell "0 runs" [ref=e530]
-            - cell "4 h ago" [ref=e531]
-            - cell "2 in flight" [ref=e532]
-            - cell [ref=e535]:
-              - button "Unregister" [ref=e536] [cursor=pointer]
-          - row [ref=e537]:
-            - cell "Gauntlet Demo 1796757665190 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-XJ5c74" [ref=e538]:
-              - strong [ref=e539]: Gauntlet Demo 1796757665190
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-XJ5c74" [ref=e540]
-              - textbox "Dev command for Gauntlet Demo 1796757665190" [ref=e542]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e543]
-            - cell "0 runs" [ref=e544]
-            - cell "4 h ago" [ref=e545]
-            - cell "2 in flight" [ref=e546]
-            - cell [ref=e549]:
-              - button "Unregister" [ref=e550] [cursor=pointer]
-          - row [ref=e551]:
-            - cell "Gauntlet Demo 1796760791411 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-k3CT0Y" [ref=e552]:
-              - strong [ref=e553]: Gauntlet Demo 1796760791411
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-k3CT0Y" [ref=e554]
-              - textbox "Dev command for Gauntlet Demo 1796760791411" [ref=e556]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e557]
-            - cell "0 runs" [ref=e558]
-            - cell "3 h ago" [ref=e559]
-            - cell "2 in flight" [ref=e560]
-            - cell [ref=e563]:
-              - button "Unregister" [ref=e564] [cursor=pointer]
-          - row [ref=e565]:
-            - cell "Gauntlet Demo 1796763201273 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-UWxE1B" [ref=e566]:
-              - strong [ref=e567]: Gauntlet Demo 1796763201273
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-UWxE1B" [ref=e568]
-              - textbox "Dev command for Gauntlet Demo 1796763201273" [ref=e570]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e571]
-            - cell "0 runs" [ref=e572]
-            - cell "2 h ago" [ref=e573]
-            - cell "2 in flight" [ref=e574]
-            - cell [ref=e577]:
-              - button "Unregister" [ref=e578] [cursor=pointer]
-          - row [ref=e579]:
-            - cell "Gauntlet Demo 1796767241993 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-eBWskH" [ref=e580]:
-              - strong [ref=e581]: Gauntlet Demo 1796767241993
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-eBWskH" [ref=e582]
-              - textbox "Dev command for Gauntlet Demo 1796767241993" [ref=e584]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e585]
-            - cell "0 runs" [ref=e586]
-            - cell "55 min ago" [ref=e587]
-            - cell "2 in flight" [ref=e588]
-            - cell [ref=e591]:
-              - button "Unregister" [ref=e592] [cursor=pointer]
-          - row [ref=e593]:
-            - cell "Gauntlet Demo 1796769206232 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-kjsWd7" [ref=e594]:
-              - strong [ref=e595]: Gauntlet Demo 1796769206232
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-kjsWd7" [ref=e596]
-              - textbox "Dev command for Gauntlet Demo 1796769206232" [ref=e598]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e599]
-            - cell "0 runs" [ref=e600]
-            - cell "22 min ago" [ref=e601]
-            - cell "2 in flight" [ref=e602]
-            - cell [ref=e605]:
-              - button "Unregister" [ref=e606] [cursor=pointer]
-          - row [ref=e607]:
-            - cell "Gauntlet Demo 1796770462411 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-2qkFZA" [ref=e608]:
-              - strong [ref=e609]: Gauntlet Demo 1796770462411
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-2qkFZA" [ref=e610]
-              - textbox "Dev command for Gauntlet Demo 1796770462411" [ref=e612]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "2 active · 2 total" [ref=e613]
-            - cell "0 runs" [ref=e614]
-            - cell "1 min ago" [ref=e615]
-            - cell "2 in flight" [ref=e616]
-            - cell [ref=e619]:
-              - button "Unregister" [ref=e620] [cursor=pointer]
-          - row [ref=e621]:
-            - cell "Visual Demo C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-7qRdiR" [ref=e622]:
-              - strong [ref=e623]: Visual Demo
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-7qRdiR" [ref=e624]
-              - textbox "Dev command for Visual Demo" [ref=e626]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e627]
-            - cell "0 runs" [ref=e628]
-            - cell "3 d ago" [ref=e629]
-            - cell "1 in flight" [ref=e630]
-            - cell [ref=e633]:
-              - button "Unregister" [ref=e634] [cursor=pointer]
-          - row [ref=e635]:
-            - cell "Visual Demo C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-o7H0Zm" [ref=e636]:
-              - strong [ref=e637]: Visual Demo
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-o7H0Zm" [ref=e638]
-              - textbox "Dev command for Visual Demo" [ref=e640]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e641]
-            - cell "0 runs" [ref=e642]
-            - cell "3 d ago" [ref=e643]
-            - cell "1 in flight" [ref=e644]
-            - cell [ref=e647]:
-              - button "Unregister" [ref=e648] [cursor=pointer]
-          - row [ref=e649]:
-            - cell "Visual Demo C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-cz0aVt" [ref=e650]:
-              - strong [ref=e651]: Visual Demo
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-cz0aVt" [ref=e652]
-              - textbox "Dev command for Visual Demo" [ref=e654]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e655]
-            - cell "0 runs" [ref=e656]
-            - cell "3 d ago" [ref=e657]
-            - cell "1 in flight" [ref=e658]
-            - cell [ref=e661]:
-              - button "Unregister" [ref=e662] [cursor=pointer]
-          - row [ref=e663]:
-            - cell "Visual Demo C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-HbEopz" [ref=e664]:
-              - strong [ref=e665]: Visual Demo
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-HbEopz" [ref=e666]
-              - textbox "Dev command for Visual Demo" [ref=e668]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e669]
-            - cell "0 runs" [ref=e670]
-            - cell "3 d ago" [ref=e671]
-            - cell "1 in flight" [ref=e672]
-            - cell [ref=e675]:
-              - button "Unregister" [ref=e676] [cursor=pointer]
-          - row [ref=e677]:
-            - cell "Visual Demo C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-DUsqcn" [ref=e678]:
-              - strong [ref=e679]: Visual Demo
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-DUsqcn" [ref=e680]
-              - textbox "Dev command for Visual Demo" [ref=e682]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e683]
-            - cell "0 runs" [ref=e684]
-            - cell "3 d ago" [ref=e685]
-            - cell "1 in flight" [ref=e686]
-            - cell [ref=e689]:
-              - button "Unregister" [ref=e690] [cursor=pointer]
-          - row [ref=e691]:
-            - cell "Visual Demo 1796474178224 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-ZpxAzy" [ref=e692]:
-              - strong [ref=e693]: Visual Demo 1796474178224
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-ZpxAzy" [ref=e694]
-              - textbox "Dev command for Visual Demo 1796474178224" [ref=e696]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e697]
-            - cell "0 runs" [ref=e698]
-            - cell "3 d ago" [ref=e699]
-            - cell "1 in flight" [ref=e700]
-            - cell [ref=e703]:
-              - button "Unregister" [ref=e704] [cursor=pointer]
-          - row [ref=e705]:
-            - cell "Visual Demo 1796474235219 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-8WrzVI" [ref=e706]:
-              - strong [ref=e707]: Visual Demo 1796474235219
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-8WrzVI" [ref=e708]
-              - textbox "Dev command for Visual Demo 1796474235219" [ref=e710]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e711]
-            - cell "0 runs" [ref=e712]
-            - cell "3 d ago" [ref=e713]
-            - cell "1 in flight" [ref=e714]
-            - cell [ref=e717]:
-              - button "Unregister" [ref=e718] [cursor=pointer]
-          - row [ref=e719]:
-            - cell "Visual Demo 1796474383537 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-HX4l5b" [ref=e720]:
-              - strong [ref=e721]: Visual Demo 1796474383537
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-HX4l5b" [ref=e722]
-              - textbox "Dev command for Visual Demo 1796474383537" [ref=e724]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e725]
-            - cell "0 runs" [ref=e726]
-            - cell "3 d ago" [ref=e727]
-            - cell "1 in flight" [ref=e728]
-            - cell [ref=e731]:
-              - button "Unregister" [ref=e732] [cursor=pointer]
-          - row [ref=e733]:
-            - cell "Visual Demo 1796474428104 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-hgWsrc" [ref=e734]:
-              - strong [ref=e735]: Visual Demo 1796474428104
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-hgWsrc" [ref=e736]
-              - textbox "Dev command for Visual Demo 1796474428104" [ref=e738]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e739]
-            - cell "0 runs" [ref=e740]
-            - cell "3 d ago" [ref=e741]
-            - cell "1 in flight" [ref=e742]
-            - cell [ref=e745]:
-              - button "Unregister" [ref=e746] [cursor=pointer]
-          - row [ref=e747]:
-            - cell "Visual Demo 1796474480972 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-r1i9Sn" [ref=e748]:
-              - strong [ref=e749]: Visual Demo 1796474480972
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-r1i9Sn" [ref=e750]
-              - textbox "Dev command for Visual Demo 1796474480972" [ref=e752]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e753]
-            - cell "0 runs" [ref=e754]
-            - cell "3 d ago" [ref=e755]
-            - cell "1 in flight" [ref=e756]
-            - cell [ref=e759]:
-              - button "Unregister" [ref=e760] [cursor=pointer]
-          - row [ref=e761]:
-            - cell "Visual Demo 1796474519879 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-CS1uUn" [ref=e762]:
-              - strong [ref=e763]: Visual Demo 1796474519879
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-CS1uUn" [ref=e764]
-              - textbox "Dev command for Visual Demo 1796474519879" [ref=e766]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e767]
-            - cell "0 runs" [ref=e768]
-            - cell "3 d ago" [ref=e769]
-            - cell "1 in flight" [ref=e770]
-            - cell [ref=e773]:
-              - button "Unregister" [ref=e774] [cursor=pointer]
-          - row [ref=e775]:
-            - cell "Visual Demo 1796475227314 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-dhSrVg" [ref=e776]:
-              - strong [ref=e777]: Visual Demo 1796475227314
-              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-dhSrVg" [ref=e778]
-              - textbox "Dev command for Visual Demo 1796475227314" [ref=e780]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e781]
-            - cell "0 runs" [ref=e782]
-            - cell "3 d ago" [ref=e783]
-            - cell "1 in flight" [ref=e784]
-            - cell [ref=e787]:
-              - button "Unregister" [ref=e788] [cursor=pointer]
-          - row [ref=e789]:
-            - cell "Visual Demo 1796476107383 C:/Users/PTW/AppData/Local/Temp/mw-visual-9uq1F2" [ref=e790]:
-              - strong [ref=e791]: Visual Demo 1796476107383
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-9uq1F2" [ref=e792]
-              - textbox "Dev command for Visual Demo 1796476107383" [ref=e794]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e795]
-            - cell "0 runs" [ref=e796]
-            - cell "3 d ago" [ref=e797]
-            - cell "1 in flight" [ref=e798]
-            - cell [ref=e801]:
-              - button "Unregister" [ref=e802] [cursor=pointer]
-          - row [ref=e803]:
-            - cell "Visual Demo 1796476264244 C:/Users/PTW/AppData/Local/Temp/mw-visual-hMGOzF" [ref=e804]:
-              - strong [ref=e805]: Visual Demo 1796476264244
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-hMGOzF" [ref=e806]
-              - textbox "Dev command for Visual Demo 1796476264244" [ref=e808]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e809]
-            - cell "0 runs" [ref=e810]
-            - cell "3 d ago" [ref=e811]
-            - cell "1 in flight" [ref=e812]
-            - cell [ref=e815]:
-              - button "Unregister" [ref=e816] [cursor=pointer]
-          - row [ref=e817]:
-            - cell "Visual Demo 1796476659471 C:/Users/PTW/AppData/Local/Temp/mw-visual-QOJT8t" [ref=e818]:
-              - strong [ref=e819]: Visual Demo 1796476659471
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-QOJT8t" [ref=e820]
-              - textbox "Dev command for Visual Demo 1796476659471" [ref=e822]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e823]
-            - cell "0 runs" [ref=e824]
-            - cell "3 d ago" [ref=e825]
-            - cell "1 in flight" [ref=e826]
-            - cell [ref=e829]:
-              - button "Unregister" [ref=e830] [cursor=pointer]
-          - row [ref=e831]:
-            - cell "Visual Demo 1796476696752 C:/Users/PTW/AppData/Local/Temp/mw-visual-tsQAEK" [ref=e832]:
-              - strong [ref=e833]: Visual Demo 1796476696752
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-tsQAEK" [ref=e834]
-              - textbox "Dev command for Visual Demo 1796476696752" [ref=e836]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e837]
-            - cell "0 runs" [ref=e838]
-            - cell "3 d ago" [ref=e839]
-            - cell "1 in flight" [ref=e840]
-            - cell [ref=e843]:
-              - button "Unregister" [ref=e844] [cursor=pointer]
-          - row [ref=e845]:
-            - cell "Visual Demo 1796476717684 C:/Users/PTW/AppData/Local/Temp/mw-visual-PGh1WQ" [ref=e846]:
-              - strong [ref=e847]: Visual Demo 1796476717684
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-PGh1WQ" [ref=e848]
-              - textbox "Dev command for Visual Demo 1796476717684" [ref=e850]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e851]
-            - cell "0 runs" [ref=e852]
-            - cell "3 d ago" [ref=e853]
-            - cell "1 in flight" [ref=e854]
-            - cell [ref=e857]:
-              - button "Unregister" [ref=e858] [cursor=pointer]
-          - row [ref=e859]:
-            - cell "Visual Demo 1796476762208 C:/Users/PTW/AppData/Local/Temp/mw-visual-Gsu8kX" [ref=e860]:
-              - strong [ref=e861]: Visual Demo 1796476762208
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-Gsu8kX" [ref=e862]
-              - textbox "Dev command for Visual Demo 1796476762208" [ref=e864]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e865]
-            - cell "0 runs" [ref=e866]
-            - cell "3 d ago" [ref=e867]
-            - cell "1 in flight" [ref=e868]
-            - cell [ref=e871]:
-              - button "Unregister" [ref=e872] [cursor=pointer]
-          - row [ref=e873]:
-            - cell "Visual Demo 1796478430655 C:/Users/PTW/AppData/Local/Temp/mw-visual-E9bLgh" [ref=e874]:
-              - strong [ref=e875]: Visual Demo 1796478430655
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-E9bLgh" [ref=e876]
-              - textbox "Dev command for Visual Demo 1796478430655" [ref=e878]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e879]
-            - cell "0 runs" [ref=e880]
-            - cell "3 d ago" [ref=e881]
-            - cell "1 in flight" [ref=e882]
-            - cell [ref=e885]:
-              - button "Unregister" [ref=e886] [cursor=pointer]
-          - row [ref=e887]:
-            - cell "Visual Demo 1796755150633 C:/Users/PTW/AppData/Local/Temp/mw-visual-TI2ie2" [ref=e888]:
-              - strong [ref=e889]: Visual Demo 1796755150633
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-TI2ie2" [ref=e890]
-              - textbox "Dev command for Visual Demo 1796755150633" [ref=e892]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e893]
-            - cell "0 runs" [ref=e894]
-            - cell "4 h ago" [ref=e895]
-            - cell "1 in flight" [ref=e896]
-            - cell [ref=e899]:
-              - button "Unregister" [ref=e900] [cursor=pointer]
-          - row [ref=e901]:
-            - cell "Visual Demo 1796756004167 C:/Users/PTW/AppData/Local/Temp/mw-visual-A7r6qB" [ref=e902]:
-              - strong [ref=e903]: Visual Demo 1796756004167
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-A7r6qB" [ref=e904]
-              - textbox "Dev command for Visual Demo 1796756004167" [ref=e906]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e907]
-            - cell "0 runs" [ref=e908]
-            - cell "4 h ago" [ref=e909]
-            - cell "1 in flight" [ref=e910]
-            - cell [ref=e913]:
-              - button "Unregister" [ref=e914] [cursor=pointer]
-          - row [ref=e915]:
-            - cell "Visual Demo 1796757753324 C:/Users/PTW/AppData/Local/Temp/mw-visual-YD36fr" [ref=e916]:
-              - strong [ref=e917]: Visual Demo 1796757753324
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-YD36fr" [ref=e918]
-              - textbox "Dev command for Visual Demo 1796757753324" [ref=e920]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e921]
-            - cell "0 runs" [ref=e922]
-            - cell "4 h ago" [ref=e923]
-            - cell "1 in flight" [ref=e924]
-            - cell [ref=e927]:
-              - button "Unregister" [ref=e928] [cursor=pointer]
-          - row [ref=e929]:
-            - cell "Visual Demo 1796760880072 C:/Users/PTW/AppData/Local/Temp/mw-visual-zYXpaQ" [ref=e930]:
-              - strong [ref=e931]: Visual Demo 1796760880072
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-zYXpaQ" [ref=e932]
-              - textbox "Dev command for Visual Demo 1796760880072" [ref=e934]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e935]
-            - cell "0 runs" [ref=e936]
-            - cell "3 h ago" [ref=e937]
-            - cell "1 in flight" [ref=e938]
-            - cell [ref=e941]:
-              - button "Unregister" [ref=e942] [cursor=pointer]
-          - row [ref=e943]:
-            - cell "Visual Demo 1796763289833 C:/Users/PTW/AppData/Local/Temp/mw-visual-h4Z0QS" [ref=e944]:
-              - strong [ref=e945]: Visual Demo 1796763289833
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-h4Z0QS" [ref=e946]
-              - textbox "Dev command for Visual Demo 1796763289833" [ref=e948]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e949]
-            - cell "0 runs" [ref=e950]
-            - cell "2 h ago" [ref=e951]
-            - cell "1 in flight" [ref=e952]
-            - cell [ref=e955]:
-              - button "Unregister" [ref=e956] [cursor=pointer]
-          - row [ref=e957]:
-            - cell "Visual Demo 1796767333721 C:/Users/PTW/AppData/Local/Temp/mw-visual-PWFF7g" [ref=e958]:
-              - strong [ref=e959]: Visual Demo 1796767333721
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-PWFF7g" [ref=e960]
-              - textbox "Dev command for Visual Demo 1796767333721" [ref=e962]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e963]
-            - cell "0 runs" [ref=e964]
-            - cell "53 min ago" [ref=e965]
-            - cell "1 in flight" [ref=e966]
-            - cell [ref=e969]:
-              - button "Unregister" [ref=e970] [cursor=pointer]
-          - row [ref=e971]:
-            - cell "Visual Demo 1796769299091 C:/Users/PTW/AppData/Local/Temp/mw-visual-GxYAdU" [ref=e972]:
-              - strong [ref=e973]: Visual Demo 1796769299091
-              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-GxYAdU" [ref=e974]
-              - textbox "Dev command for Visual Demo 1796769299091" [ref=e976]:
-                - /placeholder: "npm run dev -- --port {{port}}"
-            - cell "1 active · 1 total" [ref=e977]
-            - cell "0 runs" [ref=e978]
-            - cell "20 min ago" [ref=e979]
-            - cell "1 in flight" [ref=e980]
-            - cell [ref=e983]:
-              - button "Unregister" [ref=e984] [cursor=pointer]
+          - heading "Projects" [level=1] [ref=e53]
+          - generic [ref=e54]: Work only happens in registered folders. Register one, then file against it anywhere.
+        - button "New project" [ref=e56] [cursor=pointer]
+      - table "Registered projects with their insights" [ref=e57]:
+        - caption [ref=e58]: Registered projects with their insights
+        - rowgroup [ref=e59]:
+          - row [ref=e60]:
+            - columnheader "Project" [ref=e61]
+            - columnheader "Work" [ref=e62]
+            - columnheader "Runs" [ref=e63]
+            - columnheader "Last activity" [ref=e64]
+            - columnheader "Status" [ref=e65]
+            - columnheader "Actions" [ref=e66]
+        - rowgroup [ref=e67]:
+          - row [ref=e68]:
+            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-Y36C6I" [ref=e69]:
+              - strong [ref=e70]: E2E gate scratch
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-Y36C6I" [ref=e71]
+              - textbox "Dev command for E2E gate scratch" [ref=e73]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e74]
+            - cell "1 run" [ref=e75]
+            - cell "3 d ago" [ref=e76]
+            - cell "quiet" [ref=e77]
+            - cell [ref=e78]:
+              - button "Unregister" [ref=e79] [cursor=pointer]
+          - row [ref=e80]:
+            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-6sFZMI" [ref=e81]:
+              - strong [ref=e82]: E2E gate scratch
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-6sFZMI" [ref=e83]
+              - textbox "Dev command for E2E gate scratch" [ref=e85]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e86]
+            - cell "1 run" [ref=e87]
+            - cell "3 d ago" [ref=e88]
+            - cell "quiet" [ref=e89]
+            - cell [ref=e90]:
+              - button "Unregister" [ref=e91] [cursor=pointer]
+          - row [ref=e92]:
+            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-dSFPNn" [ref=e93]:
+              - strong [ref=e94]: E2E gate scratch
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-dSFPNn" [ref=e95]
+              - textbox "Dev command for E2E gate scratch" [ref=e97]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e98]
+            - cell "1 run" [ref=e99]
+            - cell "3 d ago" [ref=e100]
+            - cell "quiet" [ref=e101]
+            - cell [ref=e102]:
+              - button "Unregister" [ref=e103] [cursor=pointer]
+          - row [ref=e104]:
+            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-wdFc6B" [ref=e105]:
+              - strong [ref=e106]: E2E gate scratch
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-wdFc6B" [ref=e107]
+              - textbox "Dev command for E2E gate scratch" [ref=e109]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e110]
+            - cell "1 run" [ref=e111]
+            - cell "3 d ago" [ref=e112]
+            - cell "quiet" [ref=e113]
+            - cell [ref=e114]:
+              - button "Unregister" [ref=e115] [cursor=pointer]
+          - row [ref=e116]:
+            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-1YhIkP" [ref=e117]:
+              - strong [ref=e118]: E2E gate scratch
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-1YhIkP" [ref=e119]
+              - textbox "Dev command for E2E gate scratch" [ref=e121]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e122]
+            - cell "1 run" [ref=e123]
+            - cell "3 d ago" [ref=e124]
+            - cell "quiet" [ref=e125]
+            - cell [ref=e126]:
+              - button "Unregister" [ref=e127] [cursor=pointer]
+          - row [ref=e128]:
+            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-x4iMhc" [ref=e129]:
+              - strong [ref=e130]: E2E gate scratch
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-x4iMhc" [ref=e131]
+              - textbox "Dev command for E2E gate scratch" [ref=e133]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e134]
+            - cell "1 run" [ref=e135]
+            - cell "3 d ago" [ref=e136]
+            - cell "quiet" [ref=e137]
+            - cell [ref=e138]:
+              - button "Unregister" [ref=e139] [cursor=pointer]
+          - row [ref=e140]:
+            - cell "E2E gate scratch C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-y9vN5p" [ref=e141]:
+              - strong [ref=e142]: E2E gate scratch
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-repo-y9vN5p" [ref=e143]
+              - textbox "Dev command for E2E gate scratch" [ref=e145]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e146]
+            - cell "1 run" [ref=e147]
+            - cell "3 d ago" [ref=e148]
+            - cell "quiet" [ref=e149]
+            - cell [ref=e150]:
+              - button "Unregister" [ref=e151] [cursor=pointer]
+          - row [ref=e152]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-2I2B5I" [ref=e153]:
+              - strong [ref=e154]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-2I2B5I" [ref=e155]
+              - textbox "Dev command for E2E gate scratch" [ref=e157]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e158]
+            - cell "1 run" [ref=e159]
+            - cell "3 d ago" [ref=e160]
+            - cell "quiet" [ref=e161]
+            - cell [ref=e162]:
+              - button "Unregister" [ref=e163] [cursor=pointer]
+          - row [ref=e164]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-IwSRjd" [ref=e165]:
+              - strong [ref=e166]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-IwSRjd" [ref=e167]
+              - textbox "Dev command for E2E gate scratch" [ref=e169]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e170]
+            - cell "1 run" [ref=e171]
+            - cell "3 d ago" [ref=e172]
+            - cell "quiet" [ref=e173]
+            - cell [ref=e174]:
+              - button "Unregister" [ref=e175] [cursor=pointer]
+          - row [ref=e176]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Z90ZFd" [ref=e177]:
+              - strong [ref=e178]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Z90ZFd" [ref=e179]
+              - textbox "Dev command for E2E gate scratch" [ref=e181]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e182]
+            - cell "1 run" [ref=e183]
+            - cell "3 d ago" [ref=e184]
+            - cell "quiet" [ref=e185]
+            - cell [ref=e186]:
+              - button "Unregister" [ref=e187] [cursor=pointer]
+          - row [ref=e188]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-zQKH2c" [ref=e189]:
+              - strong [ref=e190]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-zQKH2c" [ref=e191]
+              - textbox "Dev command for E2E gate scratch" [ref=e193]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e194]
+            - cell "1 run" [ref=e195]
+            - cell "3 d ago" [ref=e196]
+            - cell "quiet" [ref=e197]
+            - cell [ref=e198]:
+              - button "Unregister" [ref=e199] [cursor=pointer]
+          - row [ref=e200]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Qdffya" [ref=e201]:
+              - strong [ref=e202]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Qdffya" [ref=e203]
+              - textbox "Dev command for E2E gate scratch" [ref=e205]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e206]
+            - cell "1 run" [ref=e207]
+            - cell "3 d ago" [ref=e208]
+            - cell "quiet" [ref=e209]
+            - cell [ref=e210]:
+              - button "Unregister" [ref=e211] [cursor=pointer]
+          - row [ref=e212]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-6OhLoi" [ref=e213]:
+              - strong [ref=e214]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-6OhLoi" [ref=e215]
+              - textbox "Dev command for E2E gate scratch" [ref=e217]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e218]
+            - cell "1 run" [ref=e219]
+            - cell "3 d ago" [ref=e220]
+            - cell "quiet" [ref=e221]
+            - cell [ref=e222]:
+              - button "Unregister" [ref=e223] [cursor=pointer]
+          - row [ref=e224]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-BjV2c3" [ref=e225]:
+              - strong [ref=e226]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-BjV2c3" [ref=e227]
+              - textbox "Dev command for E2E gate scratch" [ref=e229]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e230]
+            - cell "1 run" [ref=e231]
+            - cell "3 d ago" [ref=e232]
+            - cell "quiet" [ref=e233]
+            - cell [ref=e234]:
+              - button "Unregister" [ref=e235] [cursor=pointer]
+          - row [ref=e236]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-1gxkfN" [ref=e237]:
+              - strong [ref=e238]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-1gxkfN" [ref=e239]
+              - textbox "Dev command for E2E gate scratch" [ref=e241]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e242]
+            - cell "1 run" [ref=e243]
+            - cell "3 d ago" [ref=e244]
+            - cell "quiet" [ref=e245]
+            - cell [ref=e246]:
+              - button "Unregister" [ref=e247] [cursor=pointer]
+          - row [ref=e248]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-xiQyF6" [ref=e249]:
+              - strong [ref=e250]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-xiQyF6" [ref=e251]
+              - textbox "Dev command for E2E gate scratch" [ref=e253]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e254]
+            - cell "1 run" [ref=e255]
+            - cell "5 h ago" [ref=e256]
+            - cell "quiet" [ref=e257]
+            - cell [ref=e258]:
+              - button "Unregister" [ref=e259] [cursor=pointer]
+          - row [ref=e260]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-l18pTM" [ref=e261]:
+              - strong [ref=e262]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-l18pTM" [ref=e263]
+              - textbox "Dev command for E2E gate scratch" [ref=e265]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e266]
+            - cell "1 run" [ref=e267]
+            - cell "4 h ago" [ref=e268]
+            - cell "quiet" [ref=e269]
+            - cell [ref=e270]:
+              - button "Unregister" [ref=e271] [cursor=pointer]
+          - row [ref=e272]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-NtPpKt" [ref=e273]:
+              - strong [ref=e274]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-NtPpKt" [ref=e275]
+              - textbox "Dev command for E2E gate scratch" [ref=e277]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e278]
+            - cell "1 run" [ref=e279]
+            - cell "4 h ago" [ref=e280]
+            - cell "quiet" [ref=e281]
+            - cell [ref=e282]:
+              - button "Unregister" [ref=e283] [cursor=pointer]
+          - row [ref=e284]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-1GGE72" [ref=e285]:
+              - strong [ref=e286]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-1GGE72" [ref=e287]
+              - textbox "Dev command for E2E gate scratch" [ref=e289]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e290]
+            - cell "1 run" [ref=e291]
+            - cell "3 h ago" [ref=e292]
+            - cell "quiet" [ref=e293]
+            - cell [ref=e294]:
+              - button "Unregister" [ref=e295] [cursor=pointer]
+          - row [ref=e296]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-bLtybA" [ref=e297]:
+              - strong [ref=e298]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-bLtybA" [ref=e299]
+              - textbox "Dev command for E2E gate scratch" [ref=e301]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e302]
+            - cell "1 run" [ref=e303]
+            - cell "2 h ago" [ref=e304]
+            - cell "quiet" [ref=e305]
+            - cell [ref=e306]:
+              - button "Unregister" [ref=e307] [cursor=pointer]
+          - row [ref=e308]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Y6NtNR" [ref=e309]:
+              - strong [ref=e310]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-Y6NtNR" [ref=e311]
+              - textbox "Dev command for E2E gate scratch" [ref=e313]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e314]
+            - cell "1 run" [ref=e315]
+            - cell "1 h ago" [ref=e316]
+            - cell "quiet" [ref=e317]
+            - cell [ref=e318]:
+              - button "Unregister" [ref=e319] [cursor=pointer]
+          - row [ref=e320]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-NChwuQ" [ref=e321]:
+              - strong [ref=e322]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-NChwuQ" [ref=e323]
+              - textbox "Dev command for E2E gate scratch" [ref=e325]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e326]
+            - cell "1 run" [ref=e327]
+            - cell "44 min ago" [ref=e328]
+            - cell "quiet" [ref=e329]
+            - cell [ref=e330]:
+              - button "Unregister" [ref=e331] [cursor=pointer]
+          - row [ref=e332]:
+            - cell "E2E gate scratch C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-flO37A" [ref=e333]:
+              - strong [ref=e334]: E2E gate scratch
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-repo-flO37A" [ref=e335]
+              - textbox "Dev command for E2E gate scratch" [ref=e337]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 1 total" [ref=e338]
+            - cell "1 run" [ref=e339]
+            - cell "23 min ago" [ref=e340]
+            - cell "quiet" [ref=e341]
+            - cell [ref=e342]:
+              - button "Unregister" [ref=e343] [cursor=pointer]
+          - row [ref=e344]:
+            - cell "E2E Project 1796473039917 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-project-UeyrZM" [ref=e345]:
+              - strong [ref=e346]: E2E Project 1796473039917
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-project-UeyrZM" [ref=e347]
+              - textbox "Dev command for E2E Project 1796473039917" [ref=e349]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 0 total" [ref=e350]
+            - cell "0 runs" [ref=e351]
+            - cell "—" [ref=e352]
+            - cell "quiet" [ref=e353]
+            - cell [ref=e354]:
+              - button "Unregister" [ref=e355] [cursor=pointer]
+          - row [ref=e356]:
+            - cell "E2E Project 1796473090916 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-project-ETlCuQ" [ref=e357]:
+              - strong [ref=e358]: E2E Project 1796473090916
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-e2e-project-ETlCuQ" [ref=e359]
+              - textbox "Dev command for E2E Project 1796473090916" [ref=e361]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "0 active · 0 total" [ref=e362]
+            - cell "0 runs" [ref=e363]
+            - cell "—" [ref=e364]
+            - cell "quiet" [ref=e365]
+            - cell [ref=e366]:
+              - button "Unregister" [ref=e367] [cursor=pointer]
+          - row [ref=e368]:
+            - cell "E2E Project 1796476224941 again C:/Users/PTW/AppData/Local/Temp/mw-e2e-project-WjEgtF" [ref=e369]:
+              - strong [ref=e370]: E2E Project 1796476224941 again
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-e2e-project-WjEgtF" [ref=e371]
+              - textbox "Dev command for E2E Project 1796476224941 again" [ref=e373]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e374]
+            - cell "0 runs" [ref=e375]
+            - cell "3 d ago" [ref=e376]
+            - cell "1 in flight" [ref=e377]
+            - cell [ref=e380]:
+              - button "Unregister" [ref=e381] [cursor=pointer]
+          - row [ref=e382]:
+            - cell "Gauntlet Demo 1796744237589 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-AnYxVG" [ref=e383]:
+              - strong [ref=e384]: Gauntlet Demo 1796744237589
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-AnYxVG" [ref=e385]
+              - textbox "Dev command for Gauntlet Demo 1796744237589" [ref=e387]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e388]
+            - cell "0 runs" [ref=e389]
+            - cell "8 h ago" [ref=e390]
+            - cell "2 in flight" [ref=e391]
+            - cell [ref=e394]:
+              - button "Unregister" [ref=e395] [cursor=pointer]
+          - row [ref=e396]:
+            - cell "Gauntlet Demo 1796744933457 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-6B2vAf" [ref=e397]:
+              - strong [ref=e398]: Gauntlet Demo 1796744933457
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-6B2vAf" [ref=e399]
+              - textbox "Dev command for Gauntlet Demo 1796744933457" [ref=e401]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e402]
+            - cell "0 runs" [ref=e403]
+            - cell "8 h ago" [ref=e404]
+            - cell "2 in flight" [ref=e405]
+            - cell [ref=e408]:
+              - button "Unregister" [ref=e409] [cursor=pointer]
+          - row [ref=e410]:
+            - cell "Gauntlet Demo 1796744980793 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-vADrgT" [ref=e411]:
+              - strong [ref=e412]: Gauntlet Demo 1796744980793
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-vADrgT" [ref=e413]
+              - textbox "Dev command for Gauntlet Demo 1796744980793" [ref=e415]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e416]
+            - cell "0 runs" [ref=e417]
+            - cell "7 h ago" [ref=e418]
+            - cell "2 in flight" [ref=e419]
+            - cell [ref=e422]:
+              - button "Unregister" [ref=e423] [cursor=pointer]
+          - row [ref=e424]:
+            - cell "Gauntlet Demo 1796745042032 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-bz5Xct" [ref=e425]:
+              - strong [ref=e426]: Gauntlet Demo 1796745042032
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-bz5Xct" [ref=e427]
+              - textbox "Dev command for Gauntlet Demo 1796745042032" [ref=e429]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e430]
+            - cell "0 runs" [ref=e431]
+            - cell "7 h ago" [ref=e432]
+            - cell "2 in flight" [ref=e433]
+            - cell [ref=e436]:
+              - button "Unregister" [ref=e437] [cursor=pointer]
+          - row [ref=e438]:
+            - cell "Gauntlet Demo 1796752148414 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-lcTYLS" [ref=e439]:
+              - strong [ref=e440]: Gauntlet Demo 1796752148414
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-lcTYLS" [ref=e441]
+              - textbox "Dev command for Gauntlet Demo 1796752148414" [ref=e443]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e444]
+            - cell "0 runs" [ref=e445]
+            - cell "6 h ago" [ref=e446]
+            - cell "2 in flight" [ref=e447]
+            - cell [ref=e450]:
+              - button "Unregister" [ref=e451] [cursor=pointer]
+          - row [ref=e452]:
+            - cell "Gauntlet Demo 1796752734724 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-MPRcmz" [ref=e453]:
+              - strong [ref=e454]: Gauntlet Demo 1796752734724
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-MPRcmz" [ref=e455]
+              - textbox "Dev command for Gauntlet Demo 1796752734724" [ref=e457]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e458]
+            - cell "0 runs" [ref=e459]
+            - cell "5 h ago" [ref=e460]
+            - cell "2 in flight" [ref=e461]
+            - cell [ref=e464]:
+              - button "Unregister" [ref=e465] [cursor=pointer]
+          - row [ref=e466]:
+            - cell "Gauntlet Demo 1796753249794 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-goMkAs" [ref=e467]:
+              - strong [ref=e468]: Gauntlet Demo 1796753249794
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-goMkAs" [ref=e469]
+              - textbox "Dev command for Gauntlet Demo 1796753249794" [ref=e471]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e472]
+            - cell "0 runs" [ref=e473]
+            - cell "5 h ago" [ref=e474]
+            - cell "2 in flight" [ref=e475]
+            - cell [ref=e478]:
+              - button "Unregister" [ref=e479] [cursor=pointer]
+          - row [ref=e480]:
+            - cell "Gauntlet Demo 1796753373446 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-XV3RJq" [ref=e481]:
+              - strong [ref=e482]: Gauntlet Demo 1796753373446
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-XV3RJq" [ref=e483]
+              - textbox "Dev command for Gauntlet Demo 1796753373446" [ref=e485]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e486]
+            - cell "0 runs" [ref=e487]
+            - cell "5 h ago" [ref=e488]
+            - cell "2 in flight" [ref=e489]
+            - cell [ref=e492]:
+              - button "Unregister" [ref=e493] [cursor=pointer]
+          - row [ref=e494]:
+            - cell "Gauntlet Demo 1796753442423 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-QZ46eN" [ref=e495]:
+              - strong [ref=e496]: Gauntlet Demo 1796753442423
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-QZ46eN" [ref=e497]
+              - textbox "Dev command for Gauntlet Demo 1796753442423" [ref=e499]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e500]
+            - cell "0 runs" [ref=e501]
+            - cell "5 h ago" [ref=e502]
+            - cell "2 in flight" [ref=e503]
+            - cell [ref=e506]:
+              - button "Unregister" [ref=e507] [cursor=pointer]
+          - row [ref=e508]:
+            - cell "Gauntlet Demo 1796753626918 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-88IgLh" [ref=e509]:
+              - strong [ref=e510]: Gauntlet Demo 1796753626918
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-88IgLh" [ref=e511]
+              - textbox "Dev command for Gauntlet Demo 1796753626918" [ref=e513]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e514]
+            - cell "0 runs" [ref=e515]
+            - cell "5 h ago" [ref=e516]
+            - cell "2 in flight" [ref=e517]
+            - cell [ref=e520]:
+              - button "Unregister" [ref=e521] [cursor=pointer]
+          - row [ref=e522]:
+            - cell "Gauntlet Demo 1796755058267 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-K9rSfJ" [ref=e523]:
+              - strong [ref=e524]: Gauntlet Demo 1796755058267
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-K9rSfJ" [ref=e525]
+              - textbox "Dev command for Gauntlet Demo 1796755058267" [ref=e527]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e528]
+            - cell "0 runs" [ref=e529]
+            - cell "5 h ago" [ref=e530]
+            - cell "2 in flight" [ref=e531]
+            - cell [ref=e534]:
+              - button "Unregister" [ref=e535] [cursor=pointer]
+          - row [ref=e536]:
+            - cell "Gauntlet Demo 1796755913687 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-Y9DR2Y" [ref=e537]:
+              - strong [ref=e538]: Gauntlet Demo 1796755913687
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-Y9DR2Y" [ref=e539]
+              - textbox "Dev command for Gauntlet Demo 1796755913687" [ref=e541]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e542]
+            - cell "0 runs" [ref=e543]
+            - cell "4 h ago" [ref=e544]
+            - cell "2 in flight" [ref=e545]
+            - cell [ref=e548]:
+              - button "Unregister" [ref=e549] [cursor=pointer]
+          - row [ref=e550]:
+            - cell "Gauntlet Demo 1796757665190 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-XJ5c74" [ref=e551]:
+              - strong [ref=e552]: Gauntlet Demo 1796757665190
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-XJ5c74" [ref=e553]
+              - textbox "Dev command for Gauntlet Demo 1796757665190" [ref=e555]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e556]
+            - cell "0 runs" [ref=e557]
+            - cell "4 h ago" [ref=e558]
+            - cell "2 in flight" [ref=e559]
+            - cell [ref=e562]:
+              - button "Unregister" [ref=e563] [cursor=pointer]
+          - row [ref=e564]:
+            - cell "Gauntlet Demo 1796760791411 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-k3CT0Y" [ref=e565]:
+              - strong [ref=e566]: Gauntlet Demo 1796760791411
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-k3CT0Y" [ref=e567]
+              - textbox "Dev command for Gauntlet Demo 1796760791411" [ref=e569]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e570]
+            - cell "0 runs" [ref=e571]
+            - cell "3 h ago" [ref=e572]
+            - cell "2 in flight" [ref=e573]
+            - cell [ref=e576]:
+              - button "Unregister" [ref=e577] [cursor=pointer]
+          - row [ref=e578]:
+            - cell "Gauntlet Demo 1796763201273 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-UWxE1B" [ref=e579]:
+              - strong [ref=e580]: Gauntlet Demo 1796763201273
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-UWxE1B" [ref=e581]
+              - textbox "Dev command for Gauntlet Demo 1796763201273" [ref=e583]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e584]
+            - cell "0 runs" [ref=e585]
+            - cell "2 h ago" [ref=e586]
+            - cell "2 in flight" [ref=e587]
+            - cell [ref=e590]:
+              - button "Unregister" [ref=e591] [cursor=pointer]
+          - row [ref=e592]:
+            - cell "Gauntlet Demo 1796767241993 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-eBWskH" [ref=e593]:
+              - strong [ref=e594]: Gauntlet Demo 1796767241993
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-eBWskH" [ref=e595]
+              - textbox "Dev command for Gauntlet Demo 1796767241993" [ref=e597]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e598]
+            - cell "0 runs" [ref=e599]
+            - cell "1 h ago" [ref=e600]
+            - cell "2 in flight" [ref=e601]
+            - cell [ref=e604]:
+              - button "Unregister" [ref=e605] [cursor=pointer]
+          - row [ref=e606]:
+            - cell "Gauntlet Demo 1796769206232 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-kjsWd7" [ref=e607]:
+              - strong [ref=e608]: Gauntlet Demo 1796769206232
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-kjsWd7" [ref=e609]
+              - textbox "Dev command for Gauntlet Demo 1796769206232" [ref=e611]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e612]
+            - cell "0 runs" [ref=e613]
+            - cell "46 min ago" [ref=e614]
+            - cell "2 in flight" [ref=e615]
+            - cell [ref=e618]:
+              - button "Unregister" [ref=e619] [cursor=pointer]
+          - row [ref=e620]:
+            - cell "Gauntlet Demo 1796770462411 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-2qkFZA" [ref=e621]:
+              - strong [ref=e622]: Gauntlet Demo 1796770462411
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-2qkFZA" [ref=e623]
+              - textbox "Dev command for Gauntlet Demo 1796770462411" [ref=e625]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e626]
+            - cell "0 runs" [ref=e627]
+            - cell "25 min ago" [ref=e628]
+            - cell "2 in flight" [ref=e629]
+            - cell [ref=e632]:
+              - button "Unregister" [ref=e633] [cursor=pointer]
+          - row [ref=e634]:
+            - cell "Gauntlet Demo 1796771904837 C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-yM37OF" [ref=e635]:
+              - strong [ref=e636]: Gauntlet Demo 1796771904837
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-gauntlet-yM37OF" [ref=e637]
+              - textbox "Dev command for Gauntlet Demo 1796771904837" [ref=e639]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "2 active · 2 total" [ref=e640]
+            - cell "0 runs" [ref=e641]
+            - cell "1 min ago" [ref=e642]
+            - cell "2 in flight" [ref=e643]
+            - cell [ref=e646]:
+              - button "Unregister" [ref=e647] [cursor=pointer]
+          - row [ref=e648]:
+            - cell "Visual Demo C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-7qRdiR" [ref=e649]:
+              - strong [ref=e650]: Visual Demo
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-7qRdiR" [ref=e651]
+              - textbox "Dev command for Visual Demo" [ref=e653]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e654]
+            - cell "0 runs" [ref=e655]
+            - cell "3 d ago" [ref=e656]
+            - cell "1 in flight" [ref=e657]
+            - cell [ref=e660]:
+              - button "Unregister" [ref=e661] [cursor=pointer]
+          - row [ref=e662]:
+            - cell "Visual Demo C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-o7H0Zm" [ref=e663]:
+              - strong [ref=e664]: Visual Demo
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-o7H0Zm" [ref=e665]
+              - textbox "Dev command for Visual Demo" [ref=e667]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e668]
+            - cell "0 runs" [ref=e669]
+            - cell "3 d ago" [ref=e670]
+            - cell "1 in flight" [ref=e671]
+            - cell [ref=e674]:
+              - button "Unregister" [ref=e675] [cursor=pointer]
+          - row [ref=e676]:
+            - cell "Visual Demo C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-cz0aVt" [ref=e677]:
+              - strong [ref=e678]: Visual Demo
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-cz0aVt" [ref=e679]
+              - textbox "Dev command for Visual Demo" [ref=e681]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e682]
+            - cell "0 runs" [ref=e683]
+            - cell "3 d ago" [ref=e684]
+            - cell "1 in flight" [ref=e685]
+            - cell [ref=e688]:
+              - button "Unregister" [ref=e689] [cursor=pointer]
+          - row [ref=e690]:
+            - cell "Visual Demo C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-HbEopz" [ref=e691]:
+              - strong [ref=e692]: Visual Demo
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-HbEopz" [ref=e693]
+              - textbox "Dev command for Visual Demo" [ref=e695]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e696]
+            - cell "0 runs" [ref=e697]
+            - cell "3 d ago" [ref=e698]
+            - cell "1 in flight" [ref=e699]
+            - cell [ref=e702]:
+              - button "Unregister" [ref=e703] [cursor=pointer]
+          - row [ref=e704]:
+            - cell "Visual Demo C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-DUsqcn" [ref=e705]:
+              - strong [ref=e706]: Visual Demo
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-DUsqcn" [ref=e707]
+              - textbox "Dev command for Visual Demo" [ref=e709]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e710]
+            - cell "0 runs" [ref=e711]
+            - cell "3 d ago" [ref=e712]
+            - cell "1 in flight" [ref=e713]
+            - cell [ref=e716]:
+              - button "Unregister" [ref=e717] [cursor=pointer]
+          - row [ref=e718]:
+            - cell "Visual Demo 1796474178224 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-ZpxAzy" [ref=e719]:
+              - strong [ref=e720]: Visual Demo 1796474178224
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-ZpxAzy" [ref=e721]
+              - textbox "Dev command for Visual Demo 1796474178224" [ref=e723]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e724]
+            - cell "0 runs" [ref=e725]
+            - cell "3 d ago" [ref=e726]
+            - cell "1 in flight" [ref=e727]
+            - cell [ref=e730]:
+              - button "Unregister" [ref=e731] [cursor=pointer]
+          - row [ref=e732]:
+            - cell "Visual Demo 1796474235219 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-8WrzVI" [ref=e733]:
+              - strong [ref=e734]: Visual Demo 1796474235219
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-8WrzVI" [ref=e735]
+              - textbox "Dev command for Visual Demo 1796474235219" [ref=e737]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e738]
+            - cell "0 runs" [ref=e739]
+            - cell "3 d ago" [ref=e740]
+            - cell "1 in flight" [ref=e741]
+            - cell [ref=e744]:
+              - button "Unregister" [ref=e745] [cursor=pointer]
+          - row [ref=e746]:
+            - cell "Visual Demo 1796474383537 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-HX4l5b" [ref=e747]:
+              - strong [ref=e748]: Visual Demo 1796474383537
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-HX4l5b" [ref=e749]
+              - textbox "Dev command for Visual Demo 1796474383537" [ref=e751]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e752]
+            - cell "0 runs" [ref=e753]
+            - cell "3 d ago" [ref=e754]
+            - cell "1 in flight" [ref=e755]
+            - cell [ref=e758]:
+              - button "Unregister" [ref=e759] [cursor=pointer]
+          - row [ref=e760]:
+            - cell "Visual Demo 1796474428104 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-hgWsrc" [ref=e761]:
+              - strong [ref=e762]: Visual Demo 1796474428104
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-hgWsrc" [ref=e763]
+              - textbox "Dev command for Visual Demo 1796474428104" [ref=e765]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e766]
+            - cell "0 runs" [ref=e767]
+            - cell "3 d ago" [ref=e768]
+            - cell "1 in flight" [ref=e769]
+            - cell [ref=e772]:
+              - button "Unregister" [ref=e773] [cursor=pointer]
+          - row [ref=e774]:
+            - cell "Visual Demo 1796474480972 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-r1i9Sn" [ref=e775]:
+              - strong [ref=e776]: Visual Demo 1796474480972
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-r1i9Sn" [ref=e777]
+              - textbox "Dev command for Visual Demo 1796474480972" [ref=e779]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e780]
+            - cell "0 runs" [ref=e781]
+            - cell "3 d ago" [ref=e782]
+            - cell "1 in flight" [ref=e783]
+            - cell [ref=e786]:
+              - button "Unregister" [ref=e787] [cursor=pointer]
+          - row [ref=e788]:
+            - cell "Visual Demo 1796474519879 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-CS1uUn" [ref=e789]:
+              - strong [ref=e790]: Visual Demo 1796474519879
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-CS1uUn" [ref=e791]
+              - textbox "Dev command for Visual Demo 1796474519879" [ref=e793]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e794]
+            - cell "0 runs" [ref=e795]
+            - cell "3 d ago" [ref=e796]
+            - cell "1 in flight" [ref=e797]
+            - cell [ref=e800]:
+              - button "Unregister" [ref=e801] [cursor=pointer]
+          - row [ref=e802]:
+            - cell "Visual Demo 1796475227314 C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-dhSrVg" [ref=e803]:
+              - strong [ref=e804]: Visual Demo 1796475227314
+              - generic "C:\\Users\\PTW\\AppData\\Local\\Temp\\mw-visual-dhSrVg" [ref=e805]
+              - textbox "Dev command for Visual Demo 1796475227314" [ref=e807]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e808]
+            - cell "0 runs" [ref=e809]
+            - cell "3 d ago" [ref=e810]
+            - cell "1 in flight" [ref=e811]
+            - cell [ref=e814]:
+              - button "Unregister" [ref=e815] [cursor=pointer]
+          - row [ref=e816]:
+            - cell "Visual Demo 1796476107383 C:/Users/PTW/AppData/Local/Temp/mw-visual-9uq1F2" [ref=e817]:
+              - strong [ref=e818]: Visual Demo 1796476107383
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-9uq1F2" [ref=e819]
+              - textbox "Dev command for Visual Demo 1796476107383" [ref=e821]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e822]
+            - cell "0 runs" [ref=e823]
+            - cell "3 d ago" [ref=e824]
+            - cell "1 in flight" [ref=e825]
+            - cell [ref=e828]:
+              - button "Unregister" [ref=e829] [cursor=pointer]
+          - row [ref=e830]:
+            - cell "Visual Demo 1796476264244 C:/Users/PTW/AppData/Local/Temp/mw-visual-hMGOzF" [ref=e831]:
+              - strong [ref=e832]: Visual Demo 1796476264244
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-hMGOzF" [ref=e833]
+              - textbox "Dev command for Visual Demo 1796476264244" [ref=e835]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e836]
+            - cell "0 runs" [ref=e837]
+            - cell "3 d ago" [ref=e838]
+            - cell "1 in flight" [ref=e839]
+            - cell [ref=e842]:
+              - button "Unregister" [ref=e843] [cursor=pointer]
+          - row [ref=e844]:
+            - cell "Visual Demo 1796476659471 C:/Users/PTW/AppData/Local/Temp/mw-visual-QOJT8t" [ref=e845]:
+              - strong [ref=e846]: Visual Demo 1796476659471
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-QOJT8t" [ref=e847]
+              - textbox "Dev command for Visual Demo 1796476659471" [ref=e849]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e850]
+            - cell "0 runs" [ref=e851]
+            - cell "3 d ago" [ref=e852]
+            - cell "1 in flight" [ref=e853]
+            - cell [ref=e856]:
+              - button "Unregister" [ref=e857] [cursor=pointer]
+          - row [ref=e858]:
+            - cell "Visual Demo 1796476696752 C:/Users/PTW/AppData/Local/Temp/mw-visual-tsQAEK" [ref=e859]:
+              - strong [ref=e860]: Visual Demo 1796476696752
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-tsQAEK" [ref=e861]
+              - textbox "Dev command for Visual Demo 1796476696752" [ref=e863]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e864]
+            - cell "0 runs" [ref=e865]
+            - cell "3 d ago" [ref=e866]
+            - cell "1 in flight" [ref=e867]
+            - cell [ref=e870]:
+              - button "Unregister" [ref=e871] [cursor=pointer]
+          - row [ref=e872]:
+            - cell "Visual Demo 1796476717684 C:/Users/PTW/AppData/Local/Temp/mw-visual-PGh1WQ" [ref=e873]:
+              - strong [ref=e874]: Visual Demo 1796476717684
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-PGh1WQ" [ref=e875]
+              - textbox "Dev command for Visual Demo 1796476717684" [ref=e877]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e878]
+            - cell "0 runs" [ref=e879]
+            - cell "3 d ago" [ref=e880]
+            - cell "1 in flight" [ref=e881]
+            - cell [ref=e884]:
+              - button "Unregister" [ref=e885] [cursor=pointer]
+          - row [ref=e886]:
+            - cell "Visual Demo 1796476762208 C:/Users/PTW/AppData/Local/Temp/mw-visual-Gsu8kX" [ref=e887]:
+              - strong [ref=e888]: Visual Demo 1796476762208
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-Gsu8kX" [ref=e889]
+              - textbox "Dev command for Visual Demo 1796476762208" [ref=e891]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e892]
+            - cell "0 runs" [ref=e893]
+            - cell "3 d ago" [ref=e894]
+            - cell "1 in flight" [ref=e895]
+            - cell [ref=e898]:
+              - button "Unregister" [ref=e899] [cursor=pointer]
+          - row [ref=e900]:
+            - cell "Visual Demo 1796478430655 C:/Users/PTW/AppData/Local/Temp/mw-visual-E9bLgh" [ref=e901]:
+              - strong [ref=e902]: Visual Demo 1796478430655
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-E9bLgh" [ref=e903]
+              - textbox "Dev command for Visual Demo 1796478430655" [ref=e905]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e906]
+            - cell "0 runs" [ref=e907]
+            - cell "3 d ago" [ref=e908]
+            - cell "1 in flight" [ref=e909]
+            - cell [ref=e912]:
+              - button "Unregister" [ref=e913] [cursor=pointer]
+          - row [ref=e914]:
+            - cell "Visual Demo 1796755150633 C:/Users/PTW/AppData/Local/Temp/mw-visual-TI2ie2" [ref=e915]:
+              - strong [ref=e916]: Visual Demo 1796755150633
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-TI2ie2" [ref=e917]
+              - textbox "Dev command for Visual Demo 1796755150633" [ref=e919]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e920]
+            - cell "0 runs" [ref=e921]
+            - cell "5 h ago" [ref=e922]
+            - cell "1 in flight" [ref=e923]
+            - cell [ref=e926]:
+              - button "Unregister" [ref=e927] [cursor=pointer]
+          - row [ref=e928]:
+            - cell "Visual Demo 1796756004167 C:/Users/PTW/AppData/Local/Temp/mw-visual-A7r6qB" [ref=e929]:
+              - strong [ref=e930]: Visual Demo 1796756004167
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-A7r6qB" [ref=e931]
+              - textbox "Dev command for Visual Demo 1796756004167" [ref=e933]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e934]
+            - cell "0 runs" [ref=e935]
+            - cell "4 h ago" [ref=e936]
+            - cell "1 in flight" [ref=e937]
+            - cell [ref=e940]:
+              - button "Unregister" [ref=e941] [cursor=pointer]
+          - row [ref=e942]:
+            - cell "Visual Demo 1796757753324 C:/Users/PTW/AppData/Local/Temp/mw-visual-YD36fr" [ref=e943]:
+              - strong [ref=e944]: Visual Demo 1796757753324
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-YD36fr" [ref=e945]
+              - textbox "Dev command for Visual Demo 1796757753324" [ref=e947]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e948]
+            - cell "0 runs" [ref=e949]
+            - cell "4 h ago" [ref=e950]
+            - cell "1 in flight" [ref=e951]
+            - cell [ref=e954]:
+              - button "Unregister" [ref=e955] [cursor=pointer]
+          - row [ref=e956]:
+            - cell "Visual Demo 1796760880072 C:/Users/PTW/AppData/Local/Temp/mw-visual-zYXpaQ" [ref=e957]:
+              - strong [ref=e958]: Visual Demo 1796760880072
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-zYXpaQ" [ref=e959]
+              - textbox "Dev command for Visual Demo 1796760880072" [ref=e961]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e962]
+            - cell "0 runs" [ref=e963]
+            - cell "3 h ago" [ref=e964]
+            - cell "1 in flight" [ref=e965]
+            - cell [ref=e968]:
+              - button "Unregister" [ref=e969] [cursor=pointer]
+          - row [ref=e970]:
+            - cell "Visual Demo 1796763289833 C:/Users/PTW/AppData/Local/Temp/mw-visual-h4Z0QS" [ref=e971]:
+              - strong [ref=e972]: Visual Demo 1796763289833
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-h4Z0QS" [ref=e973]
+              - textbox "Dev command for Visual Demo 1796763289833" [ref=e975]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e976]
+            - cell "0 runs" [ref=e977]
+            - cell "2 h ago" [ref=e978]
+            - cell "1 in flight" [ref=e979]
+            - cell [ref=e982]:
+              - button "Unregister" [ref=e983] [cursor=pointer]
+          - row [ref=e984]:
+            - cell "Visual Demo 1796767333721 C:/Users/PTW/AppData/Local/Temp/mw-visual-PWFF7g" [ref=e985]:
+              - strong [ref=e986]: Visual Demo 1796767333721
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-PWFF7g" [ref=e987]
+              - textbox "Dev command for Visual Demo 1796767333721" [ref=e989]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e990]
+            - cell "0 runs" [ref=e991]
+            - cell "1 h ago" [ref=e992]
+            - cell "1 in flight" [ref=e993]
+            - cell [ref=e996]:
+              - button "Unregister" [ref=e997] [cursor=pointer]
+          - row [ref=e998]:
+            - cell "Visual Demo 1796769299091 C:/Users/PTW/AppData/Local/Temp/mw-visual-GxYAdU" [ref=e999]:
+              - strong [ref=e1000]: Visual Demo 1796769299091
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-GxYAdU" [ref=e1001]
+              - textbox "Dev command for Visual Demo 1796769299091" [ref=e1003]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e1004]
+            - cell "0 runs" [ref=e1005]
+            - cell "44 min ago" [ref=e1006]
+            - cell "1 in flight" [ref=e1007]
+            - cell [ref=e1010]:
+              - button "Unregister" [ref=e1011] [cursor=pointer]
+          - row [ref=e1012]:
+            - cell "Visual Demo 1796770554302 C:/Users/PTW/AppData/Local/Temp/mw-visual-foUTWj" [ref=e1013]:
+              - strong [ref=e1014]: Visual Demo 1796770554302
+              - generic "C:/Users/PTW/AppData/Local/Temp/mw-visual-foUTWj" [ref=e1015]
+              - textbox "Dev command for Visual Demo 1796770554302" [ref=e1017]:
+                - /placeholder: "npm run dev -- --port {{port}}"
+            - cell "1 active · 1 total" [ref=e1018]
+            - cell "0 runs" [ref=e1019]
+            - cell "23 min ago" [ref=e1020]
+            - cell "1 in flight" [ref=e1021]
+            - cell [ref=e1024]:
+              - button "Unregister" [ref=e1025] [cursor=pointer]
 ```
 
 # Test source
