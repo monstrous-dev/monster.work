@@ -411,7 +411,7 @@
 								stroke-linejoin="round"
 								aria-hidden="true"
 							>
-								<path d="m9 6 6 6-6 6" />
+								<path d="m9 18 6-6-6-6" />
 							</svg>
 							<span class="starter-lead">I want to</span>
 							<span class="starter-text">{s.row}</span>
@@ -505,7 +505,7 @@
 					stroke-linejoin="round"
 					aria-hidden="true"
 				>
-					<path d="M12 5v14M5 12h14" />
+					<path d="M5 12h14" /><path d="M12 5v14" />
 				</svg>
 				<span class="ui-tool-label">File this as work</span>
 			</button>
@@ -513,7 +513,7 @@
 			{#if busy}
 				<button class="ui-send ui-send-stop" type="button" onclick={stop} title="Stop" aria-label="Stop the session">
 					<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-						<rect x="6" y="6" width="12" height="12" rx="1" />
+						<rect width="18" height="18" x="3" y="3" rx="2" />
 					</svg>
 				</button>
 			{:else}
@@ -527,7 +527,7 @@
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M12 19V5M5 12l7-7 7 7" />
+						<path d="m5 12 7-7 7 7" /><path d="M12 19V5" />
 					</svg>
 				</button>
 			{/if}

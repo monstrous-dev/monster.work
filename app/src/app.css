@@ -2822,9 +2822,10 @@ details.dep > summary::-webkit-details-marker {
 	flex: 1;
 	min-height: 0;
 	display: grid;
-	/* 300px: a touch wider than the old 280 — the board's numbers and the accordion labels breathe */
-	grid-template-columns: minmax(0, 1fr) 300px;
-	gap: var(--sp-6);
+	/* 312px: a touch wider than the old 280 — the board's numbers and the accordion labels breathe.
+	   gap 0 + the rail's own left hairline mirror the left icon rail's border-right exactly */
+	grid-template-columns: minmax(0, 1fr) 312px;
+	gap: 0;
 	/* the sidebar's minimise slides the column and the rail in one motion, no JS */
 	transition: grid-template-columns 0.3s ease;
 }
@@ -3312,6 +3313,10 @@ details.dep > summary::-webkit-details-marker {
 	flex-direction: column;
 	min-height: 0;
 	min-width: 0;
+	/* the hairline: the left rail rules its right edge, this rail rules its left edge — one
+	   vocabulary; the column's own padding keeps the breathing room the old gap gave */
+	border-left: 1px solid hsl(var(--border));
+	padding-left: var(--sp-6);
 	/* closing delays visibility to transition-end (leaves tab order/hit-testing only once gone);
 	   opening has NO delay so the slide-in is visible from the first frame */
 	transition:
@@ -3325,6 +3330,9 @@ details.dep > summary::-webkit-details-marker {
 	opacity: 0;
 	visibility: hidden;
 	pointer-events: none;
+	/* padding+border would hold a 25px sliver open — the closed column must reach true zero */
+	padding-left: 0;
+	border-left-width: 0;
 	transition:
 		transform 0.3s ease,
 		opacity 0.3s ease,
@@ -3571,12 +3579,13 @@ details.dep > summary::-webkit-details-marker {
 .workspace {
 	flex: 1;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 300px;
+	grid-template-columns: minmax(0, 1fr) 312px;
 	grid-template-rows: minmax(0, 1fr);
-	gap: 0 var(--sp-6);
+	gap: 0;
 	align-items: stretch;
 	min-height: 0;
 	font-size: 13px;
+	line-height: 19.5px;
 	transition: grid-template-columns 0.3s ease;
 }
 
@@ -3683,6 +3692,13 @@ details.dep > summary::-webkit-details-marker {
 		opacity: 1;
 		visibility: visible;
 		pointer-events: auto;
+	}
+
+	.rail-col {
+		border-left: 0;
+		padding-left: 0;
+		border-top: 1px solid hsl(var(--border));
+		padding-top: var(--sp-4);
 	}
 }
 

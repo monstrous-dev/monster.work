@@ -486,7 +486,7 @@ import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 									stroke-linejoin="round"
 									aria-hidden="true"
 								>
-									<path d="m9 6 6 6-6 6" />
+									<path d="m9 18 6-6-6-6" />
 								</svg>
 								<span class="starter-lead">I want to</span>
 								<span class="starter-text">{s.row}</span>
@@ -534,7 +534,7 @@ import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 								stroke-linejoin="round"
 								aria-hidden="true"
 							>
-								<path d="M13 2 4 14h6l-1 8 9-12h-6z" />
+								<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
 							</svg>
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- hrefFrom() already returns a resolved path -->
 							{#if c.href}<a href={c.href}>{c.text}</a>{:else}{c.text}{/if}
@@ -607,8 +607,8 @@ import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M21 12a9 9 0 1 1-9-9" />
-						<path d="M12 3a9 9 0 0 1 9 9h-9z" />
+						<path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" />
+						<path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
 					</svg>
 					<span class="ui-tool-label">Sessions</span>
 				</button>
@@ -628,9 +628,7 @@ import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path
-							d="M12 3.5 13.8 9.2a2 2 0 0 0 1.3 1.3l5.4 1.5-5.4 1.5a2 2 0 0 0-1.3 1.3L12 21.5l-1.8-6.7a2 2 0 0 0-1.3-1.3L3.5 12l5.4-1.5a2 2 0 0 0 1.3-1.3z"
-						/>
+						<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
 					</svg>
 					<span class="ui-tool-label">Sharpen</span>
 				</button>
@@ -650,7 +648,7 @@ import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M6 4.5v15l13-7.5z" />
+						<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
 					</svg>
 					<span class="ui-tool-label">Run</span>
 				</button>
@@ -658,7 +656,7 @@ import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 				{#if busy}
 					<button class="ui-send ui-send-stop" type="button" onclick={stop} title="Stop" aria-label="Stop">
 						<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-							<rect x="6" y="6" width="12" height="12" rx="1" />
+							<rect width="18" height="18" x="3" y="3" rx="2" />
 						</svg>
 					</button>
 				{:else}
@@ -672,7 +670,7 @@ import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 							stroke-linejoin="round"
 							aria-hidden="true"
 						>
-							<path d="M12 19V5M5 12l7-7 7 7" />
+							<path d="m5 12 7-7 7 7" /><path d="M12 19V5" />
 						</svg>
 					</button>
 				{/if}

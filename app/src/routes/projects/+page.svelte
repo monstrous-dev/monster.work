@@ -72,7 +72,7 @@
 					stroke-linejoin="round"
 					aria-hidden="true"
 				>
-					<path d="M12 5v14M5 12h14" />
+					<path d="M5 12h14" /><path d="M12 5v14" />
 				</svg>
 				New project
 			</Button>

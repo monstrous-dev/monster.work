@@ -245,7 +245,7 @@
 			{#if busy}
 				<button class="ui-send ui-send-stop" type="button" onclick={stop} title="Stop" aria-label="Stop">
 					<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-						<rect x="6" y="6" width="12" height="12" rx="1" />
+						<rect width="18" height="18" x="3" y="3" rx="2" />
 					</svg>
 				</button>
 			{:else}
@@ -259,7 +259,7 @@
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M12 19V5M5 12l7-7 7 7" />
+						<path d="m5 12 7-7 7 7" /><path d="M12 19V5" />
 					</svg>
 				</button>
 			{/if}

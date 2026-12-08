@@ -243,3 +243,18 @@ Two usability fixes outside the scorecard, both deployed:
   (visibility is delayed on close, immediate on open), and the control is desktop-only (mobile
   keeps its stacked layout). Verified cycle live: home 300→0+hidden → handle → 300; inbox starts
   closed on the shared state → handle → 300; persisted.
+
+
+## Lucide round — 2026-12-08 latest
+
+- **Right-rail hairline**: the rail now rules its LEFT edge exactly as the left icon rail rules
+  its right edge — grid gaps collapse to 0, the border moves onto `.rail-col` with its own
+  padding (312px column), the closed state zeroes padding+border so the column reaches true 0,
+  and mobile swaps the side hairline for a top one.
+- **panel-right-close / panel-right-open**: the sidebar toggles use the official lucide icons,
+  flipping with the state; the floating handle carries panel-right-open.
+- **Every icon is official lucide**: matched all 29 inline SVGs against lucide-static 0.544
+  (plus, arrow-up/right/up-right, square, layout-grid, sparkle, keyboard, activity, moon,
+  monitor, sun, clock, inbox, box, folder, coffee, zap, chart-pie, play, panel-right-close/open,
+  chevron-right) — the only non-lucide glyph left is the monster.work brand mark, which is a
+  logo, not an icon. `Icon.svelte`'s map was already official (@lucide/svelte v1.86 data).

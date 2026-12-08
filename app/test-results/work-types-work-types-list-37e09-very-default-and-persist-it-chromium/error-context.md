@@ -32,7 +32,7 @@ Call log:
   - navigation:
     - link "Chief":
       - /url: /
-    - link "Inbox, 34 unread":
+    - link "Inbox, 36 unread":
       - /url: /inbox
       - text: Inbox
     - link "New item":
@@ -67,7 +67,7 @@ Call log:
     - heading "Timeline — v1 to v1" [level=2]
     - list:
       - listitem:
-        - button "v1 active 3 h ago Seed v1"
+        - button "v1 active 4 h ago Seed v1"
   - region "Controls":
     - text: Controls
     - heading "Processing — how this type is queued and run" [level=2]

@@ -108,10 +108,7 @@
 				stroke-linejoin="round"
 				aria-hidden="true"
 			>
-				<rect x="3" y="3" width="7" height="7" />
-				<rect x="14" y="3" width="7" height="7" />
-				<rect x="3" y="14" width="7" height="7" />
-				<rect x="14" y="14" width="7" height="7" />
+				<rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" />
 			</svg>
 		{/snippet}
 		<table class="rail-table" aria-label="Board counts">
@@ -144,9 +141,7 @@
 					stroke-linejoin="round"
 					aria-hidden="true"
 				>
-					<path
-						d="M12 3.5 13.8 9.2a2 2 0 0 0 1.3 1.3l5.4 1.5-5.4 1.5a2 2 0 0 0-1.3 1.3L12 21.5l-1.8-6.7a2 2 0 0 0-1.3-1.3L3.5 12l5.4-1.5a2 2 0 0 0 1.3-1.3z"
-					/>
+					<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
 				</svg>
 			{/snippet}
 			<table class="rail-table rail-tools" aria-label="What the Chief can do">
@@ -187,7 +182,7 @@
 				stroke-linejoin="round"
 				aria-hidden="true"
 			>
-				<path d="M7 17 17 7M8 7h9v9" />
+				<path d="M7 7h10v10" /><path d="M7 17 17 7" />
 			</svg>
 		{/snippet}
 		<a class="rail-row" href={resolve('/inbox/new?tab=new')}>
@@ -210,8 +205,7 @@
 	<Accordion kicker="Composer keys">
 		{#snippet icon()}
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-				<rect x="4" y="7" width="16" height="10" rx="2" />
-				<path d="M8 11h8" />
+				<path d="M10 8h.01" /><path d="M12 12h.01" /><path d="M14 8h.01" /><path d="M16 12h.01" /><path d="M18 8h.01" /><path d="M6 8h.01" /><path d="M7 16h10" /><path d="M8 12h.01" /><rect width="20" height="16" x="2" y="4" rx="2" />
 			</svg>
 		{/snippet}
 
@@ -248,7 +242,7 @@
 				stroke-linejoin="round"
 				aria-hidden="true"
 			>
-				<path d="M3 12h4l3-8 4 16 3-8h4" />
+				<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
 			</svg>
 		{/snippet}
 		{#if harness && harness.liveRuns.length > 0}
@@ -279,7 +273,7 @@
 		<Card kicker="Recent activity" compact>
 			{#snippet icon()}
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-					<path d="M3 12h4l3-8 4 16 3-8h4" />
+					<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
 				</svg>
 			{/snippet}
 			{#if recent.length === 0}

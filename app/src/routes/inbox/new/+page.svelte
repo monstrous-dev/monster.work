@@ -220,7 +220,7 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 			stroke-linejoin="round"
 			aria-hidden="true"
 		>
-			<path d="M12 5v14M5 12h14" />
+			<path d="M5 12h14" /><path d="M12 5v14" />
 		</svg>
 		New project
 	</Button>
@@ -448,7 +448,7 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 							title="Add a project or search the registry"
 						>
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
-								<path d="M12 5v14M5 12h14" />
+								<path d="M5 12h14" /><path d="M12 5v14" />
 							</svg>
 						</button>
 						<ProjectPicker open={pickerOpen} onpick={pickProject} onclose={() => (pickerOpen = false)} />
@@ -529,7 +529,7 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 					stroke-linejoin="round"
 					aria-hidden="true"
 				>
-					<path d="M5 12h14M13 6l6 6-6 6" />
+					<path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
 				</svg>
 			{/snippet}
 			<ol class="pipeline">

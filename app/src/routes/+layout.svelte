@@ -202,7 +202,7 @@
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M21 12a9 9 0 1 1-9-9" /><path d="M12 8v4l2.5 2.5" />
+						<path d="M12 6v6l4 2" /><circle cx="12" cy="12" r="10" />
 					</svg>
 				</a>
 				<a
@@ -221,7 +221,7 @@
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M4 4h16v16H4z" /><path d="M4 13h4l2 3h4l2-3h4" />
+						<polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
 					</svg>
 					<!-- the unread fact's homes: home's Board module and the inbox's tab headline. On both,
 					     the global badge would say the same word twice with a different scope's value. -->
@@ -243,7 +243,7 @@
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M12 5v14M5 12h14" />
+						<path d="M5 12h14" /><path d="M12 5v14" />
 					</svg>
 				</a>
 				<a
@@ -262,9 +262,7 @@
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="m12 2 8 4.5v9L12 20l-8-4.5v-9z" /><path d="m12 11 8-4.5" /><path d="M12 11v9" /><path
-							d="m4 6.5 8 4.5"
-						/>
+						<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" />
 					</svg>
 				</a>
 				<a
@@ -283,7 +281,7 @@
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M3 12h4l3-8 4 16 3-8h4" />
+						<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
 					</svg>
 				</a>
 				<a
@@ -302,7 +300,7 @@
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+						<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
 					</svg>
 				</a>
 				<a
@@ -321,7 +319,7 @@
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M17 3a4 4 0 1 0 4 4V3z" /><path d="M9 3h6" /><path d="M21 7v6a8 8 0 1 1-16 0V7" />
+						<path d="M10 2v2" /><path d="M14 2v2" /><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /><path d="M6 2v2" />
 					</svg>
 				</a>
 				<a
