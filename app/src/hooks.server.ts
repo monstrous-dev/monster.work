@@ -9,6 +9,7 @@ import { disposeDirectSessions } from '$lib/server/direct';
 import { publish } from '$lib/server/chat';
 import { publishHomeEvent } from '$lib/server/home';
 import { startProcessor, stopProcessor } from '$lib/server/processor';
+import { seedDemo } from '$lib/server/seed-demo';
 import { writeRecapForRun } from '$lib/server/recap';
 import { resetWorkTypeChat } from '$lib/server/work-type-graphs';
 import { setRecapWriter, setRunEventSink, stopAllRuns } from '$lib/server/zeroshot';
@@ -134,7 +135,10 @@ export function assertLoopbackBinding(host: string | undefined): void {
 if (!building && !dev) {
 	assertLoopbackBinding(process.env.HOST);
 	const database = db();
-	getPairingToken(database); // generated at first boot, surfaced at /settings
+	getPairingToken(database);
+	// the demo ships with the app: a real folder, a project, backlog items and sessions — unless
+	// the tests/e2e asked for a bare ledger via MONSTER_NO_DEMO.
+	if (!env.noDemo) seedDemo(database);
 	const orphans = reconcileOrphanRuns(database);
 	if (orphans > 0) console.warn(`[monster.work] ${orphans} run(s) were interrupted by a restart and have been failed.`);
 	// The background processor (ADR-0010): classify, queue, start one run at a time — unless the

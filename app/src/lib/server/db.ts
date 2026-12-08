@@ -7,7 +7,7 @@ import { DELIVERY_LEVELS, ITEM_EVENT_KINDS, STATUSES } from '$lib/types';
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
 const deliveryList = DELIVERY_LEVELS.map((l) => `'${l}'`).join(', ');
@@ -242,6 +242,15 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
 			);
 			ALTER TABLE work_items ADD COLUMN steeringNote TEXT;
 			ALTER TABLE projects ADD COLUMN devCommand TEXT;
+		`
+	},
+	{
+		// The demo project ships with the app and can be hidden from every surface via the
+		// Settings → Demo toggle: hidden = out of the registry, the board, the backlog and the
+		// workbench, without deleting the folder, the items or the sessions.
+		version: 9,
+		sql: `
+			ALTER TABLE projects ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
 		`
 	}
 ];

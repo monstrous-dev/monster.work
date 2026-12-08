@@ -3637,6 +3637,42 @@ details.dep > summary::-webkit-details-marker {
 	font-size: 13px;
 }
 
+/* the form's toggle pills (profile, delivery): the chip recipe at field size */
+.pill-sm {
+	height: 28px;
+	padding: 0 10px;
+	font-size: 12px;
+}
+
+.pill-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+/* the target-project trigger: the chosen project as a chip, the + beside it */
+.project-pick {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+}
+
+.project-chip {
+	flex: 1;
+	min-width: 0;
+	justify-content: flex-start;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.project-chip.is-active {
+	background: hsl(var(--card));
+	border-color: hsl(var(--foreground));
+	color: hsl(var(--foreground));
+}
+
 /* the scope sits in the tabs' band: the same 26px height, so the band is one line */
 .scope .ui-select {
 	width: auto;

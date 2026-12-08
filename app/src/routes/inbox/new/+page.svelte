@@ -10,13 +10,15 @@
 	import Table from '$lib/components/ui/Table.svelte';
 	import RegisterProjectModal from '$lib/components/RegisterProjectModal.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
-	import Select from '$lib/components/ui/Select.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import { statusBadge } from '$lib/components/ui/tones';
 	import { api } from '$lib/client/api';
-	import { DELIVERY_LABEL, DELIVERY_WIRED, profileLabel, statusLabel, timeAgo } from '$lib/client/format';
+	import { DELIVERY_LABEL, profileLabel, statusLabel, timeAgo } from '$lib/client/format';
+	import { composeSpecFields, deriveTitle } from '$lib/spec-fields';
+	import ProjectPicker from '$lib/components/ProjectPicker.svelte';
 	import {
+		DELIVERY_LEVELS,
 		ZEROSHOT_PROFILES,
 		type BoardItem,
 		type DeliveryLevel,
@@ -29,12 +31,18 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 	// Registering a project without leaving the intake: the + button and the 'Register one' link
 	// open the same dialog; a fresh project lands in the Target project select, picked.
 	let registerOpen = $state(false);
+	let pickerOpen = $state(false);
 	let freshProject = $state<ProjectWithInsights | null>(null);
 	const projects = $derived.by(() => {
 		if (!freshProject) return data.projects;
 		const fp = freshProject;
 		return [fp, ...data.projects.filter((p) => p.id !== fp.id)];
 	});
+
+	function pickProject(p: import('$lib/types').ProjectWithInsights) {
+		targetProject = p.path;
+		pickerOpen = false;
+	}
 
 	function onRegistered(registered: import('$lib/types').RegisteredProject) {
 		registerOpen = false;
@@ -45,7 +53,13 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 	}
 
 	let title = $state('');
-	let spec = $state('');
+	// The structured spec (2026-12-08): Goal, Requirements, Criteria — composed into the item's
+	// spec on file/grill. The title is optional: derived from the goal, and the LLM can suggest a
+	// better one later (it lands on the work item).
+	let goal = $state('');
+	let requirements = $state('');
+	let criteria = $state('');
+	let grillNotes = $state('');
 	let targetProject = $state('');
 	let profile = $state<ZeroshotProfile>('default');
 	let deliveryLevel = $state<DeliveryLevel>('leave-local');
@@ -60,7 +74,9 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 	let questions = $state<string[] | null>(null);
 	let answers = $state<string[]>([]);
 
-	const canGrill = $derived(spec.trim().length >= 10 && !grilling && !submitting);
+	const specText = $derived(composeSpecFields({ goal, requirements, criteria }) + (grillNotes.trim() ? `\n\n## Grill notes\n${grillNotes.trim()}` : ''));
+	const canGrill = $derived(specText.trim().length >= 10 && !grilling && !submitting);
+	const filedTitle = $derived(title.trim() || deriveTitle(goal));
 
 	// ——— The backlog page's three tabs (2026-12-08): backlog | new | ideate ———
 	// `?tab=` lives in the address bar like the inbox's and the settings'; the default is the
@@ -114,7 +130,9 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 				return a ? `- ${q}\n  ${a}` : `- ${q} (unanswered)`;
 			})
 			.join('\n');
-		spec = [idea.trim(), ...(qa ? ['## Questions worth answering', qa] : [])].join('\n');
+// the draft lands in the structured fields: the idea is the goal, the Q&A the requirements
+		goal = idea.trim();
+		requirements = qa;
 		if (!title.trim()) {
 			const first = idea.trim().split(/[.!?\n]/)[0] ?? '';
 			title = first.slice(0, 80);
@@ -129,7 +147,7 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 		grilling = true;
 		error = null;
 		try {
-			const r = await api.grill({ title: title || undefined, spec });
+			const r = await api.grill({ title: filedTitle, spec: specText });
 			questions = r.questions;
 			answers = r.questions.map(() => '');
 		} catch (e) {
@@ -143,9 +161,9 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 		if (!questions) return;
 		const kept = questions.flatMap((q, i) => {
 			const a = (answers[i] ?? '').trim();
-			return a ? [`**${q}**\n${a}`] : [];
+			return a ? `**${q}** — ${a}` : [];
 		});
-		if (kept.length > 0) spec = `${spec.trimEnd()}\n\n### Answers from grilling\n\n${kept.join('\n\n')}\n`;
+		if (kept.length > 0) grillNotes = [grillNotes.trim(), ...kept].filter(Boolean).join('\n\n');
 		questions = null;
 		answers = [];
 	}
@@ -163,8 +181,8 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 		error = null;
 		try {
 			const item = await api.createIntake({
-				title,
-				spec,
+				title: filedTitle,
+				spec: specText,
 				targetProject: targetProject || undefined,
 				profile,
 				deliveryLevel,
@@ -294,22 +312,38 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 					<span class="ui-field-label">Title</span>
 					<Input
 						bind:value={title}
-						required
-						minlength={3}
 						maxlength={200}
-						placeholder="Fix the login button on Safari"
+						placeholder="Optional — the agent can draft one from the goal"
+					/>
+					<span class="ui-help">Leave it empty and the goal names the item; the agent can suggest a better one later.</span>
+				</label>
+				<label class="ui-field">
+					<span class="ui-field-label">Goal</span>
+					<Input
+						bind:value={goal}
+						required
+						maxlength={500}
+						placeholder="What should be true when this is done?"
 					/>
 				</label>
 				<label class="ui-field">
-					<span class="ui-field-label">Spec</span>
+					<span class="ui-field-label">Requirements</span>
 					<Textarea
-						bind:value={spec}
-						required
-						minlength={10}
-						rows={8}
+						bind:value={requirements}
+						rows={4}
 						autoGrow
 						class="ui-textarea-mono"
-						placeholder="What is wrong, what should change, how you will know it is fixed."
+						placeholder="One per line — what must be built or changed."
+					/>
+				</label>
+				<label class="ui-field">
+					<span class="ui-field-label">Criteria</span>
+					<Textarea
+						bind:value={criteria}
+						rows={3}
+						autoGrow
+						class="ui-textarea-mono"
+						placeholder="One per line — how you will know it is met."
 					/>
 				</label>
 
@@ -344,39 +378,68 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 			</div>
 
 			<div class="form-col">
-				<label class="ui-field">
+				<div class="ui-field">
 					<span class="ui-field-label">Profile</span>
-					<Select bind:value={profile}>
+					<div class="pill-row" role="group" aria-label="Work type">
 						{#each ZEROSHOT_PROFILES as name (name)}
-							<option value={name}>{name}</option>
+							<button class="run-chip pill-sm" type="button" class:is-active={profile === name} aria-pressed={profile === name} onclick={() => (profile = name)}>
+								{name}
+							</button>
 						{/each}
-					</Select>
+					</div>
 					<span class="ui-help">The zeroshot cluster config. <code>default</code> lets the classifier choose.</span>
-				</label>
-				<label class="ui-field">
+				</div>
+				<div class="ui-field">
 					<span class="ui-field-label">Delivery</span>
-					<Select bind:value={deliveryLevel}>
-						{#each DELIVERY_WIRED as level (level)}
-							<option value={level}>{DELIVERY_LABEL[level]}</option>
+					<div class="pill-row" role="group" aria-label="Delivery level">
+						{#each DELIVERY_LEVELS as level (level)}
+							<button
+								class="run-chip pill-sm"
+								type="button"
+								class:is-active={deliveryLevel === level}
+								aria-pressed={deliveryLevel === level}
+								onclick={() => (deliveryLevel = level)}
+							>
+								{DELIVERY_LABEL[level]}
+							</button>
 						{/each}
-					</Select>
+					</div>
 					<span class="ui-help">
 						How finished work leaves the machine. Push waits for your approval after a passing run, then commits and
 						pushes to the project's upstream.
 					</span>
-				</label>
-				<label class="ui-field">
+				</div>
+				<div class="ui-field">
 					<span class="ui-field-label">Target project</span>
-					<Select bind:value={targetProject}>
-						<option value="">None — decide later</option>
-						{#each projects as p (p.id)}
-							<option value={p.path}>{p.name}</option>
-						{/each}
-					</Select>
+					<div class="pick-anchor project-pick">
+						<button
+							class="run-chip project-chip"
+							type="button"
+							onclick={() => (pickerOpen = !pickerOpen)}
+							aria-expanded={pickerOpen}
+							aria-haspopup="dialog"
+							title={targetProject || 'Choose a registered project'}
+						>
+							{targetProject ? (projects.find((p) => p.path === targetProject)?.name ?? targetProject) : 'None — decide later'}
+						</button>
+						<button
+							class="ui-tool-btn"
+							type="button"
+							onclick={() => (pickerOpen = !pickerOpen)}
+							aria-label="Add or search a project"
+							title="Add a project or search the registry"
+						>
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+								<path d="M12 5v14M5 12h14" />
+							</svg>
+							+
+						</button>
+						<ProjectPicker open={pickerOpen} onpick={pickProject} onclose={() => (pickerOpen = false)} />
+					</div>
 					<span class="ui-help">
-						Optional — work only runs in registered folders. <button class="link-btn" type="button" onclick={() => (registerOpen = true)}>Register one</button> if it is missing.
+						Optional — work only runs in registered folders. Search the ten most recent, or add a new folder.
 					</span>
-				</label>
+				</div>
 
 				{#if data.open.length > 0}
 					{@const statuses = [...new Set(data.open.map((i) => i.status))]}

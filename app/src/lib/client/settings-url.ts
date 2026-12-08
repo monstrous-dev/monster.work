@@ -5,7 +5,7 @@
 /** The six tabs, left to right. `connection` is the default — the job most visits are for. The
     pairing and advanced rows used to be disclosure expanders under Connection; pills in the same
     row say one thing and the panel shows the whole of it. */
-export const SETTINGS_TABS = ['connection', 'pairing', 'checks', 'runtime', 'advanced', 'storage'] as const;
+export const SETTINGS_TABS = ['connection', 'pairing', 'checks', 'runtime', 'advanced', 'storage', 'demo'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 export const DEFAULT_SETTINGS_TAB: SettingsTab = 'connection';
 
@@ -16,7 +16,8 @@ export const SETTINGS_TAB_LABEL: Record<SettingsTab, string> = {
 	checks: 'Checks',
 	runtime: 'Runtime',
 	advanced: 'Advanced',
-	storage: 'Storage'
+	storage: 'Storage',
+	demo: 'Demo'
 };
 
 /** `?tab=` → a tab. Absent, empty or unknown (a stale or mistyped link) is the default — never an error. */

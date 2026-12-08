@@ -9,6 +9,7 @@
 	import Table from '$lib/components/ui/Table.svelte';
 	import Tabs from '$lib/components/ui/Tabs.svelte';
 	import { statusBadge } from '$lib/components/ui/tones';
+	import type { DemoState } from '$lib/types';
 	import SystemCheck from '$lib/components/SystemCheck.svelte';
 	import { ApiError, api, serverAddress, type HealthInfo, type SettingsInfo } from '$lib/client/api';
 	import { timeAgo } from '$lib/client/format';
@@ -74,6 +75,17 @@
 	/** Re-reads the runtime and the liveness bit; the Runtime tab every 5 s, any tab when the person comes back. */
 	let directAccess = $state<'full' | 'files' | 'off'>('full');
 	let directError = $state<string | null>(null);
+	let demo = $state<DemoState>({ seeded: false, visible: false, projectId: null, path: null });
+	let demoBusy = $state(false);
+	let demoError = $state<string | null>(null);
+	async function loadDemo() {
+		try {
+			demo = await api.demoState();
+		} catch (e) {
+			demoError = e instanceof Error ? e.message : String(e);
+		}
+	}
+
 	async function loadDirectAccess() {
 		try {
 			directAccess = (await api.directModeAccess()).directModeAccess;
@@ -103,6 +115,7 @@
 		const every = setInterval(() => {
 			if (tab === 'runtime') void refresh();
 			if (tab === 'runtime') void loadDirectAccess();
+			if (tab === 'demo') void loadDemo();
 		}, 5000);
 		const back = () => {
 			if (document.visibilityState === 'visible') void refresh();
@@ -540,6 +553,39 @@
 					nothing more than "up". There are no accounts: one operator, one machine, one static secret kept in the hosted app's
 					localStorage.
 				</p>
+			</section>
+		{:else if tab === 'demo'}
+			<section class="settings-section" aria-label="The demo project">
+				<span class="kicker">The demo project</span>
+				<div class="kv-line demo-line">
+					<Switch
+						aria-label="Show the demo project"
+						checked={demo.visible}
+						onchange={async (e) => {
+							const checked = (e.currentTarget as HTMLInputElement).checked;
+							demoBusy = true;
+							try {
+								demo = await api.setDemoVisible(checked);
+								await invalidateAll();
+							} catch (e) {
+								demoError = e instanceof Error ? e.message : String(e);
+							} finally {
+								demoBusy = false;
+							}
+						}}
+					/>
+					<span class="muted">{demo.visible ? 'shown everywhere' : 'hidden'}</span>
+				</div>
+				<p class="kv-help">
+					The demo ships with the app: a real git-inited folder{#if demo.path}
+					(<span class="mono" title={demo.path}>{demo.path}</span>){/if}, three backlog items in the structured
+					Goal / Requirements / Criteria shape, and two direct sessions with recorded turns. Hidden means every
+					surface stops listing it — nothing is deleted, and the folder stays on disk.
+				</p>
+				{#if demoError}<p class="kv-help is-bad">{demoError}</p>{/if}
+				{#if !demo.seeded}
+					<p class="kv-help">This ledger predates the demo — it was never seeded here.</p>
+				{/if}
 			</section>
 		{/if}
 

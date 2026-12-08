@@ -32,8 +32,9 @@ function toProject(r: Row): RegisteredProject {
 	return { id: num(r.id), name: str(r.name), path: str(r.path), devCommand: r.devCommand === null ? null : str(r.devCommand), createdAt: str(r.createdAt) };
 }
 
-export function listProjects(database: DatabaseSync = db()): RegisteredProject[] {
-	return database.prepare('SELECT * FROM projects ORDER BY name COLLATE NOCASE').all().map(toProject);
+export function listProjects(database: DatabaseSync = db(), includeHidden = false): RegisteredProject[] {
+	const where = includeHidden ? '' : 'WHERE hidden = 0';
+	return database.prepare(`SELECT * FROM projects ${where} ORDER BY name COLLATE NOCASE`).all().map(toProject);
 }
 
 export function isRegisteredProject(target: string, database: DatabaseSync = db()): boolean {
@@ -97,7 +98,9 @@ export function deleteProject(
  * normalized on both sides: the registry stores forward slashes, items may say either.
  */
 export function registeredScopeSQL(alias = 'w'): string {
-	return `(${alias}.targetProject IS NULL OR REPLACE(${alias}.targetProject, '\\', '/') COLLATE NOCASE IN (SELECT REPLACE(path, CHAR(92), '/') FROM projects))`;
+	// registered AND visible: a hidden project (the demo, via Settings → Demo) drops out of the
+	// board, the backlog, the feed and the counts without its data being touched.
+	return `(${alias}.targetProject IS NULL OR REPLACE(${alias}.targetProject, '\\', '/') COLLATE NOCASE IN (SELECT REPLACE(path, CHAR(92), '/') FROM projects WHERE hidden = 0))`;
 }
 
 // ——— insights: what each registered project's ledger says ———

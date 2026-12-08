@@ -34,6 +34,8 @@ const schema = z.object({
 	MONSTER_NO_PROCESSOR: z.enum(['1', 'true', '0', 'false']).optional(),
 	/** A test seam: the built server also serves its pages (e2e only). Never set it for a real run — the UI lives at app.monster.work. */
 	MONSTER_LOCAL_UI: z.enum(['1', 'true', '0', 'false']).optional(),
+	/** Set by tests and e2e: the demo project does not seed. A real run ships with it. */
+	MONSTER_NO_DEMO: z.enum(['1', 'true', '0', 'false']).optional(),
 	/** A test seam (chief's CHIEF_FAKE_CHAT): the work-type process chat answers from a script — add-reviewer | invalid | plain. */
 	MONSTER_FAKE_CHAT: z.enum(['add-reviewer', 'invalid', 'plain']).optional()
 });
@@ -55,6 +57,8 @@ export interface MonsterEnv {
 	fakeChat: 'add-reviewer' | 'invalid' | 'plain' | null;
 	/** True only when MONSTER_LOCAL_UI is set (e2e). The local server is API-only otherwise. */
 	localUi: boolean;
+	/** True when MONSTER_NO_DEMO is set — the demo project never seeds (tests, e2e). */
+	noDemo: boolean;
 }
 
 /** Validate a raw environment (exported so tests can feed it fixtures). */
@@ -75,7 +79,8 @@ export function parseEnv(src: NodeJS.ProcessEnv): MonsterEnv {
 		appOrigin: parsed.APP_ORIGIN ?? null,
 		noProcessor: parsed.MONSTER_NO_PROCESSOR === '1' || parsed.MONSTER_NO_PROCESSOR === 'true',
 		fakeChat: parsed.MONSTER_FAKE_CHAT ?? null,
-		localUi: parsed.MONSTER_LOCAL_UI === '1' || parsed.MONSTER_LOCAL_UI === 'true'
+		localUi: parsed.MONSTER_LOCAL_UI === '1' || parsed.MONSTER_LOCAL_UI === 'true',
+		noDemo: parsed.MONSTER_NO_DEMO === '1' || parsed.MONSTER_NO_DEMO === 'true'
 	};
 }
 

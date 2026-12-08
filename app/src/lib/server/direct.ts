@@ -57,8 +57,12 @@ function toSessionRow(r: Row): DirectSessionRow {
 }
 
 export function listDirectSessions(projectId: number, database: DatabaseSync = db()): DirectSessionRow[] {
+	// a hidden project (the demo, via Settings → Demo) keeps its sessions but the surface is gone
 	return database
-		.prepare('SELECT * FROM direct_sessions WHERE projectId = ? ORDER BY lastUsedAt DESC, id DESC')
+		.prepare(
+			`SELECT ds.* FROM direct_sessions ds JOIN projects p ON p.id = ds.projectId
+		 WHERE ds.projectId = ? AND p.hidden = 0 ORDER BY ds.lastUsedAt DESC, ds.id DESC`
+		)
 		.all(projectId)
 		.map(toSessionRow);
 }
@@ -219,6 +223,12 @@ export async function acquireDirectSession(
 	if (cached) return cached.session;
 	const projectPath = getProjectPath(row.projectId, database);
 	if (!projectPath) throw new ChatError(404, 'the project for this session no longer exists');
+	const hidden = database.prepare('SELECT hidden FROM projects WHERE id = ?').get(row.projectId) as
+		| { hidden: number }
+		| undefined;
+	if (hidden && Number(hidden.hidden) === 1) {
+		throw new ChatError(403, 'the demo project is hidden — show it again in Settings → Demo');
+	}
 	const { session, manager } = await createDirectSession(projectPath, row.sessionFile, access, home);
 	const file = manager.getSessionFile() || row.sessionFile;
 	live.set(row.key, { session, file });

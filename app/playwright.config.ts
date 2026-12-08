@@ -36,6 +36,7 @@ export default defineConfig({
 			HOST: '127.0.0.1',
 			MONSTER_WORK_HOME: path.resolve('e2e/.ledger'),
 			MONSTER_NO_PROCESSOR: '1',
+			MONSTER_NO_DEMO: '1',
 			// the e2e journeys drive the pages; a real run is API-only
 			MONSTER_LOCAL_UI: '1',
 			APP_ORIGIN: 'http://127.0.0.1:47291'

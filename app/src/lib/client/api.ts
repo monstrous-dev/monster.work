@@ -5,6 +5,7 @@ import type {
 	ChatMessage,
 	DeliveryLevel,
 	DeliveryResult,
+	DemoState,
 	DevServerState,
 	DirectSessionRow,
 	HarnessInfo,
@@ -545,5 +546,9 @@ export const api = {
 	/** The system check; `fresh` bypasses the server's 30 s cache. */
 	capabilities: (opts: RequestOptions & { fresh?: boolean } = {}) =>
 		get<CapabilityReport>(`/api/capabilities${opts.fresh ? '?fresh=1' : ''}`, opts),
-	regenerateToken: (opts: RequestOptions = {}) => post<{ token: string }>('/api/settings/token', {}, opts)
+	regenerateToken: (opts: RequestOptions = {}) => post<{ token: string }>('/api/settings/token', {}, opts),
+	/** The demo project's state (Settings → Demo): seeded, visible, and where its folder lives. */
+	demoState: (opts: RequestOptions = {}) => get<DemoState>('/api/demo', opts),
+	setDemoVisible: (visible: boolean, opts: RequestOptions = {}) =>
+		post<DemoState>('/api/demo', { visible }, opts),
 };

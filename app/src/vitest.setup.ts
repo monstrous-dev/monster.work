@@ -19,6 +19,8 @@ const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'monster-work-test-'));
 process.env.MONSTER_WORK_HOME ??= HOME;
 // The background processor is never started by a test (hooks.server.ts honours the seam).
 process.env.MONSTER_NO_PROCESSOR ??= '1';
+// the demo project never seeds under test — the suites assert on their own fixtures
+process.env.MONSTER_NO_DEMO ??= '1';
 
 afterAll(async () => {
 	// Windows refuses to delete a file that is still open: close the singleton first, and never

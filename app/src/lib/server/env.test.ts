@@ -28,7 +28,8 @@ describe('parseEnv', () => {
 			appOrigin: null,
 			noProcessor: false,
 			fakeChat: null,
-			localUi: false
+			localUi: false,
+			noDemo: false
 		});
 	});
 

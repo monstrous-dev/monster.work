@@ -222,6 +222,14 @@ export interface ProjectEvent {
 	createdAt: string;
 }
 
+/** The demo project's state (Settings → Demo). It ships with the app; hidden = out of every surface. */
+export interface DemoState {
+	seeded: boolean;
+	visible: boolean;
+	projectId: number | null;
+	path: string | null;
+}
+
 /** The dev-server chip's state (the workbench spec §11.4) — plus its log tail. */
 export interface DevServerState {
 	id: number;
