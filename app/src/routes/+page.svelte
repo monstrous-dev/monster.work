@@ -497,6 +497,7 @@ import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 			{/if}
 
 			{#each lines as line (line.key)}
+				{#if line.role !== 'assistant' || line.content.trim().length > 0}
 				<div class="msg m-{line.role}">
 					{#if line.role === 'assistant'}
 						<!-- the turn's header row: the role label, then the copy affordance at the far end -->
@@ -515,6 +516,7 @@ import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 						<p class="msg-body">{line.content}</p>
 					{/if}
 				</div>
+				{/if}
 			{/each}
 
 			{#if chips.length > 0}

@@ -182,10 +182,12 @@
 		<Card kicker="Conversation" class="chat-card">
 			<div class="chat-log" bind:this={logEl} aria-live="polite">
 				{#each lines as line (line.key)}
+					{#if line.role !== 'assistant' || line.content.trim().length > 0}
 					<div class="msg m-{line.role}">
 						<span class="msg-role">{line.role === 'user' ? 'you' : 'chief'}</span>
 						<p class="msg-body">{line.content}</p>
 					</div>
+					{/if}
 				{/each}
 				{#if runLog.length}
 					<pre class="chat-runlog">{runLog.join('\n')}</pre>

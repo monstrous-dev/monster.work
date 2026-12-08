@@ -569,9 +569,9 @@
 		flex-direction: column;
 		/* the managed transcript's rhythm: 24px between turns, no box around it; the same right
 	   gutter as the other chat surfaces keeps the mono text off the scrollbar edge */
-		gap: 24px;
+		gap: 20px;
 		overflow-y: auto;
-		padding: 0 var(--sp-5) var(--sp-4);
+		padding: 0 var(--sp-5) var(--sp-4) 14px;
 		scrollbar-width: thin;
 	}
 	.bench-greeting {

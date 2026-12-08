@@ -32,7 +32,7 @@ Call log:
   - navigation:
     - link "Chief":
       - /url: /
-    - link "Inbox, 48 unread":
+    - link "Inbox, 50 unread":
       - /url: /inbox
       - text: Inbox
     - link "New item":
