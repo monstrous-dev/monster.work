@@ -2975,13 +2975,19 @@ details.dep > summary::-webkit-details-marker {
 /* the empty state floats centered in the transcript's slack — greeting pins the top, the ask
    block takes the middle, the composer rests at the foot; no dead band between the suggestion
    rows and the composer (grouping audit 2026-12-06). Its headline is the page title's size. */
+/* The empty state sits directly under the greeting card at the system's default rhythm: the
+   log's 24px flex gap is the whole space between the two (the greeting's own bottom margin is
+   zeroed in this state) — no vertical-centering slack above the composer. */
+.home-log:has(.home-empty) .home-greeting {
+	margin-bottom: 0;
+}
+
 .home-empty {
-	margin-block: auto;
 	display: grid;
 	gap: var(--sp-3);
 	justify-items: start;
 	width: 100%;
-	padding: var(--sp-4) 0;
+	padding: 0 0 var(--sp-4);
 }
 
 .home-empty h1,

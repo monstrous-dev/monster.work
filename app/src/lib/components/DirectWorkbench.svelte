@@ -310,12 +310,14 @@
 </script>
 
 {#if !active}
-	<!-- The arm card: direct mode's one explicit gate (spec §11.2) -->
-	<div class="arm">
-		<h2 class="arm-title">Enable direct mode for {project.name}?</h2>
-		<p class="arm-copy">
+	<!-- The arm card: direct mode's one explicit gate (spec §11.2), pinned to the top in the
+	     greeting card's exact figure — kicker, one line, the copy, the one verb. -->
+	<div class="home-greeting arm">
+		<div class="kicker">{project.name}</div>
+		<h1>Enable direct mode.</h1>
+		<p class="muted">
 			Direct mode lets the agent read, edit and run code in <span class="mono">{project.path}</span>. Work happens on
-			this machine, immediately, without approval gates. Enable for this project?
+			this machine, immediately, without approval gates.
 		</p>
 		<div class="arm-actions">
 			<Button type="button" onclick={arm}>Enable direct mode</Button>
@@ -432,22 +434,8 @@
 {/if}
 
 <style>
-	.arm {
-		border: 1px solid hsl(var(--border));
-		border-radius: 12px;
-		padding: 18px;
-		margin: auto 0;
-	}
-	.arm-title {
-		margin: 0 0 8px;
-		font-size: 17px;
-	}
-	.arm-copy {
-		font-size: 13.5px;
-		color: hsl(var(--muted-foreground));
-	}
 	.arm-actions {
-		margin-top: 12px;
+		margin-top: 14px;
 	}
 	.bench-head {
 		display: flex;
