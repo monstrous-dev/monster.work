@@ -398,7 +398,7 @@
 					data-tip={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
 				>
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-						<path d="M9 6l6 6-6 6" />
+						{#if railCol.open}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m8 9 3 3-3 3" />{:else}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />{/if}
 					</svg>
 				</button>
 			</div>
@@ -413,7 +413,7 @@
 				data-tip="Show the sidebar"
 			>
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-					<path d="M15 6l-6 6 6 6" />
+					<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />
 				</svg>
 			</button>
 		{/if}
