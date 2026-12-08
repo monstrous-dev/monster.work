@@ -227,7 +227,7 @@
 				</a>
 				<a
 					class="rail-item"
-					href={resolve('/inbox/new')}
+					href={resolve('/inbox/new?tab=new')}
 					aria-current={current === '/inbox/new' ? 'page' : undefined}
 					aria-label="New item"
 					data-tip="New item"

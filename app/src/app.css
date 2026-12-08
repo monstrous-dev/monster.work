@@ -1193,6 +1193,73 @@ html[data-theme='dark'] {
 	transform: translateX(-50%) scale(1);
 }
 
+/* ——— the accordion: the card's shell with a summary that stands alone when folded ——— */
+.ui-accordion {
+	padding: 12px;
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius);
+	background: hsl(var(--card));
+}
+
+.ui-accordion-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 24px;
+	cursor: pointer;
+	list-style: none;
+	color: hsl(var(--muted-foreground));
+}
+
+.ui-accordion-head::-webkit-details-marker {
+	display: none;
+}
+
+.ui-accordion-head:hover {
+	color: hsl(var(--foreground));
+}
+
+.ui-accordion-head:focus-visible {
+	outline: 2px solid hsl(var(--ring));
+	outline-offset: 2px;
+	border-radius: var(--radius-sm);
+}
+
+/* the kicker row, verbatim from the card recipe */
+.ui-accordion-kicker {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font: 500 11px/1 var(--font-mono);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.ui-accordion-kicker :global(svg),
+.ui-accordion-kicker svg {
+	width: 13px;
+	height: 13px;
+	flex: none;
+}
+
+.ui-accordion-chev {
+	margin-left: auto;
+	width: 13px;
+	height: 13px;
+	flex: none;
+	transition: transform 0.15s ease;
+}
+
+.ui-accordion[open] .ui-accordion-chev {
+	transform: rotate(180deg);
+}
+
+/* expanded, the body sits 8px under the header — the card kicker's own spacing token */
+.ui-accordion[open] .ui-accordion-body {
+	margin-top: 8px;
+	min-width: 0;
+}
+
 /* ——— dialog / sheet shell (overlay 80% black, content scales 0.97 → 1 in 150ms) ——— */
 
 .ui-overlay {
@@ -4140,6 +4207,36 @@ details.recap[open] > summary {
 
 .link-btn:hover {
 	color: hsl(var(--muted-foreground));
+}
+
+/* the backlog page's tabs and panel: the same 24px rhythm the settings panel keeps */
+.backlog-tabs {
+	margin-top: var(--sp-6);
+}
+
+.backlog-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	margin-top: var(--sp-6);
+	min-width: 0;
+}
+
+.ideate-answer {
+	width: 100%;
+	max-width: 60ch;
+	margin-top: 6px;
+	padding: 6px 8px;
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius-sm);
+	background: hsl(var(--muted) / 0.4);
+	font: 400 13px/1.5 var(--font-sans);
+	color: hsl(var(--foreground));
+}
+
+.ideate-answer:focus-visible {
+	outline: 2px solid hsl(var(--ring));
+	outline-offset: 1px;
 }
 
 /* intake: the page is a workspace that reaches the floor — the form card fills the height with its
