@@ -2800,6 +2800,149 @@ details.dep > summary::-webkit-details-marker {
 	white-space: pre-wrap;
 }
 
+/* ——— the segmented switch (the workbench's direct | managed) — the design-system recipe ——— */
+.ui-segment {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid hsl(var(--border));
+	border-radius: 999px;
+	background: hsl(var(--muted) / 0.4);
+}
+
+.ui-segment-side {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	border: 0;
+	background: transparent;
+	border-radius: 999px;
+	padding: 5px 14px;
+	font: 500 12.5px/1 var(--font-sans);
+	color: hsl(var(--muted-foreground));
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 0.15s,
+		color 0.15s;
+}
+
+.ui-segment-side:hover {
+	color: hsl(var(--foreground));
+}
+
+.ui-segment-side:focus-visible {
+	outline: 2px solid hsl(var(--ring));
+	outline-offset: 2px;
+}
+
+.ui-segment-side.is-active {
+	background: hsl(var(--primary));
+	color: hsl(var(--primary-foreground));
+}
+
+/* the unread dot rides INSIDE a side (the mailbox pattern), square like every other mark */
+.ui-segment-unread {
+	flex: none;
+	width: 5px;
+	height: 5px;
+	border-radius: 1px;
+	background: currentColor;
+}
+
+/* ——— the project picker popover (the switch's search-ahead dropdown) ——— */
+.pick-pop {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 0;
+	z-index: 30;
+	width: min(420px, calc(100vw - 32px));
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius);
+	background: hsl(var(--card));
+	box-shadow: 0 8px 24px hsl(var(--foreground) / 0.08);
+	padding: 10px;
+}
+
+.pick-search {
+	width: 100%;
+}
+
+.pick-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 10px 0 4px;
+}
+
+.pick-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	max-width: 100%;
+	border: 1px solid hsl(var(--border));
+	border-radius: 999px;
+	background: var(--tag-bg);
+	color: var(--tag);
+	padding: 4px 10px;
+	font: 400 12px/1.2 var(--font-sans);
+	cursor: pointer;
+	text-align: left;
+	transition:
+		border-color 0.15s,
+		color 0.15s;
+}
+
+.pick-chip:hover {
+	border-color: hsl(var(--primary));
+	color: hsl(var(--foreground));
+}
+
+.pick-chip:focus-visible {
+	outline: 2px solid hsl(var(--ring));
+	outline-offset: 2px;
+}
+
+.pick-chip-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pick-chip-path {
+	flex: none;
+	font: 400 10px/1.2 var(--font-mono);
+	opacity: 0.6;
+}
+
+.pick-empty {
+	font-size: 12.5px;
+	color: hsl(var(--muted-foreground));
+	padding: 8px 2px;
+}
+
+.pick-foot {
+	border-top: 1px solid hsl(var(--border));
+	margin-top: 8px;
+	padding-top: 8px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.pick-hint {
+	font-size: 11px;
+	color: hsl(var(--muted-foreground));
+}
+
+.switch-anchor {
+	position: relative;
+	display: inline-flex;
+}
+
 /* the workbench's slim top bar: the date kicker left, the direct|managed switch right */
 .home-top {
 	display: flex;

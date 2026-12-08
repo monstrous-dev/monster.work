@@ -74,7 +74,11 @@ describe('startDevServer — the whole flow over a temp database, child mocked',
 		const database = freshDb();
 		const projectId = newProjectWithCommand(database, 'Web', 'npm run dev -- --port {{port}}');
 		const child = fakeChild(4242) as unknown as ChildProcess;
-		const run = vi.fn(() => child);
+		let sent = '';
+		const run = vi.fn((cmd: string) => {
+			sent = cmd;
+			return child;
+		});
 		const spawnDeps = { run: run as unknown as typeof spawn };
 		const row = await startDevServer(projectId, {
 			database,
@@ -82,7 +86,7 @@ describe('startDevServer — the whole flow over a temp database, child mocked',
 			waitForUrl: async () => 'http://127.0.0.1:47000/'
 		});
 		expect(run).toHaveBeenCalledTimes(1);
-		expect(run.mock.calls[0]?.[0]).toContain('--port 47000');
+		expect(sent).toContain('--port 47000');
 		expect(row.status).toBe('running');
 		expect(row.pid).toBe(4242);
 		expect(row.url).toBe('http://127.0.0.1:47000/');

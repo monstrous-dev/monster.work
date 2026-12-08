@@ -13,6 +13,7 @@
 	import Rail from '$lib/components/Rail.svelte';
 	import SessionDrawer from '$lib/components/SessionDrawer.svelte';
 	import ModeSwitch from '$lib/components/ModeSwitch.svelte';
+	import ProjectPicker from '$lib/components/ProjectPicker.svelte';
 	import DirectWorkbench from '$lib/components/DirectWorkbench.svelte';
 	import PreviewStrip from '$lib/components/PreviewStrip.svelte';
 	import RunOutcomeCard from '$lib/components/RunOutcomeCard.svelte';
@@ -68,6 +69,7 @@
 	// away — the mailbox pattern, one dot per side.
 	let mode = $state<'managed' | 'direct'>('managed');
 	let previewProject = $state<RegisteredProject | null>(null);
+	let pickerOpen = $state(false);
 	let directBusy = $state(false);
 	let unreadDirect = $state(false);
 	let unreadManaged = $state(false);
@@ -78,8 +80,19 @@
 		if (mode === 'direct' && directBusy) unreadDirect = true;
 		if (mode === 'managed' && busy) unreadManaged = true;
 		mode = next;
-		if (mode === 'direct') unreadDirect = false;
-		else unreadManaged = false;
+		if (mode === 'direct') {
+			unreadDirect = false;
+			// Direct needs a project: switching without one opens the picker (search-ahead +
+			// recent chips + browse for a new folder), right under the switch.
+			if (!previewProject) pickerOpen = true;
+		} else {
+			unreadManaged = false;
+		}
+	}
+
+	function pickProject(p: RegisteredProject) {
+		previewProject = p;
+		pickerOpen = false;
 	}
 	/** publicId -> title, so a /work/<id> the conductor writes reads as the item's name. */
 	let titles = $state<Record<string, string>>({});
@@ -417,15 +430,20 @@
 	<section class="home-main" aria-label="Chief">
 		<div class="home-top">
 			<span class="kicker">{mode === 'direct' && previewProject ? `direct · ${previewProject.name}` : greetingKicker}</span>
-			<ModeSwitch {mode} unreadDirect={unreadDirect} unreadManaged={unreadManaged} onswitch={switchMode} />
+			<div class="switch-anchor">
+				<ModeSwitch {mode} unreadDirect={unreadDirect} unreadManaged={unreadManaged} onswitch={switchMode} />
+				{#if mode === 'direct' && !previewProject}
+					<ProjectPicker open={pickerOpen} onpick={pickProject} onclose={() => (pickerOpen = false)} />
+				{/if}
+			</div>
 		</div>
 
 		{#if mode === 'direct' && previewProject}
 			<DirectWorkbench project={previewProject} onbusychange={(b) => (directBusy = b)} />
 		{:else if mode === 'direct'}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a11y lint only -->
-			<PreviewStrip project={previewProject} onproject={(p) => (previewProject = p)} />
-			<div class="arm-hint muted">Direct mode works inside one project. Pick the project to preview, then enable direct mode.</div>
+			<div class="arm-hint muted">
+				Direct mode works inside one project. Pick it above — or browse for a new folder — and the session starts.
+			</div>
 		{:else}
 			<!-- svelte-ignore a11y_no_static_element_interactions (delegated: the targets are the notes, each its own focusable control) -->
 			<div class="home-log" bind:this={logEl} aria-live="polite" onclick={logClick} onkeydown={logKeys}>
