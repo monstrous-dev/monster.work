@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T18:19:03.507Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T18:35:06.989Z.
 
 ## Recent Decisions
 
@@ -69,6 +69,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T18
 
 ## Recent Learnings — development patterns
 
+- [Popovers need a positioned anchor element](learnings/popovers-need-a-positioned-anchor-element.md) — Popover/absolute positioning in this UI falls back to the nearest positioned ancestor. `.switch-anchor` (home) has `position: relative`, but… (2026-12-08)
 - [max-width: 0 column clamp hides cell content](learnings/max-width-0-column-clamp-hides-cell-content.md) — The settings runtime page used `max-width: 0` on the RUN column (presumably with overflow/ellipsis) to force truncation, which clamps the ce… (2026-12-08)
 - [Playwright reuseExistingServer serves a stale build — rebuild + kill port before visual audits](learnings/playwright-reuseexistingserver-serves-a-stale-build-rebuild-.md) — **Discovery (2026-12-08 gauntlet):** `app/playwright.config.ts` uses `reuseExistingServer: !process.env.CI` with `webServer.command: 'node b… (2026-12-08)
 - [Storage demo row FAIL was an unlabeled toggle](learnings/storage-demo-row-fail-was-an-unlabeled-toggle.md) — In the storage surface demo, the toggle lacked a `Visibility` label and legible state words; this was its only FAIL in the 15/18 score and w… (2026-12-08)
@@ -88,7 +89,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T18
 - [SSE allowlist gate needs ?token= support](learnings/sse-allowlist-gate-needs-token-support.md) — The approval-gate's SSE allowlist required adding the direct chat route specifically so it can authenticate via `?token=` query param. (2026-12-08)
 - [SDK tools allowlist controls file access](learnings/sdk-tools-allowlist-controls-file-access.md) — The pi SDK supports a `tools` allowlist on sessions; restricting `files` access is simply `tools: ['read','edit','write']` — cleaner than ha… (2026-12-08)
 - [AgentSession hides its session manager](learnings/agentsession-hides-its-session-manager.md) — `AgentSession` does not expose its session manager, so code that needs to record files must obtain it from the factory at creation time and … (2026-12-08)
-- [HTTPS app cannot iframe a local http dev server](learnings/https-app-cannot-iframe-a-local-http-dev-server.md) — An https page can't iframe a local http server (mixed content), so the in-app server preview uses top-level loopback navigation to open the … (2026-12-08)
 
 ## Architecture
 

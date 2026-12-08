@@ -1442,8 +1442,15 @@ html[data-theme='dark'] {
 
 .shell {
 	display: grid;
-	grid-template-columns: 56px minmax(0, 1fr);
+	/* 68px: the rail breathes without losing its slim column feel */
+	grid-template-columns: 68px minmax(0, 1fr);
 	min-height: 100vh;
+	/* the rail's minimise slides BOTH the column and the rail itself — one motion, no JS */
+	transition: grid-template-columns 0.3s ease;
+}
+
+.shell.is-rail-closed {
+	grid-template-columns: 0px minmax(0, 1fr);
 }
 
 /* the icon rail: the reference's own shell — mark, four places, the toggle at the foot */
@@ -1458,6 +1465,65 @@ html[data-theme='dark'] {
 	padding: var(--sp-3) 0;
 	border-right: 1px solid hsl(var(--border));
 	background: hsl(var(--background));
+	transition:
+		transform 0.3s ease,
+		opacity 0.3s ease,
+		/* visibility flips AFTER the slide so the hidden rail leaves tab order and hit-testing
+		   only once it is really gone — while it animates it stays reachable */
+		visibility 0s 0.3s;
+}
+
+.shell.is-rail-closed .rail-shell {
+	transform: translateX(-100%);
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+/* the minimise control, same recipe as a rail item; the chevron flips with the state */
+.rail-collapse {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border-radius: var(--radius-sm);
+	color: hsl(var(--muted-foreground));
+	background: none;
+	border: 0;
+	cursor: pointer;
+	transition:
+		background-color 0.15s,
+		color 0.15s;
+}
+
+.rail-collapse:hover {
+	background: hsl(var(--accent));
+	color: hsl(var(--foreground));
+}
+
+/* the slim handle that rides the left edge while the rail is away */
+.rail-handle {
+	position: fixed;
+	left: 10px;
+	top: 14px;
+	z-index: 40;
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius-sm);
+	background: hsl(var(--card));
+	color: hsl(var(--muted-foreground));
+	cursor: pointer;
+	box-shadow: 0 4px 12px hsl(var(--foreground) / 0.08);
+	transition:
+		background-color 0.15s,
+		color 0.15s;
+}
+
+.rail-handle:hover {
+	color: hsl(var(--foreground));
 }
 
 .rail-mark {
@@ -1633,6 +1699,21 @@ main {
 
 	.rail-foot {
 		margin-top: 0;
+	}
+
+	.rail-collapse,
+	.rail-handle {
+		display: none;
+	}
+
+	.shell.is-rail-closed {
+		grid-template-columns: 1fr;
+	}
+
+	.shell.is-rail-closed .rail-shell {
+		transform: none;
+		opacity: 1;
+		pointer-events: auto;
 	}
 
 	main {

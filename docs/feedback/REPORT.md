@@ -226,3 +226,17 @@ Verification: `npm run build` clean, svelte-check 0/0, 542 vitest tests green, e
 ## Next
 
 1. Commit, push, Railway deploy, verify the live chunk.
+
+
+## Post-bar round — 2026-12-08 later same day
+
+Two usability fixes outside the scorecard, both deployed:
+
+- **Project picker anchor**: the + beside Target project had no positioned ancestor, so the
+  popover opened a scroll below the fold; `.project-pick` now anchors it (commit daf4b55,
+  verified in a live viewport capture).
+- **Collapsible sidebar**: the rail widens 56→68px and minimises with a slide — the grid column
+  and the rail translate together (one 0.3s ease), a slim handle rides the left edge to slide it
+  back, the state persists in localStorage, the hidden rail leaves tab order after the slide
+  (`visibility` flips at transition-end), and the control is desktop-only (mobile keeps its top
+  bar). Verified cycle: close → 1px + unreachable, handle → 68px, persisted.

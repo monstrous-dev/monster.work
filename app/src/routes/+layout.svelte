@@ -92,6 +92,25 @@
 	// page is reached from the inbox and leads back to it, so it lights the inbox icon; the conductor
 	// home lights its own. Exactly one icon is ever lit.
 	const path = $derived(page.url.pathname.slice(base.length) || '/');
+
+	// The sidebar's own state: open by default, remembered across sessions. The slide in/out is
+	// CSS (width + translateX, one transition) — no JS animation, so it stays smooth on any page.
+	let railOpen = $state(true);
+	$effect(() => {
+		try {
+			if (localStorage.getItem('monster.rail') === 'closed') railOpen = false;
+		} catch {
+			// storage unavailable (private mode): the default open state simply does not persist
+		}
+	});
+	function toggleRail() {
+		railOpen = !railOpen;
+		try {
+			localStorage.setItem('monster.rail', railOpen ? 'open' : 'closed');
+		} catch {
+			// storage unavailable: the rail just does not remember
+		}
+	}
 	const current = $derived(
 		path === '/'
 			? '/'
@@ -166,11 +185,12 @@
 </svelte:head>
 
 {#if paired}
-	<div class="shell">
+	<div class="shell" class:is-rail-closed={!railOpen}>
 		<!-- The Midday shell: a left icon rail (mark, the four places, the toggle at the foot) beside a
 		     full-bleed canvas. Every destination is an icon with a tooltip; the inbox carries its unread
-		     count as a small square. -->
-		<aside class="rail-shell" aria-label="Primary">
+		     count as a small square. The rail slides out of view on minimise and a slim handle at the
+		     left edge slides it back. -->
+		<aside class="rail-shell" class:is-closed={!railOpen} aria-label="Primary">
 			<a class="rail-mark" href={resolve('/')} aria-label="monster.work — Chief" title="monster.work">
 				<span class="rail-mark-glyph" aria-hidden="true">
 					<svg
@@ -347,9 +367,50 @@
 				</a>
 			</nav>
 			<div class="rail-foot">
+				<button
+					class="rail-collapse"
+					type="button"
+					onclick={toggleRail}
+					aria-expanded={railOpen}
+					aria-label={railOpen ? 'Hide the sidebar' : 'Show the sidebar'}
+					data-tip={railOpen ? 'Hide the sidebar' : 'Show the sidebar'}
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						{#if railOpen}<path d="M15 6l-6 6 6 6" />{:else}<path d="M9 6l6 6-6 6" />{/if}
+					</svg>
+				</button>
 				<ThemeToggle compact />
 			</div>
 		</aside>
+		{#if !railOpen}
+			<button
+				class="rail-handle"
+				type="button"
+				onclick={toggleRail}
+				aria-label="Show the sidebar"
+				data-tip="Show the sidebar"
+			>
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.75"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M9 6l6 6-6 6" />
+				</svg>
+			</button>
+		{/if}
 		<main>
 			{@render children()}
 		</main>
