@@ -3454,6 +3454,43 @@ details.dep > summary::-webkit-details-marker {
 	color: hsl(var(--muted-foreground));
 }
 
+/* a zero row recedes whole: its label dims with its number, so the live facts
+   (errors, unread) keep the column's contrast — Prägnanz on the board */
+.rail-table tr.is-zero-row th a {
+	color: hsl(var(--muted-foreground));
+}
+
+/* the reference module: the three accordions share one border — rows lose their own shells
+   and divide by hairlines (common region: six boxed cards became three true modules) */
+.rail-ref {
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius);
+	background: hsl(var(--card));
+	overflow: hidden;
+}
+
+.rail-ref .ui-accordion {
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+}
+
+.rail-ref .ui-accordion + .ui-accordion {
+	border-top: 1px solid hsl(var(--border));
+}
+
+/* the live module's two sections divide by a hairline, not two borders */
+.rail-live-sec > .kicker {
+	display: block;
+	margin-bottom: 6px;
+}
+
+.rail-live-sec + .rail-live-sec {
+	margin-top: 10px;
+	padding-top: 10px;
+	border-top: 1px solid hsl(var(--border));
+}
+
 .rail-row {
 	display: flex;
 	justify-content: space-between;
