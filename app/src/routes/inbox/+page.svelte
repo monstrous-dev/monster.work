@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 	import { resolve } from '$app/paths';
 	import { onMount, tick } from 'svelte';
 	import Alert from '$lib/components/ui/Alert.svelte';
@@ -218,7 +219,7 @@
 		</div>
 	</div>
 
-	<div class="workspace">
+	<div class="workspace" class:is-railcol-closed={!railCol.open}>
 		<!-- the list column: the table card, then the processor module 12px under it. The card ends
 		     where its rows end (S5); nothing inside it is pinned to a floor -->
 		<div class="list-col">
@@ -387,7 +388,34 @@
 		</div>
 
 		<aside class="rail-col" aria-label="Runs, shortcuts and recent activity">
+			<div class="rail-col-bar">
+				<button
+					class="rail-col-toggle"
+					type="button"
+					onclick={toggleRailCol}
+					aria-expanded={railCol.open}
+					aria-label={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
+					data-tip={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
+				>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M9 6l6 6-6 6" />
+					</svg>
+				</button>
+			</div>
 			<Rail active={tab} compact {recent} showBoard={false} />
 		</aside>
+		{#if !railCol.open}
+			<button
+				class="rail-col-handle"
+				type="button"
+				onclick={toggleRailCol}
+				aria-label="Show the sidebar"
+				data-tip="Show the sidebar"
+			>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M15 6l-6 6 6 6" />
+				</svg>
+			</button>
+		{/if}
 	</div>
 </div>

@@ -1442,15 +1442,8 @@ html[data-theme='dark'] {
 
 .shell {
 	display: grid;
-	/* 68px: the rail breathes without losing its slim column feel */
-	grid-template-columns: 68px minmax(0, 1fr);
+	grid-template-columns: 56px minmax(0, 1fr);
 	min-height: 100vh;
-	/* the rail's minimise slides BOTH the column and the rail itself — one motion, no JS */
-	transition: grid-template-columns 0.3s ease;
-}
-
-.shell.is-rail-closed {
-	grid-template-columns: 0px minmax(0, 1fr);
 }
 
 /* the icon rail: the reference's own shell — mark, four places, the toggle at the foot */
@@ -1465,65 +1458,6 @@ html[data-theme='dark'] {
 	padding: var(--sp-3) 0;
 	border-right: 1px solid hsl(var(--border));
 	background: hsl(var(--background));
-	transition:
-		transform 0.3s ease,
-		opacity 0.3s ease,
-		/* visibility flips AFTER the slide so the hidden rail leaves tab order and hit-testing
-		   only once it is really gone — while it animates it stays reachable */
-		visibility 0s 0.3s;
-}
-
-.shell.is-rail-closed .rail-shell {
-	transform: translateX(-100%);
-	opacity: 0;
-	visibility: hidden;
-	pointer-events: none;
-}
-
-/* the minimise control, same recipe as a rail item; the chevron flips with the state */
-.rail-collapse {
-	display: grid;
-	place-items: center;
-	width: 36px;
-	height: 36px;
-	border-radius: var(--radius-sm);
-	color: hsl(var(--muted-foreground));
-	background: none;
-	border: 0;
-	cursor: pointer;
-	transition:
-		background-color 0.15s,
-		color 0.15s;
-}
-
-.rail-collapse:hover {
-	background: hsl(var(--accent));
-	color: hsl(var(--foreground));
-}
-
-/* the slim handle that rides the left edge while the rail is away */
-.rail-handle {
-	position: fixed;
-	left: 10px;
-	top: 14px;
-	z-index: 40;
-	display: grid;
-	place-items: center;
-	width: 32px;
-	height: 32px;
-	border: 1px solid hsl(var(--border));
-	border-radius: var(--radius-sm);
-	background: hsl(var(--card));
-	color: hsl(var(--muted-foreground));
-	cursor: pointer;
-	box-shadow: 0 4px 12px hsl(var(--foreground) / 0.08);
-	transition:
-		background-color 0.15s,
-		color 0.15s;
-}
-
-.rail-handle:hover {
-	color: hsl(var(--foreground));
 }
 
 .rail-mark {
@@ -1699,21 +1633,6 @@ main {
 
 	.rail-foot {
 		margin-top: 0;
-	}
-
-	.rail-collapse,
-	.rail-handle {
-		display: none;
-	}
-
-	.shell.is-rail-closed {
-		grid-template-columns: 1fr;
-	}
-
-	.shell.is-rail-closed .rail-shell {
-		transform: none;
-		opacity: 1;
-		pointer-events: auto;
 	}
 
 	main {
@@ -2903,8 +2822,15 @@ details.dep > summary::-webkit-details-marker {
 	flex: 1;
 	min-height: 0;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 280px;
+	/* 300px: a touch wider than the old 280 — the board's numbers and the accordion labels breathe */
+	grid-template-columns: minmax(0, 1fr) 300px;
 	gap: var(--sp-6);
+	/* the sidebar's minimise slides the column and the rail in one motion, no JS */
+	transition: grid-template-columns 0.3s ease;
+}
+
+.home.is-railcol-closed {
+	grid-template-columns: minmax(0, 1fr) 0px;
 }
 
 /* On a wide, tall screen the workspace is exactly the viewport: the transcript scrolls inside
@@ -3386,6 +3312,66 @@ details.dep > summary::-webkit-details-marker {
 	flex-direction: column;
 	min-height: 0;
 	min-width: 0;
+	/* closing delays visibility to transition-end (leaves tab order/hit-testing only once gone);
+	   opening has NO delay so the slide-in is visible from the first frame */
+	transition:
+		transform 0.3s ease,
+		opacity 0.3s ease,
+		visibility 0s;
+}
+
+.is-railcol-closed .rail-col {
+	transform: translateX(100%);
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transition:
+		transform 0.3s ease,
+		opacity 0.3s ease,
+		visibility 0s 0.3s;
+}
+
+/* the toggle rides the rail's top edge; the chevron flips with the state */
+.rail-col-bar {
+	display: flex;
+	justify-content: flex-end;
+	margin-bottom: 4px;
+}
+
+.rail-col-toggle,
+.rail-col-handle {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: none;
+	color: hsl(var(--muted-foreground));
+	cursor: pointer;
+	transition:
+		background-color 0.15s,
+		color 0.15s;
+}
+
+.rail-col-toggle:hover {
+	background: hsl(var(--accent));
+	color: hsl(var(--foreground));
+}
+
+/* while the rail is away, a slim handle rides the right edge to slide it back */
+.rail-col-handle {
+	position: fixed;
+	right: 10px;
+	top: 14px;
+	z-index: 40;
+	border: 1px solid hsl(var(--border));
+	background: hsl(var(--card));
+	box-shadow: 0 4px 12px hsl(var(--foreground) / 0.08);
+}
+
+.rail-col-handle:hover {
+	color: hsl(var(--foreground));
 }
 
 .rail {
@@ -3585,12 +3571,21 @@ details.dep > summary::-webkit-details-marker {
 .workspace {
 	flex: 1;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 280px;
+	grid-template-columns: minmax(0, 1fr) 300px;
 	grid-template-rows: minmax(0, 1fr);
 	gap: 0 var(--sp-6);
 	align-items: stretch;
 	min-height: 0;
 	font-size: 13px;
+	transition: grid-template-columns 0.3s ease;
+}
+
+.workspace.is-railcol-closed {
+	grid-template-columns: minmax(0, 1fr) 0px;
+}
+
+/* the mailbox keeps the shell's data scale on the whole main column: 13px body, 19.5 line */
+.workspace {
 	line-height: 19.5px;
 }
 
@@ -3671,6 +3666,23 @@ details.dep > summary::-webkit-details-marker {
 	.workspace > .rail-col {
 		grid-column: 1;
 		grid-row: auto;
+	}
+
+	.rail-col-bar,
+	.rail-col-handle {
+		display: none;
+	}
+
+	.home.is-railcol-closed,
+	.workspace.is-railcol-closed {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.is-railcol-closed .rail-col {
+		transform: none;
+		opacity: 1;
+		visibility: visible;
+		pointer-events: auto;
 	}
 }
 

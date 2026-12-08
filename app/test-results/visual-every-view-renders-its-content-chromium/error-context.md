@@ -32,7 +32,7 @@ Call log:
   - navigation:
     - link "Chief":
       - /url: /
-    - link "Inbox, 32 unread":
+    - link "Inbox, 34 unread":
       - /url: /inbox
       - text: Inbox
     - link "New item":
@@ -47,7 +47,6 @@ Call log:
       - /url: /sessions
     - link "Settings":
       - /url: /settings
-  - button "Hide the sidebar" [expanded]
   - button "Switch to dark"
 - main:
   - text: Workspace
@@ -71,126 +70,150 @@ Call log:
             - columnheader "Status"
             - columnheader "Filed"
         - rowgroup:
-          - row "Visual demo item 1796755150633 — restyle the toolbar mw-visual-TI2ie2 default captured just now":
+          - row "Visual demo item 1796756004167 — restyle the toolbar mw-visual-A7r6qB default captured just now":
+            - cell "Visual demo item 1796756004167 — restyle the toolbar":
+              - link "Visual demo item 1796756004167 — restyle the toolbar":
+                - /url: /work/cc4d2407-9439-40d6-8bad-c3f2506c3e79
+            - cell "mw-visual-A7r6qB"
+            - cell "default"
+            - cell "captured"
+            - cell "just now"
+          - 'row "Gauntlet: fix the counter off-by-one 1796755913721 mw-gauntlet-Y9DR2Y bugfix captured 2 min ago"':
+            - 'cell "Gauntlet: fix the counter off-by-one 1796755913721"':
+              - 'link "Gauntlet: fix the counter off-by-one 1796755913721"':
+                - /url: /work/c151ca76-5933-4885-88c0-4da7fbe7b1b1
+            - cell "mw-gauntlet-Y9DR2Y"
+            - cell "bugfix"
+            - cell "captured"
+            - cell "2 min ago"
+          - 'row "Gauntlet: restyle the toolbar buttons 1796755913711 mw-gauntlet-Y9DR2Y feature captured 2 min ago"':
+            - 'cell "Gauntlet: restyle the toolbar buttons 1796755913711"':
+              - 'link "Gauntlet: restyle the toolbar buttons 1796755913711"':
+                - /url: /work/997af3bb-7c15-428f-b89f-a138777247b7
+            - cell "mw-gauntlet-Y9DR2Y"
+            - cell "feature"
+            - cell "captured"
+            - cell "2 min ago"
+          - row "Visual demo item 1796755150633 — restyle the toolbar mw-visual-TI2ie2 default captured 14 min ago":
             - cell "Visual demo item 1796755150633 — restyle the toolbar":
               - link "Visual demo item 1796755150633 — restyle the toolbar":
                 - /url: /work/a993e9c8-fdd0-4351-b0cf-9287fb15ccfc
             - cell "mw-visual-TI2ie2"
             - cell "default"
             - cell "captured"
-            - cell "just now"
-          - 'row "Gauntlet: fix the counter off-by-one 1796755058291 mw-gauntlet-K9rSfJ bugfix captured 2 min ago"':
+            - cell "14 min ago"
+          - 'row "Gauntlet: fix the counter off-by-one 1796755058291 mw-gauntlet-K9rSfJ bugfix captured 16 min ago"':
             - 'cell "Gauntlet: fix the counter off-by-one 1796755058291"':
               - 'link "Gauntlet: fix the counter off-by-one 1796755058291"':
                 - /url: /work/ffb33788-0458-44e4-b624-370a0f9d7457
             - cell "mw-gauntlet-K9rSfJ"
             - cell "bugfix"
             - cell "captured"
-            - cell "2 min ago"
-          - 'row "Gauntlet: restyle the toolbar buttons 1796755058284 mw-gauntlet-K9rSfJ feature captured 2 min ago"':
+            - cell "16 min ago"
+          - 'row "Gauntlet: restyle the toolbar buttons 1796755058284 mw-gauntlet-K9rSfJ feature captured 16 min ago"':
             - 'cell "Gauntlet: restyle the toolbar buttons 1796755058284"':
               - 'link "Gauntlet: restyle the toolbar buttons 1796755058284"':
                 - /url: /work/3e0f63be-3887-4f56-8529-e28ae875fcda
             - cell "mw-gauntlet-K9rSfJ"
             - cell "feature"
             - cell "captured"
-            - cell "2 min ago"
-          - 'row "Gauntlet: fix the counter off-by-one 1796753626948 mw-gauntlet-88IgLh bugfix captured 25 min ago"':
+            - cell "16 min ago"
+          - 'row "Gauntlet: fix the counter off-by-one 1796753626948 mw-gauntlet-88IgLh bugfix captured 40 min ago"':
             - 'cell "Gauntlet: fix the counter off-by-one 1796753626948"':
               - 'link "Gauntlet: fix the counter off-by-one 1796753626948"':
                 - /url: /work/46958141-b469-40c7-8802-35a4acfad680
             - cell "mw-gauntlet-88IgLh"
             - cell "bugfix"
             - cell "captured"
-            - cell "25 min ago"
-          - 'row "Gauntlet: restyle the toolbar buttons 1796753626939 mw-gauntlet-88IgLh feature captured 25 min ago"':
+            - cell "40 min ago"
+          - 'row "Gauntlet: restyle the toolbar buttons 1796753626939 mw-gauntlet-88IgLh feature captured 40 min ago"':
             - 'cell "Gauntlet: restyle the toolbar buttons 1796753626939"':
               - 'link "Gauntlet: restyle the toolbar buttons 1796753626939"':
                 - /url: /work/6bf68b34-6030-496b-82f0-a7d4090fa0c9
             - cell "mw-gauntlet-88IgLh"
             - cell "feature"
             - cell "captured"
-            - cell "25 min ago"
-          - 'row "Gauntlet: fix the counter off-by-one 1796753442453 mw-gauntlet-QZ46eN bugfix captured 29 min ago"':
+            - cell "40 min ago"
+          - 'row "Gauntlet: fix the counter off-by-one 1796753442453 mw-gauntlet-QZ46eN bugfix captured 43 min ago"':
             - 'cell "Gauntlet: fix the counter off-by-one 1796753442453"':
               - 'link "Gauntlet: fix the counter off-by-one 1796753442453"':
                 - /url: /work/e78354c1-7eb8-43b7-bfa2-bf6097419d8c
             - cell "mw-gauntlet-QZ46eN"
             - cell "bugfix"
             - cell "captured"
-            - cell "29 min ago"
-          - 'row "Gauntlet: restyle the toolbar buttons 1796753442443 mw-gauntlet-QZ46eN feature captured 29 min ago"':
+            - cell "43 min ago"
+          - 'row "Gauntlet: restyle the toolbar buttons 1796753442443 mw-gauntlet-QZ46eN feature captured 43 min ago"':
             - 'cell "Gauntlet: restyle the toolbar buttons 1796753442443"':
               - 'link "Gauntlet: restyle the toolbar buttons 1796753442443"':
                 - /url: /work/731bb02f-9299-4674-88b6-348bc45e6cfc
             - cell "mw-gauntlet-QZ46eN"
             - cell "feature"
             - cell "captured"
-            - cell "29 min ago"
-          - 'row "Gauntlet: fix the counter off-by-one 1796753373479 mw-gauntlet-XV3RJq bugfix captured 30 min ago"':
+            - cell "43 min ago"
+          - 'row "Gauntlet: fix the counter off-by-one 1796753373479 mw-gauntlet-XV3RJq bugfix captured 44 min ago"':
             - 'cell "Gauntlet: fix the counter off-by-one 1796753373479"':
               - 'link "Gauntlet: fix the counter off-by-one 1796753373479"':
                 - /url: /work/97b652c6-4ba9-420e-a18b-d1a930eafcbd
             - cell "mw-gauntlet-XV3RJq"
             - cell "bugfix"
             - cell "captured"
-            - cell "30 min ago"
-          - 'row "Gauntlet: restyle the toolbar buttons 1796753373469 mw-gauntlet-XV3RJq feature captured 30 min ago"':
+            - cell "44 min ago"
+          - 'row "Gauntlet: restyle the toolbar buttons 1796753373469 mw-gauntlet-XV3RJq feature captured 44 min ago"':
             - 'cell "Gauntlet: restyle the toolbar buttons 1796753373469"':
               - 'link "Gauntlet: restyle the toolbar buttons 1796753373469"':
                 - /url: /work/33bc398a-d8ec-4ce4-afb0-75d954ac552b
             - cell "mw-gauntlet-XV3RJq"
             - cell "feature"
             - cell "captured"
-            - cell "30 min ago"
-          - 'row "Gauntlet: fix the counter off-by-one 1796753249822 mw-gauntlet-goMkAs bugfix captured 32 min ago"':
+            - cell "44 min ago"
+          - 'row "Gauntlet: fix the counter off-by-one 1796753249822 mw-gauntlet-goMkAs bugfix captured 46 min ago"':
             - 'cell "Gauntlet: fix the counter off-by-one 1796753249822"':
               - 'link "Gauntlet: fix the counter off-by-one 1796753249822"':
                 - /url: /work/01a75e99-2240-4421-9ff1-25b82614ce86
             - cell "mw-gauntlet-goMkAs"
             - cell "bugfix"
             - cell "captured"
-            - cell "32 min ago"
-          - 'row "Gauntlet: restyle the toolbar buttons 1796753249814 mw-gauntlet-goMkAs feature captured 32 min ago"':
+            - cell "46 min ago"
+          - 'row "Gauntlet: restyle the toolbar buttons 1796753249814 mw-gauntlet-goMkAs feature captured 46 min ago"':
             - 'cell "Gauntlet: restyle the toolbar buttons 1796753249814"':
               - 'link "Gauntlet: restyle the toolbar buttons 1796753249814"':
                 - /url: /work/7e081919-a89d-4de5-aa44-3794de06b9e0
             - cell "mw-gauntlet-goMkAs"
             - cell "feature"
             - cell "captured"
-            - cell "32 min ago"
-          - 'row "Gauntlet: fix the counter off-by-one 1796752734749 mw-gauntlet-MPRcmz bugfix captured 40 min ago"':
+            - cell "46 min ago"
+          - 'row "Gauntlet: fix the counter off-by-one 1796752734749 mw-gauntlet-MPRcmz bugfix captured 55 min ago"':
             - 'cell "Gauntlet: fix the counter off-by-one 1796752734749"':
               - 'link "Gauntlet: fix the counter off-by-one 1796752734749"':
                 - /url: /work/0eec7c1e-101a-4b28-92de-44a4e94f9430
             - cell "mw-gauntlet-MPRcmz"
             - cell "bugfix"
             - cell "captured"
-            - cell "40 min ago"
-          - 'row "Gauntlet: restyle the toolbar buttons 1796752734742 mw-gauntlet-MPRcmz feature captured 40 min ago"':
+            - cell "55 min ago"
+          - 'row "Gauntlet: restyle the toolbar buttons 1796752734742 mw-gauntlet-MPRcmz feature captured 55 min ago"':
             - 'cell "Gauntlet: restyle the toolbar buttons 1796752734742"':
               - 'link "Gauntlet: restyle the toolbar buttons 1796752734742"':
                 - /url: /work/83295893-e07d-4364-ba14-f314932dea40
             - cell "mw-gauntlet-MPRcmz"
             - cell "feature"
             - cell "captured"
-            - cell "40 min ago"
-          - 'row "Gauntlet: fix the counter off-by-one 1796752148447 mw-gauntlet-lcTYLS bugfix captured 50 min ago"':
+            - cell "55 min ago"
+          - 'row "Gauntlet: fix the counter off-by-one 1796752148447 mw-gauntlet-lcTYLS bugfix captured 1 h ago"':
             - 'cell "Gauntlet: fix the counter off-by-one 1796752148447"':
               - 'link "Gauntlet: fix the counter off-by-one 1796752148447"':
                 - /url: /work/2136fbc6-dbf1-4016-8f56-c60563a18d57
             - cell "mw-gauntlet-lcTYLS"
             - cell "bugfix"
             - cell "captured"
-            - cell "50 min ago"
-          - 'row "Gauntlet: restyle the toolbar buttons 1796752148436 mw-gauntlet-lcTYLS feature captured 50 min ago"':
+            - cell "1 h ago"
+          - 'row "Gauntlet: restyle the toolbar buttons 1796752148436 mw-gauntlet-lcTYLS feature captured 1 h ago"':
             - 'cell "Gauntlet: restyle the toolbar buttons 1796752148436"':
               - 'link "Gauntlet: restyle the toolbar buttons 1796752148436"':
                 - /url: /work/e6e16d80-299b-4470-9e05-bac200a814c5
             - cell "mw-gauntlet-lcTYLS"
             - cell "feature"
             - cell "captured"
-            - cell "50 min ago"
+            - cell "1 h ago"
           - 'row "Gauntlet: fix the counter off-by-one 1796745042059 mw-gauntlet-bz5Xct bugfix captured 3 h ago"':
             - 'cell "Gauntlet: fix the counter off-by-one 1796745042059"':
               - 'link "Gauntlet: fix the counter off-by-one 1796745042059"':

@@ -5,6 +5,7 @@
 	import { normalizeBoard } from '$lib/client/board';
 	import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
 	import { renderLite } from '$lib/client/markdown';
+import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -426,7 +427,7 @@
 	<title>monster.work</title>
 </svelte:head>
 
-<div class="home">
+<div class="home" class:is-railcol-closed={!railCol.open}>
 	<section class="home-main" aria-label="Chief">
 		<div class="home-top">
 			<!-- the date's one home is the greeting card: the top slot carries only mode context, and
@@ -690,6 +691,33 @@
 	</section>
 
 	<aside class="rail-col" aria-label="Board, runs and shortcuts">
+		<div class="rail-col-bar">
+			<button
+				class="rail-col-toggle"
+				type="button"
+				onclick={toggleRailCol}
+				aria-expanded={railCol.open}
+				aria-label={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
+				data-tip={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
+			>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M9 6l6 6-6 6" />
+				</svg>
+			</button>
+		</div>
 		<Rail {board} />
 	</aside>
+	{#if !railCol.open}
+		<button
+			class="rail-col-handle"
+			type="button"
+			onclick={toggleRailCol}
+			aria-label="Show the sidebar"
+			data-tip="Show the sidebar"
+		>
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M15 6l-6 6 6 6" />
+			</svg>
+		</button>
+	{/if}
 </div>

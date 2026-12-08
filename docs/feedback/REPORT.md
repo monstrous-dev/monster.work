@@ -235,8 +235,11 @@ Two usability fixes outside the scorecard, both deployed:
 - **Project picker anchor**: the + beside Target project had no positioned ancestor, so the
   popover opened a scroll below the fold; `.project-pick` now anchors it (commit daf4b55,
   verified in a live viewport capture).
-- **Collapsible sidebar**: the rail widens 56→68px and minimises with a slide — the grid column
-  and the rail translate together (one 0.3s ease), a slim handle rides the left edge to slide it
-  back, the state persists in localStorage, the hidden rail leaves tab order after the slide
-  (`visibility` flips at transition-end), and the control is desktop-only (mobile keeps its top
-  bar). Verified cycle: close → 1px + unreachable, handle → 68px, persisted.
+- **Collapsible right sidebar** (corrected: the first take hit the left icon rail and was
+  reverted): the right rail (home + inbox) widens 280→300px and minimises with a slide — the grid
+  column and the rail translate together (one 0.3s ease), a slim handle rides the right edge to
+  slide it back, the state lives in a shared runes module (`railcol.svelte.ts`) and persists in
+  localStorage across pages and sessions, the hidden rail leaves tab order at transition-end
+  (visibility is delayed on close, immediate on open), and the control is desktop-only (mobile
+  keeps its stacked layout). Verified cycle live: home 300→0+hidden → handle → 300; inbox starts
+  closed on the shared state → handle → 300; persisted.

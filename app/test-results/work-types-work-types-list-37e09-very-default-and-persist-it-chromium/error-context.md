@@ -32,7 +32,7 @@ Call log:
   - navigation:
     - link "Chief":
       - /url: /
-    - link "Inbox, 32 unread":
+    - link "Inbox, 34 unread":
       - /url: /inbox
       - text: Inbox
     - link "New item":
@@ -47,7 +47,6 @@ Call log:
       - /url: /sessions
     - link "Settings":
       - /url: /settings
-  - button "Hide the sidebar" [expanded]
   - button "Switch to dark"
 - main:
   - link "Work types":
