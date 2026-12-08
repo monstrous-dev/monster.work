@@ -168,7 +168,7 @@
 	<!-- three short bands, 12px apart: eyebrow → "Inbox" (the tab names the state) → the count and
 	     the way out (S3) -->
 	<header class="page-head">
-		<span class="kicker">Inbox</span>
+		<span class="kicker">Mailbox</span>
 		<h1 class="page-title">Inbox</h1>
 		<div class="page-sub">
 			<span title={count.unread > 0 ? unreadTitle : undefined}>{headline}</span>
@@ -378,13 +378,9 @@
 						last tick {inbox.processor.lastTickAt ? timeAgo(inbox.processor.lastTickAt) : '—'}
 					</span>
 				</div>
+				<!-- the on/off fact stays in the status line above; the foot says only how the machine behaves -->
 				<p class="list-foot-body muted">
-					{#if !inbox.processor.started}
-						Switch it on in Settings; then new items classify and run on their own, one run at a time, newest first.
-					{:else}
-						New items classify on their own; the queue starts one run at a time, newest first. Anything that needs your
-						judgement waits in Urgent.
-					{/if}
+					The queue starts one run at a time, newest first — anything needing your judgement waits in Urgent.
 				</p>
 			</section>
 			{/if}

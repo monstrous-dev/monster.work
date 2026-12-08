@@ -5,7 +5,7 @@ description: Complete project file listing with per-file descriptions.
 timestamp: "2026-12-04T10:45:00.000Z"
 ---
 
-# File tree — generated 2026-12-04 (Midday pass, commits 7961131 + 28b8890)
+# File tree — generated 2026-12-04 (Midday pass), refreshed 2026-12-08 (hosted-only UI + port 47190, direct | managed workbench)
 # Respects .wiki_ignore exclusions (docs/wiki/, node_modules/, build/, dist/, caches).
 # [description] — shorthand summary of each file's function
 
@@ -21,33 +21,36 @@ timestamp: "2026-12-04T10:45:00.000Z"
 │   ├── .dockerignore [.prettierignore, .prettierrc, .env.example, eslint.config.js — tooling/config]
 │   ├── .gitignore [.env — the local runtime env file never enters git]
 │   ├── .env.example [copy to .env — APP_ORIGIN / HOST / PORT / MONSTER_WORK_HOME / MONSTER_NO_PROCESSOR, all optional]
-│   ├── package.json [scripts: dev/build/preview/start + launch + install-launcher (monster://) + install/uninstall-autostart; vitest, svelte-check]
+│   ├── package.json [scripts: dev/build/preview/start + token (print the pairing token) + launch + install-launcher (monster://) + install/uninstall-autostart; vitest, svelte-check, test:e2e]
 │   ├── svelte.config.js / vite.config.ts / tsconfig.json [SvelteKit + Vite + TS config (allowJs for .mjs scripts)]
 │   ├── scripts/
-│   │   ├── start.mjs [start the local API server (binds 127.0.0.1); safe re-entry — the always-up entry point]
+│   │   ├── start.mjs [start the local API server (binds 127.0.0.1:47190); safe re-entry — the always-up entry point; NO local UI]
 │   │   ├── postbuild.mjs [build post-processing]
-│   │   ├── launch.mjs [monster:// handler: probe /healthz, start server detached if down, open browser (ADR-0022)]
+│   │   ├── launch.mjs [monster:// handler: probe /healthz, start server detached if down, ALWAYS open the hosted app with the token in the fragment (ADR-0022)]
+│   │   ├── token.mjs [npm run token — print the pairing token for pasting into the hosted gate]
 │   │   ├── install-launcher.mjs [register HKCU\Software\Classes\monster so the website's Launch button works]
 │   │   ├── install-autostart.mjs [Startup-folder .vbs running start.mjs hidden at every logon (always-up, ADR-0022)]
 │   │   └── uninstall-autostart.mjs [remove the autostart .vbs]
 │   ├── src/
 │   │   ├── app.css / app.d.ts / app.html / vitest.setup.ts [global styles, ambient types, shell, test setup]
-│   │   ├── hooks.server.ts [+ .test.ts — origin/CSRF gate, Host check (421); boot: processor + recap writer + shutdown]
+│   │   ├── hooks.server.ts [+ .test.ts — origin/CSRF gate (pages 302 to app.monster.work), Host check (421); boot: processor + recap writer + run-event sink + shutdown]
 │   │   ├── lib/
 │   │   │   ├── adapter.ts [local vs hosted build detection (dual-adapter)]
 │   │   │   ├── tabs.ts [isomorphic Inbox tab membership — server counts and client tabs share this truth (ADR-0010)]
 │   │   │   ├── types.ts [shared types: WorkItem, ChatMessage, PiStatus, CapabilityReport…]
-│   │   │   ├── client/ [api.ts typed fetch wrapper (pairing token); format.ts; inbox-url.ts (?tab=/?project= URL state); markdown.ts safe markdown-lite renderer]
-│   │   │   ├── components/ [SystemCheck (card + strip), ClassificationPanel, ApprovalGate, Dependencies, RunLedger, RecapCard]
+│   │   │   ├── client/ [api.ts typed fetch wrapper (pairing token, probeConnection); format.ts; inbox-url.ts (?tab=/?project= URL state); markdown.ts safe markdown-lite renderer]
+│   │   │   ├── components/ [SystemCheck (card + strip), ClassificationPanel, ApprovalGate, Dependencies, RunLedger, RecapCard, PairingGate + InstallWizard (hosted start/pair), ModeSwitch (direct|managed), RunOutcomeCard, work-type-chat-dock, ui/ (Button, Icon, Mark, Tabs, Spinner, tones)]
 │   │   │   └── server/ [API implementation, unit-tested alongside each module]
 │   │   │       ├── db.ts [SQLite ledger (node:sqlite)]
 │   │   │       ├── env.ts [env config: host/port/APP_ORIGIN/home/dbPath]
-│   │   │       ├── gate.ts [start gate — what must be installed before work can run]
+│   │   │       ├── gate.ts [the request seam (W3/ADR-0017): 421 Host, 403 Origin, 401 token, CORS/preflight, no-ui 302 to app.monster.work]
 │   │   │       ├── validation.ts / http.ts [shared describeZodIssues for 400 bodies; the one 404/409/400 response shape]
 │   │   │       ├── intake.ts / workitems.ts [intake contract + work-item CRUD, runs, verdicts, gates]
 │   │   │       ├── grill.ts [pi-grilled spec questions for a rough request]
-│   │   │       ├── chat.ts / home.ts / home-tools.ts [work-item chats + the home conductor session + its ledger tools]
-│   │   │       ├── pi.ts [in-process pi embed: paths, status, sessions]
+│   │   │       ├── chat.ts / home.ts / home-tools.ts [work-item chats + the home conductor session + its 14 ledger/steering/serving tools]
+│   │   │       ├── pi.ts [in-process pi embed: paths, status, sessions; + direct sessions (tools allowlist, DIRECT_TOOLS)]
+│   │   │       ├── direct.ts / steering.ts / devserver.ts / access.ts [the workbench: named direct sessions + project_events ledger; steering notes applied at next run; per-project dev servers (pid in DB, port range 47000–47099); direct-mode access knob (full/files/off)]
+│   │   │       ├── work-types.ts / work-type-graphs.ts / graphspec.ts / pele-svg.ts / seed.ts [work types (chief archetypes): settings, versioned process graphs, GraphSpec model, pele SVG render, chief's seed graphs]
 │   │   │       ├── classify.ts / proposals.ts [pi one-shot classification; remembered proposals confirmed by person or processor]
 │   │   │       ├── processor.ts [background processor: 5 s tick, one action — classify → queue → run (ADR-0010)]
 │   │   │       ├── zeroshot.ts [zeroshot CLI runner; bundled archetype profiles, buildZeroshotArgs (ADR-0021)]
@@ -63,11 +66,14 @@ timestamp: "2026-12-04T10:45:00.000Z"
 │   │   │       ├── capabilities.ts [GET /api/capabilities probes: 2 s timebox, 30 s cache]
 │   │   │       └── testing.ts [test helpers]
 │   │   └── routes/
-│   │       ├── api/ [REST surface: board, capabilities, grill, harness(+processor), home/chat(+stop), inbox(+processor), intake, items (+approve/blocked-by/chat(+stop)/classify/delivery/drop/note/propose/reject/run), presence, search, settings(+token)]
+│   │       ├── api/ [REST surface: board, capabilities, direct/sessions(+chat/stop), devserver, grill, harness(+processor), home/chat(+stop), inbox(+processor), intake, items (+approve/blocked-by/chat(+stop)/classify/delivery/drop/note/propose/reject/run), presence, projects (+docs), runs (+resume), search, settings(+access/+token), work-types]
 │   │       ├── healthz/+server.ts [liveness for the launcher's probe]
 │   │       ├── inbox/ [+ new/ — work-item mailbox + strip + intake form]
 │   │       ├── work/[publicId]/ [work-item detail + ChatPanel]
-│   │       └── settings/ [pairing token, system check card]
+│   │       ├── work-types/ [+ [slug]/ — work-type catalogue + detail controls, versioned graphs, process chat]
+│   │       ├── runs/ / sessions/ / projects/ [cross-item run ledger; conductor session drawer/page; register + insights]
+│   │       └── settings/ [Connection/Checks/Runtime/Storage tabs; token page removed — npm run token]
+│   ├── e2e/ [Playwright suite (16 tests, 9 specs) on the isolated 47290 server + pages/ page objects + screenshots/ visual evidence]
 │   └── (tests colocated per module — 33 .test.ts files)
 ├── site/ [Doorway marketing site — static index.html served by nginx (Railway site service)]
 │   ├── index.html [the landing page with the Launch monster.work button (monster://)]

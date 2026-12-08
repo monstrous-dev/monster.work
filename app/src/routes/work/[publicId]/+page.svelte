@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
+	import { base, resolve } from '$app/paths';
 	import { api } from '$lib/client/api';
 	import {
 		DELIVERY_LABEL,
@@ -13,6 +13,7 @@
 	} from '$lib/client/format';
 	import { nextActionFor } from '$lib/client/next-action';
 	import { feedHeadline } from '$lib/prose';
+	import { renderLite } from '$lib/client/markdown';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -168,7 +169,7 @@
 		{#if item.targetProject}<span class="mono" title={item.targetProject}>
 				{item.targetProject.split(/[\\/]/).pop()}
 			</span>{:else}<span class="muted"> no target project </span>{/if}
-		<span class="muted">· filed {timeAgo(item.createdAt)} · updated {timeAgo(item.updatedAt)}</span>
+		<span class="muted">· filed {timeAgo(item.createdAt)} · updated {timeAgo(item.updatedAt)}{#if item.unread} · unread {/if}</span>
 	</div>
 </header>
 
@@ -221,7 +222,12 @@
 			<ClassificationPanel {item} onchange={changed} />
 		{/if}
 		<Card kicker="Spec">
-			<div class="spec-prose">{item.spec}</div>
+			<!-- the spec renders as styled markdown: the structured Goal / Requirements / Criteria
+			     sections become real headings and lists, /work/ refs resolve, code stays code -->
+			<div class="spec-prose lite">
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
+				{@html renderLite(item.spec, base, (id) => (id === item.publicId ? item.title : null))}
+			</div>
 		</Card>
 		{#if item.recap}
 			<!-- a failed item opens its recap: it explains what happened -->
@@ -267,9 +273,8 @@
 				<dt>Runs</dt>
 				<dd class="ui-num">{item.runs.length}</dd>
 				<dt>Updates</dt>
-				<dd class="ui-num">
-					{item.events.length}{#if item.unread}<span class="muted"> · unread</span>{/if}
-				</dd>
+				<!-- the unread fact lives in the head line; the panel counts events, it does not re-say it -->
+				<dd class="ui-num">{item.events.length}</dd>
 				<dt>Filed</dt>
 				<dd class="ui-num">
 					{new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}

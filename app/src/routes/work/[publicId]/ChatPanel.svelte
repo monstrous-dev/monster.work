@@ -176,7 +176,8 @@
 
 <div class="chat">
 	{#if lines.length === 0 && !busy}
-		<p class="chat-empty muted">No conversation yet — ask about this item below</p>
+		<!-- the empty state has no card of its own: the muted line rides inside the composer below,
+		     so the conversation's first home is where the conversation will live (gauntlet r3) -->
 	{:else}
 		<Card kicker="Conversation" class="chat-card">
 			<div class="chat-log" bind:this={logEl} aria-live="polite">
@@ -226,6 +227,9 @@
 	{/if}
 
 	<form class="composer" onsubmit={send}>
+		{#if lines.length === 0 && !busy}
+			<p class="chat-empty muted">No conversation yet — ask about this item below</p>
+		{/if}
 		<Textarea
 			variant="bare"
 			bind:value={text}

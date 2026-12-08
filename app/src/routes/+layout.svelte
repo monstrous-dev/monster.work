@@ -223,7 +223,9 @@
 					>
 						<path d="M4 4h16v16H4z" /><path d="M4 13h4l2 3h4l2-3h4" />
 					</svg>
-					{#if unread > 0}<span class="rail-badge ui-num" aria-hidden="true">{unread}</span>{/if}
+					<!-- the unread fact's homes: home's Board module and the inbox's tab headline. On both,
+					     the global badge would say the same word twice with a different scope's value. -->
+					{#if unread > 0 && path !== '/' && path !== '/inbox'}<span class="rail-badge ui-num" aria-hidden="true">{unread}</span>{/if}
 				</a>
 				<a
 					class="rail-item"

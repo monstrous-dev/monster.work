@@ -14,8 +14,9 @@ export class MonsterApp {
 	/** File a work item through the intake form; lands on the item page. Returns the publicId. */
 	async fileItem(title: string, spec: string): Promise<string> {
 		await this.page.goto('/inbox/new');
-		await this.page.getByLabel('Title', { exact: true }).fill(title);
-		await this.page.getByLabel('Spec', { exact: true }).fill(spec);
+		// the structured form (2026-12-08): the goal is the required field; the title is optional
+		if (title.trim()) await this.page.getByLabel('Title', { exact: true }).fill(title);
+		await this.page.getByLabel('Goal', { exact: true }).fill(spec);
 		await this.page.getByRole('button', { name: 'File work item' }).click();
 		await this.page.waitForURL(/\/work\/[^/]+$/);
 		return publicIdFrom(this.page.url());

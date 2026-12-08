@@ -203,7 +203,7 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 
 <header class="page-head page-head-row">
 	<div>
-		<span class="kicker">Backlog</span>
+		<span class="kicker">Workspace</span>
 		<h1 class="page-title">Backlog</h1>
 		<p class="page-sub">
 			Everything filed and not yet done, the form for new work, and a scratchpad for ideas. The background processor
@@ -237,6 +237,17 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 	onselect={(next) => go(next as BacklogTab)}
 />
 
+{#snippet tipsCard()}
+	<Card kicker="Tips" compact>
+		<ul class="tips">
+			<li>
+				Not sure it is sharp enough? <b>Grill it first</b> — pi asks the questions whose answers change the work.
+			</li>
+			<li>Pick a registered project; its folder is where the cluster runs.</li>
+			<li>Anything beyond <code>leave-local</code> pauses for your yes before it leaves the machine.</li>
+		</ul>
+	</Card>
+{/snippet}
 <div id="backlog-panel" class="backlog-panel" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="-1">
 	{#if tab === 'backlog'}
 		<section class="settings-section" aria-label="Open work">
@@ -254,7 +265,9 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 							<td>
 								<a href={resolve(`/work/${item.publicId}`)} title={item.title}>{item.title}</a>
 							</td>
-							<td class="muted">{item.targetProject ?? '—'}</td>
+							<td class="muted" title={item.targetProject ?? ''}>
+								{item.targetProject ? item.targetProject.split(/[\\/]/).pop() : '—'}
+							</td>
 							<td class="muted">{item.profile ?? 'default'}</td>
 							<td><Badge variant="tag" tone={statusBadge(item.status).tone}>{statusLabel(item.status)}</Badge></td>
 							<td class="ui-num muted">{timeAgo(item.createdAt)}</td>
@@ -264,6 +277,7 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 			{/if}
 		</section>
 	{:else if tab === 'ideate'}
+		<div class="intake-grid">
 		<Card class="ideate-card">
 			<span class="kicker">Ideate</span>
 			<label class="ui-field">
@@ -303,6 +317,10 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 				</ol>
 			{/if}
 		</Card>
+		<aside class="intake-aside">
+			{@render tipsCard()}
+		</aside>
+		</div>
 	{:else}
 		<div class="intake-grid">
 	<Card as="form" class="ui-form" onsubmit={submit}>
@@ -432,7 +450,6 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
 								<path d="M12 5v14M5 12h14" />
 							</svg>
-							+
 						</button>
 						<ProjectPicker open={pickerOpen} onpick={pickProject} onclose={() => (pickerOpen = false)} />
 					</div>
@@ -536,15 +553,7 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 				</li>
 			</ol>
 		</Card>
-		<Card kicker="Tips" compact>
-			<ul class="tips">
-				<li>
-					Not sure it is sharp enough? <b>Grill it first</b> — pi asks the questions whose answers change the work.
-				</li>
-				<li>Pick a registered project; its folder is where the cluster runs.</li>
-				<li>Anything beyond <code>leave-local</code> pauses for your yes before it leaves the machine.</li>
-			</ul>
-		</Card>
+		{@render tipsCard()}
 		</aside>
 		</div>
 	{/if}

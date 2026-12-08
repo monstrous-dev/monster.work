@@ -429,7 +429,13 @@
 <div class="home">
 	<section class="home-main" aria-label="Chief">
 		<div class="home-top">
-			<span class="kicker">{mode === 'direct' && previewProject ? `direct · ${previewProject.name}` : greetingKicker}</span>
+			<!-- the date's one home is the greeting card: the top slot carries only mode context, and
+			     yields the slot entirely when the greeting (which owns the date) is on screen -->
+			{#if mode === 'direct' || lines.length > 0 || busy}
+				<span class="kicker">{mode === 'direct' && previewProject ? `direct · ${previewProject.name}` : greetingKicker}</span>
+			{:else}
+				<span></span>
+			{/if}
 			<div class="switch-anchor">
 				<ModeSwitch {mode} unreadDirect={unreadDirect} unreadManaged={unreadManaged} onswitch={switchMode} />
 				{#if mode === 'direct' && !previewProject}

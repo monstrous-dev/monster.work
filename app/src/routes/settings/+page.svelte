@@ -306,8 +306,8 @@
 								>
 									{busy ? 'Regenerating…' : armed ? 'Regenerate?' : 'Regenerate'}
 								</Button>
-								<span class="muted">Every paired browser will need to pair again.</span>
 							</div>
+							<p class="kv-help">Every paired browser will need to pair again.</p>
 						</dd>
 					</div>
 				</dl>
@@ -435,7 +435,7 @@
 						</dd>
 					</div>
 						<div class="kv-row">
-							<dt>direct-mode access</dt>
+							<dt>Direct-mode access</dt>
 							<dd>
 								<div class="kv-line">
 									<select
@@ -498,9 +498,9 @@
 						<Table class="runs" caption="Recent runs" columns={['Run', 'Item', 'Status', 'When']}>
 							{#each harness.recentRuns as r (r.id)}
 								<tr>
-									<th scope="row" class="ui-num" title={r.runId ?? undefined}>
-										#{r.id}{#if r.runId}<span class="muted"> · {r.runId}</span>{/if}
-									</th>
+									<!-- the run number reads at a glance; the raw run id lives in the title — a
+														36-char uuid inline would eat the item's column (gauntlet r3) -->
+									<th scope="row" class="ui-num" title={r.runId ?? undefined}>#{r.id}</th>
 									<td class="runs-item">
 										<a href={resolve(`/work/${r.itemPublicId}`)} title={r.sentence}>{r.itemTitle}</a>
 									</td>
@@ -558,8 +558,10 @@
 			<section class="settings-section" aria-label="The demo project">
 				<span class="kicker">The demo project</span>
 				<div class="kv-line demo-line">
+					<span class="ui-field-label">Visibility</span>
 					<Switch
 						aria-label="Show the demo project"
+						disabled={demoBusy}
 						checked={demo.visible}
 						onchange={async (e) => {
 							const checked = (e.currentTarget as HTMLInputElement).checked;
@@ -574,7 +576,7 @@
 							}
 						}}
 					/>
-					<span class="muted">{demo.visible ? 'shown everywhere' : 'hidden'}</span>
+					<span>{demo.visible ? 'Shown everywhere' : 'Hidden'}</span>
 				</div>
 				<p class="kv-help">
 					The demo ships with the app: a real git-inited folder{#if demo.path}

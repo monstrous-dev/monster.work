@@ -1230,12 +1230,12 @@ html[data-theme='dark'] {
 	display: flex;
 	align-items: center;
 	gap: 6px;
+	white-space: nowrap;
 	font: 500 11px/1 var(--font-mono);
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 }
 
-.ui-accordion-kicker :global(svg),
 .ui-accordion-kicker svg {
 	width: 13px;
 	height: 13px;
@@ -1601,6 +1601,9 @@ main {
 	width: 100%;
 	max-width: 1440px;
 	margin: 0 auto;
+	/* THE ruler for pages whose blocks are main's own children (item, backlog, settings): one
+	   24px step between header, tabs and panel — children carry no margins of their own */
+	gap: var(--sp-6);
 }
 
 @media (max-width: 860px) {
@@ -2229,6 +2232,11 @@ details.dep > summary::-webkit-details-marker {
 .chat-empty {
 	margin: 0;
 	font-size: 13px;
+}
+
+/* the empty line rides inside the composer card, above the textarea (gauntlet r3) */
+.composer .chat-empty {
+	padding: 4px 8px 10px;
 }
 
 .grid-2 > .stack > :last-child .chat,
@@ -3002,13 +3010,22 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .pick-chip-name {
+	flex: none;
+	max-width: 60%;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+	color: hsl(var(--foreground));
 }
 
 .pick-chip-path {
-	flex: none;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	direction: rtl;
+	text-align: left;
 	font: 400 10px/1.2 var(--font-mono);
 	opacity: 0.6;
 }
@@ -3052,6 +3069,9 @@ details.dep > summary::-webkit-details-marker {
 .arm-hint {
 	font-size: 13px;
 	padding: 24px 0;
+	/* the mode-context picker anchors top-right: the hint wraps before it instead of running
+	   under the card's edge (gauntlet r3 — the cut read as a layout bug, not an overlay) */
+	max-width: 560px;
 }
 
 .home-log {
@@ -3107,6 +3127,10 @@ details.dep > summary::-webkit-details-marker {
 	display: grid;
 	width: 100%;
 	margin-top: var(--sp-1);
+	/* one module, not N boxed rows: the wrapper owns the border, rows divide by hairlines
+	   (gauntlet r2 — the starter list read as rows inside a module that wasn't there) */
+	border: 1px solid hsl(var(--border));
+	background: hsl(var(--card));
 }
 
 .starter {
@@ -3116,9 +3140,10 @@ details.dep > summary::-webkit-details-marker {
 	width: 100%;
 	height: 36px;
 	padding: 0 12px;
-	border: 1px solid hsl(var(--border));
+	border: 0;
+	border-top: 1px solid hsl(var(--border));
 	border-radius: 0;
-	background: hsl(var(--card));
+	background: transparent;
 	color: hsl(var(--foreground));
 	font: 400 13px/1.3 var(--font-sans);
 	text-align: left;
@@ -3128,8 +3153,8 @@ details.dep > summary::-webkit-details-marker {
 		color 0.15s;
 }
 
-.starter + .starter {
-	margin-top: -1px;
+.starter:first-child {
+	border-top: 0;
 }
 
 .starter svg {
@@ -3960,9 +3985,23 @@ details.recap[open] > summary {
 .spec-prose {
 	font: 14px/1.6 var(--font-sans);
 	color: hsl(var(--foreground));
-	white-space: pre-wrap;
 	word-break: break-word;
 	max-width: 72ch;
+}
+
+/* the spec's structured sections render at prose scale, tighter than chat: a 2px trim on the
+   lite heading's bottom margin keeps Goal/Requirements/Criteria near their own lists */
+.spec-prose.lite .lite-heading {
+	margin-bottom: 6px;
+}
+
+.spec-prose.lite ul,
+.spec-prose.lite ol {
+	margin-bottom: 10px;
+}
+
+.spec-prose.lite p {
+	margin-bottom: 10px;
 }
 
 .spec-prose code,
@@ -4219,10 +4258,6 @@ details.recap[open] > summary {
 
 /* the intake's header→workspace gap: the same 24px rhythm every page's content keeps under its
    header, and the header row carries the + button at the top-right */
-.intake-grid {
-	margin-top: var(--sp-6);
-}
-
 .page-head-row {
 	display: flex;
 	align-items: flex-start;
@@ -4246,22 +4281,18 @@ details.recap[open] > summary {
 }
 
 /* the backlog page's tabs and panel: the same 24px rhythm the settings panel keeps */
-.backlog-tabs {
-	margin-top: var(--sp-6);
-}
-
 .backlog-panel {
 	display: flex;
 	flex-direction: column;
 	gap: 24px;
-	margin-top: var(--sp-6);
 	min-width: 0;
 }
 
 /* the ideate scratchpad: the form column's measure (the New tab's spec field), the same
    field→action gap the form grid keeps, and the pipeline answers under the actions */
 .ideate-card {
-	max-width: 640px;
+	/* the form column's own measure: the grid, not a fixed width, keeps both tabs' edges aligned */
+	max-width: none;
 }
 
 .ideate-card .inline {
@@ -5031,10 +5062,12 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 }
 
 .runs tbody th {
-	max-width: 0;
-	width: 30%;
+	/* the run id's column holds its number and yields the rest to the item's title: the old
+	   max-width:0 hack clamped this column to one glyph ("#6…" × 5) */
+	width: 88px;
 	overflow: hidden;
 	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .runs td.runs-item {

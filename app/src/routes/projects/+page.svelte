@@ -99,7 +99,7 @@
 	{:else}
 		<Table
 			class="ui-table-compact"
-			columns={['Project', 'Work', 'Runs', 'Last activity', 'Status', '']}
+			columns={['Project', 'Work', 'Runs', 'Last activity', 'Status', 'Actions']}
 			caption="Registered projects with their insights"
 		>
 			{#each data.projects as p (p.id)}
@@ -111,7 +111,7 @@
 							<input
 								class="dev-input mono"
 								value={p.devCommand ?? ''}
-								placeholder="dev command — npm run dev -- --port {'{{port}}'}"
+								placeholder="npm run dev -- --port {'{{port}}'}"
 								onchange={(e) => saveDev(p.id, e.currentTarget.value)}
 								aria-label={`Dev command for ${p.name}`}
 							/>
