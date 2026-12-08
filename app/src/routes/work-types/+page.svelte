@@ -80,12 +80,15 @@
 	.cards {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+		grid-auto-rows: 1fr;
 		gap: 12px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 	.archetype {
+		/* equal height for every card, including a solo last row */
+		min-height: 184px;
 		display: flex;
 		flex-direction: column;
 		gap: 10px;

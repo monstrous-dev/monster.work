@@ -555,7 +555,7 @@ import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 				<div class="msg m-assistant">
 					<div class="msg-head">
 						<span class="msg-role">
-							conductor{#if status}<span class="muted"> · {status}</span>{/if}
+							chief{#if status}<span class="muted"> · {status}</span>{/if}
 						</span>
 					</div>
 					{#if draft}

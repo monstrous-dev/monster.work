@@ -325,9 +325,10 @@
 </script>
 
 {#if !active}
-	<!-- The arm card: direct mode's one explicit gate (spec §11.2), pinned to the top in the
-	     greeting card's exact figure — kicker, one line, the copy, the one verb. -->
-	<div class="home-greeting arm">
+	<div class="bench-arm">
+		<!-- the arm gate floats mid-canvas: the one decision on an empty canvas reads at eye
+		     level, not pinned top-left above 900px of void (2026-12-08) -->
+		<div class="home-greeting arm">
 		<div class="kicker">{project.name}</div>
 		<h1>Enable direct mode.</h1>
 		<p class="muted">
@@ -337,7 +338,8 @@
 		<div class="arm-actions">
 			<Button type="button" onclick={arm}>Enable direct mode</Button>
 		</div>
-		{#if error}<Alert variant="destructive" role="alert">{error}</Alert>{/if}
+			{#if error}<Alert variant="destructive" role="alert">{error}</Alert>{/if}
+		</div>
 	</div>
 {:else}
 	<div class="bench-head">
@@ -544,6 +546,19 @@
 {/if}
 
 <style>
+	/* the arm gate floats mid-canvas: the one decision reads at eye level on the empty canvas */
+	.bench-arm {
+		flex: 1;
+		min-height: 0;
+		display: grid;
+		place-items: center;
+	}
+
+	.bench-arm .home-greeting {
+		width: min(560px, 100%);
+		margin: 0;
+	}
+
 	.bench-head {
 		display: flex;
 		align-items: center;

@@ -2302,11 +2302,21 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .m-user {
-	/* both speakers sit left-aligned like the reference; the ink bar marks the person's turn */
+	/* both speakers sit left-aligned like the reference; the ink bar marks the person's turn.
+	   The quiet gray card wraps the person's words — background only, no border */
 	align-self: flex-start;
 	align-items: flex-start;
 	max-width: 80%;
 	color: hsl(var(--foreground));
+	background: hsl(var(--muted));
+	border-radius: var(--radius-sm);
+	padding: 10px 14px;
+}
+
+.m-assistant .msg-role {
+	/* the Chief speaks in ink: the black pill with white text mirrors the primary buttons */
+	background: hsl(var(--primary));
+	color: hsl(var(--primary-foreground));
 }
 
 .m-assistant {
