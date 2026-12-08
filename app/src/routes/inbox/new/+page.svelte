@@ -5,6 +5,7 @@
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
+	import RegisterProjectModal from '$lib/components/RegisterProjectModal.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
@@ -20,7 +21,25 @@
 		type ZeroshotProfile
 	} from '$lib/types';
 
-	let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } = $props();
+let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } = $props();
+
+	// Registering a project without leaving the intake: the + button and the 'Register one' link
+	// open the same dialog; a fresh project lands in the Target project select, picked.
+	let registerOpen = $state(false);
+	let freshProject = $state<ProjectWithInsights | null>(null);
+	const projects = $derived.by(() => {
+		if (!freshProject) return data.projects;
+		const fp = freshProject;
+		return [fp, ...data.projects.filter((p) => p.id !== fp.id)];
+	});
+
+	function onRegistered(registered: import('$lib/types').RegisteredProject) {
+		registerOpen = false;
+		// The registry answer is the enriched shape once the list refreshes; take it from there,
+		// falling back to the bare row for the select's option.
+		freshProject = { ...registered, activeItems: 0, totalItems: 0, doneItems: 0, failedItems: 0, runs: 0, failedRuns: 0, lastActivity: null };
+		targetProject = registered.path;
+	}
 
 	let title = $state('');
 	let spec = $state('');
@@ -98,14 +117,32 @@
 	<title>New item · monster.work</title>
 </svelte:head>
 
-<header class="page-head">
-	<span class="kicker">Intake</span>
-	<h1 class="page-title">File a work item</h1>
-	<p class="page-sub">
-		A title, the work in plain words, and — optionally — the registered project the work happens in. The background processor
-		classifies it and starts a run on its own.
-	</p>
+<header class="page-head page-head-row">
+	<div>
+		<span class="kicker">Intake</span>
+		<h1 class="page-title">File a work item</h1>
+		<p class="page-sub">
+			A title, the work in plain words, and — optionally — the registered project the work happens in. The background processor
+			classifies it and starts a run on its own.
+		</p>
+	</div>
+	<Button variant="outline" type="button" onclick={() => (registerOpen = true)}>
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.75"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			aria-hidden="true"
+		>
+			<path d="M12 5v14M5 12h14" />
+		</svg>
+		New project
+	</Button>
 </header>
+
+<RegisterProjectModal open={registerOpen} onregistered={onRegistered} onclose={() => (registerOpen = false)} />
 
 <div class="intake-grid">
 	<Card as="form" class="ui-form" onsubmit={submit}>
@@ -190,12 +227,12 @@
 					<span class="ui-field-label">Target project</span>
 					<Select bind:value={targetProject}>
 						<option value="">None — decide later</option>
-						{#each data.projects as p (p.id)}
+						{#each projects as p (p.id)}
 							<option value={p.path}>{p.name}</option>
 						{/each}
 					</Select>
 					<span class="ui-help">
-						Optional — work only runs in registered folders. <a href={resolve('/projects')}>Register one</a> if it is missing.
+						Optional — work only runs in registered folders. <button class="link-btn" type="button" onclick={() => (registerOpen = true)}>Register one</button> if it is missing.
 					</span>
 				</label>
 

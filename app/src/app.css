@@ -895,58 +895,62 @@ html[data-theme='dark'] {
 
 /* ——— tabs: a grey group 26px tall; the active tab lifts back onto the background ——— */
 
+/* the chip tabs (2026-12-08): one tab pattern on every surface — borderless row of pills,
+   the active one filled with ink. The runs ledger's filter chips share the exact recipe. */
 .ui-tabs {
-	display: inline-flex;
+	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
 	max-width: 100%;
-	height: 26px;
-	padding: 3px;
-	border-radius: var(--radius);
-	background: hsl(var(--accent));
 	color: hsl(var(--muted-foreground));
-	font-size: 13px;
-	overflow-x: auto;
-	scrollbar-width: none;
-	-webkit-overflow-scrolling: touch;
 }
 
 .ui-tabs::-webkit-scrollbar {
 	display: none;
 }
 
-.ui-tab {
+.ui-tab,
+.run-chip {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	gap: 8px;
 	flex: none;
-	height: 100%;
-	padding: 0 8px;
-	border: none;
-	border-radius: var(--radius-sm);
+	height: 32px;
+	padding: 0 12px;
+	border: 1px solid hsl(var(--border));
+	border-radius: 999px;
 	background: transparent;
-	color: inherit;
-	font: 500 13px/1 var(--font-sans);
-	white-space: nowrap;
-	text-decoration: none;
+	color: hsl(var(--muted-foreground));
+	font: 500 12px/1 var(--font-sans);
 	cursor: pointer;
+	text-decoration: none;
+	white-space: nowrap;
 	transition:
 		background-color 0.15s,
-		color 0.15s;
+		color 0.15s,
+		border-color 0.15s;
 }
 
-.ui-tab:hover {
+.ui-tab:hover,
+.run-chip:hover {
+	border-color: hsl(var(--foreground));
 	color: hsl(var(--foreground));
 }
 
-.ui-tab:focus-visible {
+.ui-tab:focus-visible,
+.run-chip:focus-visible {
 	outline: 2px solid hsl(var(--ring));
-	outline-offset: -2px;
+	outline-offset: 2px;
 }
 
 .ui-tab-active,
-.ui-tab-active:hover {
-	background: hsl(var(--background));
-	color: hsl(var(--foreground));
+.ui-tab-active:hover,
+.run-chip.is-active,
+.run-chip.is-active:hover {
+	background: hsl(var(--primary));
+	border-color: hsl(var(--primary));
+	color: hsl(var(--primary-foreground));
 }
 
 .ui-tab-count {
@@ -1001,6 +1005,24 @@ html[data-theme='dark'] {
 	padding-top: 6px;
 	padding-bottom: 6px;
 	white-space: nowrap;
+}
+
+/* the compact variant (the projects registry): tighter cells, 12.5px body — a list, not a form */
+.ui-table-compact td,
+.ui-table-compact tbody th {
+	height: auto;
+	padding-top: 5px;
+	padding-bottom: 5px;
+	font-size: 12.5px;
+}
+
+.ui-table-compact th {
+	height: 2rem;
+	padding: 0 8px;
+}
+
+.ui-table-compact td {
+	padding: 5px 8px;
 }
 
 .ui-table th .ui-dot,
@@ -1137,12 +1159,19 @@ html[data-theme='dark'] {
 	position: relative;
 }
 
+/* tooltips paint in front of everything: while hovered or focused, the wrapper lifts above any
+   sibling that would otherwise paint over it (cards after it in the DOM, the rail, the chips) */
+.ui-tip:hover,
+.ui-tip:focus-visible {
+	z-index: 50;
+}
+
 .ui-tip::after {
 	content: attr(data-tip);
 	position: absolute;
 	left: 50%;
 	bottom: calc(100% + 6px);
-	z-index: 20;
+	z-index: 50;
 	transform: translateX(-50%) scale(0.97);
 	transform-origin: bottom center;
 	padding: 3px 8px;
@@ -4085,6 +4114,34 @@ details.recap[open] > summary {
 	margin-bottom: 0;
 }
 
+/* the intake's header→workspace gap: the same 24px rhythm every page's content keeps under its
+   header, and the header row carries the + button at the top-right */
+.intake-grid {
+	margin-top: var(--sp-6);
+}
+
+.page-head-row {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.link-btn {
+	border: 0;
+	background: transparent;
+	padding: 0;
+	font: inherit;
+	color: hsl(var(--foreground));
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+
+.link-btn:hover {
+	color: hsl(var(--muted-foreground));
+}
+
 /* intake: the page is a workspace that reaches the floor — the form card fills the height with its
    Spec field taking the slack (the thing you write in is the hero), the rail ends level with it */
 .intake-grid {
@@ -4871,31 +4928,7 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 	flex-wrap: wrap;
 }
 
-.run-chip {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	height: 32px;
-	padding: 0 12px;
-	border: 1px solid hsl(var(--border));
-	border-radius: 999px;
-	background: transparent;
-	color: hsl(var(--muted-foreground));
-	font: 500 12px/1 var(--font-sans);
-	cursor: pointer;
-	transition: background-color 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.run-chip:hover {
-	border-color: hsl(var(--foreground));
-	color: hsl(var(--foreground));
-}
-
-.run-chip.is-active {
-	background: hsl(var(--primary));
-	border-color: hsl(var(--primary));
-	color: hsl(var(--primary-foreground));
-}
+/* .run-chip shares the .ui-tab chip recipe above — one tab pattern everywhere */
 
 .run-reason {
 	max-width: 420px;

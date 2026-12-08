@@ -6,8 +6,7 @@
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import Input from '$lib/components/ui/Input.svelte';
+	import RegisterProjectModal from '$lib/components/RegisterProjectModal.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
 
 	// The project registry: manage the folders work may target, and read each one's ledger facts.
@@ -16,10 +15,7 @@
 
 	let { data }: { data: { projects: ProjectWithInsights[]; error: string | null } } = $props();
 
-	let name = $state('');
-	let path = $state('');
-	let busy = $state(false);
-	let picking = $state(false);
+	let modalOpen = $state(false);
 	let error = $derived(data.error);
 	let busyId = $state<number | null>(null);
 
@@ -37,38 +33,6 @@
 	}
 
 	/** The OS folder dialog runs on the server machine — this one. Fills the path, and the name when empty. */
-	async function browse() {
-		picking = true;
-		error = null;
-		try {
-			const { picked } = await api.pickFolder();
-			if (picked) {
-				path = picked;
-				if (!name.trim()) name = path.split(/[\\/]/).filter(Boolean).pop() ?? '';
-			}
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			picking = false;
-		}
-	}
-
-	async function register(e: SubmitEvent) {
-		e.preventDefault();
-		busy = true;
-		error = null;
-		try {
-			await api.registerProject({ name: name.trim(), path: path.trim() });
-			name = '';
-			path = '';
-			await invalidateAll();
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
-		} finally {
-			busy = false;
-		}
-	}
-
 	async function remove(p: ProjectWithInsights) {
 		if (!confirm(`Unregister "${p.name}"? Active work items keep running; new work cannot target it.`)) return;
 		busyId = p.id;
@@ -90,53 +54,51 @@
 
 <div class="page">
 	<header class="page-head">
-		<span class="kicker">Registry</span>
-		<h1 class="page-title">Projects</h1>
-		<div class="page-sub">
-			<span>Work only happens in registered folders. Register one, then file against it anywhere.</span>
+		<div class="page-head-row">
+			<div>
+				<span class="kicker">Registry</span>
+				<h1 class="page-title">Projects</h1>
+				<div class="page-sub">
+					<span>Work only happens in registered folders. Register one, then file against it anywhere.</span>
+				</div>
+			</div>
+			<Button type="button" onclick={() => (modalOpen = true)}>
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.75"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M12 5v14M5 12h14" />
+				</svg>
+				New project
+			</Button>
 		</div>
 	</header>
+
+	<RegisterProjectModal
+		open={modalOpen}
+		onclose={() => (modalOpen = false)}
+		onregistered={async () => {
+			modalOpen = false;
+			await invalidateAll();
+		}}
+	/>
 
 	{#if error}
 		<Alert variant="destructive" role="alert">{error}</Alert>
 	{/if}
 
-	<Card>
-		<form class="register" onsubmit={register}>
-			<label class="ui-field">
-				<span class="ui-field-label">Name</span>
-				<Input bind:value={name} required maxlength={100} placeholder="LeonTycoon" />
-			</label>
-			<label class="ui-field">
-				<span class="ui-field-label">Folder</span>
-				<div class="folder-row">
-					<Input bind:value={path} required placeholder="E:/projects/leon-tycoon" />
-					<Button variant="outline" type="button" disabled={picking || busy} onclick={browse}>
-						{picking ? 'Waiting…' : 'Browse…'}
-					</Button>
-				</div>
-				<span class="ui-help">
-					The folder zeroshot clusters run in — it must exist on this machine. Browse opens your OS folder dialog.
-				</span>
-			</label>
-			<div class="register-actions">
-				<Button type="submit" disabled={busy || !name.trim() || !path.trim()}>
-					{busy ? 'Registering…' : 'Register project'}
-				</Button>
-				<!-- the disabled button says why: no silent dead button (grouping audit 2026-12-06) -->
-				{#if !busy && (!name.trim() || !path.trim())}
-					<span class="ui-help register-why">A name and an existing folder are required.</span>
-				{/if}
-			</div>
-		</form>
-	</Card>
-
 	{#if data.projects.length === 0}
 		<div class="page-sub">
-			<span>No projects registered yet — register the first folder above, then file work against it.</span>
+			<span>No projects registered yet — use + New project above, then file work against it anywhere.</span>
 		</div>
 	{:else}
 		<Table
+			class="ui-table-compact"
 			columns={['Project', 'Work', 'Runs', 'Last activity', 'Status', '']}
 			caption="Registered projects with their insights"
 		>

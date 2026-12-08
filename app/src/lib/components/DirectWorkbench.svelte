@@ -8,12 +8,13 @@
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
+	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import PreviewStrip from '$lib/components/PreviewStrip.svelte';
 
-	// The direct workbench (the workbench spec §11.2–11.3): a full coding agent in the project
-	// folder, steered per message. Same chat machinery as the home conductor, pointed at named
-	// per-project sessions — arm card first, session switcher above the transcript, action chips
-	// for every read/edit/bash call, a stop for the running turn, and the preview strip beneath.
+	// The direct workbench (the workbench spec §11.2–11.3), in the SAME design patterns as the
+	// managed canvas: a greeting card with the session's ask and starter rows, a borderless
+	// transcript, the composer card with tool buttons and the send square, and the same footer
+	// line. Only the brains differ — this one edits and runs in the project folder.
 
 	interface Line {
 		key: string;
@@ -65,6 +66,13 @@
 	const active = $derived(sessions.find((s) => s.key === activeKey) ?? null);
 
 	const fromMessage = (m: ChatMessage): Line => ({ key: `m${m.id}`, id: m.id, role: m.role, content: m.content });
+
+	// The empty state's starter rows — the managed canvas's "I want to …" rows, direct edition.
+	const STARTERS = [
+		{ label: 'Fix the failing tests', row: 'fix the failing tests', prompt: 'Run the tests, fix what fails, and say what you changed.' },
+		{ label: 'Polish the styling', row: 'polish the styling', prompt: 'Improve the styling of this project: ' },
+		{ label: 'Add a small feature', row: 'add a small feature', prompt: 'Add a small feature to this project: ' }
+	];
 
 	const TOOL_LABEL: Record<string, string> = {
 		read: 'read',
@@ -291,6 +299,13 @@
 		}
 	}
 
+	/** Put words in the composer and set the caret after them — the starters do it. */
+	function prefill(prompt: string) {
+		text = prompt;
+		taEl?.focus();
+		taEl?.setSelectionRange(prompt.length, prompt.length);
+	}
+
 	function startRename() {
 		if (!active) return;
 		renameText = active.title;
@@ -348,24 +363,70 @@
 					<option value={s.key}>{s.title}</option>
 				{/each}
 			</select>
-			<Button size="sm" variant="link" type="button" onclick={startRename}>rename</Button>
+			<button class="ui-tool-btn" type="button" onclick={startRename} title="Rename this session" aria-label="Rename this session">
+				<span class="ui-tool-label">rename</span>
+			</button>
+			<button class="ui-tool-btn" type="button" onclick={newSession} title="Start a new session for a different scope" aria-label="Start a new session">
+				<span class="ui-tool-label">+ new session</span>
+			</button>
+			<button class="ui-tool-btn" type="button" onclick={removeSession} title="Delete this session and its transcript" aria-label="Delete this session">
+				<span class="ui-tool-label">delete</span>
+			</button>
 		{/if}
-		<Button size="sm" variant="link" type="button" onclick={newSession}>+ new session</Button>
-		<Button size="sm" variant="link" type="button" onclick={removeSession}>delete</Button>
-		{#if connected}<span class="bench-live">live</span>{:else}<Spinner size="dots" label="connecting" />{/if}
+		<span class="spacer"></span>
+		{#if connected}
+			<Badge variant="tag">live</Badge>
+		{:else}
+			<Spinner variant="dots" label="connecting" />
+		{/if}
 	</div>
 
 	<div class="bench-log" bind:this={logEl} aria-live="polite">
 		{#if lines.length === 0 && !busy}
-			<p class="bench-empty muted">
-				This session works directly in <span class="mono">{project.path}</span> — every message is acted on now. It has
-				no approval gates; the undo is git.
-			</p>
+			<div class="home-greeting bench-greeting">
+				<div class="kicker">{active.title}</div>
+				<h1>What should it do first?</h1>
+				<p class="muted">
+					This session works directly in <span class="mono">{project.path}</span> — every message is acted on now. It
+					has no approval gates; the undo is git.
+				</p>
+			</div>
+			<div class="home-empty">
+				<h2 class="home-ask">Steer the session.</h2>
+				<p class="bench-ask-copy">
+					Say the next thing. The session reads, edits and runs right here, shows every deed as a chip, and hands
+					off to the managed pipeline when the work is ready to file.
+				</p>
+				<div class="starters">
+					{#each STARTERS as s (s.label)}
+						<button class="starter" type="button" onclick={() => prefill(s.prompt)}>
+							<svg
+								width="14"
+								height="14"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="m9 6 6 6-6 6" />
+							</svg>
+							<span class="starter-lead">I want to</span>
+							<span class="starter-text">{s.row}</span>
+						</button>
+					{/each}
+				</div>
+			</div>
 		{/if}
 
 		{#each lines as line (line.key)}
 			<div class="msg m-{line.role}">
 				{#if line.role === 'assistant'}
+					<div class="msg-head">
+						<span class="msg-role">agent</span>
+					</div>
 					<div class="msg-body lite">
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
 						{@html renderLite(line.content, base, () => null)}
@@ -393,10 +454,9 @@
 			<div class="msg m-assistant">
 				<div class="msg-head">
 					<span class="msg-role">agent{#if status}<span class="muted"> · {status}</span>{/if}</span>
-					<Button size="sm" variant="outline" type="button" onclick={stop}>Stop</Button>
 				</div>
 				{#if draft}
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first -->
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
 					<div class="msg-body lite">{@html renderLite(draft, base, () => null)}</div>
 				{:else}
 					<Spinner label="working" />
@@ -417,69 +477,116 @@
 	<PreviewStrip {project} {openedFiles} />
 
 	<form class="composer" onsubmit={send}>
-		<textarea
-			class="bench-input mono"
-			bind:this={taEl}
+		<Textarea
+			variant="bare"
+			bind:ref={taEl}
 			bind:value={text}
-			rows="2"
-			placeholder="Steer the session — it acts on this now…"
+			rows={1}
+			autoGrow
+			maxRows={10}
+			placeholder="Steer the session…"
 			aria-label="Message the direct session"
 			onkeydown={key}
-		></textarea>
+		></Textarea>
 		<div class="composer-bar">
-			<Button size="sm" variant="link" type="button" onclick={handOff}>File this as work…</Button>
-			<Button type="submit" disabled={busy || !text.trim()}>Send</Button>
+			<button
+				class="ui-tool-btn"
+				type="button"
+				onclick={handOff}
+				title="File this session's last exchange as a managed work item"
+				aria-label="File this session's last exchange as a managed work item"
+			>
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.75"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M12 5v14M5 12h14" />
+				</svg>
+				<span class="ui-tool-label">File this as work</span>
+			</button>
+			<span class="spacer"></span>
+			{#if busy}
+				<button class="ui-send ui-send-stop" type="button" onclick={stop} title="Stop" aria-label="Stop the session">
+					<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+						<rect x="6" y="6" width="12" height="12" rx="1" />
+					</svg>
+				</button>
+			{:else}
+				<button class="ui-send" type="submit" disabled={!text.trim() || !connected} title="Send" aria-label="Send">
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.25"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M12 19V5M5 12l7-7 7 7" />
+					</svg>
+				</button>
+			{/if}
 		</div>
 	</form>
+
+	<p class="home-foot">
+		<span>{connected ? 'Live' : 'Reconnecting…'}</span>
+		<span aria-hidden="true">·</span>
+		<span>Enter to send, Shift+Enter for a line</span>
+		<span aria-hidden="true">·</span>
+		<span>the agent edits files in this project — the undo is git</span>
+	</p>
 {/if}
 
 <style>
-	.arm-actions {
-		margin-top: 14px;
-	}
 	.bench-head {
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		margin-bottom: 8px;
+		padding-bottom: 10px;
+	}
+	.bench-head .spacer {
+		flex: 1;
 	}
 	.bench-sessions,
 	.bench-rename {
 		border: 1px solid hsl(var(--border));
-		border-radius: 8px;
+		border-radius: var(--radius-sm);
 		background: hsl(var(--muted) / 0.4);
 		padding: 4px 8px;
-		font-size: 12.5px;
+		font-size: 12px;
 		color: hsl(var(--foreground));
-	}
-	.bench-live {
-		margin-left: auto;
-		font-size: 11px;
-		color: hsl(var(--muted-foreground));
 	}
 	.bench-log {
 		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		/* the managed transcript's rhythm: 24px between turns, no box around it */
+		gap: 24px;
 		overflow-y: auto;
-		border: 1px solid hsl(var(--border));
-		border-radius: 10px;
-		padding: 12px;
-		min-height: 200px;
+		padding: 0 var(--sp-1) var(--sp-4);
+		scrollbar-width: thin;
 	}
-	.bench-empty {
-		font-size: 13px;
+	.bench-greeting {
+		margin-bottom: 0;
 	}
-	.bench-input {
-		width: 100%;
-		border: 1px solid hsl(var(--border));
-		border-radius: 10px;
-		background: hsl(var(--muted) / 0.3);
-		padding: 8px 10px;
+	.bench-ask-copy {
 		font-size: 13px;
-		color: hsl(var(--foreground));
-		resize: vertical;
+		color: hsl(var(--muted-foreground));
 	}
 	.msg {
-		margin: 10px 0;
+		margin: 0;
+	}
+	.msg-head {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 	}
 	.msg-role {
 		font-size: 11px;
@@ -496,15 +603,5 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 6px;
-		margin: 8px 0;
-	}
-	.composer {
-		margin-top: 8px;
-	}
-	.composer-bar {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		margin-top: 6px;
 	}
 </style>

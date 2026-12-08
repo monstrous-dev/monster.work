@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Card from '$lib/components/ui/Card.svelte';
+	import RailFold from '$lib/components/RailFold.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import { eventTone } from '$lib/components/ui/tones';
 	import { api } from '$lib/client/api';
@@ -132,7 +133,7 @@
 	{/if}
 
 	{#if !compact}
-		<Card kicker="The Chief" compact class="rail-conductor">
+		<RailFold kicker="The Chief">
 			{#snippet icon()}
 				<svg
 					viewBox="0 0 24 24"
@@ -172,10 +173,10 @@
 					</tr>
 				</tbody>
 			</table>
-		</Card>
+		</RailFold>
 	{/if}
 
-	<Card kicker="Shortcuts" compact>
+	<RailFold kicker="Shortcuts">
 		{#snippet icon()}
 			<svg
 				viewBox="0 0 24 24"
@@ -201,12 +202,12 @@
 			Settings &amp; system check
 			<span class="muted" aria-hidden="true">↗</span>
 		</a>
-	</Card>
+	</RailFold>
 
 	<!-- the composer's keys live in their own module on the home (grouping: page shortcuts and
 	     keyboard reference are two groups, not one card with a silent gap) -->
 	{#if !compact}
-	<Card kicker="Composer keys" compact>
+	<RailFold kicker="Composer keys">
 		{#snippet icon()}
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				<rect x="4" y="7" width="16" height="10" rx="2" />
@@ -230,7 +231,7 @@
 					</tr>
 				</tbody>
 			</table>
-	</Card>
+	</RailFold>
 	{/if}
 
 	<!-- the live pair sits together at the foot: what is running right now, then what just

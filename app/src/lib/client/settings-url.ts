@@ -2,16 +2,20 @@
 // `?tab=` lives in the address bar the way the inbox's does, so a tab is a link:
 // /settings?tab=checks. The default tab is left out of the link.
 
-/** The four tabs, left to right. `connection` is the default — the job most visits are for. */
-export const SETTINGS_TABS = ['connection', 'checks', 'runtime', 'storage'] as const;
+/** The six tabs, left to right. `connection` is the default — the job most visits are for. The
+    pairing and advanced rows used to be disclosure expanders under Connection; pills in the same
+    row say one thing and the panel shows the whole of it. */
+export const SETTINGS_TABS = ['connection', 'pairing', 'checks', 'runtime', 'advanced', 'storage'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 export const DEFAULT_SETTINGS_TAB: SettingsTab = 'connection';
 
 /** The tab's name — the page's H1, and the word on the tab. */
 export const SETTINGS_TAB_LABEL: Record<SettingsTab, string> = {
 	connection: 'Connection',
+	pairing: 'Pairing',
 	checks: 'Checks',
 	runtime: 'Runtime',
+	advanced: 'Advanced',
 	storage: 'Storage'
 };
 

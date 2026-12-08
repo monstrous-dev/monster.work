@@ -229,39 +229,37 @@
 				<p class="section-lede muted">Pairs this browser in one step. For another device, use the token.</p>
 			</section>
 
-			<details class="disclose">
-				<summary>Pair another device or browser</summary>
-				<div class="disclose-body">
-					<!-- the secret is masked until asked for; Copy always copies the real token -->
-					<div class="token-row">
-						<span class="token" class:masked={!showToken}>
-							{showToken ? info.token : '•'.repeat(8) + ' ' + info.token.slice(-4)}
-						</span>
-						<Button
-							variant="outline"
-							size="sm"
-							type="button"
-							onclick={() => (showToken = !showToken)}
-							aria-pressed={showToken}
-						>
-							{showToken ? 'Hide' : 'Reveal'}
-						</Button>
-						<Button variant="outline" size="sm" type="button" onclick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
-					</div>
-					<p class="kv-help">
-						{#if info.appOrigin}
-							Open {bare(info.appOrigin)} and paste the token.
-						{:else}
-							Not possible yet — set <code>APP_ORIGIN</code> on this server first.
-						{/if}
-					</p>
+		{:else if tab === 'pairing'}
+			<section class="settings-section" aria-label="Pairing token">
+				<span class="kicker">Pairing token</span>
+				<!-- the secret is masked until asked for; Copy always copies the real token -->
+				<div class="token-row">
+					<span class="token" class:masked={!showToken}>
+						{showToken ? info.token : '•'.repeat(8) + ' ' + info.token.slice(-4)}
+					</span>
+					<Button
+						variant="outline"
+						size="sm"
+						type="button"
+						onclick={() => (showToken = !showToken)}
+						aria-pressed={showToken}
+					>
+						{showToken ? 'Hide' : 'Reveal'}
+					</Button>
+					<Button variant="outline" size="sm" type="button" onclick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
 				</div>
-			</details>
-
-			<details class="disclose">
-				<summary>Advanced</summary>
-				<dl class="kv disclose-body">
-					<!-- two installers that live in the app folder, named where a person looks for them -->
+				<p class="kv-help">
+					{#if info.appOrigin}
+						Open {bare(info.appOrigin)} and paste the token.
+					{:else}
+						Not possible yet — set <code>APP_ORIGIN</code> on this server first.
+					{/if}
+				</p>
+			</section>
+		{:else if tab === 'advanced'}
+			<section class="settings-section" aria-label="Installers and secrets">
+				<span class="kicker">Installers and secrets</span>
+				<dl class="kv">
 					<div class="kv-row">
 						<dt>Start at login</dt>
 						<dd>
@@ -300,11 +298,13 @@
 						</dd>
 					</div>
 				</dl>
-			</details>
+			</section>
 		{:else if tab === 'checks'}
 			<SystemCheck />
 		{:else if tab === 'runtime'}
-			{#if !harness}
+			<section class="settings-section" aria-label="The work runtime">
+				<span class="kicker">The work runtime</span>
+				{#if !harness}
 				{#if failure}
 					<p class="read-line" role="status">
 						Couldn't read the runtime — {failure}. <Button variant="link" size="sm" type="button" onclick={refresh}>
@@ -501,8 +501,11 @@
 					{/if}
 				</section>
 			{/if}
-		{:else}
-			<dl class="kv">
+			</section>
+		{:else if tab === 'storage'}
+			<section class="settings-section" aria-label="Where state lives">
+				<span class="kicker">Where state lives</span>
+				<dl class="kv">
 				<div class="kv-row">
 					<dt>Data home</dt>
 					<dd class="kv-line"><span class="mono">{info.home}</span></dd>
@@ -526,6 +529,7 @@
 					<dd class="kv-line"><span class="mono">{info.port}</span></dd>
 				</div>
 			</dl>
+			</section>
 
 			<section class="settings-section" aria-label="Trust model">
 				<span class="kicker">Trust model</span>
