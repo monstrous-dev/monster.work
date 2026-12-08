@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T19:28:44.766Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T20:21:55.894Z.
 
 ## Recent Decisions
 
@@ -69,6 +69,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T19
 
 ## Recent Learnings — development patterns
 
+- [Left rail is organized into 3 Gestalt modules](learnings/left-rail-is-organized-into-3-gestalt-modules.md) — The sidebar was restructured from 6 bordered boxes into 3 true modules: **Board** (live facts card where zero counts dim with their whole ro… (2026-12-08)
 - [Collapsible sidebar padding/border leaves a sliver unless zeroed in closed state](learnings/collapsible-sidebar-padding-border-leaves-a-sliver-unless-ze.md) — The right sidebar's width transition alone couldn't reach true 0px: its own padding + border-width kept a ~25px sliver visible when "closed"… (2026-12-08)
 - [Hidden slide-out rail needs delayed visibility toggle](learnings/hidden-slide-out-rail-needs-delayed-visibility-toggle.md) — When the sidebar rail slides out (closed), the closed state measures correctly (~1px rail), but the rail's internal button remains in the ac… (2026-12-08)
 - [Popovers need a positioned anchor element](learnings/popovers-need-a-positioned-anchor-element.md) — Popover/absolute positioning in this UI falls back to the nearest positioned ancestor. `.switch-anchor` (home) has `position: relative`, but… (2026-12-08)
@@ -88,7 +89,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T19
 - [Spies can't intercept ESM imports — inject side effects instead](learnings/spies-can-t-intercept-esm-imports-inject-side-effects-instea.md) — A test spy (e.g. `vi.spyOn`) cannot intercept a function imported from an ESM module; the import binding is fixed at module load. When a mod… (2026-12-08)
 - [Dev server fixed on 47190 with strictPort](learnings/dev-server-strictport-no-drift.md) — `npm run dev` in `app/` runs Vite at `127.0.0.1:47190` with `strictPort: true` (vite.config.ts) — it will never drift to another port. Since… (2026-12-08)
 - [dotenv pinned to the app root via DOTENV_CONFIG_PATH](learnings/dotenv-pinned-to-app-root.md) — dotenv would resolve `.env` relative to the current working directory, so both entry points (start.mjs, launch.mjs) pin `DOTENV_CONFIG_PATH`… (2026-12-08)
-- [SSE allowlist gate needs ?token= support](learnings/sse-allowlist-gate-needs-token-support.md) — The approval-gate's SSE allowlist required adding the direct chat route specifically so it can authenticate via `?token=` query param. (2026-12-08)
 
 ## Architecture
 
