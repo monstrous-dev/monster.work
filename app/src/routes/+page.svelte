@@ -703,19 +703,19 @@ import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 				</svg>
 			</button>
 		</div>
+		{#if !railCol.open}
+			<button
+				class="rail-col-handle"
+				type="button"
+				onclick={toggleRailCol}
+				aria-label="Show the sidebar"
+				data-tip="Show the sidebar"
+			>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />
+				</svg>
+			</button>
+		{/if}
 		<Rail {board} />
 	</aside>
-	{#if !railCol.open}
-		<button
-			class="rail-col-handle"
-			type="button"
-			onclick={toggleRailCol}
-			aria-label="Show the sidebar"
-			data-tip="Show the sidebar"
-		>
-			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-				<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />
-			</svg>
-		</button>
-	{/if}
 </div>

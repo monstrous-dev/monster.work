@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T20:21:55.894Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T21:01:40.848Z.
 
 ## Recent Decisions
 
@@ -69,6 +69,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T20
 
 ## Recent Learnings — development patterns
 
+- [Right rail divider uses sticky 100vh trick](learnings/right-rail-divider-uses-sticky-100vh-trick.md) — The right sidebar hairline (`.rail-col`) is made full-height by `position: sticky; height: 100vh` with a negative top margin pulling it over… (2026-12-08)
 - [Left rail is organized into 3 Gestalt modules](learnings/left-rail-is-organized-into-3-gestalt-modules.md) — The sidebar was restructured from 6 bordered boxes into 3 true modules: **Board** (live facts card where zero counts dim with their whole ro… (2026-12-08)
 - [Collapsible sidebar padding/border leaves a sliver unless zeroed in closed state](learnings/collapsible-sidebar-padding-border-leaves-a-sliver-unless-ze.md) — The right sidebar's width transition alone couldn't reach true 0px: its own padding + border-width kept a ~25px sliver visible when "closed"… (2026-12-08)
 - [Hidden slide-out rail needs delayed visibility toggle](learnings/hidden-slide-out-rail-needs-delayed-visibility-toggle.md) — When the sidebar rail slides out (closed), the closed state measures correctly (~1px rail), but the rail's internal button remains in the ac… (2026-12-08)
@@ -88,7 +89,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T20
 - [Live deploy verification via chunk name](learnings/live-deploy-verification-via-chunk-name.md) — To verify a Railway deploy without browser access: find the built JS chunk locally for the changed route (local build came from the same com… (2026-12-08)
 - [Spies can't intercept ESM imports — inject side effects instead](learnings/spies-can-t-intercept-esm-imports-inject-side-effects-instea.md) — A test spy (e.g. `vi.spyOn`) cannot intercept a function imported from an ESM module; the import binding is fixed at module load. When a mod… (2026-12-08)
 - [Dev server fixed on 47190 with strictPort](learnings/dev-server-strictport-no-drift.md) — `npm run dev` in `app/` runs Vite at `127.0.0.1:47190` with `strictPort: true` (vite.config.ts) — it will never drift to another port. Since… (2026-12-08)
-- [dotenv pinned to the app root via DOTENV_CONFIG_PATH](learnings/dotenv-pinned-to-app-root.md) — dotenv would resolve `.env` relative to the current working directory, so both entry points (start.mjs, launch.mjs) pin `DOTENV_CONFIG_PATH`… (2026-12-08)
 
 ## Architecture
 

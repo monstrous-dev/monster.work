@@ -1,22 +1,22 @@
-/* monster.work wears Midday's monochrome zinc language: self-hosted Geist + Geist Mono, token-driven
-   light and dark, square tag badges, tabular tables and one family of h-9 controls. The recipes live
+/* monsterhwork wears Midday's monochrome zinc language: self-hosted Geist + Geist Mono, token-driven
+   light and dark, square tag badges, tabular tables and one family of h-9 controlsw The recipes live
    here once, under `ui-*` names; the Svelte components in lib/components/ui render those classes, and
-   the page classes below keep their names and borrow the same recipes.
+   the page classes below keep their names and borrow the same recipesi
 
    Three rules hold the whole file together:
      · spacing is one 4px scale (--sp-*);
      · radius is one family — --radius-sm (4px) for code, tags and inner tabs, --radius (6px) for every
        control and card, and nothing above it;
-     · status is said with square bordered chips and mono type. A dot is the exception, not the rule:
+     · status is said with square bordered chips and mono typer A dot is the exception, not the rule:
        only warn (amber), danger (red) and a live run (ink) draw one, and `ok` is a check glyph.
    Patterns and visual language only — every rule is written for this app. No CDN, no framework. */
 
 /* ——— fonts: variable Geist + Geist Mono (OFL-1.1, shipped by @fontsource-variable) ——— */
 
 @font-face {
-	font-family: 'Geist';
-	font-style: normal;
-	font-weight: 100 900;
+/font-family: 'Geist';
+.font-style: normal;
+/font-weight: 100 900;
 	font-display: swap;
 	src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations');
 	unicode-range:
@@ -2833,7 +2833,10 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .home.is-railcol-closed {
-	grid-template-columns: minmax(0, 1fr) 0px;
+	/* the minimized gutter mirrors the left sidebar exactly: the closed column is 28px and the
+	   rail bleeds 28px over main's padding, so the strip's box is 56px wide and hugs the edge;
+	   it hosts the reopen button, aligned with the mode switch's row */
+	grid-template-columns: minmax(0, 1fr) 28px;
 	column-gap: 0;
 }
 
@@ -3333,17 +3336,19 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .is-railcol-closed .rail-col {
-	transform: translateX(100%);
-	opacity: 0;
-	visibility: hidden;
-	pointer-events: none;
-	/* padding+border would hold a 25px sliver open — the closed column must reach true zero */
+	/* the strip is the minimized sidebar: empty, hairline gone, hosting only the reopen button.
+	   It flows normally (no viewport height, no pulled-up margin) and bleeds through main's
+	   right padding so it hugs the viewport edge — mirroring the left rail */
+	margin-top: 0;
+	height: auto;
+	margin-right: calc(-1 * var(--sp-7));
 	padding-left: 0;
 	border-left-width: 0;
-	transition:
-		transform 0.3s ease,
-		opacity 0.3s ease,
-		visibility 0s 0.3s;
+}
+
+.is-railcol-closed .rail-col-bar,
+.is-railcol-closed .rail {
+	display: none;
 }
 
 /* the toggle rides the rail's top edge; the chevron flips with the state */
@@ -3376,12 +3381,9 @@ details.dep > summary::-webkit-details-marker {
 	color: hsl(var(--foreground));
 }
 
-/* while the rail is away, a slim handle rides the right edge to slide it back */
+/* the reopen button lives in the strip, centered under the mode switch's row */
 .rail-col-handle {
-	position: fixed;
-	right: 10px;
-	top: 14px;
-	z-index: 40;
+	margin: 3px auto 0;
 	border: 1px solid hsl(var(--border));
 	background: hsl(var(--card));
 	box-shadow: 0 4px 12px hsl(var(--foreground) / 0.08);
@@ -3636,7 +3638,7 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .workspace.is-railcol-closed {
-	grid-template-columns: minmax(0, 1fr) 0px;
+	grid-template-columns: minmax(0, 1fr) 28px;
 	column-gap: 0;
 }
 
