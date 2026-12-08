@@ -258,3 +258,19 @@ Two usability fixes outside the scorecard, both deployed:
   monitor, sun, clock, inbox, box, folder, coffee, zap, chart-pie, play, panel-right-close/open,
   chevron-right) — the only non-lucide glyph left is the monster.work brand mark, which is a
   logo, not an icon. `Icon.svelte`'s map was already official (@lucide/svelte v1.86 data).
+
+
+## Sidebar Gestalt round — 2026-12-08 final
+
+The right sidebar read as six bordered boxes down one column; Gestalt said three true groups:
+
+- **Board** (live facts) stays its own card — and a zero count now recedes with its whole row
+  (`is-zero-row`), so Errors/Unread keep the column's contrast against zero-noise.
+- **Reference** — The Chief / Shortcuts / Composer keys share ONE border (`.rail-ref`); the
+  accordion rows lost their own shells and divide by hairlines. Common region wraps the true
+  module: six boxes became three.
+- **Live** — Runs and Recent activity merged into one card whose sections ("Runs" / "Recent")
+  divide by a hairline; two borders for one idea was common-region noise.
+
+Verified in a live viewport (3 modules, 3 reference accordions, 2 live sections, 2 dimmed zero
+rows), 542 vitest + 12 e2e green, svelte-check 0/0.
