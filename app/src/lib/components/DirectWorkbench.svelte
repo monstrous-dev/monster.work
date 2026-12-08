@@ -425,7 +425,7 @@
 			<div class="msg m-{line.role}">
 				{#if line.role === 'assistant'}
 					<div class="msg-head">
-						<span class="msg-role">agent</span>
+						<span class="msg-role">chief</span>
 					</div>
 					<div class="msg-body lite">
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
@@ -453,7 +453,7 @@
 		{#if busy}
 			<div class="msg m-assistant">
 				<div class="msg-head">
-					<span class="msg-role">agent{#if status}<span class="muted"> · {status}</span>{/if}</span>
+					<span class="msg-role">chief{#if status}<span class="muted"> · {status}</span>{/if}</span>
 				</div>
 				{#if draft}
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
@@ -567,10 +567,11 @@
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
-		/* the managed transcript's rhythm: 24px between turns, no box around it */
+		/* the managed transcript's rhythm: 24px between turns, no box around it; the same right
+	   gutter as the other chat surfaces keeps the mono text off the scrollbar edge */
 		gap: 24px;
 		overflow-y: auto;
-		padding: 0 var(--sp-1) var(--sp-4);
+		padding: 0 var(--sp-5) var(--sp-4);
 		scrollbar-width: thin;
 	}
 	.bench-greeting {

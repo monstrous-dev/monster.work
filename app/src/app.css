@@ -2221,7 +2221,7 @@ details.dep > summary::-webkit-details-marker {
 	gap: var(--sp-3);
 	max-height: 420px;
 	overflow-y: auto;
-	padding: 2px 2px var(--sp-3);
+	padding: 2px var(--sp-5) var(--sp-3);
 	scrollbar-width: thin;
 	justify-content: flex-end;
 }
@@ -2274,20 +2274,22 @@ details.dep > summary::-webkit-details-marker {
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 8px;
 	max-width: 86%;
-	/* the transcript is the one 14px prose surface */
-	font-size: 14px;
+	/* the chat is the one mono surface: every message reads like the terminal transcript
+	   (2026-12-08, per the Agent-P reference) — a left bar carries the turn, no bubbles */
+	font-size: 13px;
+	border-left: 2px solid hsl(var(--border));
+	padding-left: 12px;
 }
 
 .m-user {
-	align-self: flex-end;
-	align-items: flex-end;
+	/* the person's bar is ink; the Chief's stays the quiet hairline gray */
+	align-self: flex-start;
+	align-items: flex-start;
 	max-width: 80%;
-	padding: 8px 12px;
-	border-radius: var(--radius-sm);
-	background: hsl(var(--primary));
-	color: hsl(var(--primary-foreground));
+	border-left-color: hsl(var(--foreground));
+	color: hsl(var(--foreground));
 }
 
 .m-assistant {
@@ -2310,27 +2312,35 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .msg-role {
+	/* the role pill: uppercase mono in a quiet chip, above the message like a speaker tag */
 	font-family: var(--font-mono);
-	font-size: 11px;
-	line-height: 1.4;
-	letter-spacing: 0.04em;
+	font-size: 10px;
+	line-height: 1;
+	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	color: hsl(var(--muted-foreground));
+	background: hsl(var(--muted));
+	border-radius: 999px;
+	padding: 4px 10px;
+	width: fit-content;
 }
 
 .m-user .msg-role {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip: rect(0, 0, 0, 0);
+	/* the pill is visible for both speakers now — the chip, not the bubble, marks the turn */
+	position: static;
+	width: auto;
+	height: auto;
+	overflow: visible;
+	clip: auto;
 	white-space: nowrap;
+	color: hsl(var(--foreground));
 }
 
 .msg-body {
 	margin: 0;
-	font-size: 14px;
-	line-height: 21px;
+	font-family: var(--font-mono);
+	font-size: 13px;
+	line-height: 1.75;
 	white-space: pre-wrap;
 	word-break: break-word;
 }
@@ -3096,8 +3106,8 @@ details.dep > summary::-webkit-details-marker {
 	/* 24px between turns — more than any gap inside a turn (R2) */
 	gap: 24px;
 	overflow-y: auto;
-	/* zero top padding: the greeting card's top border aligns with the rail's Board card */
-	padding: 0 var(--sp-1) var(--sp-4);
+	/* a right gutter: the mono transcript keeps clear of the scrollbar edge (2026-12-08) */
+	padding: 0 var(--sp-5) var(--sp-4);
 	scrollbar-width: thin;
 	scroll-behavior: smooth;
 }

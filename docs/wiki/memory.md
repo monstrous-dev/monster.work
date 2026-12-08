@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T22:22:08.926Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T22:46:20.964Z.
 
 ## Recent Decisions
 
@@ -69,6 +69,10 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T22
 
 ## Recent Learnings — development patterns
 
+- [Self-hosted Geist fonts across app and doorway](learnings/self-hosted-geist-fonts-across-app-and-doorway.md) — app.monster.work serves Geist and Geist Mono via `@fontsource-variable` woff2 files emitted as hashed static assets by the SvelteKit build (… (2026-12-08)
+- [Typography system: Geist + Geist Mono split](learnings/typography-system-geist-geist-mono-split.md) — The app uses two self-hosted variable fonts via `@fontsource-variable/geist` and `@fontsource-variable/geist-mono` (OFL-1.1, latin/latin-ext… (2026-12-08)
+- [Measuring hidden elements picks the wrong target in closed-state layouts](learnings/measuring-hidden-elements-picks-the-wrong-target-in-closed-s.md) — When verifying geometry of the minimized sidebar, the element grab picked the hidden toggle instead of the reopen handle, yielding bogus coo… (2026-12-08)
+- [app.css is vulnerable to silent byte-level corruption; recover via git HEAD + selective re-apply](learnings/app-css-is-vulnerable-to-silent-byte-level-corruption-recove.md) — A working copy of `app.css` was found byte-corrupted across the whole file (e.g. `/*` comment openers lost, periods morphing into random let… (2026-12-08)
 - [Rebuilding under a running adapter-node server breaks lazy chunks — 500s that look like CORS failures](learnings/rebuilding-under-a-running-adapter-node-server-breaks-lazy-c.md) — **Symptom (2026-12-08):** the hosted SPA at app.monster.work suddenly failed every cross-origin call with "blocked by CORS policy: No 'Acces… (2026-12-08)
 - [Sidebar minimized-state geometry pitfalls](learnings/sidebar-minimized-state-geometry-pitfalls.md) — Implementing the minimized right-panel gutter required three corrections: an 'open sidebar' handle placed outside the aside sits ~28px off t… (2026-12-08)
 - [Right rail divider uses sticky 100vh trick](learnings/right-rail-divider-uses-sticky-100vh-trick.md) — The right sidebar hairline (`.rail-col`) is made full-height by `position: sticky; height: 100vh` with a negative top margin pulling it over… (2026-12-08)
@@ -85,10 +89,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T22
 - [Project hide flag must cover every read surface](learnings/project-hide-flag-must-cover-every-read-surface.md) — Making the Demo project hideable revealed that 'hide a project' touches every listing/query path: board reads, backlog queries, the project … (2026-12-08)
 - [Ideate tab card styling conventions](learnings/ideate-tab-card-styling-conventions.md) — The Ideate tab was the one surface that broke the app's card conventions: it stretched edge-to-edge instead of using the form column's 640px… (2026-12-08)
 - [Compact card header padding is 12px](learnings/compact-card-header-padding-is-12px.md) — The design-system compact card's header carries 12px padding, making a header-only card 48px tall. The one-off RailFold accordion rows used … (2026-12-08)
-- [Settings page: six chip tabs, one Gestalt skeleton](learnings/settings-page-six-chip-tabs-one-gestalt-skeleton.md) — Settings tabs are now Connection | Pairing | Checks | Runtime | Advanced | Storage (the two disclosure expanders became pills in the tab row… (2026-12-08)
-- [Tooltip stacking: .ui-tip needs z-50 on hover/focus](learnings/tooltip-stacking-ui-tip-needs-z-50-on-hover-focus.md) — Tooltips could be covered by cards/chips. Fix: `.ui-tip` lifts to z-50 while hovered/focused. Any new overlay-ish element must account for t… (2026-12-08)
-- [Home empty-state layout mechanics](learnings/home-empty-state-layout-mechanics.md) — The home empty state vertically centers the 'What's on your mind?' ask via `margin-block: auto`; removing it lets the element sit directly u… (2026-12-08)
-- [Live deploy verification via chunk name](learnings/live-deploy-verification-via-chunk-name.md) — To verify a Railway deploy without browser access: find the built JS chunk locally for the changed route (local build came from the same com… (2026-12-08)
 
 ## Architecture
 

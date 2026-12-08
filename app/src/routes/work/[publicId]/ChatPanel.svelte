@@ -183,7 +183,7 @@
 			<div class="chat-log" bind:this={logEl} aria-live="polite">
 				{#each lines as line (line.key)}
 					<div class="msg m-{line.role}">
-						<span class="msg-role">{line.role === 'user' ? 'you' : 'assistant'}</span>
+						<span class="msg-role">{line.role === 'user' ? 'you' : 'chief'}</span>
 						<p class="msg-body">{line.content}</p>
 					</div>
 				{/each}
@@ -202,7 +202,7 @@
 				{#if busy}
 					<div class="msg m-assistant">
 						<span class="msg-role">
-							assistant{#if status}<span class="muted"> · {status}</span>{/if}
+							chief{#if status}<span class="muted"> · {status}</span>{/if}
 						</span>
 						{#if draft}
 							<p class="msg-body">{draft}</p>
@@ -237,7 +237,7 @@
 			autoGrow
 			maxHeight={160}
 			placeholder="Ask about this item, or sharpen the spec…"
-			aria-label="Message the assistant"
+			aria-label="Message the Chief"
 			onkeydown={key}
 		></Textarea>
 		<div class="composer-bar">
@@ -268,6 +268,6 @@
 	<p class="chat-foot">
 		<span>{connected ? 'Connected' : 'Reconnecting…'}</span>
 		<span aria-hidden="true">·</span>
-		<span>the item's assistant is pi inside this server — it reasons about the spec, it never runs anything</span>
+		<span>the item's Chief is pi inside this server — it reasons about the spec, it never runs anything</span>
 	</p>
 </div>
