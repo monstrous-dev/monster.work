@@ -4222,6 +4222,20 @@ details.recap[open] > summary {
 	min-width: 0;
 }
 
+/* the ideate scratchpad: the form column's measure (the New tab's spec field), the same
+   field→action gap the form grid keeps, and the pipeline answers under the actions */
+.ideate-card {
+	max-width: 640px;
+}
+
+.ideate-card .inline {
+	margin-top: var(--sp-4);
+}
+
+.ideate-card .pipeline {
+	margin-top: var(--sp-4);
+}
+
 .ideate-answer {
 	width: 100%;
 	max-width: 60ch;

@@ -247,6 +247,7 @@ let { data }: { data: { open: BoardItem[]; projects: ProjectWithInsights[] } } =
 		</section>
 	{:else if tab === 'ideate'}
 		<Card class="ideate-card">
+			<span class="kicker">Ideate</span>
 			<label class="ui-field">
 				<span class="ui-field-label">A rough idea, in plain words — half a sentence is enough</span>
 				<Textarea
