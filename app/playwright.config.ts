@@ -3,11 +3,12 @@ import path from 'node:path';
 
 // E2E for the local server (adapter-node build), per docs: the same journeys a user drives.
 // The server under test is isolated from the real one:
-//   • port 5290 — the real always-up server owns 5190;
+//   • port 47290 — the real always-up server owns 47190;
 //   • MONSTER_WORK_HOME → e2e/.ledger — a throwaway ledger, never ~/.monster.work;
 //   • MONSTER_NO_PROCESSOR=1 — the built-in test seam; no run ever starts mid-test;
-//   • APP_ORIGIN=http://127.0.0.1:5291 — a deterministic "hosted SPA" origin for gate tests.
-const PORT = 5290;
+//   • MONSTER_LOCAL_UI=1 — the e2e journeys drive the pages; a real run is API-only;
+//   • APP_ORIGIN=http://127.0.0.1:47291 — a deterministic "hosted SPA" origin for gate tests.
+const PORT = 47290;
 const BASE = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
@@ -35,7 +36,9 @@ export default defineConfig({
 			HOST: '127.0.0.1',
 			MONSTER_WORK_HOME: path.resolve('e2e/.ledger'),
 			MONSTER_NO_PROCESSOR: '1',
-			APP_ORIGIN: 'http://127.0.0.1:5291'
+			// the e2e journeys drive the pages; a real run is API-only
+			MONSTER_LOCAL_UI: '1',
+			APP_ORIGIN: 'http://127.0.0.1:47291'
 		}
 	},
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }]

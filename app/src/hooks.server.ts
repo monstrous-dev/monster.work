@@ -73,6 +73,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		origin,
 		appOrigin: env.appOrigin,
 		port: env.port,
+		// Pages are served in dev and in the e2e build (MONSTER_LOCAL_UI) only; the real server is API-only.
+		localUi: dev || env.localUi,
 		token:
 			req.headers.get('x-monster-token') ??
 			// EventSource cannot set headers: the chat stream alone may present it as ?token=.
@@ -98,6 +100,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 		case 'cors':
 			return withHeaders(await resolve(event), { ...SECURITY_HEADERS, ...cors(decision.origin, true) });
+		case 'no-ui': {
+			// No local frontend (user decision 2026-12-08): the UI lives at the hosted app. A browser
+			// that lands here (an old bookmark, a typed URL) is sent there; anything else gets a 404.
+			if (req.method === 'GET' || req.method === 'HEAD') {
+				const target = (env.appOrigin ?? 'https://app.monster.work') + event.url.pathname + event.url.search;
+				return withHeaders(new Response(null, { status: 302, headers: { location: target } }), SECURITY_HEADERS);
+			}
+			return withHeaders(jsonError(404, 'no local UI — open https://app.monster.work'), SECURITY_HEADERS);
+		}
 		case 'reject': {
 			const headers: Record<string, string> = { ...SECURITY_HEADERS };
 			// The allowed origin must be able to READ the 401 — ADR-0017: the SPA re-pairs on any 401.

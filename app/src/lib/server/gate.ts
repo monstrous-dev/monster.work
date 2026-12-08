@@ -25,6 +25,8 @@ export interface GateInput {
 	port: number;
 	/** The stored pairing token; only consulted when a browser origin is in play. */
 	expectedToken: string | null;
+	/** True in dev and e2e only; the built server serves no pages, so the UI lives at the hosted app. */
+	localUi: boolean;
 }
 
 export type GateDecision =
@@ -32,10 +34,16 @@ export type GateDecision =
 	| { kind: 'public' }
 	| { kind: 'preflight'; origin: string }
 	| { kind: 'cors'; origin: string }
+	| { kind: 'no-ui' }
 	| { kind: 'reject'; status: 401 | 403 | 421; readable: boolean; error: string };
 
 /** Paths whose responses any origin may read: liveness only, no app data. */
 export const PUBLIC_PATHS: ReadonlySet<string> = new Set(['/healthz']);
+
+/** The only paths the local server answers: the REST API and the liveness probe. Everything else is UI, and the UI lives at app.monster.work. */
+export function isApiPath(path: string): boolean {
+	return path === '/healthz' || path === '/api' || path.startsWith('/api/');
+}
 
 /** `127.0.0.1:<port>` or `localhost:<port>` — exactly the two loopback spellings, nothing else. */
 export function isLoopbackHost(host: string | null, port: number): boolean {
@@ -78,6 +86,10 @@ export function gateRequest(i: GateInput): GateDecision {
 			error: 'misdirected request: Host must be the loopback origin of this server'
 		};
 	}
+	// No local frontend (2026-12-08): pages redirect to the hosted app. Checked after the Host
+	// rule so a non-loopback request keeps its 421 (DNS-rebinding protection), and before the
+	// public-path rule so /healthz — an API path anyway — stays public in the normal order.
+	if (!i.localUi && !isApiPath(i.path)) return { kind: 'no-ui' };
 	if (PUBLIC_PATHS.has(i.path)) return { kind: 'public' };
 	// Same-origin (no Origin at all, or the server's own loopback origin): not cross-origin traffic.
 	if (i.origin === null || isSameOrigin(i.origin, i.host)) return { kind: 'pass' };

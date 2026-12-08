@@ -32,12 +32,14 @@ const schema = z.object({
 		.optional(),
 	/** A test seam (like chief's CHIEF_NO_PROCESSOR): keeps the background processor from ever starting — never set it for a real run. */
 	MONSTER_NO_PROCESSOR: z.enum(['1', 'true', '0', 'false']).optional(),
+	/** A test seam: the built server also serves its pages (e2e only). Never set it for a real run — the UI lives at app.monster.work. */
+	MONSTER_LOCAL_UI: z.enum(['1', 'true', '0', 'false']).optional(),
 	/** A test seam (chief's CHIEF_FAKE_CHAT): the work-type process chat answers from a script — add-reviewer | invalid | plain. */
 	MONSTER_FAKE_CHAT: z.enum(['add-reviewer', 'invalid', 'plain']).optional()
 });
 
 export interface MonsterEnv {
-	/** Default 5190 — the port the Doorway and the hosted SPA expect. */
+	/** Default 47190 — the port the Doorway, the launcher and the hosted SPA expect. */
 	port: number;
 	/** Default 127.0.0.1. Loopback only; hooks.server.ts refuses other Host headers anyway. */
 	host: string;
@@ -51,6 +53,8 @@ export interface MonsterEnv {
 	noProcessor: boolean;
 	/** MONSTER_FAKE_CHAT when set — the work-type process chat answers from a script (tests, smoke). */
 	fakeChat: 'add-reviewer' | 'invalid' | 'plain' | null;
+	/** True only when MONSTER_LOCAL_UI is set (e2e). The local server is API-only otherwise. */
+	localUi: boolean;
 }
 
 /** Validate a raw environment (exported so tests can feed it fixtures). */
@@ -63,14 +67,15 @@ export function parseEnv(src: NodeJS.ProcessEnv): MonsterEnv {
 	const parsed = schema.parse(clean);
 	const home = parsed.MONSTER_WORK_HOME ?? path.join(os.homedir(), '.monster.work');
 	return {
-		port: parsed.PORT ?? 5190,
+		port: parsed.PORT ?? 47190,
 		host: parsed.HOST ?? '127.0.0.1',
 		home,
 		dbPath: path.join(home, 'monster.db'),
 		itemsDir: path.join(home, 'items'),
 		appOrigin: parsed.APP_ORIGIN ?? null,
 		noProcessor: parsed.MONSTER_NO_PROCESSOR === '1' || parsed.MONSTER_NO_PROCESSOR === 'true',
-		fakeChat: parsed.MONSTER_FAKE_CHAT ?? null
+		fakeChat: parsed.MONSTER_FAKE_CHAT ?? null,
+		localUi: parsed.MONSTER_LOCAL_UI === '1' || parsed.MONSTER_LOCAL_UI === 'true'
 	};
 }
 

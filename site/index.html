@@ -394,7 +394,7 @@
         <h3>File work from a pi session &mdash; the same contract as the UI.</h3>
         <p>Any pi session can capture work through THE intake contract. Provenance is recorded,
         the item enters the same inbox, and the run ledger treats it identically.</p>
-        <span class="block">curl -X POST http://127.0.0.1:5190/api/intake \
+        <span class="block">curl -X POST http://127.0.0.1:47190/api/intake \
   -H "Content-Type: application/json" \
   -d '{"title":"Fix the flaky login test",
        "rawText":"auth.spec.ts fails 1-in-5 on CI; likely a race on the session stub",
@@ -433,7 +433,7 @@
       </span>
       <span class="chip">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="1.5" /><path d="M7 12h.01M11 12h.01" /></svg>
-        one port &mdash; 5190
+        one port &mdash; 47190
       </span>
     </div>
   </section>
@@ -499,7 +499,7 @@
         <li><b>Your browser opens app.monster.work</b> &mdash; the same UI, served as static
             files. The website never touches your files.</li>
         <li><b>The page pairs with your machine</b> &mdash; your pairing token links it to the
-            server at <code>127.0.0.1:5190</code>, where every API call goes.</li>
+            server at <code>127.0.0.1:47190</code>, where every API call goes.</li>
         <li><b>The server is already up</b> &mdash; it auto-starts at login; if you skipped that,
             <code>npm start</code> brings it up.</li>
         <li><b>Your data stays home</b> &mdash; everything lands under
@@ -616,7 +616,7 @@
   (function () {
     var s = document.getElementById('status'), t = document.getElementById('status-text');
     function probe() {
-      fetch('http://127.0.0.1:5190/healthz', { mode: 'cors' }).then(function (r) {
+      fetch('http://127.0.0.1:47190/healthz', { mode: 'cors' }).then(function (r) {
         if (r.ok) { s.classList.add('up'); t.textContent = 'running on your machine'; }
         else throw 0;
       }).catch(function () {

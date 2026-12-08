@@ -13,6 +13,7 @@
 		"preview": "node scripts/start.mjs",
 		"start": "node scripts/start.mjs",
 		"launch": "node scripts/launch.mjs",
+		"token": "node scripts/token.mjs",
 		"install-launcher": "node scripts/install-launcher.mjs",
 		"install-autostart": "node scripts/install-autostart.mjs",
 		"uninstall-autostart": "node scripts/uninstall-autostart.mjs",

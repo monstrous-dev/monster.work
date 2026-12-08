@@ -3,10 +3,12 @@
 //
 //   node scripts/launch.mjs [monster://launch[/path]]
 //
-// 1. Probe http://127.0.0.1:<PORT>/healthz (2 s). 200 → open the browser there, done.
+// 1. Probe http://127.0.0.1:<PORT>/healthz (2 s). 200 → the server is up; go to step 3.
 // 2. Else start the server detached (`node scripts/start.mjs`, its output appended to
 //    $MONSTER_WORK_HOME/logs/server.log) and poll /healthz for up to 30 s.
-// 3. Open the browser at the app and exit 0.
+// 3. Open the hosted app at https://app.monster.work — never a local page; there is no local UI
+//    (2026-12-08). When the local server could hand over the pairing token, it rides in the URL
+//    fragment, so the hosted app opens already paired. Exit 0 (1 when the server never answered).
 //
 // House rules: this script never kills anything — a port already taken means "already
 // running", and the probe decides that, not us (two Launch clicks racing are harmless: the
@@ -30,12 +32,15 @@ export const PROBE_TIMEOUT_MS = 2_000;
 export const START_TIMEOUT_MS = 30_000;
 export const POLL_INTERVAL_MS = 500;
 
+/** The hosted app — where every browser opens, since there is no local UI (2026-12-08). */
+export const DEFAULT_APP_ORIGIN = 'https://app.monster.work';
+
 /** The app folder — from this file's own location, independent of cwd and of MONSTER_WORK_HOME. */
 export const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Where the server is and where its logs go: the same defaults as scripts/start.mjs. */
 export function resolveTarget(env = process.env) {
-	const port = Number(env.PORT) || 5190;
+	const port = Number(env.PORT) || 47190;
 	const host = env.HOST || '127.0.0.1';
 	const home = env.MONSTER_WORK_HOME || path.join(os.homedir(), '.monster.work');
 	const urlHost = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
@@ -95,9 +100,9 @@ export async function fetchHandoff(baseUrl, { fetchImpl = fetch, timeoutMs = PRO
 	}
 }
 
-/** The hosted URL for a handoff: origin + the token in the fragment (stripped by the app on boot). */
-export function hostedUrl({ appOrigin, token }) {
-	return `${String(appOrigin).replace(/\/+$/, '')}/#token=${encodeURIComponent(token)}`;
+/** The hosted URL for a handoff: origin + path + the token in the fragment (stripped by the app on boot). */
+export function hostedUrl({ appOrigin, token }, pathname = '/') {
+	return `${String(appOrigin).replace(/\/+$/, '')}${pathname}#token=${encodeURIComponent(token)}`;
 }
 
 /** One liveness probe: true only on a 200 from /healthz. Never throws. */
@@ -224,21 +229,22 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
 	await loadDotEnv();
 	const t = resolveTarget();
 	const hosted = hostedRequested(argv[0]);
-	const url = t.baseUrl + targetPath(argv[0]);
 	const note = logger(path.join(t.logsDir, 'launch.log'));
 
-	/** Where to send the browser once the server is known to be up. */
+	/**
+	 * Where the browser goes: the hosted app, paired via the fragment when the server can hand
+	 * over a token (no local UI, 2026-12-08). A hosted launch (`monster://launch/hosted`) lands
+	 * on `/`; a plain launch keeps the path it asked for.
+	 */
 	const destination = async () => {
-		if (!hosted) return url;
+		const p = hosted ? '/' : targetPath(argv[0]);
 		const handoff = await fetchHandoff(t.baseUrl, { fetchImpl });
-		if (handoff) return hostedUrl(handoff);
-		// No APP_ORIGIN or no token: open the hosted app anyway — its gate says how to pair.
-		return 'https://app.monster.work/';
+		return handoff ? hostedUrl(handoff, p) : DEFAULT_APP_ORIGIN + p;
 	};
 
 	if (await probeHealth(t.baseUrl, { fetchImpl })) {
 		const target = await destination();
-		note(`already up — opened ${hosted ? 'the hosted app' : target}`);
+		note('already up — opened the hosted app');
 		openBrowser(target, { platform, spawnImpl });
 		return 0;
 	}
@@ -246,9 +252,11 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
 	const logPath = path.join(t.logsDir, 'server.log');
 	const spawned = spawnServer({ logPath, spawnImpl });
 	if (!spawned) {
-		log(`[monster.work] could not start the server (is ${t.logsDir} writable?) — opening ${url} anyway.`);
+		log(
+			`[monster.work] could not start the server (is ${t.logsDir} writable?) — opening ${DEFAULT_APP_ORIGIN}/ anyway.`
+		);
 		note('spawn failed');
-		openBrowser(url, { platform, spawnImpl });
+		openBrowser(`${DEFAULT_APP_ORIGIN}/`, { platform, spawnImpl });
 		return 1;
 	}
 
@@ -258,14 +266,14 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
 			? `port ${t.port} is taken but /healthz did not answer — see ${logPath}`
 			: `the server did not answer within ${Math.round(START_TIMEOUT_MS / 1000)} s — see ${logPath}`;
 		const target = await destination();
-		log(`[monster.work] ${why}. Opening ${hosted ? 'the hosted app' : target} anyway.`);
+		log(`[monster.work] ${why}. Opening the hosted app anyway.`);
 		note(`timeout (pid ${spawned.pid})`);
 		openBrowser(target, { platform, spawnImpl });
 		return 1;
 	}
 
 	const target = await destination();
-	note(`up after ${waited} ms (pid ${spawned.pid}) — opened ${hosted ? 'the hosted app' : target}`);
+	note(`up after ${waited} ms (pid ${spawned.pid}) — opened the hosted app`);
 	openBrowser(target, { platform, spawnImpl });
 	return 0;
 }

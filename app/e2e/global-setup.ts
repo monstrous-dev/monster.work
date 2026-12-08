@@ -4,7 +4,7 @@ import fs from 'node:fs';
 // (reuseExistingServer), its SQLite file is already open — never delete underneath it.
 export default async () => {
 	try {
-		const r = await fetch('http://127.0.0.1:5290/healthz');
+		const r = await fetch('http://127.0.0.1:47290/healthz');
 		if (r.ok) return; // reused server → keep its ledger
 	} catch {
 		// nothing listening → the dir is ours to wipe

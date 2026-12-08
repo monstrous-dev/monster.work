@@ -1,7 +1,7 @@
-// scripts/start.mjs — the single-instance guard, with fetch, netstat and the browser behind
-// mocks: no test starts a server, opens a browser or runs netstat. (vitest only collects
-// src/**, so the test lives here and imports the script by relative path.)
-import type { spawn, spawnSync } from 'node:child_process';
+// scripts/start.mjs — the single-instance guard, with fetch and netstat behind mocks: no test
+// starts a server, opens a browser or runs netstat. (vitest only collects src/**, so the test
+// lives here and imports the script by relative path.)
+import type { spawnSync } from 'node:child_process';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	SERVICE,
@@ -15,15 +15,14 @@ import {
 
 /** What node throws when nothing listens: fetch failed, cause ECONNREFUSED. */
 const refusedError = () => {
-	const cause = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5190'), { code: 'ECONNREFUSED' });
+	const cause = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:47190'), { code: 'ECONNREFUSED' });
 	return Object.assign(new TypeError('fetch failed'), { cause });
 };
 /** What AbortSignal.timeout throws: a DOMException named TimeoutError. */
 const timeoutError = () => new DOMException('The operation was aborted due to timeout', 'TimeoutError');
 
 /** A fetch stub with one fixed answer: a Response to return, or an error to throw. */
-const fetchThat = (answer: () => Response | Promise<Response>) =>
-	vi.fn<typeof fetch>(async () => answer());
+const fetchThat = (answer: () => Response | Promise<Response>) => vi.fn<typeof fetch>(async () => answer());
 const fetchThrowing = (error: () => unknown) =>
 	vi.fn<typeof fetch>(async () => {
 		throw error();
@@ -39,10 +38,10 @@ const NETSTAT = [
 	'Active Connections',
 	'',
 	'  Proto  Local Address          Foreign Address        State           PID',
-	'  TCP    127.0.0.1:5190         0.0.0.0:0              LISTENING       25380',
-	'  TCP    127.0.0.1:5190         127.0.0.1:51234        ESTABLISHED     22222',
+	'  TCP    127.0.0.1:47190         0.0.0.0:0              LISTENING       25380',
+	'  TCP    127.0.0.1:47190         127.0.0.1:51234        ESTABLISHED     22222',
 	'  TCP    127.0.0.1:5191         0.0.0.0:0              LISTENING       1111',
-	'  TCP    [::1]:5190             [::]:0                 LISTENING       25380'
+	'  TCP    [::1]:47190             [::]:0                 LISTENING       25380'
 ].join('\r\n');
 
 type RunCall = (
@@ -58,16 +57,9 @@ const tool = (stdout: string, status = 0) => {
 const netstatHearingNothing = () =>
 	tool('  TCP    127.0.0.1:5199         0.0.0.0:0              LISTENING       1\r\n');
 
-type SpawnCall = (cmd: string, args: string[], opts: Record<string, unknown>) => unknown;
-/** A browser that never opens — the spawn the guard would fire. */
-const noBrowser = () => {
-	const impl = vi.fn<SpawnCall>(() => ({ pid: 0, unref() {} }));
-	return { impl, spawnImpl: impl as unknown as typeof spawn };
-};
-
 describe('probeInstance', () => {
 	it('reads the service field of a JSON healthz', async () => {
-		const p = await probeInstance('http://127.0.0.1:5190', { fetchImpl: fetchThat(us) });
+		const p = await probeInstance('http://127.0.0.1:47190', { fetchImpl: fetchThat(us) });
 		expect(p).toEqual({
 			kind: 'answered',
 			status: 200,
@@ -127,107 +119,77 @@ describe('decide', () => {
 
 describe('parseNetstatListening / findPortOwner', () => {
 	it('finds the LISTENING pid for the port, IPv4 or IPv6, and ignores client rows and other ports', () => {
-		expect(parseNetstatListening(NETSTAT, 5190)).toBe(25380);
+		expect(parseNetstatListening(NETSTAT, 47190)).toBe(25380);
 		expect(parseNetstatListening(NETSTAT, 5191)).toBe(1111);
 		expect(parseNetstatListening(NETSTAT, 5999)).toBeNull();
-		expect(parseNetstatListening('', 5190)).toBeNull();
+		expect(parseNetstatListening('', 47190)).toBeNull();
 	});
 	it('is what findPortOwner reads off netstat -ano on Windows, and null when netstat fails', () => {
 		const { impl, run } = tool(NETSTAT);
-		expect(findPortOwner(5190, { run, platform: 'win32' })).toBe(25380);
+		expect(findPortOwner(47190, { run, platform: 'win32' })).toBe(25380);
 		expect(impl).toHaveBeenCalledWith(
 			'netstat',
 			['-ano'],
 			expect.objectContaining({ encoding: 'utf8', windowsHide: true })
 		);
-		expect(findPortOwner(5190, { run: tool('', 1).run, platform: 'win32' })).toBeNull();
+		expect(findPortOwner(47190, { run: tool('', 1).run, platform: 'win32' })).toBeNull();
 	});
 	it('asks lsof elsewhere, taking the first pid it prints', () => {
 		const { impl, run } = tool('4242\n4242\n');
-		expect(findPortOwner(5190, { run, platform: 'darwin' })).toBe(4242);
-		expect(impl).toHaveBeenCalledWith('lsof', ['-nP', '-iTCP:5190', '-sTCP:LISTEN', '-t'], expect.any(Object));
-		expect(findPortOwner(5190, { run: tool('').run, platform: 'darwin' })).toBeNull();
+		expect(findPortOwner(47190, { run, platform: 'darwin' })).toBe(4242);
+		expect(impl).toHaveBeenCalledWith('lsof', ['-nP', '-iTCP:47190', '-sTCP:LISTEN', '-t'], expect.any(Object));
+		expect(findPortOwner(47190, { run: tool('').run, platform: 'darwin' })).toBeNull();
 	});
 });
 
 describe('foreignMessage', () => {
 	it('names the port, what answered, the pid, and that nothing was killed', () => {
-		const msg = foreignMessage({ port: 5190 }, { kind: 'answered', status: 200, service: null, snippet: '' }, 25380);
-		expect(msg).toContain('port 5190 is taken');
+		const msg = foreignMessage({ port: 47190 }, { kind: 'answered', status: 200, service: null, snippet: '' }, 25380);
+		expect(msg).toContain('port 47190 is taken');
 		expect(msg).toContain('answered 200 with an unknown body (pid 25380)');
 		expect(msg).toContain('Nothing was killed');
-		expect(foreignMessage({ port: 5190 }, { kind: 'stuck', reason: 'TimeoutError' }, null)).toContain(
+		expect(foreignMessage({ port: 47190 }, { kind: 'stuck', reason: 'TimeoutError' }, null)).toContain(
 			'did not answer (TimeoutError)'
 		);
 		expect(
-			foreignMessage({ port: 5190 }, { kind: 'answered', status: 200, service: 'chief', snippet: '' }, 7)
+			foreignMessage({ port: 47190 }, { kind: 'answered', status: 200, service: 'chief', snippet: '' }, 7)
 		).toContain('as service "chief" (pid 7)');
 	});
 });
 
 describe('guard', () => {
-	const ENV = { HOST: '127.0.0.1', PORT: '5190' };
-	it('returns null (serve) when the port is free — no netstat, no browser, no message', async () => {
-		const browser = noBrowser();
+	const ENV = { HOST: '127.0.0.1', PORT: '47190' };
+	it('returns null (serve) when the port is free — no netstat, no message', async () => {
 		const { impl: run, run: netstat } = tool(NETSTAT);
 		const log = vi.fn();
-		expect(
-			await guard(ENV, {
-				fetchImpl: fetchThrowing(refusedError),
-				run: netstat,
-				platform: 'win32',
-				spawnImpl: browser.spawnImpl,
-				log
-			})
-		).toBeNull();
+		expect(await guard(ENV, { fetchImpl: fetchThrowing(refusedError), run: netstat, log })).toBeNull();
 		expect(run).not.toHaveBeenCalled();
-		expect(browser.impl).not.toHaveBeenCalled();
 		expect(log).not.toHaveBeenCalled();
 	});
-	it('opens the browser and returns 0 when monster.work already answers — without consulting netstat', async () => {
+	it('returns 0 and starts nothing when monster.work already answers — without consulting netstat', async () => {
 		const { impl: run, run: netstat } = tool(NETSTAT);
-		const browser = noBrowser();
 		const log = vi.fn();
-		expect(
-			await guard(ENV, { fetchImpl: fetchThat(us), run: netstat, platform: 'win32', spawnImpl: browser.spawnImpl, log })
-		).toBe(0);
+		expect(await guard(ENV, { fetchImpl: fetchThat(us), run: netstat, log })).toBe(0);
 		expect(run).not.toHaveBeenCalled();
-		expect(browser.impl).toHaveBeenCalledWith(
-			'cmd.exe',
-			['/c', 'start', '', 'http://127.0.0.1:5190/'],
-			expect.objectContaining({ detached: true })
-		);
-		expect(log).toHaveBeenCalledWith(expect.stringContaining('already up at http://127.0.0.1:5190'));
+		expect(log).toHaveBeenCalledWith(expect.stringContaining('already up at http://127.0.0.1:47190'));
+		expect(log).toHaveBeenCalledWith(expect.stringContaining('https://app.monster.work'));
 	});
 	it('names the pid and returns 1 when something else answers — and kills nothing, opens nothing', async () => {
 		const { run } = tool(NETSTAT);
-		const browser = noBrowser();
 		const log = vi.fn();
-		expect(
-			await guard(ENV, {
-				fetchImpl: fetchThat(() => json(200, { status: 'ok' })),
-				run,
-				platform: 'win32',
-				spawnImpl: browser.spawnImpl,
-				log
-			})
-		).toBe(1);
+		expect(await guard(ENV, { fetchImpl: fetchThat(() => json(200, { status: 'ok' })), run, log })).toBe(1);
 		expect(log).toHaveBeenCalledWith(expect.stringContaining('(pid 25380)'));
-		expect(browser.impl).not.toHaveBeenCalled();
 	});
 	it('serves when the probe hangs but nothing is listening; refuses when something is', async () => {
 		expect(
 			await guard(ENV, {
 				fetchImpl: fetchThrowing(timeoutError),
 				run: netstatHearingNothing().run,
-				platform: 'win32',
 				log: vi.fn()
 			})
 		).toBeNull();
 		const log = vi.fn();
-		expect(
-			await guard(ENV, { fetchImpl: fetchThrowing(timeoutError), run: tool(NETSTAT).run, platform: 'win32', log })
-		).toBe(1);
+		expect(await guard(ENV, { fetchImpl: fetchThrowing(timeoutError), run: tool(NETSTAT).run, log })).toBe(1);
 		expect(log).toHaveBeenCalledWith(expect.stringContaining('did not answer (TimeoutError) (pid 25380)'));
 	});
 });

@@ -28,7 +28,7 @@ monster.work/
 │   │                              pi (the in-process pi runtime) · chat (persistence + the SSE bridge) · grill (intake questions)
 │   ├── src/lib/client/api.ts      thin typed fetch wrapper (same-origin locally, token + origin in the hosted SPA)
 │   ├── src/routes/                /inbox · /inbox/new · /work/[publicId] (+ ChatPanel) · /settings · /healthz · /api/*
-│   └── scripts/start.mjs          the production launcher (binds 127.0.0.1:5190)
+│   └── scripts/start.mjs          the production launcher (binds 127.0.0.1:47190)
 ├── docs/wiki/             the OKF knowledge wiki (project memory)
 └── .monster/              planning dossiers (grill-docs handoffs)
 ```
@@ -37,7 +37,7 @@ Two shapes, one codebase:
 
 | `ADAPTER` | What it is | Where it runs |
 |---|---|---|
-| `node` (default) | The local server: SSR pages, REST API, SQLite, zeroshot runner | `http://127.0.0.1:5190` on your machine |
+| `node` (default) | The local server: SSR pages, REST API, SQLite, zeroshot runner | `http://127.0.0.1:47190` on your machine |
 | `static` | The hosted SPA: the same pages, client-rendered, calling the local server cross-origin with the pairing token | `https://app.monster.work` (any static host) |
 
 The Doorway (`site/`) is served at the apex, `https://monster.work`.
@@ -59,7 +59,7 @@ The Doorway (`site/`) is served at the apex, `https://monster.work`.
 ```bash
 cd app
 npm install
-npm run dev            # http://127.0.0.1:5190 — vite dev, loopback only, strict port
+npm run dev            # http://127.0.0.1:47190 — vite dev, loopback only, strict port
 ```
 
 Production shape (what the login auto-start of ADR-0022 will launch):
@@ -67,12 +67,14 @@ Production shape (what the login auto-start of ADR-0022 will launch):
 ```bash
 cd app
 npm run build
-npm start              # = node scripts/start.mjs → HOST=127.0.0.1 PORT=5190 node build/index.js
+npm start              # = node scripts/start.mjs → HOST=127.0.0.1 PORT=47190 node build/index.js
 ```
 
-> **Port 5190 is inherited from chief.** While chief still runs on this machine, give monster.work
-> its own port for dev: `PORT=5191 npm run dev -- --port 5191` (PowerShell: `$env:PORT=5191; npm run dev -- --port 5191`).
-> `PORT` must match, because the seam pins the Host check to it.
+> monster.work uses port **47190** so it never collides with chief (5190) or common dev servers.
+
+> **No local UI.** The built server answers only `/api/*` and `/healthz`; any page URL
+> redirects to `https://app.monster.work`. Get the pairing token with `npm run token`.
+> `npm run dev` still serves pages, for development only.
 
 `npm start` is the only supported way to run the build: the server **refuses to boot on a
 non-loopback `HOST`** (a bare `node build/index.js` exits with a clear message), so it can never
@@ -84,12 +86,12 @@ Every key is optional; copy `app/.env.example` to `app/.env` to override.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `PORT` | `5190` | The local server's port. The Doorway and the hosted SPA both expect 5190. |
+| `PORT` | `47190` | The local server's port. The Doorway and the hosted SPA both expect 47190. |
 | `HOST` | `127.0.0.1` | Bind address. Loopback only — enforced at boot. |
 | `MONSTER_WORK_HOME` | `~/.monster.work` | Holds `monster.db`, `items/<publicId>/` (spec + run receipts), `pi-agent/` (the pi runtime's credentials) and `pi-sessions/`. |
 | `APP_ORIGIN` | *(unset)* | The hosted SPA's origin, e.g. `https://app.monster.work` — the **only** browser origin allowed cross-origin, and only with the pairing token. Unset = no cross-origin access at all. |
 | `ADAPTER` | `node` | Build-time only: `node` or `static`. |
-| `PUBLIC_API_ORIGIN` | *(empty)* | Build-time only, static build: the local server the SPA calls, e.g. `http://127.0.0.1:5190`. |
+| `PUBLIC_API_ORIGIN` | *(empty)* | Build-time only, static build: the local server the SPA calls, e.g. `http://127.0.0.1:47190`. |
 
 ### Quality gates
 
@@ -224,7 +226,7 @@ docker run -p 8080:80 monster-work-site     # nginx with SPA fallback + /healthz
 # local server side
 APP_ORIGIN=https://app.monster.work npm start
 # build the hosted SPA
-cd app && ADAPTER=static PUBLIC_API_ORIGIN=http://127.0.0.1:5190 npm run build
+cd app && ADAPTER=static PUBLIC_API_ORIGIN=http://127.0.0.1:47190 npm run build
 ```
 
 Serve `app/build/` with any static host, rewriting unknown paths to `/spa.html` (`index.html` is a

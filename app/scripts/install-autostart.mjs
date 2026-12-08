@@ -111,7 +111,7 @@ export function uninstall({ file = autostartPath() } = {}) {
 export function report({
 	result = install(),
 	platform = process.platform,
-	port = process.env.PORT || '5190',
+	port = process.env.PORT || '47190',
 	out = console.log
 } = {}) {
 	if (platform !== 'win32' || result.outcome === 'unsupported') {
@@ -127,7 +127,7 @@ export function report({
 		out(`     was: ${result.previous?.split(/\r?\n/).find((l) => l.startsWith('sh.Run')) ?? '(no sh.Run line)'}`);
 	}
 	out(
-		`\nAt the next logon Windows runs it hidden: the server comes up on http://127.0.0.1:${port} (or, if a copy is already up, the browser simply opens).`
+		`\nAt the next logon Windows runs it hidden: the API comes up on http://127.0.0.1:${port}; open https://app.monster.work to use it.`
 	);
 	out(`Start it now without waiting for a logon: \`npm run start\`.`);
 	out(`Uninstall:\n  npm run uninstall-autostart`);

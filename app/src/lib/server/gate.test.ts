@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { gateRequest, isLoopbackHost, tokenFromQuery, type GateInput } from '$lib/server/gate';
+import { gateRequest, isApiPath, isLoopbackHost, tokenFromQuery, type GateInput } from '$lib/server/gate';
 
 const APP = 'https://app.monster.work';
 
 const base: GateInput = {
 	method: 'POST',
 	path: '/api/items',
-	host: '127.0.0.1:5190',
+	host: '127.0.0.1:47190',
 	origin: null,
 	token: null,
 	appOrigin: APP,
-	port: 5190,
-	expectedToken: 'secret'
+	port: 47190,
+	expectedToken: 'secret',
+	localUi: false
 };
 
 describe('gateRequest — the W3 decision table', () => {
@@ -20,12 +21,12 @@ describe('gateRequest — the W3 decision table', () => {
 	});
 
 	it('accepts both loopback spellings of the Host, at the configured port only', () => {
-		expect(isLoopbackHost('127.0.0.1:5190', 5190)).toBe(true);
-		expect(isLoopbackHost('localhost:5190', 5190)).toBe(true);
-		expect(isLoopbackHost('127.0.0.1:3000', 5190)).toBe(false);
-		expect(isLoopbackHost('127.0.0.1', 5190)).toBe(false);
-		expect(isLoopbackHost('', 5190)).toBe(false);
-		expect(isLoopbackHost(null, 5190)).toBe(false);
+		expect(isLoopbackHost('127.0.0.1:47190', 47190)).toBe(true);
+		expect(isLoopbackHost('localhost:47190', 47190)).toBe(true);
+		expect(isLoopbackHost('127.0.0.1:3000', 47190)).toBe(false);
+		expect(isLoopbackHost('127.0.0.1', 47190)).toBe(false);
+		expect(isLoopbackHost('', 47190)).toBe(false);
+		expect(isLoopbackHost(null, 47190)).toBe(false);
 	});
 
 	it('421 for any other Host — checked before anything else, even with the right token', () => {
@@ -33,8 +34,8 @@ describe('gateRequest — the W3 decision table', () => {
 			'127.0.0.1:3000',
 			'localhost:3000',
 			'evil.example',
-			'192.168.1.2:5190',
-			'127.0.0.1:5190.evil.example',
+			'192.168.1.2:47190',
+			'127.0.0.1:47190.evil.example',
 			'',
 			null
 		]) {
@@ -121,24 +122,26 @@ describe('same-origin requests — the app’s own page in a browser', () => {
 	// A browser sends an Origin on a same-origin POST. Before this rule the local UI could not
 	// submit anything while APP_ORIGIN was unset: every form answered 403.
 	it('an Origin equal to the server’s own loopback origin passes untouched — no token asked for', () => {
-		expect(gateRequest({ ...base, method: 'POST', origin: 'http://127.0.0.1:5190', token: null })).toEqual({
+		expect(gateRequest({ ...base, method: 'POST', origin: 'http://127.0.0.1:47190', token: null })).toEqual({
 			kind: 'pass'
 		});
-		expect(gateRequest({ ...base, host: 'localhost:5190', origin: 'http://localhost:5190' })).toEqual({ kind: 'pass' });
+		expect(gateRequest({ ...base, host: 'localhost:47190', origin: 'http://localhost:47190' })).toEqual({
+			kind: 'pass'
+		});
 	});
 
 	it('also when APP_ORIGIN names that very origin — a page is not a guest in its own house', () => {
-		expect(gateRequest({ ...base, appOrigin: 'http://127.0.0.1:5190', origin: 'http://127.0.0.1:5190' })).toEqual({
+		expect(gateRequest({ ...base, appOrigin: 'http://127.0.0.1:47190', origin: 'http://127.0.0.1:47190' })).toEqual({
 			kind: 'pass'
 		});
 	});
 
 	it('a lookalike is not same-origin: https, another port, a suffix, or the other loopback spelling', () => {
 		const lookalikes = [
-			'https://127.0.0.1:5190',
+			'https://127.0.0.1:47190',
 			'http://127.0.0.1:3000',
-			'http://127.0.0.1:5190.evil.example',
-			'http://localhost:5190'
+			'http://127.0.0.1:47190.evil.example',
+			'http://localhost:47190'
 		];
 		for (const origin of lookalikes) {
 			expect(gateRequest({ ...base, origin }), origin).toMatchObject({ kind: 'reject', status: 403, readable: false });
@@ -156,5 +159,30 @@ describe('tokenFromQuery — the one route that may carry the token in its URL',
 		expect(tokenFromQuery('GET', '/api/items/abc', q('token=t1'))).toBeNull();
 		expect(tokenFromQuery('GET', '/api/items', q('token=t1'))).toBeNull();
 		expect(tokenFromQuery('GET', '/api/items/abc/chat', q(''))).toBeNull();
+	});
+});
+describe('no local UI — pages redirect, the API answers (2026-12-08)', () => {
+	it('isApiPath: exactly the API and liveness paths', () => {
+		expect(isApiPath('/healthz')).toBe(true);
+		expect(isApiPath('/api')).toBe(true);
+		expect(isApiPath('/api/items')).toBe(true);
+		expect(isApiPath('/')).toBe(false);
+		expect(isApiPath('/settings')).toBe(false);
+		expect(isApiPath('/_app/immutable/x.js')).toBe(false);
+		expect(isApiPath('/apix')).toBe(false);
+	});
+
+	it('a page on the built server answers no-ui; in dev and e2e (localUi) it passes as before', () => {
+		expect(gateRequest({ ...base, path: '/settings' })).toEqual({ kind: 'no-ui' });
+		expect(gateRequest({ ...base, path: '/settings', localUi: true })).toEqual({ kind: 'pass' });
+	});
+
+	it('a page behind a non-loopback Host still 421s — the Host rule comes first', () => {
+		expect(
+			gateRequest({ ...base, path: '/settings', host: 'evil.example', origin: APP, token: 'secret' })
+		).toMatchObject({
+			kind: 'reject',
+			status: 421
+		});
 	});
 });

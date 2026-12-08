@@ -50,7 +50,7 @@
 
 	/** The last path segment — a row shows names, not absolute paths (the full path sits in the title). */
 	const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
-	/** `http://127.0.0.1:5190` → `127.0.0.1:5190` — the address as a person reads it. */
+	/** `http://127.0.0.1:47190` → `127.0.0.1:47190` — the address as a person reads it. */
 	const bare = (url: string) => url.replace(/^https?:\/\//, '');
 	/** A models.json gotcha as a person reads it; the exact fix waits in "How to add credentials". */
 	function humanizeWarning(w: string) {

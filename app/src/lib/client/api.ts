@@ -123,12 +123,12 @@ export function apiUrl(path: string): string {
 
 /** Where the local server lives from this page's point of view: the API prefix in the hosted SPA, this page's own origin locally. */
 export function serverUrl(): string {
-	return apiPrefix() || (isBrowser ? window.location.origin : 'http://127.0.0.1:5190');
+	return apiPrefix() || (isBrowser ? window.location.origin : 'http://127.0.0.1:47190');
 }
 
 /** The address the pairing gate tells the person to open for the token — the real server's, never a test override's. */
 export function serverAddress(): string {
-	return BUILD_PREFIX || 'http://127.0.0.1:5190';
+	return BUILD_PREFIX || 'http://127.0.0.1:47190';
 }
 
 export function pairingToken(): string | null {
@@ -445,17 +445,33 @@ export const api = {
 	/** The work types with their settings, effective cluster config and graph facts. */
 	workTypes: (opts: RequestOptions = {}) => get<{ types: WorkTypeCard[] }>('/api/work-types', opts),
 	/** Save one work type's controls (settings and/or cluster config override). */
-	saveWorkType: (slug: string, body: { deliveryLevel?: string; autoRun?: boolean; timeoutMinutes?: number; autoConfirm?: boolean; config?: unknown; resetConfig?: boolean }, opts: RequestOptions = {}) =>
-		post<{ type: WorkType }>('/api/work-types/' + slug, body, opts),
+	saveWorkType: (
+		slug: string,
+		body: {
+			deliveryLevel?: string;
+			autoRun?: boolean;
+			timeoutMinutes?: number;
+			autoConfirm?: boolean;
+			config?: unknown;
+			resetConfig?: boolean;
+		},
+		opts: RequestOptions = {}
+	) => post<{ type: WorkType }>('/api/work-types/' + slug, body, opts),
 	/** One work type's graph page payload: versions, pele SVGs, the pending draft, the chat. */
 	workTypeDetail: (slug: string, version?: number, opts: RequestOptions = {}) =>
-		get<{ detail: WorkTypeGraphDetail; type: WorkType }>(`/api/work-types/${slug}${version ? `?v=${version}` : ''}`, opts),
+		get<{ detail: WorkTypeGraphDetail; type: WorkType }>(
+			`/api/work-types/${slug}${version ? `?v=${version}` : ''}`,
+			opts
+		),
 	/** One process-chat turn: a change comes back as a draft, never applied by itself. */
 	workTypeChat: (slug: string, message: string, opts: RequestOptions = {}) =>
 		post<{ ok: true } & WorkTypeChatTurn>('/api/work-types/' + slug + '/chat', { message }, opts),
 	/** The draft decision: approve makes the next version active; discard keeps the current graph. */
-	decideWorkTypeDraft: (slug: string, body: { draftId: number; decision: 'approve' | 'discard' }, opts: RequestOptions = {}) =>
-		post<{ ok: true }>('/api/work-types/' + slug + '/draft', body, opts),
+	decideWorkTypeDraft: (
+		slug: string,
+		body: { draftId: number; decision: 'approve' | 'discard' },
+		opts: RequestOptions = {}
+	) => post<{ ok: true }>('/api/work-types/' + slug + '/draft', body, opts),
 	stopHomeChat: (opts: RequestOptions = {}) => post<{ stopped: boolean }>('/api/home/chat/stop', {}, opts),
 	/** Every conductor conversation — the Sessions drawer and the /sessions table. */
 	homeSessions: (opts: RequestOptions = {}) => get<{ sessions: HomeSessionInfo[] }>('/api/home/sessions', opts),

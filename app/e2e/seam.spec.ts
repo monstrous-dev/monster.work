@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // The W3 seam (ADR-0017) as the built server actually serves it. The gate's pure rules
 // are unit-tested in gate.test.ts — these prove the wiring: which verdict each real
 // request shape gets. HOSTED is the APP_ORIGIN the test server was booted with.
-const HOSTED = 'http://127.0.0.1:5291';
+const HOSTED = 'http://127.0.0.1:47291';
 
 test('healthz is public liveness', async ({ request }) => {
 	const r = await request.get('/healthz');

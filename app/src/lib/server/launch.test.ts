@@ -87,11 +87,11 @@ const fakeSpawn = (child: { pid: number } = { pid: 4321 }) => {
 type SpawnServerOptions = Parameters<typeof spawnServer>[0] & { logPath: string };
 
 describe('resolveTarget — the same defaults as scripts/start.mjs', () => {
-	it('is 127.0.0.1:5190 and ~/.monster.work by default', () => {
+	it('is 127.0.0.1:47190 and ~/.monster.work by default', () => {
 		expect(resolveTarget({})).toEqual({
 			host: '127.0.0.1',
-			port: 5190,
-			baseUrl: 'http://127.0.0.1:5190',
+			port: 47190,
+			baseUrl: 'http://127.0.0.1:47190',
 			home: path.join(os.homedir(), '.monster.work'),
 			logsDir: path.join(os.homedir(), '.monster.work', 'logs')
 		});
@@ -102,7 +102,7 @@ describe('resolveTarget — the same defaults as scripts/start.mjs', () => {
 		expect(t.baseUrl).toBe('http://[::1]:5191');
 		expect(t.logsDir).toBe(path.join('E:/home', 'logs'));
 		// An unusable PORT falls back to the default rather than producing a broken URL.
-		expect(resolveTarget({ PORT: 'abc' }).port).toBe(5190);
+		expect(resolveTarget({ PORT: 'abc' }).port).toBe(47190);
 	});
 });
 
@@ -123,23 +123,27 @@ describe('hostedRequested — which surface a launch asks for', () => {
 describe('fetchHandoff — this machine token, for a launching browser', () => {
 	const ok = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200 });
 	it('returns the origin and token when both are present', async () => {
-		const h = await fetchHandoff('http://127.0.0.1:5190', {
+		const h = await fetchHandoff('http://127.0.0.1:47190', {
 			fetchImpl: ok({ appOrigin: 'https://app.monster.work', token: 'abc123' })
 		});
 		expect(h).toEqual({ appOrigin: 'https://app.monster.work', token: 'abc123' });
 	});
 	it('returns null without an app origin — a loopback-only server has no hosted surface', async () => {
-		expect(await fetchHandoff('http://127.0.0.1:5190', { fetchImpl: ok({ appOrigin: null, token: 'abc' }) })).toBeNull();
+		expect(
+			await fetchHandoff('http://127.0.0.1:47190', { fetchImpl: ok({ appOrigin: null, token: 'abc' }) })
+		).toBeNull();
 	});
 	it('returns null when the settings call fails or the body is unusable', async () => {
 		expect(
-			await fetchHandoff('http://127.0.0.1:5190', {
+			await fetchHandoff('http://127.0.0.1:47190', {
 				fetchImpl: async () => new Response('{}', { status: 401 })
 			})
 		).toBeNull();
-		expect(await fetchHandoff('http://127.0.0.1:5190', { fetchImpl: ok({ appOrigin: 'https://a.b', token: '' }) })).toBeNull();
 		expect(
-			await fetchHandoff('http://127.0.0.1:5190', {
+			await fetchHandoff('http://127.0.0.1:47190', { fetchImpl: ok({ appOrigin: 'https://a.b', token: '' }) })
+		).toBeNull();
+		expect(
+			await fetchHandoff('http://127.0.0.1:47190', {
 				fetchImpl: async () => {
 					throw new TypeError('fetch failed');
 				}
@@ -154,6 +158,10 @@ describe('hostedUrl — the handoff URL', () => {
 			'https://app.monster.work/#token=a%20b%2Fc'
 		);
 		expect(hostedUrl({ appOrigin: 'https://app.monster.work/', token: 'x' })).toBe('https://app.monster.work/#token=x');
+	});
+
+	it('keeps the requested path in front of the fragment', () => {
+		expect(hostedUrl({ appOrigin: 'https://a.b', token: 't' }, '/settings')).toBe('https://a.b/settings#token=t');
 	});
 });
 
@@ -189,10 +197,10 @@ describe('targetPath — the page the handler opens', () => {
 describe('probeHealth — one timeboxed liveness probe', () => {
 	it('is true only on a 200 from /healthz, with an abort signal on the request', async () => {
 		const ok = scriptedFetch('ok');
-		expect(await probeHealth('http://127.0.0.1:5190', { fetchImpl: ok })).toBe(true);
-		expect(ok).toHaveBeenCalledWith('http://127.0.0.1:5190/healthz', { signal: expect.any(AbortSignal) });
-		expect(await probeHealth('http://127.0.0.1:5190', { fetchImpl: scriptedFetch('down') })).toBe(false);
-		expect(await probeHealth('http://127.0.0.1:5190', { fetchImpl: scriptedFetch('throw') })).toBe(false);
+		expect(await probeHealth('http://127.0.0.1:47190', { fetchImpl: ok })).toBe(true);
+		expect(ok).toHaveBeenCalledWith('http://127.0.0.1:47190/healthz', { signal: expect.any(AbortSignal) });
+		expect(await probeHealth('http://127.0.0.1:47190', { fetchImpl: scriptedFetch('down') })).toBe(false);
+		expect(await probeHealth('http://127.0.0.1:47190', { fetchImpl: scriptedFetch('throw') })).toBe(false);
 	});
 
 	it('bounds the probe at 2 s', () => {
@@ -205,7 +213,7 @@ describe('waitForHealth — poll until the server answers or 30 s pass', () => {
 	it('returns the elapsed ms once /healthz answers, polling every 500 ms', async () => {
 		const clock = fakeClock();
 		const fetchImpl = scriptedFetch('down', 'down', 'ok');
-		const waited = await waitForHealth('http://127.0.0.1:5190', { fetchImpl, now: clock.now, sleep: clock.sleep });
+		const waited = await waitForHealth('http://127.0.0.1:47190', { fetchImpl, now: clock.now, sleep: clock.sleep });
 		expect(waited).toBe(2 * POLL_INTERVAL_MS);
 		expect(fetchImpl).toHaveBeenCalledTimes(3);
 	});
@@ -227,9 +235,9 @@ describe('waitForHealth — poll until the server answers or 30 s pass', () => {
 
 describe('openBrowser — fire and forget the default browser', () => {
 	it('uses cmd /c start with an empty title on Windows, open on macOS, xdg-open elsewhere', () => {
-		expect(openBrowserCommand('http://127.0.0.1:5190', 'win32')).toEqual({
+		expect(openBrowserCommand('http://127.0.0.1:47190', 'win32')).toEqual({
 			cmd: 'cmd.exe',
-			args: ['/c', 'start', '', 'http://127.0.0.1:5190']
+			args: ['/c', 'start', '', 'http://127.0.0.1:47190']
 		});
 		expect(openBrowserCommand('http://x', 'darwin')).toEqual({ cmd: 'open', args: ['http://x'] });
 		expect(openBrowserCommand('http://x', 'linux')).toEqual({ cmd: 'xdg-open', args: ['http://x'] });
@@ -270,7 +278,7 @@ describe('startCommand / spawnServer — the server as a detached child', () => 
 	it('spawns detached and hidden with stdout+stderr on the log file, then unrefs', () => {
 		const { impl, spawnImpl, unref } = fakeSpawn({ pid: 777 });
 		const logPath = path.join(TMP, 'logs', 'server.log');
-		const env = { PORT: '5190' };
+		const env = { PORT: '47190' };
 		const r = spawnServer({ logPath, env, spawnImpl } as SpawnServerOptions);
 		expect(r).toEqual({ pid: 777, logPath });
 		const [cmd, args, opts] = impl.mock.calls[0];
@@ -315,7 +323,7 @@ describe('logger / portTakenInLog', () => {
 	it('spots EADDRINUSE in the server log and is false for a clean or missing log', () => {
 		const file = path.join(TMP, 'server.log');
 		expect(portTakenInLog(file)).toBe(false);
-		fs.writeFileSync(file, 'Error: listen EADDRINUSE: address already in use 127.0.0.1:5190\n');
+		fs.writeFileSync(file, 'Error: listen EADDRINUSE: address already in use 127.0.0.1:47190\n');
 		expect(portTakenInLog(file)).toBe(true);
 	});
 });
@@ -324,7 +332,7 @@ describe('main — the whole flow with a tmp home and mocked fetch/spawn', () =>
 	const saved = { ...process.env };
 	beforeEach(() => {
 		// The flow reads the real environment; the dev box (or the CI runner) may export PORT or
-		// HOST for its own purposes, so pin them off — every assertion below uses the 5190 defaults.
+		// HOST for its own purposes, so pin them off — every assertion below uses the 47190 defaults.
 		delete process.env.PORT;
 		delete process.env.HOST;
 	});
@@ -332,7 +340,7 @@ describe('main — the whole flow with a tmp home and mocked fetch/spawn', () =>
 		process.env = { ...saved };
 	});
 
-	it('a running server is just opened — nothing is spawned', async () => {
+	it('a running server just opens the hosted app — nothing is spawned, no local URL ever opens', async () => {
 		process.env.MONSTER_WORK_HOME = TMP;
 		const { impl, spawnImpl } = fakeSpawn();
 		const code = await main(['monster://launch'], {
@@ -343,8 +351,9 @@ describe('main — the whole flow with a tmp home and mocked fetch/spawn', () =>
 		expect(code).toBe(0);
 		expect(impl).toHaveBeenCalledTimes(1);
 		expect(impl.mock.calls[0][0]).toBe('xdg-open');
+		expect(impl.mock.calls[0][1]).toEqual(['https://app.monster.work/']);
 		expect(fs.readFileSync(path.join(TMP, 'logs', 'launch.log'), 'utf8')).toContain(
-			'already up — opened http://127.0.0.1:5190/'
+			'already up — opened the hosted app'
 		);
 	});
 
@@ -360,9 +369,27 @@ describe('main — the whole flow with a tmp home and mocked fetch/spawn', () =>
 		expect(code).toBe(0);
 		expect(impl).toHaveBeenCalledTimes(2);
 		expect(impl.mock.calls[0][1][0]).toBe(path.join(APP_ROOT, 'scripts', 'start.mjs'));
-		expect(impl.mock.calls[1][1]).toEqual(['http://127.0.0.1:5190/settings']);
+		expect(impl.mock.calls[1][1]).toEqual(['https://app.monster.work/settings']);
 		expect(unref).toHaveBeenCalledTimes(2);
 		expect(fs.existsSync(path.join(TMP, 'logs', 'server.log'))).toBe(true);
+	});
+
+	it('when the server can hand over a token, the hosted app opens already paired', async () => {
+		process.env.MONSTER_WORK_HOME = TMP;
+		const { impl, spawnImpl } = fakeSpawn();
+		const fetchImpl = vi.fn<typeof fetch>(async (input: RequestInfo | URL) => {
+			if (String(input).endsWith('/healthz')) return { status: 200 } as Response;
+			return new Response(JSON.stringify({ appOrigin: 'https://app.monster.work', token: 't0k3n' }), {
+				status: 200
+			});
+		});
+		const code = await main(['monster://launch/settings'], { fetchImpl, spawnImpl, platform: 'linux' });
+		expect(code).toBe(0);
+		// the server was up, so the only spawn is the browser — at the paired hosted URL
+		expect(impl).toHaveBeenCalledTimes(1);
+		expect(impl.mock.calls[0][1]).toEqual(['https://app.monster.work/settings#token=t0k3n']);
+		// the token never lands in a log
+		expect(fs.readFileSync(path.join(TMP, 'logs', 'launch.log'), 'utf8')).not.toContain('t0k3n');
 	});
 
 	it('a server that never answers still opens the page, says where the log is, and exits 1', async () => {

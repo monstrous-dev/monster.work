@@ -18,17 +18,25 @@ describe('env (the module singleton)', () => {
 describe('parseEnv', () => {
 	const home = path.join(os.homedir(), '.monster.work');
 
-	it('defaults: port 5190, loopback host, ~/.monster.work, no cross-origin access at all', () => {
+	it('defaults: port 47190, loopback host, ~/.monster.work, no cross-origin access at all, API-only', () => {
 		expect(parseEnv({})).toEqual({
-			port: 5190,
+			port: 47190,
 			host: '127.0.0.1',
 			home,
 			dbPath: path.join(home, 'monster.db'),
 			itemsDir: path.join(home, 'items'),
 			appOrigin: null,
 			noProcessor: false,
-			fakeChat: null
+			fakeChat: null,
+			localUi: false
 		});
+	});
+
+	it('MONSTER_LOCAL_UI serves pages — 1/true only (e2e); a real run is API-only', () => {
+		expect(parseEnv({ MONSTER_LOCAL_UI: '1' }).localUi).toBe(true);
+		expect(parseEnv({ MONSTER_LOCAL_UI: 'true' }).localUi).toBe(true);
+		expect(parseEnv({ MONSTER_LOCAL_UI: '0' }).localUi).toBe(false);
+		expect(() => parseEnv({ MONSTER_LOCAL_UI: 'yes' })).toThrow();
 	});
 
 	it('MONSTER_NO_PROCESSOR keeps the background processor off — 1/true only', () => {

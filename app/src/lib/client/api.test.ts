@@ -11,7 +11,7 @@ import {
 
 // The pairing gate's decision table (gauntlet r4, A1/A4) — the hosted SPA never fakes a ledger.
 
-const ORIGIN = 'http://127.0.0.1:5190';
+const ORIGIN = 'http://127.0.0.1:47190';
 const res = (status: number, body: unknown = {}) =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 

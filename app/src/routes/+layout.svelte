@@ -21,6 +21,9 @@
 
 	let { children }: { children: import('svelte').Snippet } = $props();
 
+	/** localStorage: a server answered from this browser at least once — the machine is installed. */
+	const INSTALLED_KEY = 'monster.installed';
+
 	// The rail badge is the mailbox's: every unread item that is not closed (ADR-0010). Every
 	// figure comes through normalizeBoard, so a failed or partial answer is 0 — never NaN.
 	let counts = $state(normalizeBoard(null));
@@ -35,7 +38,19 @@
 	let conn = $state<ConnectionProbe>(isHosted ? PROBING : PAIRED_LOCAL);
 	const paired = $derived(conn.state === 'paired');
 	let pairing = $state(false);
-	const tracker = connectionTracker({ onChange: (probe) => (conn = probe) });
+	const tracker = connectionTracker({
+		onChange: (probe) => {
+			conn = probe;
+			// A server answered once from this browser: next time it is down, offer Start before Install.
+			if (isHosted && probe.state !== 'probing' && probe.state !== 'server-down') {
+				try {
+					window.localStorage.setItem(INSTALLED_KEY, '1');
+				} catch {
+					/* private mode */
+				}
+			}
+		}
+	});
 
 	/** The Pair button: the entered token is tried before it is stored; a refused one never lands in localStorage. */
 	async function pair(token: string) {
@@ -338,5 +353,5 @@
 		</main>
 	</div>
 {:else}
-	<PairingGate probe={conn} {pairing} onpair={pair} />
+	<PairingGate probe={conn} {pairing} onpair={pair} onrecheck={() => tracker.probeNow()} />
 {/if}

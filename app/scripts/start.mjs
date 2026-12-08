@@ -3,8 +3,9 @@
 // (scripts/launch.mjs) spawns it on click, so it must be safe to run while a copy is already up.
 //
 // Single-instance guard, before anything binds:
-//   • the port already answers /healthz as monster.work → open the browser there and exit 0
-//     (the running copy IS the server; a second start is a no-op, never an EADDRINUSE crash);
+//   • the port already answers /healthz as monster.work → say so and exit 0
+//     (the running copy IS the server; a second start is a no-op, never an EADDRINUSE crash;
+//     there is no local UI, so nothing is opened — the app lives at app.monster.work);
 //   • anything else answers — another service, a non-JSON page, a socket that hangs while
 //     netstat shows a listener — → name the listening pid and exit 1. Never bind-fail silently:
 //     a foreign process on our port is the user's call to stop (the chief: /chief-stop), never
@@ -21,7 +22,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { PROBE_TIMEOUT_MS, loadDotEnv, openBrowser, resolveTarget } from './launch.mjs';
+import { PROBE_TIMEOUT_MS, loadDotEnv, resolveTarget } from './launch.mjs';
 
 /** What /healthz must say (its `service` field) for a listener to count as us. */
 export const SERVICE = 'monster.work';
@@ -135,32 +136,26 @@ export function foreignMessage(t, probe, pid) {
 }
 
 /**
- * The guard. Returns the exit code when start.mjs must NOT serve — 0: already us, the browser is
- * open; 1: someone else owns the port — and null when the port is free and the caller should
- * serve. netstat runs only when the answer was neither a plain refusal nor plainly ours: it
- * decides a hang, and names the foreign pid.
+ * The guard. Returns the exit code when start.mjs must NOT serve — 0: already us, nothing to
+ * start (no browser opens; the app is at app.monster.work); 1: someone else owns the port —
+ * and null when the port is free and the caller should serve. netstat runs only when the answer
+ * was neither a plain refusal nor plainly ours: it decides a hang, and names the foreign pid.
  * @param {NodeJS.ProcessEnv} [env]
  * @param {{
  *  	fetchImpl?: typeof fetch,
  *  	run?: typeof spawnSync,
- *  	platform?: NodeJS.Platform,
- *  	spawnImpl?: typeof import('node:child_process').spawn,
  *  	log?: (...args: unknown[]) => void
  * }} [deps]
  * @returns {Promise<0 | 1 | null>}
  */
-export async function guard(
-	env = process.env,
-	{ fetchImpl = fetch, run = spawnSync, platform = process.platform, spawnImpl, log = console.error } = {}
-) {
+export async function guard(env = process.env, { fetchImpl = fetch, run = spawnSync, log = console.error } = {}) {
 	const t = resolveTarget(env);
 	const probe = await probeInstance(t.baseUrl, { fetchImpl });
 	if (isUs(probe)) {
-		log(`[monster.work] already up at ${t.baseUrl} — opened the browser there instead of starting a second server.`);
-		openBrowser(t.baseUrl + '/', { platform, spawnImpl });
+		log(`[monster.work] already up at ${t.baseUrl} — nothing to start. The app is at https://app.monster.work`);
 		return 0;
 	}
-	const pid = probe.kind === 'refused' ? null : findPortOwner(t.port, { run, platform });
+	const pid = probe.kind === 'refused' ? null : findPortOwner(t.port, { run });
 	if (decide(probe, pid).action === 'serve') return null;
 	log(foreignMessage(t, probe, pid));
 	return 1;
@@ -185,8 +180,13 @@ if (invokedDirectly) {
 	// drift off loopback.
 	await loadDotEnv();
 	process.env.HOST ??= '127.0.0.1';
-	process.env.PORT ??= '5190';
+	process.env.PORT ??= '47190';
 	const code = await guard();
 	if (code !== null) process.exitCode = code;
-	else await import('../build/index.js');
+	else {
+		console.log(
+			`[monster.work] API on http://127.0.0.1:${process.env.PORT} — no local UI; open https://app.monster.work`
+		);
+		await import('../build/index.js');
+	}
 }

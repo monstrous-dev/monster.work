@@ -30,7 +30,7 @@ function healthy(over: Partial<CapabilityDeps> = {}) {
 		arch: 'x64',
 		nodeVersion: 'v24.15.0',
 		host: '127.0.0.1',
-		port: 5190,
+		port: 47190,
 		appOrigin: 'https://app.monster.work',
 		home: 'E:/home',
 		dbPath: 'E:/home/monster.db',
@@ -79,7 +79,7 @@ describe('buildCapabilityReport — the table', () => {
 		}
 		expect(byKey(r, 'git').detail).toBe('git version 2.54.0.windows.1 on PATH');
 		expect(byKey(r, 'db').detail).toBe('12 work items · readable');
-		expect(byKey(r, 'port').detail).toBe('127.0.0.1:5190');
+		expect(byKey(r, 'port').detail).toBe('127.0.0.1:47190');
 		expect(byKey(r, 'pi').detail).toContain('anthropic/claude-sonnet-4-5');
 	});
 

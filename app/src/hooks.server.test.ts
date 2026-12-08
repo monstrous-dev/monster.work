@@ -36,19 +36,20 @@ vi.mock('$lib/server/recap', () => ({ writeRecapForRun: async () => null }));
 vi.mock('$lib/server/pi', () => ({ disposeAllSessions: () => 0 }));
 vi.mock('$lib/server/env', () => ({
 	env: {
-		port: 5190,
+		port: 47190,
 		host: '127.0.0.1',
 		home: 'E:/tmp',
 		dbPath: 'E:/tmp/m.db',
 		itemsDir: 'E:/tmp/items',
-		appOrigin: 'https://app.monster.work'
+		appOrigin: 'https://app.monster.work',
+		localUi: false
 	}
 }));
 
 import { assertLoopbackBinding, handle } from './hooks.server';
 
 const APP = 'https://app.monster.work';
-const LOOPBACK = '127.0.0.1:5190';
+const LOOPBACK = '127.0.0.1:47190';
 
 type Input = Parameters<Handle>[0];
 type Resolve = ReturnType<typeof vi.fn<() => Promise<Response>>>;
@@ -76,7 +77,7 @@ describe('hooks.server.ts — the seam on the wire', () => {
 	});
 
 	it('localhost is as loopback as 127.0.0.1', async () => {
-		const { i } = input({ host: 'localhost:5190' });
+		const { i } = input({ host: 'localhost:47190' });
 		expect((await handle(i)).status).toBe(200);
 	});
 
@@ -132,7 +133,7 @@ describe('hooks.server.ts — the seam on the wire', () => {
 	});
 
 	it('a foreign Host gets a 421 before anything else is even looked at', async () => {
-		const { i, resolve } = input({ host: 'evil.example:5190', origin: APP, 'x-monster-token': 'secret-token' });
+		const { i, resolve } = input({ host: 'evil.example:47190', origin: APP, 'x-monster-token': 'secret-token' });
 		const r = await handle(i);
 		expect(r.status).toBe(421);
 		expect(resolve).not.toHaveBeenCalled();
@@ -142,6 +143,21 @@ describe('hooks.server.ts — the seam on the wire', () => {
 	it('a missing Host is a 421 too (HTTP/1.1 requires one)', async () => {
 		const { i } = input({}, '/healthz');
 		expect((await handle(i)).status).toBe(421);
+	});
+
+	it('a page on the API-only server redirects to the hosted app with path and query kept', async () => {
+		const { i, resolve } = input({ host: LOOPBACK }, '/settings?tab=checks');
+		const r = await handle(i);
+		expect(r.status).toBe(302);
+		expect(r.headers.get('location')).toBe('https://app.monster.work/settings?tab=checks');
+		expect(resolve).not.toHaveBeenCalled();
+	});
+
+	it('a non-GET/HEAD hit on a page is a plain 404, never a redirect', async () => {
+		const { i, resolve } = input({ host: LOOPBACK }, '/settings', 'POST');
+		const r = await handle(i);
+		expect(r.status).toBe(404);
+		expect(resolve).not.toHaveBeenCalled();
 	});
 
 	it('stands down while building — kit renders the SPA fallback with a synthetic Host-less request', async () => {
