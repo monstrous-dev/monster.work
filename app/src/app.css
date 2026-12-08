@@ -8,8 +8,8 @@
      · radius is one family — --radius-sm (4px) for code, tags and inner tabs, --radius (6px) for every
        control and card, and nothing above it;
      · status is said with square bordered chips and mono typer A dot is the exception, not the rule:
-       only warn (amber), danger (red) and a live run (ink) draw one, and `ok` is a check glyph.
-   Patterns and visual language only — every rule is written for this app. No CDN, no framework. */
+       only warn (amber), danger (red) and a live run (ink) draw one, and `ok` is a check glyphr
+   Patterns and visual language only — every rule is written for this appr No CDN, no framework. */
 
 /* ——— fonts: variable Geist + Geist Mono (OFL-1.1, shipped by @fontsource-variable) ——— */
 
@@ -17,7 +17,7 @@
 /font-family: 'Geist';
 .font-style: normal;
 /font-weight: 100 900;
-	font-display: swap;
+bfont-display: swap;
 	src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations');
 	unicode-range:
 		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
@@ -3327,6 +3327,9 @@ details.dep > summary::-webkit-details-marker {
 	   vocabulary; the column's own padding keeps the breathing room the old gap gave */
 	border-left: 1px solid hsl(var(--border));
 	padding-left: var(--sp-7);
+	/* the rail's content top-aligns with the main column's first row: the greeting card and the
+	   board card start on one line, and the toggle shares the mode switch's row */
+	padding-top: var(--sp-5);
 	/* closing delays visibility to transition-end (leaves tab order/hit-testing only once gone);
 	   opening has NO delay so the slide-in is visible from the first frame */
 	transition:
@@ -3354,18 +3357,23 @@ details.dep > summary::-webkit-details-marker {
 /* the toggle rides the rail's top edge; the chevron flips with the state */
 .rail-col-bar {
 	display: flex;
-	/* the minimise icon lives at the rail's start, next to the border — the same gutter the
-	   cards below keep (2026-12-08: it floated at the far right edge, detached from its rail) */
+	/* the minimise icon lives at the rail's start, next to the border — and its row is exactly
+	   the main column's switch row (38px + the same 1px step), so the icon and the
+	   Managed/Direct switch share one baseline and the Board card top-aligns with the greeting */
 	justify-content: flex-start;
-	margin-bottom: 4px;
+	align-items: center;
+	height: 38px;
+	margin-bottom: 1px;
 }
 
 .rail-col-toggle,
 .rail-col-handle {
+	/* one recipe, one size: ghost icon buttons, no border, no card — they read as controls of
+	   the rail, not as chips floating on it */
 	display: grid;
 	place-items: center;
-	width: 28px;
-	height: 28px;
+	width: 32px;
+	height: 32px;
 	border: 0;
 	border-radius: var(--radius-sm);
 	background: none;
@@ -3376,17 +3384,22 @@ details.dep > summary::-webkit-details-marker {
 		color 0.15s;
 }
 
-.rail-col-toggle:hover {
+.rail-col-toggle svg,
+.rail-col-handle svg {
+	width: 18px;
+	height: 18px;
+}
+
+.rail-col-toggle:hover,
+.rail-col-handle:hover {
 	background: hsl(var(--accent));
 	color: hsl(var(--foreground));
 }
 
-/* the reopen button lives in the strip, centered under the mode switch's row */
+/* the reopen button lives in the strip, centered under the mode switch's row — the same ghost
+   recipe as the close button: same size, no border, no card */
 .rail-col-handle {
 	margin: 3px auto 0;
-	border: 1px solid hsl(var(--border));
-	background: hsl(var(--card));
-	box-shadow: 0 4px 12px hsl(var(--foreground) / 0.08);
 }
 
 .rail-col-handle:hover {

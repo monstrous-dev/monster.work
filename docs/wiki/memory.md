@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T21:01:40.848Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T22:21:41.856Z.
 
 ## Recent Decisions
 
@@ -69,6 +69,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T21
 
 ## Recent Learnings — development patterns
 
+- [Rebuilding under a running adapter-node server breaks lazy chunks — 500s that look like CORS failures](learnings/rebuilding-under-a-running-adapter-node-server-breaks-lazy-c.md) — **Symptom (2026-12-08):** the hosted SPA at app.monster.work suddenly failed every cross-origin call with "blocked by CORS policy: No 'Acces… (2026-12-08)
+- [Sidebar minimized-state geometry pitfalls](learnings/sidebar-minimized-state-geometry-pitfalls.md) — Implementing the minimized right-panel gutter required three corrections: an 'open sidebar' handle placed outside the aside sits ~28px off t… (2026-12-08)
 - [Right rail divider uses sticky 100vh trick](learnings/right-rail-divider-uses-sticky-100vh-trick.md) — The right sidebar hairline (`.rail-col`) is made full-height by `position: sticky; height: 100vh` with a negative top margin pulling it over… (2026-12-08)
 - [Left rail is organized into 3 Gestalt modules](learnings/left-rail-is-organized-into-3-gestalt-modules.md) — The sidebar was restructured from 6 bordered boxes into 3 true modules: **Board** (live facts card where zero counts dim with their whole ro… (2026-12-08)
 - [Collapsible sidebar padding/border leaves a sliver unless zeroed in closed state](learnings/collapsible-sidebar-padding-border-leaves-a-sliver-unless-ze.md) — The right sidebar's width transition alone couldn't reach true 0px: its own padding + border-width kept a ~25px sliver visible when "closed"… (2026-12-08)
@@ -87,8 +89,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T21
 - [Tooltip stacking: .ui-tip needs z-50 on hover/focus](learnings/tooltip-stacking-ui-tip-needs-z-50-on-hover-focus.md) — Tooltips could be covered by cards/chips. Fix: `.ui-tip` lifts to z-50 while hovered/focused. Any new overlay-ish element must account for t… (2026-12-08)
 - [Home empty-state layout mechanics](learnings/home-empty-state-layout-mechanics.md) — The home empty state vertically centers the 'What's on your mind?' ask via `margin-block: auto`; removing it lets the element sit directly u… (2026-12-08)
 - [Live deploy verification via chunk name](learnings/live-deploy-verification-via-chunk-name.md) — To verify a Railway deploy without browser access: find the built JS chunk locally for the changed route (local build came from the same com… (2026-12-08)
-- [Spies can't intercept ESM imports — inject side effects instead](learnings/spies-can-t-intercept-esm-imports-inject-side-effects-instea.md) — A test spy (e.g. `vi.spyOn`) cannot intercept a function imported from an ESM module; the import binding is fixed at module load. When a mod… (2026-12-08)
-- [Dev server fixed on 47190 with strictPort](learnings/dev-server-strictport-no-drift.md) — `npm run dev` in `app/` runs Vite at `127.0.0.1:47190` with `strictPort: true` (vite.config.ts) — it will never drift to another port. Since… (2026-12-08)
 
 ## Architecture
 
