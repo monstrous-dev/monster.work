@@ -9,6 +9,16 @@ const adapter = process.env.ADAPTER ?? 'node';
 // ledger over it (gauntlet r4, the J5 root cause).
 const publicApiOrigin = process.env.PUBLIC_API_ORIGIN ?? '';
 
+// Dev runs on its own port (47090 — prod keeps 47190, e2e runs 47290). SvelteKit's dev server
+// does NOT propagate vite's server.port into process.env.PORT, so the gate in hooks.server.ts
+// would keep expecting 47190 and 421 every request on the dev port. Pin it here, before the
+// sveltekit plugin resolves env.
+process.env.PORT ??= '47090';
+// Dev never starts its own background processor: the always-up production server owns the
+// queue, and two processors polling one ledger would double-classify and race runs. Dev is
+// for looking at the UI — work keeps flowing through 47190 while you develop.
+process.env.MONSTER_NO_PROCESSOR ??= '1';
+
 export default defineConfig({
 	plugins: [sveltekit()],
 	define: {
@@ -17,7 +27,9 @@ export default defineConfig({
 	},
 	// Loopback only, and fail loudly when the port is taken — the Host check in hooks.server.ts
 	// is pinned to PORT, so silently drifting to another port would 421 every request.
-	server: { host: '127.0.0.1', port: 47190, strictPort: true },
+	// Dev owns 47090: the production server (scripts/start.mjs) keeps 47190, e2e runs 47290 —
+	// `npm run dev` and the always-up server can run side by side without colliding.
+	server: { host: '127.0.0.1', port: 47090, strictPort: true },
 	preview: { host: '127.0.0.1', port: 47190 },
 	test: {
 		include: ['src/**/*.{test,spec}.ts'],

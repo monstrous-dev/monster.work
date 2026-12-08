@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T22:46:20.964Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T23:01:50.118Z.
 
 ## Recent Decisions
 
@@ -58,6 +58,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T22
 
 ## Preferences & Conventions
 
+- [LLM referred to as "Chief"](preferences/llm-referred-to-as-chief.md) — All user-facing chat naming for the LLM should read "Chief" — role pills, busy states, aria labels, footers. Role pill for the user is "YOU"… (2026-12-08)
 - [Specs for handoff must be explicit enough for a weaker model](preferences/specs-for-handoff-explicit-enough.md) — The user sometimes asks for a spec only, with no code changes, written so a less capable LLM can carry it out. Such a spec should include: (2026-12-08)
 - [No local frontend; web UI served via app.monster.work](preferences/no-local-frontend-web-ui-served-via-app-monster.md) — User explicitly does not want any frontend running on the local machine. When the app isn't running locally, app.monster.work should offer a… (2026-12-08)
 - [Annotation house style: monsterlook + bright 4-color palette](preferences/annotation-house-style-monsterlook-bright-4-color.md) — For any annotated screenshots produced via the annotate plugin / AInotate (skill `annotate`, `/annotate` command): (2026-12-06)
@@ -69,6 +70,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T22
 
 ## Recent Learnings — development patterns
 
+- [Chat surfaces share one class set](learnings/chat-surfaces-share-one-class-set.md) — The home conductor, work-item panel, and direct sessions chat views all share a single set of chat transcript classes, so a style change the… (2026-12-08)
+- [Local prod restart order matters](learnings/local-prod-restart-order-matters.md) — Restarting the local production server during a rebuild caused stale-chunk regressions. Correct order: kill the server BEFORE running the re… (2026-12-08)
 - [Self-hosted Geist fonts across app and doorway](learnings/self-hosted-geist-fonts-across-app-and-doorway.md) — app.monster.work serves Geist and Geist Mono via `@fontsource-variable` woff2 files emitted as hashed static assets by the SvelteKit build (… (2026-12-08)
 - [Typography system: Geist + Geist Mono split](learnings/typography-system-geist-geist-mono-split.md) — The app uses two self-hosted variable fonts via `@fontsource-variable/geist` and `@fontsource-variable/geist-mono` (OFL-1.1, latin/latin-ext… (2026-12-08)
 - [Measuring hidden elements picks the wrong target in closed-state layouts](learnings/measuring-hidden-elements-picks-the-wrong-target-in-closed-s.md) — When verifying geometry of the minimized sidebar, the element grab picked the hidden toggle instead of the reopen handle, yielding bogus coo… (2026-12-08)
@@ -87,8 +90,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T22
 - [Reaped job outputs lose full bodies, only tails persist](learnings/reaped-job-outputs-lose-full-bodies-only-tails-persist.md) — Once background jobs are reaped, their full outputs are no longer retrievable — only the trailing tail survives. Any critique or build outpu… (2026-12-08)
 - [Idempotent boot seeds need an explicit success write](learnings/idempotent-boot-seeds-need-an-explicit-success-write.md) — The demo seed initially passed tests with the success path never writing the `demo_seeded` ledger key — idempotency silently depended on an … (2026-12-08)
 - [Project hide flag must cover every read surface](learnings/project-hide-flag-must-cover-every-read-surface.md) — Making the Demo project hideable revealed that 'hide a project' touches every listing/query path: board reads, backlog queries, the project … (2026-12-08)
-- [Ideate tab card styling conventions](learnings/ideate-tab-card-styling-conventions.md) — The Ideate tab was the one surface that broke the app's card conventions: it stretched edge-to-edge instead of using the form column's 640px… (2026-12-08)
-- [Compact card header padding is 12px](learnings/compact-card-header-padding-is-12px.md) — The design-system compact card's header carries 12px padding, making a header-only card 48px tall. The one-off RailFold accordion rows used … (2026-12-08)
 
 ## Architecture
 

@@ -8,3 +8,4 @@
 - [Annotation house style: monsterlook + bright 4-color palette](./annotation-house-style-monsterlook-bright-4-color.md) - For any annotated screenshots produced via the annotate plugin / AInotate (skill `annotate`, `/annotate` command):
 - [No local frontend; web UI served via app.monster.work](./no-local-frontend-web-ui-served-via-app-monster.md) - User explicitly does not want any frontend running on the local machine. When the app isn't running locally, app.monster.work should offer a start button in the
 - [Specs for handoff must be explicit enough for a weaker model](./specs-for-handoff-explicit-enough.md) - The user sometimes asks for a spec only, with no code changes, written so a less capable LLM can carry it out. Such a spec should include:
+- [LLM referred to as "Chief"](./llm-referred-to-as-chief.md) - All user-facing chat naming for the LLM should read "Chief" — role pills, busy states, aria labels, footers. Role pill for the user is "YOU".
