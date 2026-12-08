@@ -28,7 +28,7 @@ vi.mock('$lib/server/pairing', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/server/pairing')>()), // keep the real constant-time tokenMatches
 	getPairingToken: () => 'secret-token'
 }));
-vi.mock('$lib/server/zeroshot', () => ({ stopAllRuns: () => 0, setRecapWriter: () => {} }));
+vi.mock('$lib/server/zeroshot', () => ({ stopAllRuns: () => 0, setRecapWriter: () => {}, setRunEventSink: () => {} }));
 // The processor and the recap writer are wired at boot; here they only need to exist.
 vi.mock('$lib/server/processor', () => ({ startProcessor: () => {}, stopProcessor: () => {} }));
 vi.mock('$lib/server/recap', () => ({ writeRecapForRun: async () => null }));

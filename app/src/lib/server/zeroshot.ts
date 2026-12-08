@@ -5,6 +5,7 @@ import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { getWorkTypeSettings } from '$lib/server/work-types';
 import { graphForRun, graphProcessContract } from '$lib/server/work-type-graphs';
+import { peekSteeringById, clearSteeringById, steeringSection } from '$lib/server/steering';
 import { env } from '$lib/server/env';
 import { classifyRun, parseReceipt, receiptRunId, receiptSummary } from '$lib/server/receipt';
 import { finishRun, startRun, type RunOutcome } from '$lib/server/workitems';
@@ -31,6 +32,25 @@ import choreProfile from '$lib/server/profiles/chore.json';
 export const RUN_TIMEOUT_MS = 20 * 60_000; // a cluster with its own repair loops needs rope
 const VERSION_PROBE_TIMEOUT_MS = 10_000;
 const BIN = process.platform === 'win32' ? 'zeroshot.cmd' : 'zeroshot';
+
+/**
+ * One blocking zeroshot CLI call with the module's spawn hygiene (cmd.exe for the .cmd shim on
+ * Windows, hidden, timeboxed) — the conductor's run_status/run_logs/resume_run/stop_run tools
+ * and the version probe all run through here. Never throws.
+ */
+export function runZeroshot(args: string[], timeoutMs = 10_000): { ok: boolean; stdout: string; stderr: string } {
+	try {
+		const r = spawnSync(BIN, args, {
+			encoding: 'utf8',
+			timeout: timeoutMs,
+			shell: process.platform === 'win32',
+			windowsHide: true
+		});
+		return { ok: r.status === 0, stdout: String(r.stdout ?? ''), stderr: String(r.stderr ?? '') };
+	} catch (e) {
+		return { ok: false, stdout: '', stderr: e instanceof Error ? e.message : String(e) };
+	}
+}
 
 export interface RunResult {
 	code: number;
@@ -295,6 +315,37 @@ export function setRecapWriter(fn: RecapWriter | null): void {
 }
 
 /**
+ * The run-event sink (the workbench's outcome cards + live activity), wired in by hooks.server.ts
+ * — same seam as the recap writer, so this module never imports the chat hubs. The item hub gets
+ * every event; the home canvas mirrors the settle.
+ */
+export interface RunEventSink {
+	onRunLog: (publicId: string, runId: number, line: string) => void;
+	onRunSettled: (publicId: string, run: RunSummary) => void;
+}
+let runEventSink: RunEventSink | null = null;
+
+export function setRunEventSink(sink: RunEventSink | null): void {
+	runEventSink = sink;
+}
+
+/** A live stdout line for the item's activity feed: clipped, LF-split, rate-limited to ~5/s. */
+export function emitRunLog(publicId: string, runId: number, chunk: string, state: { lastAt: number; dropped: number }): void {
+	const now = Date.now();
+	for (const raw of chunk.split(/\r?\n/)) {
+		const line = raw.trim().slice(0, 200);
+		if (!line) continue;
+		if (now - state.lastAt < 200) {
+			state.dropped++;
+			continue;
+		}
+		state.lastAt = now;
+		runEventSink?.onRunLog(publicId, runId, state.dropped > 0 ? `(+${state.dropped} lines) ${line}` : line);
+		state.dropped = 0;
+	}
+}
+
+/**
  * Stop every live cluster by its recorded pid (server shutdown). Each ledger row is failed with
  * the reason; the executor's own completion writes the same reason again, idempotently.
  */
@@ -338,6 +389,8 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 	// The rope comes from the item's work type (chief parity: Feature gets more than Chore).
 	const typeSettings = getWorkTypeSettings((item.profile ?? 'default') as ZeroshotProfile, database);
 	const timeoutMs = deps.timeoutMs ?? typeSettings.timeoutMinutes * 60_000;
+	// Live-activity rate limiting: one state object per run, reset here.
+	const logState = { lastAt: 0, dropped: 0 };
 	const entry: LiveRun = { pid: undefined, kill: () => {}, abortReason: null, database };
 	live.set(runId, entry);
 	// A settled run gets its hamster recap (ADR-0014) — fire-and-forget; a recap never fails a run.
@@ -347,6 +400,8 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 				/* the item shows the ledger without it */
 			});
 		}
+		// The workbench's outcome moment: the conversation (item + home) gets the card.
+		if (run) runEventSink?.onRunSettled(item.publicId, run);
 		return run;
 	};
 	try {
@@ -355,9 +410,12 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 		const specFile = path.join(dir, 'spec.md');
 		const resultFile = path.join(dir, `run-${runId}.zsresult.json`);
 		// The pinned graph (or the type's active one) rides as the run input's process contract —
-		// the work type's process graph is real, not decoration: edits reach the next run.
+		// the work type's process graph is real, not decoration: edits reach the next run. A pending
+		// steering note rides after it, and is cleared only once the run has actually spawned.
 		const runGraph = graphForRun(item.profile ?? null, item.graphVersionId ?? null, database);
-		fs.writeFileSync(specFile, composeSpec(item, runGraph ? graphProcessContract(runGraph.spec) : null), 'utf8');
+		const note = peekSteeringById(item.id, database);
+		const specText = composeSpec(item, runGraph ? graphProcessContract(runGraph.spec) : null) + steeringSection(note);
+		fs.writeFileSync(specFile, specText, 'utf8');
 
 		const cwd = resolveCwd(item.targetProject, deps.home ?? env.home);
 		if ('error' in cwd) {
@@ -378,7 +436,11 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 				onSpawn: (pid, kill) => {
 					entry.pid = pid;
 					entry.kill = kill;
-				}
+					// The run is real: the note has been delivered (it is in the spec file). Clearing
+					// here — not at compose time — is what makes "applies at the next run" honest.
+					clearSteeringById(item.id, database);
+				},
+				onStdout: (chunk) => emitRunLog(item.publicId, runId, chunk, logState)
 			}
 		);
 		const receipt = fs.existsSync(resultFile) ? parseReceipt(fs.readFileSync(resultFile, 'utf8')) : null;

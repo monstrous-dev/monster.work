@@ -2753,6 +2753,68 @@ details.dep > summary::-webkit-details-marker {
 	min-width: 0;
 }
 
+/* the projects table's per-row dev command (the preview chip's start line) */
+.dev-input {
+	width: 100%;
+	max-width: 320px;
+	border: 1px solid hsl(var(--border));
+	border-radius: 8px;
+	background: hsl(var(--muted) / 0.4);
+	padding: 4px 8px;
+	font-size: 11.5px;
+	color: hsl(var(--foreground));
+}
+
+/* the runtime tab's inline select (direct-mode access) */
+.kv-select {
+	border: 1px solid hsl(var(--border));
+	border-radius: 8px;
+	background: hsl(var(--muted) / 0.4);
+	padding: 5px 8px;
+	font-size: 12.5px;
+	color: hsl(var(--foreground));
+}
+
+/* the item page's steering chip: the pending note that the next run's input carries */
+.steer-chip {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+	border: 1px dashed hsl(var(--border));
+	border-radius: 8px;
+	padding: 8px 10px;
+	font-size: 12.5px;
+	color: hsl(var(--muted-foreground));
+}
+
+/* the item conversation's live run tail (the workbench spec §11.5) */
+.chat-runlog {
+	max-height: 140px;
+	overflow: auto;
+	font-size: 11.5px;
+	background: hsl(var(--muted) / 0.4);
+	border-radius: 8px;
+	padding: 8px;
+	margin: 8px 0;
+	white-space: pre-wrap;
+}
+
+/* the workbench's slim top bar: the date kicker left, the direct|managed switch right */
+.home-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding-bottom: 10px;
+}
+
+/* direct mode before a project is chosen: one quiet line, not an empty canvas */
+.arm-hint {
+	font-size: 13px;
+	padding: 24px 0;
+}
+
 .home-log {
 	flex: 1;
 	min-height: 0;

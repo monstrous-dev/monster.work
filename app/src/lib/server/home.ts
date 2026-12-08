@@ -63,6 +63,15 @@ export function homeStreamCount(): number {
 	return listeners.size;
 }
 
+/**
+ * Publish onto the home conversation from outside a turn (the workbench's outcome cards: a run
+ * settles anywhere in the ledger, and the conductor's chat shows the card). Safe when nobody
+ * listens — the frame is dropped.
+ */
+export function publishHomeEvent(event: ChatEvent): void {
+	publish(event);
+}
+
 export interface HomeDeps {
 	database?: DatabaseSync;
 	/** The conductor's session, created or reused; throws ChatError when pi has no credentials. */

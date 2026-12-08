@@ -195,6 +195,46 @@ export interface WorkItemDetail extends BoardItem {
 	events: ItemEvent[];
 	/** True while a classification one-shot is out for this item. */
 	proposing: boolean;
+	/** The pending steering note the NEXT run's input carries (null when none). */
+	steeringNote: string | null;
+}
+
+// ——— The direct | managed workbench (2026-12-08) ———
+
+/** One named direct session row, as /api/direct/sessions answers. */
+export interface DirectSessionRow {
+	id: number;
+	projectId: number;
+	key: string;
+	title: string;
+	sessionFile: string | null;
+	armedAt: string | null;
+	createdAt: string;
+	lastUsedAt: string;
+}
+
+/** One project-level ledger row: direct turns, tool calls, server events. */
+export interface ProjectEvent {
+	id: number;
+	projectId: number;
+	kind: 'turn' | 'tool' | 'server' | 'session';
+	text: string;
+	createdAt: string;
+}
+
+/** The dev-server chip's state (the workbench spec §11.4) — plus its log tail. */
+export interface DevServerState {
+	id: number;
+	projectId: number;
+	pid: number | null;
+	port: number | null;
+	url: string | null;
+	status: 'stopped' | 'starting' | 'running' | 'failed';
+	logPath: string | null;
+	startedAt: string | null;
+	error: string | null;
+	/** The last lines of the server's output — the chip's popover and failure report. */
+	logTail: string[];
 }
 
 /** The classification step's proposal: a profile (= chief's archetype) and a target project, or a manual pick. */
@@ -375,6 +415,8 @@ export interface RegisteredProject {
 	id: number;
 	name: string;
 	path: string;
+	/** The preview chip's start line, with an optional {{port}} placeholder; null = not set. */
+	devCommand: string | null;
 	createdAt: string;
 }
 
@@ -499,7 +541,9 @@ export type ChatEvent =
 	| { type: 'tool'; phase: 'start' | 'end'; toolCallId: string; toolName: string; ok: boolean; detail?: string }
 	| { type: 'assistant'; message: ChatMessage }
 	| { type: 'error'; message: string; code?: string }
-	| { type: 'done'; aborted: boolean };
+	| { type: 'done'; aborted: boolean }
+	| { type: 'run'; run: RunSummary }
+	| { type: 'run-log'; runId: number; line: string };
 
 /** pi's credential state under ~/.monster.work — what /settings and the stream's error banner show. */
 export interface PiStatus {

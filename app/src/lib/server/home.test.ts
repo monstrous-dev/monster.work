@@ -142,15 +142,22 @@ describe('home conversation', () => {
 });
 
 describe('the conductor tools', () => {
-	it('are exactly seven, with the names the prompt promises', () => {
+	it('are exactly fourteen, with the names the prompt promises', () => {
 		expect(homeTools.map((t) => t.name).sort()).toEqual([
+			'add_steering',
 			'file_work',
 			'get_item',
 			'ledger_summary',
 			'list_items',
 			'list_projects',
+			'resume_run',
 			'run_item',
-			'set_delivery'
+			'run_logs',
+			'run_status',
+			'serve_project',
+			'set_delivery',
+			'stop_project_server',
+			'stop_run'
 		]);
 	});
 

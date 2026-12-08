@@ -5,6 +5,8 @@ import type {
 	ChatMessage,
 	DeliveryLevel,
 	DeliveryResult,
+	DevServerState,
+	DirectSessionRow,
 	HarnessInfo,
 	HomeSessionInfo,
 	InboxResponse,
@@ -317,6 +319,12 @@ export function homeStreamUrl(opts: { prefix?: string; token?: string | null } =
 	return opts.token ? `${base}?token=${encodeURIComponent(opts.token)}` : base;
 }
 
+/** One direct session's stream — same wire as the home chat, per session key (the workbench). */
+export function directStreamUrl(key: string, opts: { prefix?: string; token?: string | null } = {}): string {
+	const base = `${(opts.prefix ?? apiPrefix()).replace(/\/+$/, '')}/api/direct/sessions/${encodeURIComponent(key)}/chat`;
+	return opts.token ? `${base}?token=${encodeURIComponent(opts.token)}` : base;
+}
+
 async function request<T>(path: string, init: RequestInit, opts: RequestOptions): Promise<T> {
 	const fetchImpl = opts.fetch ?? fetch;
 	const headers = new Headers(init.headers);
@@ -355,6 +363,29 @@ const post = <T>(path: string, body: unknown, opts: RequestOptions) =>
 		{ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) },
 		opts
 	);
+const put = <T>(path: string, body: unknown, opts: RequestOptions) =>
+	request<T>(
+		path,
+		{ method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) },
+		opts
+	);
+const patch = <T>(path: string, body: unknown, opts: RequestOptions) =>
+	request<T>(
+		path,
+		{ method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) },
+		opts
+	);
+/** The raw text a preview document needs — same auth headers, no JSON expectation. */
+const rawText = async (path: string, opts: RequestOptions): Promise<string> => {
+	const fetchImpl = opts.fetch ?? fetch;
+	const res = await fetchImpl(apiUrl(path), {
+		headers: authHeaders(opts.ui === true),
+		cache: 'no-store',
+		signal: opts.signal
+	});
+	if (!res.ok) throw new ApiError(res.status, await res.text().catch(() => `${res.status} ${res.statusText}`), null);
+	return res.text();
+};
 
 const encode = encodeURIComponent;
 
@@ -480,6 +511,36 @@ export const api = {
 		post<{ active: { path: string | null } }>('/api/home/sessions/activate', body, opts),
 	grill: (body: { spec: string; title?: string }, opts: RequestOptions = {}) =>
 		post<{ questions: string[] }>('/api/grill', body, opts),
+	// ——— the direct | managed workbench ———
+	listDirectSessions: (projectId: number, opts: RequestOptions = {}) =>
+		get<{ sessions: DirectSessionRow[] }>(`/api/direct/sessions?projectId=${projectId}`, opts),
+	createDirectSession: (body: { projectId: number; title?: string }, opts: RequestOptions = {}) =>
+		post<{ session: DirectSessionRow }>('/api/direct/sessions', body, opts),
+	renameDirectSession: (body: { key: string; title: string }, opts: RequestOptions = {}) =>
+		patch<{ session: DirectSessionRow }>('/api/direct/sessions', body, opts),
+	deleteDirectSession: (key: string, opts: RequestOptions = {}) =>
+		request<{ ok: boolean }>(`/api/direct/sessions?key=${encodeURIComponent(key)}`, { method: 'DELETE' }, opts),
+	sendDirectMessage: (key: string, body: { text: string }, opts: RequestOptions = {}) =>
+		post<{ message: ChatMessage }>(`/api/direct/sessions/${key}/chat`, body, opts),
+	stopDirectTurn: (key: string, opts: RequestOptions = {}) =>
+		post<{ stopped: boolean }>(`/api/direct/sessions/${key}/chat/stop`, {}, opts),
+	devServer: (projectId: number, opts: RequestOptions = {}) => get<DevServerState>(`/api/devserver?projectId=${projectId}`, opts),
+	startDevServer: (projectId: number, opts: RequestOptions = {}) => post<DevServerState>('/api/devserver', { projectId, action: 'start' }, opts),
+	stopDevServer: (projectId: number, opts: RequestOptions = {}) => post<DevServerState>('/api/devserver', { projectId, action: 'stop' }, opts),
+	readProjectDoc: (projectId: number, path: string, opts: RequestOptions = {}) => {
+		// The raw text comes back for the preview strip's renderer; the api wrapper expects JSON,
+		// so this one fetches itself.
+		return rawText(apiUrl(`/api/projects/${projectId}/docs?path=${encodeURIComponent(path)}`), opts);
+	},
+	updateProject: (id: number, body: { name?: string; devCommand?: string }, opts: RequestOptions = {}) =>
+		put<{ id: number; name: string; path: string; devCommand: string | null }>(`/api/projects/${id}`, body, opts),
+	directModeAccess: (opts: RequestOptions = {}) => get<{ directModeAccess: 'full' | 'files' | 'off' }>('/api/settings/access', opts),
+	setDirectModeAccess: (directModeAccess: 'full' | 'files' | 'off', opts: RequestOptions = {}) =>
+		patch<{ directModeAccess: 'full' | 'files' | 'off' }>('/api/settings/access', { directModeAccess }, opts),
+	resumeRun: (runId: number, prompt: string, opts: RequestOptions = {}) =>
+		post<{ ok: boolean; runId: string }>(`/api/runs/${runId}/resume`, { prompt }, opts),
+	steer: (publicId: string, body: { note: string } | { clear: true }, opts: RequestOptions = {}) =>
+		post<{ ok: boolean; note: string | null }>(`${itemPath(publicId)}/steer`, body, opts),
 	settings: (opts: RequestOptions = {}) => get<SettingsInfo>('/api/settings', opts),
 	/** The system check; `fresh` bypasses the server's 30 s cache. */
 	capabilities: (opts: RequestOptions & { fresh?: boolean } = {}) =>

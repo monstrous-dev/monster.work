@@ -254,7 +254,7 @@ describe('the app singleton', () => {
 	it('readBoard over the app database works and is empty on a fresh home', () => {
 		// vitest.setup.ts gives the run a private home, so this is the singleton's own fresh ledger.
 		expect(Array.isArray(readBoard())).toBe(true);
-		expect(db().prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 7 });
+		expect(db().prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 8 });
 	});
 });
 

@@ -23,6 +23,19 @@
 	let error = $derived(data.error);
 	let busyId = $state<number | null>(null);
 
+	/** The preview chip's start line per project (the workbench spec §11.7). Saved on change. */
+	async function saveDev(id: number, command: string) {
+		busyId = id;
+		try {
+			await api.updateProject(id, { devCommand: command.trim() || undefined });
+			await invalidateAll();
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		} finally {
+			busyId = null;
+		}
+	}
+
 	/** The OS folder dialog runs on the server machine — this one. Fills the path, and the name when empty. */
 	async function browse() {
 		picking = true;
@@ -132,6 +145,15 @@
 					<td>
 						<strong>{p.name}</strong>
 						<span class="muted" title={p.path} style="display:block;font-size:12px">{p.path}</span>
+						<span class="dev-row" style="display:block;margin-top:6px">
+							<input
+								class="dev-input mono"
+								value={p.devCommand ?? ''}
+								placeholder="dev command — npm run dev -- --port {'{{port}}'}"
+								onchange={(e) => saveDev(p.id, e.currentTarget.value)}
+								aria-label={`Dev command for ${p.name}`}
+							/>
+						</span>
 					</td>
 					<td>
 						{p.activeItems} active · {p.totalItems} total

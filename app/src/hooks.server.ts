@@ -5,10 +5,13 @@ import { env } from '$lib/server/env';
 import { gateRequest, tokenFromQuery } from '$lib/server/gate';
 import { getPairingToken } from '$lib/server/pairing';
 import { disposeAllSessions } from '$lib/server/pi';
+import { disposeDirectSessions } from '$lib/server/direct';
+import { publish } from '$lib/server/chat';
+import { publishHomeEvent } from '$lib/server/home';
 import { startProcessor, stopProcessor } from '$lib/server/processor';
 import { writeRecapForRun } from '$lib/server/recap';
 import { resetWorkTypeChat } from '$lib/server/work-type-graphs';
-import { setRecapWriter, stopAllRuns } from '$lib/server/zeroshot';
+import { setRecapWriter, setRunEventSink, stopAllRuns } from '$lib/server/zeroshot';
 
 // ——— The W3 seam (ADR-0017): every browser-origin request is gated; same-origin local traffic is not ———
 // The rules live in gate.ts (pure, unit-tested); this hook maps decisions onto HTTP:
@@ -144,6 +147,19 @@ if (!building && !dev) {
 // never imports the pi runtime; in tests the writer stays unset and runs simply get no recap.
 if (!building) setRecapWriter((runId, database) => writeRecapForRun(runId, database));
 
+// The workbench's run-event sink (spec §9): live stdout lines and settled outcome cards flow
+// into the item conversation, and the settle also lands on the home canvas. Wired at module
+// load with the recap writer, so zeroshot.ts never imports the hubs.
+if (!building) {
+	setRunEventSink({
+		onRunLog: (publicId, runId, line) => publish(publicId, { type: 'run-log', runId, line }),
+		onRunSettled: (publicId, run) => {
+			publish(publicId, { type: 'run', run });
+			publishHomeEvent({ type: 'run', run });
+		}
+	});
+}
+
 /** Ctrl+C / SIGTERM: stop every live cluster by its recorded pid, dispose the pi sessions, close the ledger, exit. Guarded against dev HMR re-evaluation. */
 function wireShutdown(): void {
 	const g = globalThis as { __monsterShutdownWired?: boolean };
@@ -163,6 +179,11 @@ function wireShutdown(): void {
 			disposeAllSessions();
 		} catch {
 			/* a session that refuses to let go is dropped with the process */
+		}
+		try {
+			disposeDirectSessions();
+		} catch {
+			/* ditto */
 		}
 		try {
 			resetWorkTypeChat(); // the work-type process chats' live sessions, if any

@@ -160,6 +160,12 @@ describe('tokenFromQuery — the one route that may carry the token in its URL',
 		expect(tokenFromQuery('GET', '/api/items', q('token=t1'))).toBeNull();
 		expect(tokenFromQuery('GET', '/api/items/abc/chat', q(''))).toBeNull();
 	});
+
+	it("also reads it on a direct session's chat stream (the workbench's EventSource)", () => {
+		expect(tokenFromQuery('GET', '/api/direct/sessions/abc123/chat', q('token=t1'))).toBe('t1');
+		expect(tokenFromQuery('GET', '/api/direct/sessions/abc123/chat/stop', q('token=t1'))).toBeNull();
+		expect(tokenFromQuery('GET', '/api/direct/sessions/not-a-key/chat', q('token=t1'))).toBeNull();
+	});
 });
 describe('no local UI — pages redirect, the API answers (2026-12-08)', () => {
 	it('isApiPath: exactly the API and liveness paths', () => {

@@ -29,7 +29,7 @@ function samePath(a: string, b: string): boolean {
 }
 
 function toProject(r: Row): RegisteredProject {
-	return { id: num(r.id), name: str(r.name), path: str(r.path), createdAt: str(r.createdAt) };
+	return { id: num(r.id), name: str(r.name), path: str(r.path), devCommand: r.devCommand === null ? null : str(r.devCommand), createdAt: str(r.createdAt) };
 }
 
 export function listProjects(database: DatabaseSync = db()): RegisteredProject[] {

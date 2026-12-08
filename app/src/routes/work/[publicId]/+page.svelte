@@ -185,6 +185,37 @@
 		{#if next.kind === 'retry'}
 			<OutcomeCard {item} {starting} onrun={run} />
 		{/if}
+		{#if item.steeringNote}
+			<!-- the workbench's steering chip (spec §11.5): honest words, always "the next run" -->
+			<div class="steer-chip" role="status">
+				<span>steering note applies at the next run: <span class="mono">{item.steeringNote.slice(0, 120)}{item.steeringNote.length > 120 ? '…' : ''}</span></span>
+				<Button
+					size="sm"
+					variant="link"
+					type="button"
+					onclick={async () => {
+						const note = prompt('Steering note (replaces any pending one)', item.steeringNote ?? '');
+						if (note) {
+							await api.steer(item.publicId, { note });
+							changed(await api.item(item.publicId));
+						}
+					}}
+				>
+					Edit
+				</Button>
+				<Button
+					size="sm"
+					variant="link"
+					type="button"
+					onclick={async () => {
+						await api.steer(item.publicId, { clear: true });
+						changed(await api.item(item.publicId));
+					}}
+				>
+					Clear
+				</Button>
+			</div>
+		{/if}
 		<ApprovalGate {item} onchange={changed} onresult={result} />
 		{#if classifying}
 			<ClassificationPanel {item} onchange={changed} />

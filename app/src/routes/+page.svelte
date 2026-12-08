@@ -12,6 +12,11 @@
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import Rail from '$lib/components/Rail.svelte';
 	import SessionDrawer from '$lib/components/SessionDrawer.svelte';
+	import ModeSwitch from '$lib/components/ModeSwitch.svelte';
+	import DirectWorkbench from '$lib/components/DirectWorkbench.svelte';
+	import PreviewStrip from '$lib/components/PreviewStrip.svelte';
+	import RunOutcomeCard from '$lib/components/RunOutcomeCard.svelte';
+	import type { RegisteredProject, RunSummary } from '$lib/types';
 
 	// The chat-first homepage: one persistent conversation with the conductor — pi running inside
 	// this server with five tools (ledger, list, read, file, run). Every tool call is an action chip
@@ -56,6 +61,26 @@
 	let source: EventSource | null = null;
 	let sessionsOpen = $state(false);
 	let copiedKey = $state<string | null>(null);
+
+	// ——— The workbench: direct | managed (the workbench spec §11.1) ———
+	// One canvas, two brains. Managed boots every time (locked decision); switching to direct is
+	// deliberate and needs a project. The unread dots say the hidden brain moved while you were
+	// away — the mailbox pattern, one dot per side.
+	let mode = $state<'managed' | 'direct'>('managed');
+	let previewProject = $state<RegisteredProject | null>(null);
+	let directBusy = $state(false);
+	let unreadDirect = $state(false);
+	let unreadManaged = $state(false);
+	let runCards = $state<RunSummary[]>([]);
+
+	function switchMode(next: 'managed' | 'direct') {
+		if (next === mode) return;
+		if (mode === 'direct' && directBusy) unreadDirect = true;
+		if (mode === 'managed' && busy) unreadManaged = true;
+		mode = next;
+		if (mode === 'direct') unreadDirect = false;
+		else unreadManaged = false;
+	}
 	/** publicId -> title, so a /work/<id> the conductor writes reads as the item's name. */
 	let titles = $state<Record<string, string>>({});
 	const titleOf = (id: string) => {
@@ -216,6 +241,11 @@
 				status = null;
 				break;
 			case 'ready':
+				break;
+			case 'run':
+				// The outcome moment (spec §11.5): the settled run lands IN the conversation, with its
+				// affordances right there — adjust/rerun, resume, approve/reject, follow-up.
+				runCards = [...runCards, event.run];
 				break;
 		}
 	}
@@ -385,8 +415,20 @@
 
 <div class="home">
 	<section class="home-main" aria-label="Chief">
-		<!-- svelte-ignore a11y_no_static_element_interactions (delegated: the targets are the notes, each its own focusable control) -->
-		<div class="home-log" bind:this={logEl} aria-live="polite" onclick={logClick} onkeydown={logKeys}>
+		<div class="home-top">
+			<span class="kicker">{mode === 'direct' && previewProject ? `direct · ${previewProject.name}` : greetingKicker}</span>
+			<ModeSwitch {mode} unreadDirect={unreadDirect} unreadManaged={unreadManaged} onswitch={switchMode} />
+		</div>
+
+		{#if mode === 'direct' && previewProject}
+			<DirectWorkbench project={previewProject} onbusychange={(b) => (directBusy = b)} />
+		{:else if mode === 'direct'}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a11y lint only -->
+			<PreviewStrip project={previewProject} onproject={(p) => (previewProject = p)} />
+			<div class="arm-hint muted">Direct mode works inside one project. Pick the project to preview, then enable direct mode.</div>
+		{:else}
+			<!-- svelte-ignore a11y_no_static_element_interactions (delegated: the targets are the notes, each its own focusable control) -->
+			<div class="home-log" bind:this={logEl} aria-live="polite" onclick={logClick} onkeydown={logKeys}>
 			{#if lines.length === 0 && !busy}
 				<div class="home-greeting">
 					<div class="kicker">{greetingKicker}</div>
@@ -476,6 +518,11 @@
 					{/each}
 				</div>
 			{/if}
+
+			<!-- the outcome cards (spec §11.5): the settled runs land here, in the flow -->
+			{#each runCards as r (r.id)}
+				<RunOutcomeCard run={r} onadjust={prefill} ongate={() => (runCards = runCards.filter((x) => x.id !== r.id))} />
+			{/each}
 
 			{#if busy}
 				<div class="msg m-assistant">
@@ -606,6 +653,7 @@
 				{/if}
 			</div>
 		</form>
+		<PreviewStrip project={previewProject} />
 		<SessionDrawer open={sessionsOpen} onclose={() => (sessionsOpen = false)} onactivate={resumeSession} />
 		<p class="home-foot">
 			<span>{connected ? 'Connected' : 'Reconnecting…'}</span>
@@ -614,6 +662,7 @@
 			<span aria-hidden="true">·</span>
 			<span>the Chief never edits files — work runs in zeroshot clusters</span>
 		</p>
+		{/if}
 	</section>
 
 	<aside class="rail-col" aria-label="Board, runs and shortcuts">

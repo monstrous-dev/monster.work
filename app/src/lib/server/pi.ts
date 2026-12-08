@@ -280,6 +280,8 @@ async function buildSession(input: {
 	sessionManager: SessionManager;
 	/** Default `'all'` (tool-less). The home chat passes `'builtin'` + customTools. */
 	noTools?: 'all' | 'builtin';
+	/** Explicit tool allowlist — wins over `noTools` (the SDK applies it directly). Direct sessions name the builtins they get. */
+	tools?: string[];
 	customTools?: ToolDefinition[];
 }): Promise<AgentSession> {
 	const p = piPaths(input.home);
@@ -317,7 +319,7 @@ async function buildSession(input: {
 		settingsManager,
 		modelRuntime: runtime,
 		model,
-		noTools: input.noTools ?? 'all',
+		...(input.tools ? { tools: input.tools } : { noTools: input.noTools ?? 'all' }),
 		customTools: input.customTools
 	});
 	if (modelFallbackMessage) console.warn(`[monster.work] pi session: ${modelFallbackMessage}`);
@@ -423,7 +425,7 @@ export function homePrompt(): string {
 	return [
 		"You are Chief — monster.work's chief of staff — chatting with the one person who owns every project here.",
 		'',
-		'You have seven tools: ledger_summary, list_items, list_projects, get_item, file_work, set_delivery, run_item.',
+		'You have fourteen tools: ledger_summary, list_items, list_projects, get_item, file_work, set_delivery, run_item, resume_run, stop_run, run_status, run_logs, add_steering, serve_project, stop_project_server.',
 		'- You understand the context of the registered projects: call list_projects before naming or choosing a target folder; work may only be filed or run against a REGISTERED project (the person registers folders at /projects).',
 		'- Answer questions about the work from the ledger — look before you claim; never invent items, statuses, runs, proposals or approvals.',
 		'- Statuses: captured (filed, not classified), classifying (a proposal is out or needs a pick), queued (waiting for a run), running, review (awaiting the person\'s yes), done, failed, dropped (closed). list_items also takes "urgent" and "errors".',
@@ -437,6 +439,60 @@ export function homePrompt(): string {
 		'Be direct and brief. Plain text or light Markdown. Lead with the answer, then the detail.',
 		'Mention items by their title, then the full id in parentheses as /work/<publicId> (the complete id, never a prefix).'
 	].join('\n');
+}
+
+/**
+ * The direct-session persona: a coding agent IN the project folder. The deliberate reversal of
+ * the manager's no-tools stance — armed per project, restricted by direct-mode access.
+ */
+export function directPrompt(projectPath: string): string {
+	return [
+		'You are a direct work session on the project at ' + projectPath + '.',
+		'The person steers you with every message; act on it immediately with your tools (read, edit, bash).',
+		'Keep changes small and verifiable; say what you changed.',
+		'You are not the manager: do not file work items or start zeroshot runs — offer a hand-off only when the person asks.',
+		'',
+		'Be direct and brief. Plain text or light Markdown. Lead with what you did, then the detail.'
+	].join('\n');
+}
+
+/** The builtins a direct session may use, by access level (Settings → Runtime → direct-mode access). */
+export const DIRECT_TOOLS: Readonly<Record<'full' | 'files', string[]>> = {
+	full: ['read', 'edit', 'write', 'bash'],
+	files: ['read', 'edit', 'write']
+};
+
+/** What a direct session is: the AgentSession plus its manager (whose file path the registry records). */
+export interface DirectSession {
+	session: AgentSession;
+	manager: SessionManager;
+}
+
+/**
+ * A direct session: full coding-agent tools, cwd = the project folder, one pi session file per
+ * named session (resumed on reopen — context survives idle disposal and restarts). This is the
+ * factory's first caller whose cwd is NOT app-owned — the whole point of direct mode — so
+ * `defaultProjectTrust: 'always'` in buildSession is what makes it boot without a trust prompt.
+ */
+export async function createDirectSession(
+	projectPath: string,
+	sessionFile: string | null,
+	access: 'full' | 'files',
+	home: string = env.home
+): Promise<DirectSession> {
+	const sessionDir = path.join(home, 'direct-sessions');
+	fs.mkdirSync(sessionDir, { recursive: true });
+	const manager = sessionFile
+		? SessionManager.open(sessionFile, sessionDir, projectPath)
+		: SessionManager.create(projectPath, sessionDir);
+	const session = await buildSession({
+		cwd: projectPath,
+		home,
+		systemPrompt: directPrompt(projectPath),
+		sessionManager: manager,
+		tools: [...DIRECT_TOOLS[access]]
+	});
+	return { session, manager };
 }
 
 /** One persistent conductor session: fresh (a blank chat) by default, or a pinned file on resume. */

@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { ApiError, api, chatStreamUrl, pairingToken } from '$lib/client/api';
-	import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
+	import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole, type RunSummary } from '$lib/types';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
+	import RunOutcomeCard from '$lib/components/RunOutcomeCard.svelte';
 
 	// The work-item conversation (ADR-0020). One EventSource per mount carries everything: the
 	// stored history, live deltas, the final reply, errors. A send is optimistic — the line appears
@@ -37,6 +38,9 @@
 	let blocked = $state<string | null>(null);
 	let logEl = $state<HTMLElement | null>(null);
 	let source: EventSource | null = null;
+	// The workbench's in-conversation run events (spec §9): settled cards + the live activity tail.
+	let runCards = $state<RunSummary[]>([]);
+	let runLog = $state<string[]>([]);
 
 	function upsert(message: ChatMessage) {
 		if (lines.some((l) => l.id === message.id)) return;
@@ -78,6 +82,14 @@
 				busy = false;
 				draft = '';
 				status = null;
+				break;
+			case 'run':
+				// The outcome moment (the workbench spec §11.5): the settled run lands IN the item's
+				// conversation, with its affordances right there.
+				runCards = [...runCards, event.run];
+				break;
+			case 'run-log':
+				runLog = [...runLog.slice(-40), event.line];
 				break;
 			case 'ready':
 				break;
@@ -173,6 +185,18 @@
 						<span class="msg-role">{line.role === 'user' ? 'you' : 'assistant'}</span>
 						<p class="msg-body">{line.content}</p>
 					</div>
+				{/each}
+				{#if runLog.length}
+					<pre class="chat-runlog">{runLog.join('\n')}</pre>
+				{/if}
+				{#each runCards as r (r.id)}
+					<RunOutcomeCard
+						run={r}
+						onadjust={(prefix) => {
+							text = prefix;
+						}}
+						ongate={() => (runCards = runCards.filter((x) => x.id !== r.id))}
+					/>
 				{/each}
 				{#if busy}
 					<div class="msg m-assistant">

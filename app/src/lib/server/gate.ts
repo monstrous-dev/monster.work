@@ -69,7 +69,8 @@ export function isSameOrigin(origin: string | null, host: string | null): boolea
  * this server, and every other route keeps the `x-monster-token` header only. The home chat's
  * stream (/api/home/chat) is the second and last route allowed the same narrow exception.
  */
-export const SSE_STREAM_ROUTE = /^(?:\/api\/items\/[^/]+\/chat|\/api\/home\/chat)$/;
+export const SSE_STREAM_ROUTE =
+	/^(?:\/api\/items\/[^/]+\/chat|\/api\/home\/chat|\/api\/direct\/sessions\/[a-f0-9]+\/chat)$/;
 
 /** The query-string token when — and only when — the request is the SSE stream route. */
 export function tokenFromQuery(method: string, pathname: string, searchParams: URLSearchParams): string | null {

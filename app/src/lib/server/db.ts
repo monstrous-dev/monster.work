@@ -7,7 +7,7 @@ import { DELIVERY_LEVELS, ITEM_EVENT_KINDS, STATUSES } from '$lib/types';
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
 const deliveryList = DELIVERY_LEVELS.map((l) => `'${l}'`).join(', ');
@@ -200,6 +200,48 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
 			CREATE INDEX work_type_chat_typeKey_idx ON work_type_chat(typeKey, id);
 			CREATE INDEX work_type_drafts_typeKey_idx ON work_type_drafts(typeKey);
 			ALTER TABLE work_items ADD COLUMN graphVersionId INTEGER REFERENCES graph_versions(id);
+		`
+	},
+	{
+		// The direct | managed workbench (2026-12-08): named direct sessions per project (a full
+		// coding-agent session living in the project folder), a project-level event ledger (direct
+		// turns and tool calls are recorded, not just chat), one dev-server row per project (its
+		// recorded pid is the ONLY thing that may ever kill it), a per-item steering note that the
+		// NEXT run's input carries, and a per-project dev command for the preview chip.
+		version: 8,
+		sql: `
+			CREATE TABLE direct_sessions (
+				id INTEGER PRIMARY KEY,
+				projectId INTEGER NOT NULL REFERENCES projects(id),
+				key TEXT NOT NULL UNIQUE,
+				title TEXT NOT NULL,
+				sessionFile TEXT,
+				armedAt TEXT,
+				createdAt TEXT NOT NULL,
+				lastUsedAt TEXT NOT NULL
+			);
+			CREATE INDEX direct_sessions_project_idx ON direct_sessions(projectId);
+			CREATE TABLE project_events (
+				id INTEGER PRIMARY KEY,
+				projectId INTEGER NOT NULL REFERENCES projects(id),
+				kind TEXT NOT NULL,
+				text TEXT NOT NULL,
+				createdAt TEXT NOT NULL
+			);
+			CREATE INDEX project_events_project_idx ON project_events(projectId);
+			CREATE TABLE dev_servers (
+				id INTEGER PRIMARY KEY,
+				projectId INTEGER NOT NULL UNIQUE REFERENCES projects(id),
+				pid INTEGER,
+				port INTEGER,
+				url TEXT,
+				status TEXT NOT NULL DEFAULT 'stopped' CHECK (status IN ('stopped', 'starting', 'running', 'failed')),
+				logPath TEXT,
+				startedAt TEXT,
+				error TEXT
+			);
+			ALTER TABLE work_items ADD COLUMN steeringNote TEXT;
+			ALTER TABLE projects ADD COLUMN devCommand TEXT;
 		`
 	}
 ];

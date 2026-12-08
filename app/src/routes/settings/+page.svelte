@@ -72,6 +72,16 @@
 	const reached = (r: PromiseSettledResult<unknown>) => r.status === 'fulfilled' || r.reason instanceof ApiError;
 
 	/** Re-reads the runtime and the liveness bit; the Runtime tab every 5 s, any tab when the person comes back. */
+	let directAccess = $state<'full' | 'files' | 'off'>('full');
+	let directError = $state<string | null>(null);
+	async function loadDirectAccess() {
+		try {
+			directAccess = (await api.directModeAccess()).directModeAccess;
+		} catch (e) {
+			directError = e instanceof Error ? e.message : String(e);
+		}
+	}
+
 	async function refresh() {
 		if (document.visibilityState === 'hidden') return;
 		const [h, liveness] = await Promise.allSettled([api.harness({}), api.health({})]);
@@ -92,6 +102,7 @@
 		);
 		const every = setInterval(() => {
 			if (tab === 'runtime') void refresh();
+			if (tab === 'runtime') void loadDirectAccess();
 		}, 5000);
 		const back = () => {
 			if (document.visibilityState === 'visible') void refresh();
@@ -410,6 +421,33 @@
 							{/if}
 						</dd>
 					</div>
+						<div class="kv-row">
+							<dt>direct-mode access</dt>
+							<dd>
+								<div class="kv-line">
+									<select
+										class="kv-select"
+										value={directAccess}
+										onchange={async (e) => {
+											const v = (e.target as HTMLSelectElement).value as 'full' | 'files' | 'off';
+											directAccess = v;
+											try {
+												await api.setDirectModeAccess(v);
+											} catch (err) {
+												directError = err instanceof Error ? err.message : String(err);
+											}
+										}}
+										aria-label="Direct-mode access"
+									>
+										<option value="full">Full — read, edit and run commands</option>
+										<option value="files">Files — read and edit only</option>
+										<option value="off">Off — no direct sessions</option>
+									</select>
+								</div>
+								<p class="kv-help">Applies to every project's direct sessions. Managed mode is unaffected.</p>
+								{#if directError}<p class="kv-help is-bad">{directError}</p>{/if}
+							</dd>
+						</div>
 				</dl>
 
 				<details class="disclose" bind:open={credentialsOpen}>

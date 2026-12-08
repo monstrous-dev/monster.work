@@ -4,6 +4,7 @@ import { db } from '$lib/server/db';
 import { listEventsForItem, recordEvent } from '$lib/server/events';
 import { forgetProposal, getProposal, isDirectory, isProposing, needsPick } from '$lib/server/proposals';
 import { isRegisteredProject, registeredScopeSQL } from '$lib/server/projects';
+import { peekSteering } from '$lib/server/steering';
 import { getWorkTypeSettings } from '$lib/server/work-types';
 import { parseReceipt, receiptError, receiptSummary } from '$lib/server/receipt';
 import {
@@ -272,6 +273,7 @@ export function getWorkItemDetail(publicId: string, database: DatabaseSync = db(
 		blocks: readItems(database)
 			.filter((i) => ACTIVE.has(i.status) && i.blockedBy.includes(item.publicId))
 			.map((i) => i.publicId),
+		steeringNote: peekSteering(publicId, database),
 		runs: listRunsForItem(item.id, database),
 		events: listEventsForItem(item.id, database),
 		proposing: isProposing(item.id)
