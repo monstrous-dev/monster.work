@@ -3675,8 +3675,11 @@ details.dep > summary::-webkit-details-marker {
 	gap: 6px;
 }
 
-/* the target-project trigger: the chosen project as a chip, the + beside it */
+/* the target-project trigger: the chosen project as a chip, the + beside it.
+   position: relative — the popover anchors HERE, not to some ancestor near the page foot
+   (2026-12-08: it opened below the fold, a scroll away from its own + button) */
 .project-pick {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 6px;
