@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T23:59:29.220Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-09T04:52:36.470Z.
 
 ## Recent Decisions
 
@@ -30,6 +30,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T23
 
 ## Active Rules
 
+- [Never write CSS via heredoc — use the edit tool](rules/never-write-css-via-heredoc-use-the-edit-tool.md) — In this project, heredoc-based shell writes of CSS blocks silently vanish or fail on nesting (large bodies never land, nested probes trip). … (2026-12-09)
 - [Dashboard rail rows must mirror .home-top geometry](rules/dashboard-rail-rows-must-mirror-home-top-geometry.md) — In the dashboard, secondary rows (close/open toggle buttons, board card) must always align with the primary row they sit beside (Managed/Dir… (2026-12-08)
 - [All icons must use official Lucide data](rules/all-icons-must-use-official-lucide-data.md) — As of the 2025 icon sweep (commit 22146fc), every icon in monster.work is exact official Lucide path data — inline SVGs were replaced agains… (2026-12-08)
 - [Gauntlet fidelity bar: ≥90% per surface, no zero-score law](rules/gauntlet-fidelity-bar-90-no-zero-score-law.md) — When running the Gestalt gauntlet on GUI redesigns, the completion criterion is every captured surface at or above 90% fidelity and no singl… (2026-12-08)
@@ -54,7 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T23
 - [Repeat nginx security headers in every location that sets add_header](rules/repeat-nginx-security-headers-in-every-location.md) — nginx inherits the server block's `add_header` directives into a location **only when that location declares no `add_header` of its own**. A… (2026-12-03)
 - [Never rebuild under a live adapter-node server — stop, build, start](rules/never-rebuild-under-live-adapter-node-server.md) — SvelteKit hashes every chunk with a per-build seed; the server lazy-imports route chunks from build/ and Node's ESM loader caches failed res… (2026-12-03)
 - [Shared zod-issue formatter: import describeZodIssues from $lib/server/validation, never re-implement](rules/shared-zod-issue-formatter-describezodissues.md) — 400 error strings from zod safeParse failures must come from describeZodIssues in $lib/server/validation — never a local copy of the formatt… (2026-12-03)
-- [Never import types from transitive deps; use SDK re-exports](rules/never-import-types-from-transitive-deps.md) — `@earendil-works/pi-ai` is only hoisted transitively, so importing `JsonValue` from it is fragile. Prefer types re-exported by the direct de… (2026-12-03)
 
 ## Preferences & Conventions
 
@@ -70,6 +70,11 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T23
 
 ## Recent Learnings — development patterns
 
+- [Bubbling long markdown is an anti-pattern](learnings/bubbling-long-markdown-is-an-anti-pattern.md) — Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm: user turns belong in compact right-aligned tinted bubbles, but Chief replies … (2026-12-09)
+- [Measured chat typography defects](learnings/measured-chat-typography-defects.md) — Current chat UI runs ~110-char lines (WCAG ceiling is 80; Baymard found users abandon 100+ char lines), uses same-size bold headings invisib… (2026-12-09)
+- [SSE upsert can emit empty assistant lines](learnings/sse-upsert-can-emit-empty-assistant-lines.md) — The home chat's SSE upsert accepts any message, including assistant placeholders whose body has emptied out — leaving orphan 'chief' pills i… (2026-12-09)
+- [Sticky rail traps tooltip z-index](learnings/sticky-rail-traps-tooltip-z-index.md) — The sticky side rail creates its own stacking context, so tooltips inside it paint under main content even with a raised z-index. Fix requir… (2026-12-09)
+- [Dev/prod port split and background processor rule](learnings/dev-prod-port-split-and-background-processor-rule.md) — Prod owns port 47190 with `strictPort`; dev was moved to 47090 (e2e reserved 47290). Two gotchas: SvelteKit's dev server does not propagate … (2026-12-09)
 - [AgentSession hides its session manager](learnings/agentsession-hides-its-session-manager.md) — `AgentSession` does not expose its session manager, so code that needs to record files must obtain it from the factory at creation time and … (2026-12-08)
 - [API origin is baked into SPA chunks, not the entry](learnings/api-origin-is-baked-into-spa-chunks-not-the-entry.md) — To verify which API base the deployed SPA uses, grep the built chunks (e.g. `nodes/0` and the api chunk), not the entry HTML. The apex site … (2026-12-08)
 - [app.css byte corruption recurs — recover from a pre-7a937a2 commit](learnings/app-css-byte-corruption-git-recovery.md) — `app/src/app.css` is vulnerable to silent byte-level corruption (periods/semicolons morphing into random letters, comment openers lost). It … (2026-12-08)
@@ -85,11 +90,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-08T23
 - [Right rail divider uses sticky 100vh trick](learnings/right-rail-divider-uses-sticky-100vh-trick.md) — The right sidebar hairline (`.rail-col`) is made full-height by `position: sticky; height: 100vh` with a negative top margin pulling it over… (2026-12-08)
 - [Left rail is organized into 3 Gestalt modules](learnings/left-rail-is-organized-into-3-gestalt-modules.md) — The sidebar was restructured from 6 bordered boxes into 3 true modules: **Board** (live facts card where zero counts dim with their whole ro… (2026-12-08)
 - [Collapsible sidebar padding/border leaves a sliver unless zeroed in closed state](learnings/collapsible-sidebar-padding-sliver.md) — The right sidebar's width transition alone couldn't reach true 0px: its own padding + border-width kept a ~25px sliver visible when "closed"… (2026-12-08)
-- [Hidden slide-out rail needs delayed visibility toggle](learnings/hidden-slide-out-rail-delayed-visibility.md) — When the sidebar rail slides out (closed), the closed state measures correctly (~1px rail), but the rail's internal button remains in the ac… (2026-12-08)
-- [Popovers need a positioned anchor element](learnings/popovers-need-a-positioned-anchor-element.md) — Popover/absolute positioning in this UI falls back to the nearest positioned ancestor. `.switch-anchor` (home) has `position: relative`, but… (2026-12-08)
-- [max-width: 0 column clamp hides cell content](learnings/max-width-0-column-clamp-hides-cell-content.md) — The settings runtime page used `max-width: 0` on the RUN column (presumably with overflow/ellipsis) to force truncation, which clamps the ce… (2026-12-08)
-- [Playwright reuseExistingServer serves a stale build — rebuild + kill port before visual audits](learnings/playwright-reuseexistingserver-stale-build.md) — **Discovery (2026-12-08 gauntlet):** `app/playwright.config.ts` uses `reuseExistingServer: !process.env.CI` with `webServer.command: 'node b… (2026-12-08)
-- [Storage demo row FAIL was an unlabeled toggle](learnings/storage-demo-row-fail-was-an-unlabeled-toggle.md) — In the storage surface demo, the toggle lacked a `Visibility` label and legible state words; this was its only FAIL in the 15/18 score and w… (2026-12-08)
 
 ## Architecture
 
