@@ -2,7 +2,7 @@
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-08T12:44:14.392Z"
+timestamp: "2026-12-08T23:57:14.173Z"
 ---
 
 # Overview
@@ -13,8 +13,10 @@ an embedded pi runtime and whose execution runs through the zeroshot CLI. It
 splits into three top-level pieces:
 
 - **`app/`** — the product. A SvelteKit app serving two ways: a **local server** on loopback
-  (port **47190**, API-only — pages 302 to app.monster.work, `MONSTER_LOCAL_UI=1` turns pages
-  back on for dev/e2e; SQLite ledger under `~/.monster.work`, in-process pi runtime per
+  (port **47190** — the always-up production server; `npm run dev` owns 47090 and Playwright e2e
+  boots 47290, all strictPort so they can run side by side; API-only — pages 302 to
+  app.monster.work, `MONSTER_LOCAL_UI=1` turns pages back on for dev/e2e, and dev never starts
+  its own background processor (`MONSTER_NO_PROCESSOR=1` — the production server owns the queue); SQLite ledger under `~/.monster.work`, in-process pi runtime per
   ADR-0020, zeroshot runs per ADR-0021) and a **hosted static SPA** (adapter-static build served
   by nginx on Railway) that pairs back to a user's local server with the pairing token — a
   full-canvas pairing gate until the probe says paired (gauntlet r4); server-down offers the
@@ -28,7 +30,8 @@ splits into three top-level pieces:
   under their honest name) give each zeroshot profile a delivery default, auto-run, auto-confirm,
   a timeout rope in minutes (5–120; Feature 40, Chore 15) and a cluster-config override; `/runs`
   is the cross-item run ledger. The project chat is the **workbench** with a Direct | Managed
-  mode switch: managed is the pi conductor (14 tools incl. `resume_run`/`stop_run`/
+  mode switch: managed is **the Chief** — the pi conductor's UI persona (chat role pill `chief`,
+  lucide tent mark; 14 tools incl. `resume_run`/`stop_run`/
   `run_status`/`run_logs`/`add_steering`/`serve_project`/`stop_project_server`), steering notes
   apply at the next run (zeroshot takes no stdin); direct arms a pi coding agent in the project
   folder (access knob: full/files/off); a per-project dev-server chip starts/stops the project's

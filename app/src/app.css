@@ -2302,15 +2302,14 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .m-user {
-	/* both speakers sit left-aligned like the reference; the ink bar marks the person's turn.
-	   The quiet gray card wraps the person's words — background only, no border */
-	align-self: flex-start;
+	/* the gray card spans the transcript's full width; the ink bar marks the person's turn */
+	align-self: stretch;
 	align-items: flex-start;
-	max-width: 80%;
+	max-width: none;
 	color: hsl(var(--foreground));
 	background: hsl(var(--muted));
 	border-radius: var(--radius-sm);
-	padding: 10px 14px;
+	padding: 14px;
 }
 
 .m-assistant .msg-role {
@@ -2353,7 +2352,8 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .m-user .msg-role {
-	/* the pill is visible for both speakers now — the chip, not the bubble, marks the turn */
+	/* the pill is visible for both speakers — the chip marks the turn; the person's pill keeps
+	   an ink outline and a little more vertical presence inside the gray card */
 	position: static;
 	width: auto;
 	height: auto;
@@ -2361,6 +2361,8 @@ details.dep > summary::-webkit-details-marker {
 	clip: auto;
 	white-space: nowrap;
 	color: hsl(var(--foreground));
+	border: 1px solid hsl(var(--foreground));
+	padding: 6px 12px;
 }
 
 .msg-body {
@@ -3253,6 +3255,12 @@ details.dep > summary::-webkit-details-marker {
 
 .home .msg {
 	max-width: 92%;
+}
+
+/* the person's gray card spans the transcript's full width — the 92% measure is the Chief's
+   reading measure, not a band the person's words sit in */
+.home .m-user {
+	max-width: none;
 }
 
 .home .m-assistant {

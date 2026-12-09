@@ -4,7 +4,7 @@ title: monster.work moves to port 47190 and serves no local UI
 description: monster.work's local server moves from 5190 to **47190**. That port is unassigned, sits below the Windows ephemeral range (49152 and up), and is not reserved on
 tags: [architecture, ports, hosted-ui]
 resource: app/src/lib/server/gate.ts
-timestamp: "2026-12-08T10:52:50.848Z"
+timestamp: "2026-12-08T23:57:14.173Z"
 ---
 
 # monster.work moves to port 47190 and serves no local UI
