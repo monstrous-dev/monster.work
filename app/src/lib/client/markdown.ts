@@ -332,9 +332,13 @@ export function renderLite(raw: string, base: PathBase = '', titleOf?: (id: stri
 		}
 		if (line.trim() === '') {
 			flushPara();
-			flushList();
+			// a blank line between two items of one list CONTINUES the list (markdown behavior) —
+			// "1. a\n\n1. b" is one ol with counters running 01, 02 …, not two lists that both say 01.
+			// The list closes when a non-item line arrives (heading, code, paragraph, list-type switch).
 			continue;
 		}
+		flushPara();
+		flushList();
 		para.push(line);
 	}
 	if (code) push(`<pre><code>${code.join('\n')}</code></pre>`);

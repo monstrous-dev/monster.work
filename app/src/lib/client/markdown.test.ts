@@ -205,6 +205,24 @@ describe("renderLite — ordered lists (the conductor's numbered replies)", () =
 		expect(out).toContain('<li class="lite-row" title="c">');
 	});
 
+	it('continues one list across blank lines — "1. a\n\n1. b" is one ol, counters run on (2026-12-09)', () => {
+		const out = renderLite('1. **a** — classifying\n\n1. **b** — failed\n\n1. **c** — review');
+		expect(out.match(/<ol>/g)).toHaveLength(1);
+		expect(out.match(/<li class="lite-row"/g)).toHaveLength(3);
+		expect(out.indexOf('title="a — classifying"')).toBeLessThan(out.indexOf('title="b — failed"'));
+		expect(out.indexOf('title="b — failed"')).toBeLessThan(out.indexOf('title="c — review"'));
+	});
+
+	it('closes the list when a paragraph follows, and the paragraph keeps its place in the order', () => {
+		const out = renderLite('1. **a** — classifying\n\nSome paragraph.\n\n1. **b** — failed');
+		expect(out.match(/<ol>/g)).toHaveLength(2);
+		const firstListEnd = out.indexOf('</ol>');
+		const para = out.indexOf('<p>Some paragraph.</p>');
+		const secondList = out.indexOf('<ol>', firstListEnd);
+		expect(firstListEnd).toBeLessThan(para);
+		expect(para).toBeLessThan(secondList);
+	});
+
 	it('renders a slug link as a quiet id when the title is named just before', () => {
 		const id = '3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa';
 		const titleOf = (x: string) => (x === id ? 'Port Midday' : null);

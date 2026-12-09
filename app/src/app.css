@@ -2277,11 +2277,11 @@ details.dep > summary::-webkit-details-marker {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
-	max-width: min(86%, 760px);
-	/* the chat is a reading surface (2026-12-09 readability round, Baymard/NN/g): sans prose at
-	   15px/1.65 — Geist's large x-height reads like 16px Inter — and mono stays only for code,
-	   paths, ids and the status chips. The Chief's turn bar hangs in the container's left gutter */
-	font-size: 15px;
+	max-width: min(86%, 640px);
+	/* the chat is a reading surface (2026-12-09 readability round, Baymard/NN/g): sans prose —
+	   Geist's large x-height reads a size up, so 14px carries the 15px feel; mono stays only for
+	   code, paths, ids and the status chips. The Chief's turn bar hangs in the container's left gutter */
+	font-size: 14px;
 	margin-left: -14px;
 }
 
@@ -2302,16 +2302,21 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .m-user {
-	/* the ChatGPT split (2026-12-09 readability round): the person's words sit in a compact,
-	   right-aligned tinted card — alignment + surface carry the authorship, never color alone
-	   (the pill stays). max-width ≈ 620px so a question reads as one unit, not a second column */
-	align-self: flex-end;
+	/* the person's strip spans the transcript's full width with right-aligned content (the
+	   person's call, 2026-12-09): the full-width band is the authorship cue, the right edge is
+	   the side cue — alignment + surface carry it, never color alone (the pill stays) */
+	align-self: stretch;
 	align-items: flex-end;
-	max-width: min(85%, 620px);
+	max-width: none;
+	margin-left: -14px;
 	color: hsl(var(--foreground));
 	background: hsl(var(--secondary));
 	border-radius: var(--radius);
 	padding: 10px 14px 12px;
+}
+
+.m-user .msg-body {
+	text-align: right;
 }
 
 .m-assistant .msg-role {
@@ -2369,7 +2374,7 @@ details.dep > summary::-webkit-details-marker {
 	/* prose in the sans; mono is reserved for code, paths, ids (renderInline decides) — the
 	   2026-12-09 readability round (Baymard: mono prose is a wall of evenly-spaced text) */
 	font-family: var(--font-sans);
-	font-size: 15px;
+	font-size: 14px;
 	line-height: 1.65;
 	white-space: pre-wrap;
 	word-break: break-word;
@@ -2394,12 +2399,12 @@ details.dep > summary::-webkit-details-marker {
 	align-items: baseline;
 	gap: 6px;
 	/* the two-move rhythm (NN/g grouping): tight under the heading, loose above it — and the
-	   heading is a real size step now (18px vs 15px body); same-size bold is invisible to scanners */
+	   heading is a real size step now (16px vs 14px body); same-size bold is invisible to scanners */
 	margin: 22px 0 6px;
 	font-family: var(--font-sans);
-	font-size: 18px;
+	font-size: 16px;
 	font-weight: 600;
-	line-height: 26px;
+	line-height: 24px;
 	letter-spacing: -0.0025em;
 	color: hsl(var(--foreground));
 }
@@ -2424,8 +2429,8 @@ details.dep > summary::-webkit-details-marker {
 }
 
 /* a row is a grid the eye scans down a column: [28px mono index][title][status]; one line, a
-   hairline under each, the full words in the title attribute (R3). The data scale: 13.5px sans —
-   one notch under the 15px prose so data reads as data. Plain bullets — rows without a status
+   hairline under each, the full words in the title attribute (R3). The data scale: 13px sans —
+   one notch under the 14px prose so data reads as data. Plain bullets — rows without a status
    clause — stay simple: marker + text, no hairline (the data.monster list look) */
 .msg-body.lite li {
 	position: relative;
@@ -2435,7 +2440,7 @@ details.dep > summary::-webkit-details-marker {
 	align-items: center;
 	padding: 5px 8px;
 	border-bottom: 1px solid hsl(var(--border));
-	font-size: 13.5px;
+	font-size: 13px;
 	line-height: 1.45;
 	white-space: nowrap;
 }
@@ -2445,14 +2450,23 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .msg-body.lite li:not(:has(.lite-row-status:not(:empty))) {
+	/* plain rows are prose: they WRAP like the paragraphs (the one-line rule is for the status
+	   ledger) and share the grid's exact indent — marker box 28px, text at 44px, both forms */
 	display: flex;
-	gap: 10px;
-	padding: 2px 8px 2px 28px;
+	align-items: baseline;
+	gap: 8px;
+	padding: 4px 8px;
+	margin: 2px 0;
 	border-bottom: 0;
+	white-space: normal;
+	overflow-wrap: break-word;
 }
 
-/* a mono index / bullet in the gutter — the reference's numbered rows */
+/* the marker box: 28px in BOTH row forms, so every marker sits on one x (8px) and every text
+   starts on one x (44px) — the grid's own geometry, shared with the plain bullets */
 .msg-body.lite li::before {
+	flex: none;
+	width: 28px;
 	font: 500 11px/1 var(--font-mono);
 	color: hsl(var(--muted-foreground));
 }
@@ -2506,7 +2520,7 @@ details.dep > summary::-webkit-details-marker {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font-size: 13px;
+	font-size: 12.5px;
 	font-weight: 400;
 	color: hsl(var(--muted-foreground));
 }
@@ -3267,17 +3281,17 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .home .msg {
-	/* the reading measure (Baymard 45–75 chars; Claude.ai caps 768px, Perplexity 720px): the
-	   Chief's turn caps at 760px on the wide home canvas; the person's bubble caps itself */
-	max-width: min(100%, 760px);
+	/* the reading measure (Baymard 45–75 chars): 640px ≈ 90 chars of 14px Geist — the Chief's
+	   turn cap on the wide home canvas; the person's strip spans the full transcript */
+	max-width: min(100%, 640px);
 }
 
 .home .m-user {
-	max-width: min(85%, 620px);
+	max-width: none;
 }
 
 .home .m-assistant {
-	max-width: min(100%, 760px);
+	max-width: min(100%, 640px);
 }
 
 /* consecutive Chief turns read as one answer: the gap halves and the repeated pill disappears —
