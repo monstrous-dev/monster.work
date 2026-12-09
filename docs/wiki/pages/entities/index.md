@@ -14,3 +14,4 @@ _Concrete named things will be listed here._
 - [ui/Accordion.svelte](./ui-accordion-svelte.md) - New design-system accordion component with a `.ui-accordion` recipe in app.css, built at the compact card's 12px padding (48px collapsed row height). Replaced a
 - [Backlog page (/inbox/new)](./backlog-page-inbox-new.md) - The intake page was restructured into a tabbed Backlog page with three chip tabs: Backlog (compact table of open work: title link, project, profile, status badg
 - [Demo project (self-seeding sample data)](./demo-project-self-seeding-sample-data.md) - A built-in **Demo** project ships with the app and is auto-seeded on first boot (schema v9) by the demo seed module. It creates a real git-inited folder under t
+- [Entity dedupe pass in chat renderer](./entity-dedupe-pass-in-chat-renderer.md) - Renderer pass that collapses `/work/<id>` references (both markdown-link and bare-id-in-parens forms) to a quiet short id when the title was just spoken, preven
