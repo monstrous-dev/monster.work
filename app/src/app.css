@@ -2277,10 +2277,9 @@ details.dep > summary::-webkit-details-marker {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
-	max-width: min(86%, 640px);
-	/* the chat is a reading surface (2026-12-09 readability round, Baymard/NN/g): sans prose —
-	   Geist's large x-height reads a size up, so 14px carries the 15px feel; mono stays only for
-	   code, paths, ids and the status chips. The Chief's turn bar hangs in the container's left gutter */
+	/* the person's call (2026-12-09): text and content run the transcript's full width — no
+	   measure cap. Sans prose at 14px/1.65; mono stays only for code, paths, ids and the status
+	   chips. The Chief's turn bar hangs in the container's left gutter */
 	font-size: 14px;
 	margin-left: -14px;
 }
@@ -3281,9 +3280,8 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .home .msg {
-	/* the reading measure (Baymard 45–75 chars): 640px ≈ 90 chars of 14px Geist — the Chief's
-	   turn cap on the wide home canvas; the person's strip spans the full transcript */
-	max-width: min(100%, 640px);
+	/* full width, the person's call — the transcript uses the whole main column */
+	max-width: none;
 }
 
 .home .m-user {
@@ -3291,7 +3289,7 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .home .m-assistant {
-	max-width: min(100%, 640px);
+	max-width: 100%;
 }
 
 /* consecutive Chief turns read as one answer: the gap halves and the repeated pill disappears —
