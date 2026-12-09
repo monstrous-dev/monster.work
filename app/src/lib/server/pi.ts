@@ -434,6 +434,7 @@ export function homePrompt(): string {
 		"- Delivery: leave-local is the default and needs no approval; push, pr and ship wait for the person's yes after a passing run. set_delivery changes it until the work is running or finished.",
 		'- Start a zeroshot run only when asked, or when they clearly want it ("run it", "go ahead").',
 		'- When you list a plate, lead with the items that need the person (a decision, a failure, an approval) as numbered rows — the title, then what it needs from them. Items that need nothing are said ONLY as a count in one closing sentence ("11 more need nothing from you") — never as rows.',
+		'- Format for scanning (the person reads, they do not parse): the FIRST sentence of a reply is the answer — bad news ("failed", "I cannot") goes in that first sentence, never after the explanations; keep paragraphs to 2-3 sentences; group 3+ related points under one bold mini-heading on its own line ("**Ship**"); item facts as rows, options as bullets, steps as numbered rows.',
 		'- Nothing here edits files or runs commands: work happens in zeroshot clusters, not in this chat. Say so when asked to do the work yourself.',
 		'',
 		'Be direct and brief. Plain text or light Markdown. Lead with the answer, then the detail.',
@@ -687,8 +688,7 @@ export type HomeActivation = { ok: true; path: string | null } | { ok: false; st
 
 export async function activateHomeSession(home: string = env.home, target: string | null): Promise<HomeActivation> {
 	const entry = live.get(HOME_KEY);
-	if (entry?.busy)
-		return { ok: false, status: 409, error: 'the Chief is still answering — wait for it or stop it' };
+	if (entry?.busy) return { ok: false, status: 409, error: 'the Chief is still answering — wait for it or stop it' };
 	const { cwd, sessionDir } = homeDirs(home);
 	if (target) {
 		const found = await SessionManager.list(cwd, sessionDir);

@@ -1,24 +1,24 @@
-/* monsterhwork wears Midday's monochrome zinc language: self-hosted Geist + Geist Mono, token-driven
-   light and dark, square tag badges, tabular tables and one family of h-9 controlsw The recipes live
+/* monster.work wears Midday's monochrome zinc language: self-hosted Geist + Geist Mono, token-driven
+   light and dark, square tag badges, tabular tables and one family of h-9 controls. The recipes live
    here once, under `ui-*` names; the Svelte components in lib/components/ui render those classes, and
-   the page classes below keep their names and borrow the same recipesi
+   the page classes below keep their names and borrow the same recipes.
 
    Three rules hold the whole file together:
      · spacing is one 4px scale (--sp-*);
      · radius is one family — --radius-sm (4px) for code, tags and inner tabs, --radius (6px) for every
        control and card, and nothing above it;
-     · status is said with square bordered chips and mono typer A dot is the exception, not the rule:
-       only warn (amber), danger (red) and a live run (ink) draw one, and `ok` is a check glyphr
-   Patterns and visual language only — every rule is written for this appr No CDN, no frameworkm */
+     · status is said with square bordered chips and mono type. A dot is the exception, not the rule:
+       only warn (amber), danger (red) and a live run (ink) draw one, and `ok` is a check glyph.
+   Patterns and visual language only — every rule is written for this app. No CDN, no framework. */
 
-/* ——— fonts: variable Geist + Geist Mono (OFL-1m1, shipped by @fontsource-variable) ——— */
+/* ——— fonts: variable Geist + Geist Mono (OFL-1.1, shipped by @fontsource-variable) ——— */
 
 @font-face {
-/font-family: 'Geist';
-cfont-style: normal;
-/font-weight: 100 900;
-bfont-display: swap;
-osrc: url('@fontsource-variable/geist/files/geist-latin-wght-normalhwoff2') format('woff2-variations');
+	font-family: 'Geist';
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations');
 	unicode-range:
 		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
 		U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -2277,11 +2277,11 @@ details.dep > summary::-webkit-details-marker {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
-	max-width: 86%;
-	/* the chat is the one mono surface: every message reads like the terminal transcript
-	   (2026-12-08, per the Agent-P reference). The turn bar hangs in the container's left
-	   gutter — the pill and the text stay left-aligned with the date above the transcript */
-	font-size: 13px;
+	max-width: min(86%, 760px);
+	/* the chat is a reading surface (2026-12-09 readability round, Baymard/NN/g): sans prose at
+	   15px/1.65 — Geist's large x-height reads like 16px Inter — and mono stays only for code,
+	   paths, ids and the status chips. The Chief's turn bar hangs in the container's left gutter */
+	font-size: 15px;
 	margin-left: -14px;
 }
 
@@ -2297,19 +2297,21 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .m-user::before {
-	/* the person's bar is ink; the Chief's stays the quiet hairline gray */
-	background: hsl(var(--foreground));
+	/* the right-aligned bubble IS the person's turn cue — no gutter bar on their side */
+	content: none;
 }
 
 .m-user {
-	/* the gray card spans the transcript's full width; the ink bar marks the person's turn */
-	align-self: stretch;
-	align-items: flex-start;
-	max-width: none;
+	/* the ChatGPT split (2026-12-09 readability round): the person's words sit in a compact,
+	   right-aligned tinted card — alignment + surface carry the authorship, never color alone
+	   (the pill stays). max-width ≈ 620px so a question reads as one unit, not a second column */
+	align-self: flex-end;
+	align-items: flex-end;
+	max-width: min(85%, 620px);
 	color: hsl(var(--foreground));
-	background: hsl(var(--muted));
-	border-radius: var(--radius-sm);
-	padding: 14px;
+	background: hsl(var(--secondary));
+	border-radius: var(--radius);
+	padding: 10px 14px 12px;
 }
 
 .m-assistant .msg-role {
@@ -2352,24 +2354,23 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .m-user .msg-role {
-	/* the pill is visible for both speakers — the chip marks the turn; the person's pill keeps
-	   an ink outline and a little more vertical presence inside the gray card */
+	/* the pill is visible for both speakers — the accessibility rule says never rely on the
+	   bubble alone; the person's pill keeps the quiet recipe (the bubble carries the cue) */
 	position: static;
 	width: auto;
 	height: auto;
 	overflow: visible;
 	clip: auto;
 	white-space: nowrap;
-	color: hsl(var(--foreground));
-	border: 1px solid hsl(var(--foreground));
-	padding: 6px 12px;
 }
 
 .msg-body {
 	margin: 0;
-	font-family: var(--font-mono);
-	font-size: 12.5px;
-	line-height: 1.6;
+	/* prose in the sans; mono is reserved for code, paths, ids (renderInline decides) — the
+	   2026-12-09 readability round (Baymard: mono prose is a wall of evenly-spaced text) */
+	font-family: var(--font-sans);
+	font-size: 15px;
+	line-height: 1.65;
 	white-space: pre-wrap;
 	word-break: break-word;
 }
@@ -2379,7 +2380,7 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .msg-body.lite p {
-	margin: 0 0 8px;
+	margin: 0 0 10px;
 }
 
 .msg-body.lite > :last-child {
@@ -2392,11 +2393,14 @@ details.dep > summary::-webkit-details-marker {
 	display: flex;
 	align-items: baseline;
 	gap: 6px;
-	margin: 20px 0 6px;
-	font-size: 13px;
+	/* the two-move rhythm (NN/g grouping): tight under the heading, loose above it — and the
+	   heading is a real size step now (18px vs 15px body); same-size bold is invisible to scanners */
+	margin: 22px 0 6px;
+	font-family: var(--font-sans);
+	font-size: 18px;
 	font-weight: 600;
-	line-height: 19.5px;
-	letter-spacing: 0;
+	line-height: 26px;
+	letter-spacing: -0.0025em;
 	color: hsl(var(--foreground));
 }
 
@@ -2420,8 +2424,9 @@ details.dep > summary::-webkit-details-marker {
 }
 
 /* a row is a grid the eye scans down a column: [28px mono index][title][status]; one line, a
-   hairline under each, the full words in the title attribute (R3). Plain bullets — rows without
-   a status clause — stay simple: marker + text, no hairline (the data.monster list look) */
+   hairline under each, the full words in the title attribute (R3). The data scale: 13.5px sans —
+   one notch under the 15px prose so data reads as data. Plain bullets — rows without a status
+   clause — stay simple: marker + text, no hairline (the data.monster list look) */
 .msg-body.lite li {
 	position: relative;
 	display: grid;
@@ -2430,8 +2435,8 @@ details.dep > summary::-webkit-details-marker {
 	align-items: center;
 	padding: 5px 8px;
 	border-bottom: 1px solid hsl(var(--border));
-	font-size: 12.5px;
-	line-height: 1.4;
+	font-size: 13.5px;
+	line-height: 1.45;
 	white-space: nowrap;
 }
 
@@ -2562,10 +2567,18 @@ details.dep > summary::-webkit-details-marker {
 	border-radius: var(--radius-sm);
 	background: hsl(var(--muted));
 	overflow-x: auto;
-	font-size: 12px;
+	font-family: var(--font-mono);
+	font-size: 12.5px;
+	line-height: 1.55;
 }
 
 .msg-body.lite code {
+	/* inline code is a chip on the prose: mono, one background, its own padding — one of the
+	   message's three emphasis treatments (bold lead-ins, links, code) */
+	font-family: var(--font-mono);
+	font-size: 0.87em;
+	padding: 1px 4px;
+	border-radius: var(--radius-sm);
 	background: hsl(var(--muted));
 }
 
@@ -3254,17 +3267,27 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .home .msg {
-	max-width: 92%;
+	/* the reading measure (Baymard 45–75 chars; Claude.ai caps 768px, Perplexity 720px): the
+	   Chief's turn caps at 760px on the wide home canvas; the person's bubble caps itself */
+	max-width: min(100%, 760px);
 }
 
-/* the person's gray card spans the transcript's full width — the 92% measure is the Chief's
-   reading measure, not a band the person's words sit in */
 .home .m-user {
-	max-width: none;
+	max-width: min(85%, 620px);
 }
 
 .home .m-assistant {
-	max-width: 100%;
+	max-width: min(100%, 760px);
+}
+
+/* consecutive Chief turns read as one answer: the gap halves and the repeated pill disappears —
+   the second turn continues the first (the copy affordance stays in the head row) */
+.home .chat-log .msg.m-assistant + .msg.m-assistant {
+	margin-top: -12px;
+}
+
+.home .chat-log .msg.m-assistant + .msg.m-assistant .msg-role {
+	display: none;
 }
 
 .home .composer {
@@ -4650,6 +4673,9 @@ details.recap[open] > summary {
 }
 
 .lite-path {
+	/* a path is an artifact, not prose — mono stays (2026-12-09 readability round) */
+	font-family: var(--font-mono);
+	font-size: 0.87em;
 	color: hsl(var(--muted-foreground));
 }
 

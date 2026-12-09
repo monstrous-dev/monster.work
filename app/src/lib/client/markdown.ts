@@ -26,14 +26,21 @@ function safeHref(href: string): string | null {
 }
 
 /** Inline: `code`, **bold**, *italic*, [text](href), and bare /work/<id> references. */
-export function renderInline(escaped: string, base: PathBase, label = 'item', titleOf?: (id: string) => string | null): string {
+export function renderInline(
+	escaped: string,
+	base: PathBase,
+	label = 'item',
+	titleOf?: (id: string) => string | null
+): string {
 	let out = escaped;
 	// Inline code first, stashed behind placeholders no later pass can touch, restored at the end.
 	const stashes: string[] = [];
 	out = out.replace(/`([^`\n]+)`/g, (_m, c: string) => {
 		// a bare filesystem path is a place, not code — say it in prose (the folder's name)
 		const isPath = /^([A-Za-z]:[\\/]|~\/|\.\.?\/|\/)[^\s]*$/.test(c);
-		const shown = isPath ? `<span class="lite-path">${esc(c.split(/[\\/]/).filter(Boolean).pop() ?? c)}</span>` : `<code>${c}</code>`;
+		const shown = isPath
+			? `<span class="lite-path">${esc(c.split(/[\\/]/).filter(Boolean).pop() ?? c)}</span>`
+			: `<code>${c}</code>`;
 		stashes.push(shown);
 		return `\u0000${stashes.length - 1}\u0000`;
 	});
@@ -42,26 +49,37 @@ export function renderInline(escaped: string, base: PathBase, label = 'item', ti
 	// The conductor writes "**Title** — [/work/<id>](/work/<id>)". Resolving the slug to the title
 	// would repeat the bold title right before it, so the link resolves to a quiet short id instead;
 	// when nothing names the item nearby, the slug resolves to the title.
-	const namedJustBefore = new RegExp(
-		`<strong>([^<]+)</strong>[^<]{0,8}$`
-	);
+	const namedJustBefore = new RegExp(`<strong>([^<]+)</strong>[^<]{0,8}$`);
 	out = out.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (m, text: string, href: string, offset: number) => {
 		const h = safeHref(href);
 		if (h === null) return m;
 		const slug = /^\/?work\/([A-Za-z0-9-]+)/.exec(href);
-		const textIsSlug = /^\/?work\/[A-Za-z0-9-]+/.test(text.trim());
-		if (!(slug && textIsSlug)) return `<a href="${h}">${text}</a>`;
-		const title = titleOf?.(slug[1]) ?? null;
+		if (!slug) return `<a href="${h}">${text}</a>`;
+		const id = slug[1];
+		const title = titleOf?.(id) ?? null;
 		const before = out.slice(Math.max(0, offset - 200), offset);
-		const named = namedJustBefore.test(before) && title && before.includes(esc(title));
+		// named = the item was already spoken just before the link — by exact words OR by a shortened
+		// form (the conductor trims long titles in rows; a 24-char prefix catches the trim), or the
+		// link's own text repeating the bold title: "**Title** ([Title](/work/<id>))" — the row form
+		const named =
+			title !== null &&
+			(namedJustBefore.test(before) || before.includes(esc(title).slice(0, 24)) || before.includes(text));
 		return named
-			? `<a href="${h}" title="Open the item">${esc(slug[1].slice(0, 8))}</a>`
+			? `<a href="${esc(withBase(`/work/${id}`, base))}" title="Open the item">${esc(id.slice(0, 8))}</a>`
 			: `<a href="${h}">${title ? esc(title) : text}</a>`;
 	});
 	// Bare item references the conductor is told to emit: /work/<publicId> — "item 200c3633", never a bare slug.
-	out = out.replace(/(^|[\s(])\/work\/([A-Za-z0-9-]{8,})/g, (_m, pre: string, id: string) => {
+	// The "**Title** (/work/<id>)" row form already names the item — there the id stays a quiet
+	// short id instead of repeating the title (the same named-just-before rule the link pass uses).
+	out = out.replace(/(^|[\s(])\/work\/([A-Za-z0-9-]{8,})/g, (_m, pre: string, id: string, offset: number) => {
 		const title = titleOf?.(id);
-		return `${pre}<a href="${esc(withBase(`/work/${id}`, base))}" title="Open the item">${title ? esc(title) : `${esc(label)} ${esc(id.slice(0, 8))}`}</a>`;
+		const before = out.slice(Math.max(0, offset - 200), offset);
+		const named = title != null && (before.includes(esc(title)) || before.includes(esc(title).slice(0, 24)));
+		const anchor = (text: string) =>
+			`<a href="${esc(withBase(`/work/${id}`, base))}" title="Open the item">${text}</a>`;
+		return named
+			? `${pre}${anchor(esc(id.slice(0, 8)))}`
+			: `${pre}${anchor(title ? esc(title) : `${esc(label)} ${esc(id.slice(0, 8))}`)}`;
 	});
 	return out.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => stashes[Number(i)] ?? '');
 }
@@ -134,7 +152,8 @@ function markHtml(tone: Tone | null): string {
 	if (tone === 'ok')
 		return '<svg class="ui-mark" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 	if (tone === 'attention') return '<span class="ui-attn" aria-hidden="true">!</span>';
-	if (tone === 'warn' || tone === 'danger' || tone === 'active') return `<span class="ui-dot ui-dot-${tone}" aria-hidden="true"></span>`;
+	if (tone === 'warn' || tone === 'danger' || tone === 'active')
+		return `<span class="ui-dot ui-dot-${tone}" aria-hidden="true"></span>`;
 	return '';
 }
 
@@ -164,7 +183,10 @@ export function splitStatus(clause: string): { word: string | null; note: string
 		const word = m?.[1] ?? '';
 		if (STATUS_WORDS[word.toLowerCase()]) {
 			const rest = segments[i].slice(m!.index + m![0].length).replace(/^[\*,\s]+/, '');
-			return { word, note: [...segments.slice(0, i), rest, ...segments.slice(i + 1)].map(dangling).filter(Boolean).join(' — ') };
+			return {
+				word,
+				note: [...segments.slice(0, i), rest, ...segments.slice(i + 1)].map(dangling).filter(Boolean).join(' — ')
+			};
 		}
 	}
 	return { word: null, note: clause };
@@ -207,7 +229,6 @@ export function withoutSection(raw: string, name: string): string {
 	while (rest.length > 0 && rest[0].trim() === '') rest.shift();
 	return rest.join('\n');
 }
-
 
 function plain(escaped: string): string {
 	return escaped.replace(/\*\*|\*|`/g, '').trim();
@@ -266,7 +287,8 @@ export function renderLite(raw: string, base: PathBase = '', titleOf?: (id: stri
 	function rowItem(l: string): string {
 		const full = plain(l);
 		const split = splitTitle(l);
-		if (!split) return `<li class="lite-row" title="${full}"><span class="lite-row-title">${renderInline(l, base, 'item', titleOf)}</span><span class="lite-row-status"></span></li>`;
+		if (!split)
+			return `<li class="lite-row" title="${full}"><span class="lite-row-title">${renderInline(l, base, 'item', titleOf)}</span><span class="lite-row-status"></span></li>`;
 		const title = split.title;
 		const { word, note } = splitStatus(split.clause);
 		const chip = word ? chipHtml(word) : '';

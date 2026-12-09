@@ -61,18 +61,26 @@ describe('renderLite — the grammar', () => {
 describe('renderLite — the heading recipe (R1)', () => {
 	it('a strong-only paragraph is a heading block, with the count in muted mono and the colon dropped', () => {
 		const out = renderLite('Intro.\n\n**Needs your decision (3):**\n\n1. **First** — failed');
-		expect(out).toContain('<h5 class="lite-h"><span class="lite-h-title">Needs your decision <span class="lite-h-count">(3)</span></span></h5>');
+		expect(out).toContain(
+			'<h5 class="lite-h"><span class="lite-h-title">Needs your decision <span class="lite-h-count">(3)</span></span></h5>'
+		);
 		expect(out).not.toContain('<p><strong>Needs your decision');
 	});
 
 	it('a ## or ### line is the same heading block', () => {
-		expect(renderLite('### No action needed')).toContain('<h5 class="lite-h"><span class="lite-h-title">No action needed</span></h5>');
-		expect(renderLite('## Where we are\nbody')).toContain('<h5 class="lite-h"><span class="lite-h-title">Where we are</span></h5><p>body</p>');
+		expect(renderLite('### No action needed')).toContain(
+			'<h5 class="lite-h"><span class="lite-h-title">No action needed</span></h5>'
+		);
+		expect(renderLite('## Where we are\nbody')).toContain(
+			'<h5 class="lite-h"><span class="lite-h-title">Where we are</span></h5><p>body</p>'
+		);
 	});
 
 	it('keeps a count that sits mid-title, and strips a trailing colon', () => {
 		const out = renderLite('**Clear decisions for you (3) — failed runs, retry or drop:**');
-		expect(out).toContain('<span class="lite-h-title">Clear decisions for you <span class="lite-h-count">(3)</span> — failed runs, retry or drop</span>');
+		expect(out).toContain(
+			'<span class="lite-h-title">Clear decisions for you <span class="lite-h-count">(3)</span> — failed runs, retry or drop</span>'
+		);
 		expect(out).not.toContain('drop:</span>');
 	});
 
@@ -90,11 +98,13 @@ describe('renderLite — the row grid (R3)', () => {
 		expect(out).toContain('<li class="lite-row" title="First — failed (run-failed).">');
 		expect(out).toContain('<span class="lite-row-title"><strong>First</strong></span>');
 		expect(out).toContain('<span class="lite-row-status">');
-		expect(out).toContain('<span class="ui-badge ui-badge-tag"><span class="ui-dot ui-dot-danger" aria-hidden="true"></span>failed</span>');
+		expect(out).toContain(
+			'<span class="ui-badge ui-badge-tag"><span class="ui-dot ui-dot-danger" aria-hidden="true"></span>failed</span>'
+		);
 		expect(out).toContain('<span class="lite-row-note" title="(run-failed).">(run-failed).</span>');
 	});
 
-	it('maps the conductor\'s words to the inbox chip recipes: failed red, awaiting amber, done the check, running solid ink', () => {
+	it("maps the conductor's words to the inbox chip recipes: failed red, awaiting amber, done the check, running solid ink", () => {
 		expect(chipHtml('failed')).toContain('ui-dot-danger');
 		expect(chipHtml('Failed')).toContain('>failed</span>');
 		expect(chipHtml('awaiting')).toContain('ui-dot-warn');
@@ -126,12 +136,18 @@ describe('renderLite — the row grid (R3)', () => {
 
 	it('a row without a dash is just a title', () => {
 		const out = renderLite('- E2E approval gate check');
-		expect(out).toContain('<span class="lite-row-title">E2E approval gate check</span><span class="lite-row-status"></span>');
+		expect(out).toContain(
+			'<span class="lite-row-title">E2E approval gate check</span><span class="lite-row-status"></span>'
+		);
 	});
 
 	it('splits after a bold title that carries a dash of its own, and drops a dangling italic marker (the round-3 reply)', () => {
-		const out = renderLite('2. **LeonTycoon round-12 #3 — lighting night aerial de-band** — *classifying-stalled, unread*.');
-		expect(out).toContain('<span class="lite-row-title"><strong>LeonTycoon round-12 #3 — lighting night aerial de-band</strong></span>');
+		const out = renderLite(
+			'2. **LeonTycoon round-12 #3 — lighting night aerial de-band** — *classifying-stalled, unread*.'
+		);
+		expect(out).toContain(
+			'<span class="lite-row-title"><strong>LeonTycoon round-12 #3 — lighting night aerial de-band</strong></span>'
+		);
 		expect(out).toContain('<span class="ui-badge ui-badge-tag">classifying-stalled</span>');
 		expect(out).toContain('<span class="lite-row-note" title="unread.">unread.</span>');
 		expect(out).not.toContain('**');
@@ -153,8 +169,14 @@ describe('renderLite — the row grid (R3)', () => {
 	});
 
 	it('splitStatus reports the word and the rest', () => {
-		expect(splitStatus('*classifying-stalled*, no active proposal')).toEqual({ word: 'classifying-stalled', note: 'no active proposal' });
-		expect(splitStatus('awaiting your approval — run #7 passed')).toEqual({ word: 'awaiting', note: 'your approval — run #7 passed' });
+		expect(splitStatus('*classifying-stalled*, no active proposal')).toEqual({
+			word: 'classifying-stalled',
+			note: 'no active proposal'
+		});
+		expect(splitStatus('awaiting your approval — run #7 passed')).toEqual({
+			word: 'awaiting',
+			note: 'your approval — run #7 passed'
+		});
 		expect(splitStatus('nothing known here')).toEqual({ word: null, note: 'nothing known here' });
 	});
 });
@@ -165,9 +187,11 @@ describe('renderInline', () => {
 	});
 });
 
-describe('renderLite — ordered lists (the conductor\'s numbered replies)', () => {
+describe("renderLite — ordered lists (the conductor's numbered replies)", () => {
 	it('renders 1. items as an ordered list of rows', () => {
-		const out = renderLite('Two items:\n\n1. **First** — /work/3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa — classifying\n2. **Second** — failed');
+		const out = renderLite(
+			'Two items:\n\n1. **First** — /work/3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa — classifying\n2. **Second** — failed'
+		);
 		expect(out).toContain('<ol>');
 		expect(out.match(/<li class="lite-row"/g)).toHaveLength(2);
 		expect(out).toContain('<span class="lite-row-title"><strong>First</strong></span>');
@@ -187,6 +211,54 @@ describe('renderLite — ordered lists (the conductor\'s numbered replies)', () 
 		const out = renderLite(`**Port Midday** — [/work/${id}](/work/${id}) — failed`, '', titleOf);
 		expect(out).toContain(`>3f2a9c1d</a>`);
 		expect(out).not.toContain('>Port Midday</a>');
+	});
+
+	it('collapses the title-as-link-text row form too — "**Title** ([Title](/work/id))" (2026-12-09)', () => {
+		const id = '3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa';
+		const titleOf = (x: string) => (x === id ? 'A friendly CLI banner for the demo scripts' : null);
+		const out = renderLite(
+			`**A friendly CLI banner for the demo scripts** ([A friendly CLI banner for the demo scripts](/work/${id})) — failed`,
+			'',
+			titleOf
+		);
+		expect(out).toContain(`>3f2a9c1d</a>`);
+		expect(out).not.toContain('>A friendly CLI banner for the demo scripts</a>');
+	});
+
+	it('keeps a first-mention title link whole — nothing names the item before it', () => {
+		const id = '3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa';
+		const titleOf = (x: string) => (x === id ? 'Port Midday' : null);
+		const out = renderLite(`Open [Port Midday](/work/${id}) when it passes`, '', titleOf);
+		expect(out).toContain('>Port Midday</a>');
+		expect(out).not.toContain(`>3f2a9c1d</a>`);
+	});
+
+	it('collapses a bare id in parens after the title — "**Title** (/work/id)" (2026-12-09)', () => {
+		const id = '3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa';
+		const titleOf = (x: string) => (x === id ? 'A friendly CLI banner for the demo scripts' : null);
+		const out = renderLite(`1. **A friendly CLI banner for the demo scripts** (/work/${id}) — failed`, '', titleOf);
+		expect(out).toContain('(<a href="/work/3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa" title="Open the item">3f2a9c1d</a>)');
+		expect(out).not.toContain('banner</a>');
+	});
+
+	it('resolves a first-mention bare id to the item title — nothing names it before', () => {
+		const id = '3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa';
+		const titleOf = (x: string) => (x === id ? 'Port Midday' : null);
+		const out = renderLite(`Open /work/${id} when it passes`, '', titleOf);
+		expect(out).toContain('>Port Midday</a>');
+	});
+
+	it('still collapses when the row shortened the title — a 24-char prefix is enough (2026-12-09)', () => {
+		const id = '3f2a9c1d-7b1e-4c3a-9d2e-aaaaaaaaaaaa';
+		const titleOf = (x: string) =>
+			x === id ? 'Fix line chart legend/tick label overlap (gauntlet piece: label overlap)' : null;
+		const out = renderLite(
+			`**Fix line chart legend/tick label overlap** ([/work/${id}](/work/${id})) — failed`,
+			'',
+			titleOf
+		);
+		expect(out).toContain(`>3f2a9c1d</a>`);
+		expect(out).not.toContain('>Fix line chart legend/tick label overlap (gauntlet piece: label overlap)</a>');
 	});
 });
 
@@ -209,17 +281,23 @@ describe('renderLite — the ignore-list folds (the work outshouts it)', () => {
 	it('reads "no action" and "closed" headings the same way', () => {
 		expect(renderLite(reply('### No action needed'))).toContain('3 items need nothing');
 		expect(renderLite(reply('**Closed (11)**'))).toContain('3 items need nothing');
-		expect(renderLite(reply('**In the classifier, nothing for you to pick right now (5):**'))).toContain('3 items need nothing');
+		expect(renderLite(reply('**In the classifier, nothing for you to pick right now (5):**'))).toContain(
+			'3 items need nothing'
+		);
 	});
 
 	it('leaves a section that needs the person unfolded', () => {
 		const out = renderLite(reply('**Needs your decision (3):**'));
 		expect(out).not.toContain('<details');
-		expect(out).toContain('<ol><li class="lite-row" title="First — classifying. Needs your pick."><span class="lite-row-title"><strong>First</strong></span>');
+		expect(out).toContain(
+			'<ol><li class="lite-row" title="First — classifying. Needs your pick."><span class="lite-row-title"><strong>First</strong></span>'
+		);
 	});
 
 	it('folds every sibling up to the next heading — a paragraph between the heading and its list included', () => {
-		const out = renderLite('**Need nothing from you:**\n\nThese are closed.\n\n1. a\n2. b\n\n**Needs your decision (1):**\n\n1. c');
+		const out = renderLite(
+			'**Need nothing from you:**\n\nThese are closed.\n\n1. a\n2. b\n\n**Needs your decision (1):**\n\n1. c'
+		);
 		expect(out.indexOf('<details')).toBeLessThan(out.indexOf('These are closed'));
 		expect(out.indexOf('These are closed')).toBeLessThan(out.indexOf('2. b'.replace('2. b', 'b</span>')));
 		expect(out.indexOf('<details')).toBeLessThan(out.indexOf('Needs your decision'));
@@ -232,7 +310,9 @@ describe('renderLite — the ignore-list folds (the work outshouts it)', () => {
 		const out = renderLite(
 			'**Need nothing from you (12):**\n\n10-20. E2E approval gate check, E2E parity check (final), Deliver me too — all dropped/closed.\n\nYour only actionable items are the three failed runs.'
 		);
-		expect(out).toContain('<details class="lite-fold"><summary>12 items need nothing — <span class="fold-show">show</span>');
+		expect(out).toContain(
+			'<details class="lite-fold"><summary>12 items need nothing — <span class="fold-show">show</span>'
+		);
 		expect(out).toContain('E2E approval gate check');
 		expect(out.indexOf('E2E approval gate check')).toBeLessThan(out.indexOf('</details>'));
 		// the rule is literal: every sibling up to the next heading — a trailing paragraph without a
@@ -256,18 +336,41 @@ describe('renderLite — the ignore-list folds (the work outshouts it)', () => {
 });
 
 describe('withoutSection — the recap drops "Source prompt" (the SPEC card is right there)', () => {
-	const recap = ['## Source prompt', 'The ask, condensed.', '', '## Where we are', 'Run #10 failed: it timed out.', '', '## Shorthand update', '- **What was done:** a run', ''].join('\n');
+	const recap = [
+		'## Source prompt',
+		'The ask, condensed.',
+		'',
+		'## Where we are',
+		'Run #10 failed: it timed out.',
+		'',
+		'## Shorthand update',
+		'- **What was done:** a run',
+		''
+	].join('\n');
 
 	it('cuts the named section up to the next heading and keeps the rest', () => {
-		expect(withoutSection(recap, 'Source prompt')).toBe(['## Where we are', 'Run #10 failed: it timed out.', '', '## Shorthand update', '- **What was done:** a run', ''].join('\n'));
+		expect(withoutSection(recap, 'Source prompt')).toBe(
+			[
+				'## Where we are',
+				'Run #10 failed: it timed out.',
+				'',
+				'## Shorthand update',
+				'- **What was done:** a run',
+				''
+			].join('\n')
+		);
 	});
 
 	it('also matches the bold-paragraph spelling, with or without a colon; an absent name changes nothing', () => {
-		expect(withoutSection('**Source prompt:**\nask\n\n**Where we are**\nhere', 'Source prompt')).toBe('**Where we are**\nhere');
+		expect(withoutSection('**Source prompt:**\nask\n\n**Where we are**\nhere', 'Source prompt')).toBe(
+			'**Where we are**\nhere'
+		);
 		expect(withoutSection('## Next step\nlater', 'Source prompt')).toBe('## Next step\nlater');
 	});
 
 	it('a section in the middle leaves no double blank line behind', () => {
-		expect(withoutSection('## Where we are\na\n\n## Source prompt\nb\n\n## Next step\nc', 'Source prompt')).toBe('## Where we are\na\n\n## Next step\nc');
+		expect(withoutSection('## Where we are\na\n\n## Source prompt\nb\n\n## Next step\nc', 'Source prompt')).toBe(
+			'## Where we are\na\n\n## Next step\nc'
+		);
 	});
 });
