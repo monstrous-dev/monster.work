@@ -2,7 +2,14 @@
 	import { onMount } from 'svelte';
 	import { base } from '$app/paths';
 	import { ApiError, api, directStreamUrl, pairingToken } from '$lib/client/api';
-	import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole, type DirectSessionRow, type RegisteredProject } from '$lib/types';
+	import {
+		PI_NOT_AUTHENTICATED,
+		type ChatEvent,
+		type ChatMessage,
+		type ChatRole,
+		type DirectSessionRow,
+		type RegisteredProject
+	} from '$lib/types';
 	import { renderLite } from '$lib/client/markdown';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
@@ -69,7 +76,11 @@
 
 	// The empty state's starter rows — the managed canvas's "I want to …" rows, direct edition.
 	const STARTERS = [
-		{ label: 'Fix the failing tests', row: 'fix the failing tests', prompt: 'Run the tests, fix what fails, and say what you changed.' },
+		{
+			label: 'Fix the failing tests',
+			row: 'fix the failing tests',
+			prompt: 'Run the tests, fix what fails, and say what you changed.'
+		},
 		{ label: 'Polish the styling', row: 'polish the styling', prompt: 'Improve the styling of this project: ' },
 		{ label: 'Add a small feature', row: 'add a small feature', prompt: 'Add a small feature to this project: ' }
 	];
@@ -109,7 +120,13 @@
 					if (event.ok && file && !openedFiles.includes(file)) openedFiles = [...openedFiles, file];
 					chips = chips.map((c) =>
 						c.key === event.toolCallId
-							? { ...c, phase: 'end', ok: event.ok, text: event.ok ? label : `${label} — failed`, short: detail.split('\n')[0].slice(0, 60) || undefined }
+							? {
+									...c,
+									phase: 'end',
+									ok: event.ok,
+									text: event.ok ? label : `${label} — failed`,
+									short: detail.split('\n')[0].slice(0, 60) || undefined
+								}
 							: c
 					);
 				}
@@ -256,7 +273,13 @@
 			lines.push(fromMessage(message));
 		} catch (e) {
 			lines = lines.filter((l) => l.key !== key);
-			if (e instanceof ApiError && e.body && typeof e.body === 'object' && 'code' in e.body && e.body.code === PI_NOT_AUTHENTICATED) {
+			if (
+				e instanceof ApiError &&
+				e.body &&
+				typeof e.body === 'object' &&
+				'code' in e.body &&
+				e.body.code === PI_NOT_AUTHENTICATED
+			) {
 				blocked = e.message;
 			} else {
 				error = e instanceof Error ? e.message : String(e);
@@ -327,18 +350,20 @@
 {#if !active}
 	<div class="bench-arm">
 		<!-- the arm gate floats mid-canvas: the one decision on an empty canvas reads at eye
-		     level, not pinned top-left above 900px of void (2026-12-08) -->
+		     level, not pinned top-left above 900px of void (2026-12-08). Spacing rework
+		     (2026-12-10): one rhythm — kicker, title, body — then a deliberate silence before
+		     the action, so the button reads as the commitment step, not a fourth line of text. -->
 		<div class="home-greeting arm">
-		<div class="kicker">{project.name}</div>
-		<h1>Enable direct mode.</h1>
-		<p class="muted">
-			Direct mode lets the agent read, edit and run code in <span class="mono">{project.path}</span>. Work happens on
-			this machine, immediately, without approval gates.
-		</p>
-		<div class="arm-actions">
-			<Button type="button" onclick={arm}>Enable direct mode</Button>
-		</div>
-			{#if error}<Alert variant="destructive" role="alert">{error}</Alert>{/if}
+			<div class="kicker">{project.name}</div>
+			<h1>Enable direct mode.</h1>
+			<p class="arm-copy muted">
+				Direct mode lets the agent read, edit and run code in <span class="mono">{project.path}</span>. Work happens on
+				this machine, immediately, without approval gates.
+			</p>
+			<div class="arm-actions">
+				<Button type="button" onclick={arm}>Enable direct mode</Button>
+			</div>
+			{#if error}<div class="arm-error"><Alert variant="destructive" role="alert">{error}</Alert></div>{/if}
 		</div>
 	</div>
 {:else}
@@ -365,13 +390,31 @@
 					<option value={s.key}>{s.title}</option>
 				{/each}
 			</select>
-			<button class="ui-tool-btn" type="button" onclick={startRename} title="Rename this session" aria-label="Rename this session">
+			<button
+				class="ui-tool-btn"
+				type="button"
+				onclick={startRename}
+				title="Rename this session"
+				aria-label="Rename this session"
+			>
 				<span class="ui-tool-label">rename</span>
 			</button>
-			<button class="ui-tool-btn" type="button" onclick={newSession} title="Start a new session for a different scope" aria-label="Start a new session">
+			<button
+				class="ui-tool-btn"
+				type="button"
+				onclick={newSession}
+				title="Start a new session for a different scope"
+				aria-label="Start a new session"
+			>
 				<span class="ui-tool-label">+ new session</span>
 			</button>
-			<button class="ui-tool-btn" type="button" onclick={removeSession} title="Delete this session and its transcript" aria-label="Delete this session">
+			<button
+				class="ui-tool-btn"
+				type="button"
+				onclick={removeSession}
+				title="Delete this session and its transcript"
+				aria-label="Delete this session"
+			>
 				<span class="ui-tool-label">delete</span>
 			</button>
 		{/if}
@@ -389,15 +432,15 @@
 				<div class="kicker">{active.title}</div>
 				<h1>What should it do first?</h1>
 				<p class="muted">
-					This session works directly in <span class="mono">{project.path}</span> — every message is acted on now. It
-					has no approval gates; the undo is git.
+					This session works directly in <span class="mono">{project.path}</span> — every message is acted on now. It has
+					no approval gates; the undo is git.
 				</p>
 			</div>
 			<div class="home-empty">
 				<h2 class="home-ask">Steer the session.</h2>
 				<p class="bench-ask-copy">
-					Say the next thing. The session reads, edits and runs right here, shows every deed as a chip, and hands
-					off to the managed pipeline when the work is ready to file.
+					Say the next thing. The session reads, edits and runs right here, shows every deed as a chip, and hands off to
+					the managed pipeline when the work is ready to file.
 				</p>
 				<div class="starters">
 					{#each STARTERS as s (s.label)}
@@ -443,7 +486,10 @@
 		{#if chips.length > 0}
 			<div class="chips">
 				{#each chips as c (c.key)}
-					<Badge variant="tag" class={`tool-chip ${c.phase === 'start' ? 'is-live' : c.phase === 'end' && !c.ok ? 'is-failed' : ''}`}>
+					<Badge
+						variant="tag"
+						class={`tool-chip ${c.phase === 'start' ? 'is-live' : c.phase === 'end' && !c.ok ? 'is-failed' : ''}`}
+					>
 						<span class="chip-dot" aria-hidden="true"></span>
 						{c.text}
 						{#if c.short}<span class="chip-short mono">{c.short}</span>{/if}
@@ -455,7 +501,9 @@
 		{#if busy}
 			<div class="msg m-assistant">
 				<div class="msg-head">
-					<span class="msg-role">chief{#if status}<span class="muted"> · {status}</span>{/if}</span>
+					<span class="msg-role">
+						chief{#if status}<span class="muted"> · {status}</span>{/if}
+					</span>
 				</div>
 				{#if draft}
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
@@ -557,6 +605,30 @@
 	.bench-arm .home-greeting {
 		width: min(560px, 100%);
 		margin: 0;
+		/* the decision card's own rhythm (2026-12-10): roomier shell than the chat greeting it
+		   borrowed — 28/32 padding, the three text lines tight as one thought, then 28px of
+		   deliberate silence before the action row, and the error on its own line after that */
+		padding: 28px 32px;
+	}
+	.bench-arm h1 {
+		margin: 6px 0 0;
+		font-size: 20px;
+		line-height: 28px;
+	}
+	.arm-copy {
+		margin: 8px 0 0;
+		font-size: 13.5px;
+		line-height: 1.65;
+		max-width: 46ch;
+	}
+	.arm-actions {
+		margin-top: 28px;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.arm-error {
+		margin-top: 16px;
 	}
 
 	.bench-head {
