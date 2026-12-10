@@ -37,15 +37,22 @@ export function listProjects(database: DatabaseSync = db(), includeHidden = fals
 	return database.prepare(`SELECT * FROM projects ${where} ORDER BY name COLLATE NOCASE`).all().map(toProject);
 }
 
+/** The registered project a target names or paths, or null when it is neither. Names match
+ *  exactly, case-insensitively; paths match separator-normalized (the registry stores forward
+ *  slashes, callers may say either). The path match wins when a name doubles as another path. */
+export function findRegisteredProject(target: string, database: DatabaseSync = db()): RegisteredProject | null {
+	const byPath = database
+		.prepare(
+			"SELECT * FROM projects WHERE REPLACE(path, CHAR(92), '/') COLLATE NOCASE = REPLACE(?, CHAR(92), '/') LIMIT 1"
+		)
+		.get(target);
+	if (byPath) return toProject(byPath);
+	const byName = database.prepare('SELECT * FROM projects WHERE name COLLATE NOCASE = ? LIMIT 1').get(target);
+	return byName ? toProject(byName) : null;
+}
+
 export function isRegisteredProject(target: string, database: DatabaseSync = db()): boolean {
-	// separator-normalized: the registry stores forward slashes, callers may say either
-	return (
-		database
-			.prepare(
-				"SELECT 1 FROM projects WHERE REPLACE(path, CHAR(92), '/') COLLATE NOCASE = REPLACE(?, CHAR(92), '/') LIMIT 1"
-			)
-			.get(target) !== undefined
-	);
+	return findRegisteredProject(target, database) !== null;
 }
 
 export function registerProject(body: unknown, database: DatabaseSync = db()): RegisterOutcome {

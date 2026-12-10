@@ -18,9 +18,9 @@ import {
 	type ChatDeps,
 	type StreamDeps
 } from '$lib/server/chat';
-import { createWorkItem } from '$lib/server/workitems';
+import { createWorkItem, finishRun, startRun } from '$lib/server/workitems';
 import { FakePiSession, deltaEvent, freshDb } from '$lib/server/testing';
-import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage } from '$lib/types';
+import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type RunSummary } from '$lib/types';
 
 // ——— conversations, the bridge and the stream — a fake session stands in for the SDK ———
 
@@ -354,6 +354,59 @@ describe('chatEvents + sseResponse — the wire', () => {
 		abort.abort();
 		expect((await events.next()).done).toBe(true);
 		expect(streamCount(it.publicId)).toBe(0);
+	});
+
+	it('replays the latest failed run after the history — the evidence survives a fresh open', async () => {
+		const { d, it } = item();
+		const run = startRun(it.id, d);
+		// Run 21's shape: a stack trace far longer than any cap the ledger ever had.
+		const summary = 'Uncaught Error: assertion failed\n    at Queue.pop (src/queue.ts:42:11)\n'.repeat(12);
+		finishRun(
+			run.id,
+			{
+				status: 'failed',
+				runId: 'tiny-kernel-21',
+				receipt: {
+					outcome: 'task_failure',
+					code: 'structured_output_invalid',
+					retryable: false,
+					summary,
+					error: 'the closing JSON block never arrived'
+				}
+			},
+			d
+		);
+		const abort = new AbortController();
+		const events = chatEvents(it, streamDeps(d), abort.signal);
+		expect((await events.next()).value.type).toBe('history');
+		const frame = await events.next();
+		expect(frame.value).toMatchObject({ type: 'run' });
+		const replayed = (frame.value as { type: 'run'; run: RunSummary }).run;
+		expect(replayed.id).toBe(run.id);
+		expect(replayed.status).toBe('failed');
+		expect(replayed.receipt).toMatchObject({ outcome: 'task_failure', code: 'structured_output_invalid' });
+		// The FULL summary rides the wire — the panel never sees a truncated stack.
+		expect(replayed.receipt?.summary).toBe(summary);
+		expect(replayed.receipt?.summary?.length).toBeGreaterThan(500);
+		// The artifact link names the zsresult file a person used to open by hand.
+		expect(replayed.artifactPath).toContain(it.publicId);
+		expect(replayed.artifactPath).toContain(`run-${run.id}.zsresult.json`);
+		expect((await events.next()).value).toEqual({ type: 'ready' });
+		abort.abort();
+	});
+
+	it('a passed or absent latest run replays no card — only a failure is evidence', async () => {
+		const { d, it } = item();
+		const run = startRun(it.id, d);
+		finishRun(run.id, { status: 'done', runId: 'zs-1', receipt: { outcome: 'completed' } }, d);
+		const events = chatEvents(it, streamDeps(d), new AbortController().signal);
+		expect((await events.next()).value.type).toBe('history');
+		expect((await events.next()).value).toEqual({ type: 'ready' });
+
+		const fresh = item();
+		const empty = chatEvents(fresh.it, streamDeps(fresh.d), new AbortController().signal);
+		expect((await empty.next()).value.type).toBe('history');
+		expect((await empty.next()).value).toEqual({ type: 'ready' });
 	});
 
 	it('without credentials: one readable error frame with a code, then the stream ends', async () => {

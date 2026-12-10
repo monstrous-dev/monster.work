@@ -111,7 +111,26 @@ export interface ZeroshotReceipt {
 	summary?: string;
 	result?: string;
 	error?: string;
+	/** Set by the app, never by zeroshot: why a pass-with-warning verdict was given (settlement miss). */
+	warning?: string;
+	/** Set by the app, never by zeroshot: the run's real token/cost totals (run-telemetry.ts). */
+	telemetryUsage?: RunUsage;
 	[key: string]: unknown;
+}
+
+/** A run's real token usage and cost — with where the numbers came from, because that is what makes them trustworthy. */
+export interface RunUsage {
+	inputTokens: number;
+	outputTokens: number;
+	cacheReadInputTokens: number;
+	cacheCreationInputTokens: number;
+	totalCostUsd: number;
+	/** Counted provider calls (zeroshot TOKEN_USAGE records, or message windows in the run's pi event stream). */
+	count: number;
+	/** 'zeroshot-artifact': zeroshot's own telemetry totals; 'ledger-events': the app's aggregation of the run's pi event stream. */
+	source: 'zeroshot-artifact' | 'ledger-events';
+	/** The corrected telemetry file the app wrote beside zeroshot's all-zero artifact (ledger-events path only). */
+	artifact?: string;
 }
 
 export interface WorkItem {
@@ -153,6 +172,10 @@ export interface RunSummary {
 	finishedAt: string | null;
 	/** The parsed zeroshot receipt, for the ledger's readable block. */
 	receipt: ZeroshotReceipt | null;
+	/** The run's zsresult receipt artifact on disk (items/<publicId>/run-<id>.zsresult.json); null when the item is unknown. */
+	artifactPath: string | null;
+	/** Real tokens/cost per run (the receipt's telemetryUsage); null when nothing was captured. */
+	usage: RunUsage | null;
 }
 
 /** One row of the /runs ledger: a run plus the item it belongs to (chief's runs overview). */

@@ -189,6 +189,17 @@ describe('deterministicRecap', () => {
 		expect(recap.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(RECAP_WORD_BUDGET);
 	});
 
+	it('says the warning out loud on a settlement-miss pass — never a clean-looking pass (AC1/AC3)', () => {
+		const warned = deterministicRecap({
+			...FACTS,
+			summary: 'Work verified in the run trace; the cluster settled without its closing JSON result block.',
+			warning:
+				'settled without the closing JSON result block (structured_output_invalid) — classified as a pass with a warning because the run trace shows the work verified'
+		});
+		expect(inOrder(warned)).toBe(true);
+		expect(warned).toContain('Run #1 passed with a warning — settled without the closing JSON result block');
+	});
+
 	it('tells a pass awaiting delivery, a paused run and a failure apart — each with its next step', () => {
 		const push = deterministicRecap({ ...FACTS, deliveryLevel: 'push' });
 		expect(push).toContain('Run #1 passed; the push delivery waits for your approval.');
@@ -279,8 +290,38 @@ describe('collectFacts', () => {
 		error: null,
 		startedAt: FACTS.startedAt,
 		finishedAt: FACTS.finishedAt,
-		receipt: null
+		receipt: null,
+		usage: null,
+		artifactPath: null
 	};
+
+	it("carries the receipt's settlement warning into the facts", () => {
+		const warned = collectFacts(
+			{
+				publicId: 'pub-9',
+				title: 'Fix the login button',
+				spec: 'x',
+				profile: null,
+				targetProject: null,
+				deliveryLevel: 'leave-local'
+			},
+			{ ...run, receipt: { runId: 'silent-river-39', warning: 'settled without the closing JSON result block' } }
+		);
+		expect(warned.warning).toBe('settled without the closing JSON result block');
+		expect(
+			collectFacts(
+				{
+					publicId: 'pub-9',
+					title: 'Fix the login button',
+					spec: 'x',
+					profile: null,
+					targetProject: null,
+					deliveryLevel: 'leave-local'
+				},
+				run
+			).warning
+		).toBeNull();
+	});
 
 	it('boils the item and the run down to the facts, the ask trimmed to 1200 characters', () => {
 		const facts = collectFacts(

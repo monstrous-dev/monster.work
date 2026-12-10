@@ -98,6 +98,32 @@ describe('acceptIntake — THE intake contract', () => {
 		expect(acceptIntake(ok(), d)).toMatchObject({ ok: true, item: { profile: null } }); // the phase-1 body
 	});
 
+	it('files a target by project NAME and stores the registry path', () => {
+		const d = freshDb();
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-intake-'));
+		fs.mkdirSync(dir, { recursive: true });
+		const reg = registerProject({ name: 'tinykv', path: dir }, d);
+		if (!reg.ok) throw new Error(reg.error);
+		const o = acceptIntake(ok({ targetProject: 'tinykv' }), d);
+		expect(o.ok).toBe(true);
+		if (!o.ok) return;
+		// the registry's path is stored, so the board's scoping and a run's cwd work unchanged
+		expect(o.item.targetProject).toBe(reg.project.path);
+		// same for a differently-cased name
+		expect(acceptIntake(ok({ targetProject: 'TinyKV' }), d)).toMatchObject({
+			ok: true,
+			item: { targetProject: reg.project.path }
+		});
+	});
+
+	it('refuses an unknown project name with the not-registered error', () => {
+		const o = acceptIntake(ok({ targetProject: 'ghost-project' }), freshDb());
+		expect(o).toEqual({
+			ok: false,
+			error: 'project is not registered: ghost-project — register it at /projects first'
+		});
+	});
+
 	it('refuses a profile outside the fixed set, naming the field', () => {
 		const o = acceptIntake(ok({ profile: 'hotfix' }), freshDb());
 		expect(o.ok).toBe(false);

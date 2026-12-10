@@ -7,6 +7,8 @@ import { isRegisteredProject, registeredScopeSQL } from '$lib/server/projects';
 import { peekSteering } from '$lib/server/steering';
 import { getWorkTypeSettings } from '$lib/server/work-types';
 import { parseReceipt, receiptError, receiptSummary } from '$lib/server/receipt';
+import { receiptUsage } from '$lib/server/run-telemetry';
+import { receiptArtifactPath } from '$lib/server/run-artifact';
 import {
 	DELIVERY_LEVELS,
 	STATUSES,
@@ -56,8 +58,11 @@ const LATEST_RUN_SELECT = `SELECT w.*, r.id AS r_id, r.runId AS r_runId, r.statu
 	FROM work_items w
 	LEFT JOIN runs r ON r.id = (SELECT MAX(id) FROM runs WHERE workItemId = w.id)`;
 
-function toRun(r: Row): RunSummary {
+function toRun(r: Row, itemPublicId?: SQLOutputValue): RunSummary {
 	const receipt = parseReceipt(nullable(r.receipt));
+	// The receipt artifact on disk: named only when the row carries the item's publicId (the joins do;
+	// the runs table itself does not know it). Null keeps every plain-runs-row caller honest.
+	const publicId = itemPublicId === undefined ? null : str(itemPublicId) || null;
 	return {
 		id: num(r.id),
 		workItemId: num(r.workItemId),
@@ -67,21 +72,26 @@ function toRun(r: Row): RunSummary {
 		error: receiptError(receipt),
 		startedAt: str(r.startedAt),
 		finishedAt: nullable(r.finishedAt),
-		receipt
+		receipt,
+		usage: receiptUsage(receipt),
+		artifactPath: publicId ? receiptArtifactPath(publicId, num(r.id)) : null
 	};
 }
 
 function toRunFromJoin(r: Row): RunSummary | null {
 	if (r.r_id === null || r.r_id === undefined) return null;
-	return toRun({
-		id: r.r_id,
-		workItemId: r.id,
-		runId: r.r_runId,
-		status: r.r_status,
-		receipt: r.r_receipt,
-		startedAt: r.r_startedAt,
-		finishedAt: r.r_finishedAt
-	});
+	return toRun(
+		{
+			id: r.r_id,
+			workItemId: r.id,
+			runId: r.r_runId,
+			status: r.r_status,
+			receipt: r.r_receipt,
+			startedAt: r.r_startedAt,
+			finishedAt: r.r_finishedAt
+		},
+		r.publicId
+	);
 }
 
 /** `["a","b"]` (JSON) → ['a', 'b']; anything unreadable reads as no dependencies. */
@@ -478,8 +488,13 @@ export class WorkItemNotFound extends Error {
 // ——— runs ———
 
 export function getRun(id: number, database: DatabaseSync = db()): RunSummary | null {
-	const r = database.prepare('SELECT * FROM runs WHERE id = ?').get(id);
-	return r ? toRun(r) : null;
+	// Joined so the run names its artifact on disk (items/<publicId>/run-<id>.zsresult.json).
+	const r = database
+		.prepare(
+			'SELECT r.*, w.publicId AS itemPublicId FROM runs r JOIN work_items w ON w.id = r.workItemId WHERE r.id = ?'
+		)
+		.get(id) as Row | undefined;
+	return r ? toRun(r, r.itemPublicId) : null;
 }
 
 /** A recent run with the raw summary/error the sentence is built from — server-side only; the API strips them. */
@@ -499,7 +514,7 @@ export function listAllRuns(limit = 200, database: DatabaseSync = db()): RunLedg
 		)
 		.all(limit) as Row[];
 	return rows.map((row) => {
-		const run = toRun({ ...row, workItemId: num(row.workItemId) });
+		const run = toRun({ ...row, workItemId: num(row.workItemId) }, row.itemPublicId);
 		const profile = row.profile === null || row.profile === undefined ? null : str(row.profile);
 		return {
 			...run,
@@ -526,7 +541,7 @@ export function recentRuns(limit = 5, database: DatabaseSync = db()): RecentRunR
 		.all(limit)
 		.map((r) => {
 			const row = r as Row;
-			const run = toRun(row);
+			const run = toRun(row, row.itemPublicId);
 			return {
 				id: run.id,
 				runId: run.runId,
@@ -543,7 +558,15 @@ export function recentRuns(limit = 5, database: DatabaseSync = db()): RecentRunR
 }
 
 export function listRunsForItem(workItemId: number, database: DatabaseSync = db()): RunSummary[] {
-	return database.prepare('SELECT * FROM runs WHERE workItemId = ? ORDER BY id DESC').all(workItemId).map(toRun);
+	return database
+		.prepare(
+			'SELECT r.*, w.publicId AS itemPublicId FROM runs r JOIN work_items w ON w.id = r.workItemId WHERE r.workItemId = ? ORDER BY r.id DESC'
+		)
+		.all(workItemId)
+		.map((r) => {
+			const row = r as Row;
+			return toRun(row, row.itemPublicId);
+		});
 }
 
 export function hasLiveRun(workItemId: number, database: DatabaseSync = db()): boolean {

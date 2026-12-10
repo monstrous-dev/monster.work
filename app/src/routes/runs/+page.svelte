@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { fmtDuration, profileLabel, statusLabel, timeAgo } from '$lib/client/format';
+	import { fmtDuration, profileLabel, statusLabel, timeAgo, usageCell } from '$lib/client/format';
 	import type { RunLedgerEntry, RunStatus } from '$lib/types';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
+	import FailureEvidence from '$lib/components/FailureEvidence.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
 
 	// The runs ledger (chief parity): every run of every visible work item — verdicts, durations
@@ -40,7 +41,10 @@
 	 */
 	const reasonLine = (reason: string | null): string | null => {
 		if (!reason) return null;
-		const first = reason.split(/\r?\n/)[0].replace(/^Error:\s*/i, '').trim();
+		const first = reason
+			.split(/\r?\n/)[0]
+			.replace(/^Error:\s*/i, '')
+			.trim();
 		return first.length > 90 ? `${first.slice(0, 89)}…` : first;
 	};
 </script>
@@ -86,7 +90,7 @@
 		</div>
 	{:else}
 		<Table
-			columns={['Run', 'Work item', 'Type', 'Status', 'Started', 'Finished', 'Duration', 'Reason']}
+			columns={['Run', 'Work item', 'Type', 'Status', 'Started', 'Finished', 'Duration', 'Tokens', 'Reason']}
 			caption="Every run across every work item"
 		>
 			{#each rows as r (r.id)}
@@ -97,7 +101,7 @@
 					</td>
 					<td>{profileLabel(r.profile)}</td>
 					<td>
-<!-- the ledger's word for a finished run is PASSED — the same word the filter above uses;
+						<!-- the ledger's word for a finished run is PASSED — the same word the filter above uses;
      never "done" in a row and "passed" on the chips (verdict vocabulary, grouping audit) -->
 						<Badge variant="tag" tone={statusTone(r.status)}>
 							{r.status === 'done' ? 'passed' : statusLabel(r.status)}
@@ -106,8 +110,26 @@
 					<td>{timeAgo(r.startedAt)}</td>
 					<td>{r.finishedAt ? timeAgo(r.finishedAt) : '—'}</td>
 					<td>{r.durationMs !== null ? fmtDuration(r.startedAt, r.finishedAt) : '…'}</td>
+					<td
+						class="ui-num"
+						title={r.usage
+							? `input ${r.usage.inputTokens} · output ${r.usage.outputTokens} · cost $${r.usage.totalCostUsd} (${r.usage.source})`
+							: undefined}
+					>
+						{usageCell(r.usage) ?? '—'}
+					</td>
 					<td class="run-reason" title={r.reason ?? ''}>{reasonLine(r.reason)}</td>
 				</tr>
+				{#if r.status === 'failed' && r.receipt}
+					<!-- The failure evidence in full (the /runs AC): the receipt's outcome, code and
+						retryable, the diagnostic, the COMPLETE summary text and the artifact link —
+						the truth the one-line reason above can only point at. -->
+					<tr class="run-fail-detail">
+						<td colspan="9">
+							<FailureEvidence run={r} />
+						</td>
+					</tr>
+				{/if}
 			{/each}
 		</Table>
 	{/if}

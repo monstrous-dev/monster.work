@@ -4,7 +4,14 @@ import { z } from 'zod';
 import { db } from '$lib/server/db';
 import { getWorkItemByPublicId } from '$lib/server/workitems';
 import { describeZodIssues } from '$lib/server/validation';
-import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole, type WorkItem } from '$lib/types';
+import {
+	PI_NOT_AUTHENTICATED,
+	type ChatEvent,
+	type ChatMessage,
+	type ChatRole,
+	type RunSummary,
+	type WorkItem
+} from '$lib/types';
 
 // ——— Work-item conversations over the in-process pi runtime (ADR-0020) ———
 // Three parts, kept apart so each is testable without the SDK:
@@ -364,9 +371,21 @@ export interface StreamDeps {
 }
 
 /**
+ * The item's latest failed run, as the ledger holds it — read fresh at connect time, because the
+ * outcome moment must survive a reload (the chat panel is where a person iterates on a failure,
+ * and a card that only lives in the session that saw the settle is no evidence at all). Null when
+ * the latest run is not a failure — a passed run's card is the live moment it settled, never replayed.
+ */
+function latestFailedRun(publicId: string, database: DatabaseSync): RunSummary | null {
+	const run = getWorkItemByPublicId(publicId, database)?.latestRun ?? null;
+	return run?.status === 'failed' ? run : null;
+}
+
+/**
  * Everything a connecting stream should see, in order: the stored tail of the conversation
- * (`history`), `ready`, then the live frames. Subscribes BEFORE reading the history so a message
- * persisted in between is never missed; frames the history already contains are dropped.
+ * (`history`), the latest failed run's outcome card (the evidence a fresh open must still show),
+ * `ready`, then the live frames. Subscribes BEFORE reading the history so a message persisted in
+ * between is never missed; frames the history already contains are dropped.
  */
 export async function* chatEvents(item: WorkItem, deps: StreamDeps, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
 	const database = deps.database ?? db();
@@ -378,6 +397,11 @@ export async function* chatEvents(item: WorkItem, deps: StreamDeps, signal?: Abo
 	try {
 		const messages = listChatMessages(item.id, database);
 		yield { type: 'history', messages };
+
+		// The latest failed run, replayed on every connect: the client keeps one card per run id, so
+		// a reconnect never duplicates it and a gated card (acted on) never comes back.
+		const failedRun = latestFailedRun(item.publicId, database);
+		if (failedRun) yield { type: 'run', run: failedRun };
 
 		const seen = new Set(messages.map((m) => m.id));
 		const buffered = queue.drain().filter((event) => {

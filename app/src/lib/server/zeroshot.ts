@@ -8,6 +8,7 @@ import { graphForRun, graphProcessContract } from '$lib/server/work-type-graphs'
 import { peekSteeringById, clearSteeringById, steeringSection } from '$lib/server/steering';
 import { env } from '$lib/server/env';
 import { classifyRun, parseReceipt, receiptRunId, receiptSummary } from '$lib/server/receipt';
+import { collectRunTelemetry, withTelemetryUsage } from '$lib/server/run-telemetry';
 import { finishRun, startRun, type RunOutcome } from '$lib/server/workitems';
 import type { LiveRun as LiveRunInfo, RunSummary, WorkItem, ZeroshotProfile, ZeroshotReceipt } from '$lib/types';
 import bugfixProfile from '$lib/server/profiles/bugfix.json';
@@ -23,8 +24,11 @@ import choreProfile from '$lib/server/profiles/chore.json';
 // receipt. Zeroshot's own per-run records (~/.zeroshot) are the run source of truth; this ledger
 // only links the item to a run id and keeps the receipt for the UI.
 //
-// Machine notes: CLI v7.x on PATH (`zeroshot.cmd` shim on Windows); --quiet because there is no
-// TTY (without it the first-run wizard hangs). Delivery flags (--pr/--ship) are never used here.
+// Machine notes: CLI v7.x on PATH; --quiet because there is no TTY (without it the first-run wizard
+// hangs). Delivery flags (--pr/--ship) are never used here. The npm shim on PATH is never executed
+// through cmd.exe: resolveZeroshotEntry reads the shim to the real JS entry and every spawn is
+// `node <entry> ...args` with shell:false — the argv is exact, so a multi-word prompt is ONE argv
+// element (the 2026-12-09 resume bug) and shell metacharacters inside prompts are inert text.
 //
 // Profiles (ADR-0021): zeroshot 7.0.1 has no `--profile` flag. Its graph profiles are "cluster
 // configs", selected with `--config <name|path>` (see profileConfigArg below for how a name resolves).
@@ -33,17 +37,106 @@ export const RUN_TIMEOUT_MS = 20 * 60_000; // a cluster with its own repair loop
 const VERSION_PROBE_TIMEOUT_MS = 10_000;
 const BIN = process.platform === 'win32' ? 'zeroshot.cmd' : 'zeroshot';
 
-/**
- * One blocking zeroshot CLI call with the module's spawn hygiene (cmd.exe for the .cmd shim on
- * Windows, hidden, timeboxed) — the conductor's run_status/run_logs/resume_run/stop_run tools
- * and the version probe all run through here. Never throws.
- */
-export function runZeroshot(args: string[], timeoutMs = 10_000): { ok: boolean; stdout: string; stderr: string } {
+/** Loud, shared message for every spawn path when the CLI entry can't be resolved — never a shell fallback. */
+const ENTRY_UNRESOLVED = 'zeroshot CLI entry could not be resolved — is zeroshot installed on PATH?';
+
+const entryMemo = new Map<string, string | null>();
+
+function isFile(p: string): boolean {
 	try {
-		const r = spawnSync(BIN, args, {
+		return fs.statSync(p).isFile();
+	} catch {
+		return false;
+	}
+}
+
+/** The shim file for a bin name: an explicit path is used as-is; a bare name is scanned on PATH. */
+function locateShim(binPath: string): string | null {
+	if (binPath.includes('/') || binPath.includes('\\') || path.isAbsolute(binPath)) {
+		return isFile(binPath) ? binPath : null;
+	}
+	const dirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
+	const exts = process.platform === 'win32' ? ['', ...(process.env.PATHEXT ?? '').split(';').filter(Boolean)] : [''];
+	// `zeroshot.cmd` (BIN on win32) may exist only as the extension-less sh-shim `zeroshot`.
+	const names = [binPath];
+	const stripped = binPath.replace(/\.(cmd|bat|exe)$/i, '');
+	if (stripped !== binPath) names.push(stripped);
+	for (const dir of dirs) {
+		for (const name of names) {
+			for (const ext of exts) {
+				const candidate = path.join(dir, name + ext);
+				if (isFile(candidate)) return candidate;
+			}
+		}
+	}
+	return null;
+}
+
+function resolveEntry(binPath: string): string | null {
+	const shim = locateShim(binPath);
+	if (!shim) return null;
+	try {
+		const text = fs.readFileSync(shim, 'utf8');
+		// The last token ending in .js in the shim text is the entry it wraps — npm quotes it in both
+		// flavors. Earlier .js mentions (the cmd-shim's PATHEXT fiddling) never end a token.
+		const tokens = [...text.matchAll(/"([^"]*\.js)"|(\S*\.js)/gi)].map((m) => m[1] ?? m[2]);
+		const token = tokens.at(-1);
+		if (!token) return null;
+		const dir = path.dirname(shim);
+		// Expand the shim's own directory variable; resolve() cleans the doubled separators that
+		// %dp0% (which keeps its trailing backslash) produces.
+		const expanded = token
+			.replace(/^%~dp0/i, dir)
+			.replace(/^%dp0%/i, dir)
+			.replace(/^\$basedir/, dir);
+		const entry = path.resolve(expanded);
+		return isFile(entry) ? entry : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * The zeroshot CLI's real JS entry, resolved from whatever `zeroshot` shim is on PATH. npm's shims
+ * wrap exactly one JS file — `%dp0%\...\cli\index.js" %*` (cmd-shim) or
+ * `$basedir/.../cli/index.js" "$@` (sh-shim) — and spawning `node <that entry> ...args` keeps the
+ * argv exact: shell:false, no cmd.exe, no quoting layer. Memoized per bin path (probeMemo
+ * precedent); null when the shim or its entry can't be resolved.
+ */
+export function resolveZeroshotEntry(binPath: string = BIN): string | null {
+	const memo = entryMemo.get(binPath);
+	if (memo !== undefined) return memo;
+	const resolved = resolveEntry(binPath);
+	entryMemo.set(binPath, resolved);
+	return resolved;
+}
+
+/** The entry every spawn path uses: an explicit one (tests) wins, else the memoized resolver. */
+function entryFor(explicit?: string | null): string | null {
+	const entry = explicit !== undefined ? explicit : resolveZeroshotEntry();
+	return entry && isFile(entry) ? entry : null;
+}
+
+/**
+ * One blocking zeroshot CLI call with the module's spawn hygiene (node + the resolved CLI entry,
+ * shell:false, hidden, timeboxed) — the conductor's run_status/run_logs/resume_run/stop_run tools
+ * and the version probe all run through here. Never throws.
+ *
+ * The prompt travels as ONE argv element: no shell string concat, no quoting layer — a multi-word
+ * steering prompt reaches zeroshot verbatim, and quotes/dashes/`&` inside it are inert text.
+ */
+export function runZeroshot(
+	args: string[],
+	timeoutMs = 10_000,
+	opts: { entry?: string | null } = {}
+): { ok: boolean; stdout: string; stderr: string } {
+	try {
+		const entry = entryFor(opts.entry);
+		if (!entry) return { ok: false, stdout: '', stderr: ENTRY_UNRESOLVED };
+		const r = spawnSync(process.execPath, [entry, ...args], {
 			encoding: 'utf8',
 			timeout: timeoutMs,
-			shell: process.platform === 'win32',
+			shell: false,
 			windowsHide: true
 		});
 		return { ok: r.status === 0, stdout: String(r.stdout ?? ''), stderr: String(r.stderr ?? '') };
@@ -79,10 +172,12 @@ export function probeZeroshot(): string | null {
 
 function runProbe(): string | null {
 	try {
-		const r = spawnSync(BIN, ['--version'], {
+		const entry = entryFor();
+		if (!entry) return null; // the CLI is not installed — the probe's "absent" answer
+		const r = spawnSync(process.execPath, [entry, '--version'], {
 			encoding: 'utf8',
 			timeout: VERSION_PROBE_TIMEOUT_MS,
-			shell: process.platform === 'win32',
+			shell: false,
 			windowsHide: true
 		});
 		const v = (r.stdout ?? '').trim();
@@ -103,23 +198,23 @@ function killRecorded(pid: number | undefined): void {
 	}
 }
 
-/** cmd.exe does not escape argv for us: a path with a space must be quoted, a quote doubled. */
-function quoteForCmd(a: string): string {
-	return /\s/.test(a) ? `"${a.replace(/"/g, '""')}"` : a;
-}
-
 /**
- * The real runner. Windows spawn hygiene: the .cmd shim goes through cmd.exe (shell:true); a
- * spawn failure (ENOENT, a bad cwd) RESOLVES as a failed step — it never unwinds the caller.
+ * The real runner. Spawn hygiene: node + the resolved CLI entry, shell:false — argv exact, no
+ * shell layer anywhere. A spawn failure (ENOENT, a bad cwd) RESOLVES as a failed step — it never
+ * unwinds the caller.
  */
 export const defaultRunner: ZeroshotRunner = (args, opts) =>
 	new Promise((resolve) => {
-		const argv = process.platform === 'win32' ? args.map(quoteForCmd) : args;
+		const entry = entryFor();
+		if (!entry) {
+			resolve({ code: -1, stdout: '', stderr: ENTRY_UNRESOLVED });
+			return;
+		}
 		let child: ChildProcess;
 		try {
-			child = spawn(BIN, argv, {
+			child = spawn(process.execPath, [entry, ...args], {
 				cwd: opts.cwd,
-				shell: process.platform === 'win32',
+				shell: false,
 				windowsHide: true,
 				stdio: ['ignore', 'pipe', 'pipe']
 			});
@@ -236,11 +331,29 @@ export function buildZeroshotArgs(
 	return config ? [...args, '--config', config] : args;
 }
 
+/**
+ * The settlement contract, as the task's FIRST section (before the spec body): the demand survives
+ * long contexts only when it is stated up top — after a long working session the model's final
+ * message follows its last turn, not an instruction buried at the bottom (the diagnosed cause of
+ * runs settling with prose instead of the closing JSON block).
+ */
+const SETTLEMENT_HEAD = [
+	'## Settlement contract (read first)',
+	'',
+	"Your FINAL message settles the run: it must be the closing JSON result block the run's output schema demands — raw JSON only, no prose, no markdown fences.",
+	'When the work is done and verified (checks/tests green), settle immediately with that block; never end with a plain-text summary.',
+	''
+].join('\n');
+
 /** The markdown file the CLI consumes: the item's spec, its target, and how to finish. */
-export function composeSpec(item: Pick<WorkItem, 'publicId' | 'title' | 'spec' | 'targetProject'>, processContract?: string | null): string {
+export function composeSpec(
+	item: Pick<WorkItem, 'publicId' | 'title' | 'spec' | 'targetProject'>,
+	processContract?: string | null
+): string {
 	return [
 		`# ${item.title.trim()}`,
 		'',
+		SETTLEMENT_HEAD,
 		item.spec.trim(),
 		'',
 		'## Target project',
@@ -250,7 +363,9 @@ export function composeSpec(item: Pick<WorkItem, 'publicId' | 'title' | 'spec' |
 		...(processContract ? [processContract.trim(), ''] : []),
 		'## Instructions',
 		'',
-		'Work inside the current directory. Finish with a short summary of what changed and how it was verified.',
+		// Re-statement of the settlement contract: the old wording here ("finish with a short summary")
+		// is what taught workers to end in prose and miss the closing block.
+		'Work inside the current directory. When the work is done and verified, finish immediately with the closing JSON result block — not a prose summary.',
 		'',
 		`<!-- monster.work work item ${item.publicId} -->`,
 		''
@@ -330,7 +445,12 @@ export function setRunEventSink(sink: RunEventSink | null): void {
 }
 
 /** A live stdout line for the item's activity feed: clipped, LF-split, rate-limited to ~5/s. */
-export function emitRunLog(publicId: string, runId: number, chunk: string, state: { lastAt: number; dropped: number }): void {
+export function emitRunLog(
+	publicId: string,
+	runId: number,
+	chunk: string,
+	state: { lastAt: number; dropped: number }
+): void {
 	const now = Date.now();
 	for (const raw of chunk.split(/\r?\n/)) {
 		const line = raw.trim().slice(0, 200);
@@ -368,10 +488,26 @@ function withError(receipt: ZeroshotReceipt | null, error: string): ZeroshotRece
 	return receipt ? { ...receipt, error } : { error };
 }
 
+/**
+ * Capture the run's real token/cost spend into the outcome before it settles: zeroshot's telemetry
+ * artifact when it carries totals, the run ledger's pi event stream otherwise (a corrected
+ * run-N.telemetry.json is written beside the artifact). The stamp lands on the outcome's own
+ * receipt — verdict folds (error/warning) ride on top, never lost. A capture miss leaves the
+ * receipt untouched, never fails the run.
+ */
+function withRunTelemetry(runRowId: number, outcome: RunOutcome, itemDir: string, zeroshotDir?: string): RunOutcome {
+	const r = outcome.receipt;
+	const receipt = r && typeof r === 'object' && !Array.isArray(r) ? (r as ZeroshotReceipt) : null;
+	const capture = collectRunTelemetry({ runRowId, zeroshotRunId: receiptRunId(receipt), itemDir, zeroshotDir });
+	const stamped = withTelemetryUsage(receipt, capture);
+	return stamped === receipt ? outcome : { ...outcome, receipt: stamped };
+}
+
 /** Fold the classifier's verdict into what gets stored: the receipt as-is, plus a summary from stdout
- * when the receipt carries none (v7 receipts don't), plus the error when it failed. */
+ * when the receipt carries none (v7 receipts don't), plus the error/warning when the verdict carries one
+ * (the warning is how a settlement-miss pass says so honestly — see receipt.ts). */
 function outcomeFromClassified(
-	c: { status: RunOutcome['status']; summary: string | null; error: string | null },
+	c: { status: RunOutcome['status']; summary: string | null; error: string | null; warning?: string },
 	receipt: ZeroshotReceipt | null,
 	stdout: string
 ): RunOutcome {
@@ -379,7 +515,12 @@ function outcomeFromClassified(
 	return {
 		status: c.status,
 		runId: receiptRunId(receipt),
-		receipt: { ...receipt, ...(summary ? { summary } : {}), ...(c.error ? { error: c.error } : {}) }
+		receipt: {
+			...receipt,
+			...(summary ? { summary } : {}),
+			...(c.error ? { error: c.error } : {}),
+			...(c.warning ? { warning: c.warning } : {})
+		}
 	};
 }
 
@@ -453,7 +594,7 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 						receipt: withError(receipt, `timed out after ${Math.round(timeoutMs / 60_000)} min`)
 					}
 				: outcomeFromClassified(classifyRun(r.code, receipt, r.stderr, r.stdout), receipt, r.stdout);
-		return settled(finishRun(runId, outcome, database));
+		return settled(finishRun(runId, withRunTelemetry(runId, outcome, dir, deps.zeroshotDir), database));
 	} catch (e) {
 		try {
 			return settled(
@@ -479,6 +620,8 @@ export interface RunDeps {
 	timeoutMs?: number;
 	itemsDir?: string;
 	home?: string;
+	/** Injected for tests; defaults to ~/.zeroshot (the run ledger dir run-telemetry reads). */
+	zeroshotDir?: string;
 }
 
 export interface RunHandle {

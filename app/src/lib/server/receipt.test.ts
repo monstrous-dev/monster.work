@@ -2,12 +2,17 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { capSentence, cleanProse, runSentence } from '$lib/prose';
 import {
+	SETTLEMENT_VERDICT,
+	SETTLEMENT_WARNING,
 	classifyRun,
+	isSettlementMiss,
 	parseReceipt,
 	receiptError,
 	receiptRunId,
 	receiptSummary,
-	summarizeReceipt
+	receiptWarning,
+	summarizeReceipt,
+	traceShowsVerifiedWork
 } from '$lib/server/receipt';
 
 // Ground truth: a v7.0.1 receipt from a real run on this machine (chief's sessions dir).
@@ -87,6 +92,79 @@ describe('classifyRun', () => {
 	});
 });
 
+// Ground truth: the observed settlement-miss receipt (run silent-river-39, 2026-12-09): the worker
+// implemented everything, 29 tests green in the trace, but the run died on its output contract and
+// the ledger recorded a work failure. This block pins the new verdict: success-with-warning.
+const SETTLEMENT_RECEIPT = JSON.stringify({
+	schema: 'zeroshot-benchmark-result/v1',
+	runId: 'silent-river-39',
+	outcome: 'task_failure',
+	terminalOwner: 'task',
+	code: 'structured_output_invalid',
+	kind: 'declared_failure',
+	retryable: false
+});
+const GREEN = ' Test Files  4 passed (4)\n      Tests  29 passed (29)\n';
+
+describe('settlement misses — verified work must not die as task_failed (AC3/AC4)', () => {
+	it('a structured_output_invalid receipt over a green trace settles as done-with-warning, honestly', () => {
+		const r = parseReceipt(SETTLEMENT_RECEIPT);
+		const c = classifyRun(1, r, '', GREEN);
+		expect(c.status).toBe('done');
+		expect(c.error).toBeNull();
+		expect(c.warning).toBe(SETTLEMENT_WARNING);
+		expect(c.summary).toBe(SETTLEMENT_VERDICT);
+		// the warning rides on the receipt, so every surface that shows the payload shows the honesty
+		expect(receiptWarning({ ...r, warning: c.warning })).toBe(SETTLEMENT_WARNING);
+		expect(receiptWarning(r)).toBeNull();
+	});
+
+	it('MAX_ITERATIONS_REACHED burned on a resume attempt reads as a settlement miss from the trace alone', () => {
+		const c = classifyRun(1, null, '', `${GREEN}\ncluster failed: MAX_ITERATIONS_REACHED\n`);
+		expect(c.status).toBe('done');
+		expect(c.warning).toBe(SETTLEMENT_WARNING);
+	});
+
+	it('a settlement miss with nothing green in the trace stays failed, labelled as the contract miss', () => {
+		const r = parseReceipt(SETTLEMENT_RECEIPT);
+		expect(classifyRun(1, r, '', 'the worker chatted but never verified')).toMatchObject({
+			status: 'failed',
+			summary: null,
+			error: expect.stringContaining('settlement miss: the cluster settled without its closing JSON result block')
+		});
+	});
+
+	it('a red trace keeps the run failed — verification is never assumed from a settlement miss alone', () => {
+		const r = parseReceipt(SETTLEMENT_RECEIPT);
+		const red = ' Test Files  3 passed (4)\n      Tests  29 failed (29)\nFAIL  src/store.test.ts';
+		expect(classifyRun(1, r, '', red)).toMatchObject({ status: 'failed', summary: null });
+	});
+
+	it('a non-settlement failure over a green trace stays failed — only the contract miss upgrades', () => {
+		expect(classifyRun(1, { error: 'provider "pi" is not configured' }, '', GREEN)).toMatchObject({
+			status: 'failed',
+			error: 'provider "pi" is not configured'
+		});
+	});
+
+	it('isSettlementMiss reads the receipt codes first, then the trace', () => {
+		expect(isSettlementMiss(parseReceipt(SETTLEMENT_RECEIPT), '')).toBe(true);
+		expect(isSettlementMiss(null, 'Agent worker output missing required JSON block.')).toBe(true);
+		expect(isSettlementMiss({ error: 'provider "pi" is not configured' }, '')).toBe(false);
+		expect(isSettlementMiss(null, 'Error: no auth')).toBe(false);
+	});
+
+	it('traceShowsVerifiedWork reads vitest, jest and pytest summaries; no evidence means no pass', () => {
+		expect(traceShowsVerifiedWork(GREEN)).toBe(true);
+		expect(traceShowsVerifiedWork('Tests: 29 passed, 29 total')).toBe(true);
+		expect(traceShowsVerifiedWork('29 passed in 1.2s')).toBe(true);
+		expect(traceShowsVerifiedWork('All tests passed.')).toBe(true);
+		expect(traceShowsVerifiedWork('Tests  0 passed (0)')).toBe(false);
+		expect(traceShowsVerifiedWork('a long log with no test summary')).toBe(false);
+		expect(traceShowsVerifiedWork('Tests  29 passed (29)\nFAIL  src/a.test.ts > case')).toBe(false);
+	});
+});
+
 // The shape that leaked onto the work page in gauntlet round 2, printed as the run's error and as
 // the item's note: a worker's message envelope, cut mid-key by the 400-char tail, holding a
 // <script> block — twice, joined the way a cluster's output is joined.
@@ -98,9 +176,7 @@ const LEAKED =
 describe('summarizeReceipt', () => {
 	it('never shows the payload: the leaked envelope reads as no summary at all', () => {
 		expect(summarizeReceipt({ error: LEAKED })).toBe('Run finished with no summary.');
-		expect(summarizeReceipt({ summary: LEAKED, result: LEAKED, error: LEAKED })).toBe(
-			'Run finished with no summary.'
-		);
+		expect(summarizeReceipt({ summary: LEAKED, result: LEAKED, error: LEAKED })).toBe('Run finished with no summary.');
 	});
 
 	it('prefers the summary, then the result, then a cleaned error — one sentence, capped', () => {

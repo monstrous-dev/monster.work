@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { approvalPanel, errorLine, receiptRows, statusLabel, urgentLine } from './format';
+import {
+	approvalPanel,
+	diagnosticText,
+	errorLine,
+	failureEvidence,
+	receiptRows,
+	statusLabel,
+	urgentLine
+} from './format';
 
 // ——— The pure text behind the mailbox and the approval gate ———
 
@@ -80,7 +88,8 @@ describe('receiptRows — the receipt as a readable block', () => {
 			['Code', 'ok'],
 			['Kind', 'workflow_complete'],
 			['Terminal owner', 'task'],
-			['Retryable', 'false']
+			['Retryable', 'false'],
+			['Diagnostic', '{"byteLength":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}']
 		]);
 	});
 
@@ -97,5 +106,69 @@ describe('receiptRows — the receipt as a readable block', () => {
 			['Run id', 'r'],
 			['attempt', '3']
 		]);
+	});
+});
+
+describe("failureEvidence — a failed run's evidence, straight off the receipt", () => {
+	// The observed run 21 (tinykv core): the ledger cut the stack mid-sentence and the real code
+	// (structured_output_invalid, byteLength 0) lived only in the zsresult JSON on disk.
+	const RUN21 = {
+		schema: 'zeroshot-benchmark-result/v1',
+		runId: 'tiny-kernel-21',
+		outcome: 'task_failure',
+		code: 'structured_output_invalid',
+		kind: 'declared_failure',
+		retryable: false,
+		diagnostic: { byteLength: 0, sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' },
+		summary:
+			'Uncaught Error: assertion failed\n    at Queue.pop (src/queue.ts:42:11)\n    at runMicrotasks (<anonymous>)\n    at processTimers (node:internal/timers:499:9) — and the trace keeps going past any cap the ledger ever had'.repeat(
+				4
+			),
+		error: 'the cluster settled without its closing JSON result block'
+	};
+
+	it('exposes outcome, code, retryable and the diagnostic — the fields the ledger once hid', () => {
+		const ev = failureEvidence(RUN21);
+		expect(ev).toMatchObject({
+			outcome: 'task_failure',
+			code: 'structured_output_invalid',
+			retryable: false,
+			diagnostic: '{"byteLength":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}'
+		});
+	});
+
+	it('carries the FULL summary text — no mid-stack truncation, however long the trace', () => {
+		const ev = failureEvidence(RUN21);
+		expect(ev?.summary).toBe(RUN21.summary);
+		expect(ev?.summary?.length).toBeGreaterThan(800); // well past every cap the ledger ever had (400)
+		expect(ev?.summary?.endsWith('…')).toBe(false);
+		expect(ev?.error).toBe('the cluster settled without its closing JSON result block');
+	});
+
+	it('an older shape reads status; retryable absent reads null, never a guess', () => {
+		expect(failureEvidence({ status: 'failed', error: 'node exited 3' })).toEqual({
+			outcome: 'failed',
+			code: null,
+			retryable: null,
+			diagnostic: null,
+			summary: null,
+			error: 'node exited 3'
+		});
+	});
+
+	it('empty fields and empty receipts say nothing — the caller decides what to show then', () => {
+		expect(failureEvidence(null)).toBeNull();
+		expect(failureEvidence({ schema: 'zeroshot-benchmark-result/v1' })).toBeNull();
+		expect(failureEvidence({ diagnostic: {} })).toBeNull();
+		expect(failureEvidence({ diagnostic: '   ' })).toBeNull();
+		expect(failureEvidence({ retryable: true })).toMatchObject({ retryable: true });
+	});
+
+	it('diagnosticText turns whatever the CLI wrote into one readable string', () => {
+		expect(diagnosticText({ byteLength: 0 })).toBe('{"byteLength":0}');
+		expect(diagnosticText('payload empty')).toBe('payload empty');
+		expect(diagnosticText(3)).toBe('3');
+		expect(diagnosticText({})).toBeNull();
+		expect(diagnosticText(null)).toBeNull();
 	});
 });

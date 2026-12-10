@@ -5,7 +5,7 @@ description: app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies 
 tags: [zeroshot, profiles, adr-0021, classification, execution]
 status: accepted
 resource: app/src/lib/server/zeroshot.ts
-timestamp: "2026-12-06T09:02:33.455Z"
+timestamp: "2026-12-10T07:27:26.134Z"
 ---
 
 # Archetype profiles ship as standalone zeroshot cluster configs
@@ -56,6 +56,16 @@ The UI surfaces each profile's one-line recipe from `PROFILE_RECIPE` in `app/src
 Supersedes nothing; refines [[zeroshot-native-thin-manager-for-monster-work]] (ADR-0021), whose
 "named profiles" this makes actually runnable. Items filed before profiles existed are unaffected:
 `default` still passes no flag.
+
+## Settlement contract in the prompts (2026-12-10)
+
+The three bundled configs' agent system prompts (workers and validators) now **open with a
+"SETTLEMENT CONTRACT (READ FIRST)" block** — the final message must be the closing JSON result
+block, raw JSON only — so the demand sits at the top of every agent's context, the one position
+that survives long sessions. composeSpec states the same contract at the top of the spec.md and
+its old "finish with a short summary" instruction (a prose-finishing order that fought the JSON
+demand) is gone. Diagnosis and the honest pass-with-warning fallback:
+[[settle-contract-marks-success-runs-failed]].
 
 ## Relationships
 

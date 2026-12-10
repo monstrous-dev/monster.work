@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { deleteProject, listProjectsWithInsights, registerProject } from '$lib/server/projects';
+import { deleteProject, isRegisteredProject, listProjectsWithInsights, registerProject } from '$lib/server/projects';
 import { acceptIntake } from '$lib/server/intake';
 import { createWorkItem } from '$lib/server/workitems';
 import { freshDb } from '$lib/server/testing';
@@ -53,6 +53,22 @@ describe('the project registry', () => {
 		const again = listProjectsWithInsights(d).find((r) => r.name === 'Busy again')!;
 		expect(again.totalItems).toBe(2);
 		expect(item.publicId).toBeTruthy();
+	});
+
+	it('matches a target by name (case-insensitive) or separator-normalized path, not by a lookalike', () => {
+		const d = freshDb();
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-projects-'));
+		const reg = registerProject({ name: 'tinykv', path: dir }, d);
+		if (!reg.ok) throw new Error(reg.error);
+		// by name, either casing
+		expect(isRegisteredProject('tinykv', d)).toBe(true);
+		expect(isRegisteredProject('TinyKV', d)).toBe(true);
+		// by path, as registered (forward slashes) and as the OS spells it
+		expect(isRegisteredProject(reg.project.path, d)).toBe(true);
+		expect(isRegisteredProject(dir.replace(/\//g, '\\'), d)).toBe(true);
+		// unknown name and unknown path stay unregistered
+		expect(isRegisteredProject('ghost-project', d)).toBe(false);
+		expect(isRegisteredProject(path.join(os.tmpdir(), 'mw-missing-folder-xyz'), d)).toBe(false);
 	});
 
 	it('intake refuses an unregistered target but accepts a registered one', () => {

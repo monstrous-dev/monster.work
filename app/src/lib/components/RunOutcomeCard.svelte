@@ -4,6 +4,7 @@
 	import type { RunSummary } from '$lib/types';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
+	import FailureEvidence from '$lib/components/FailureEvidence.svelte';
 
 	// The outcome moment, in the conversation (the workbench spec §11.5): a run settled and the
 	// card drops into the chat — the person iterates from HERE, one affordance per state. The
@@ -74,6 +75,11 @@
 	{#if reason}
 		<p class="outcome-note">{reason}</p>
 	{/if}
+	{#if failed}
+		<!-- The failed run's evidence in full (the item chat panel's AC): the receipt's fields and the
+			 complete summary text, plus the artifact link — the card iterates from HERE. -->
+		<FailureEvidence {run} />
+	{/if}
 	{#if error}
 		<p class="outcome-error" role="alert">{error}</p>
 	{/if}
@@ -84,8 +90,12 @@
 			<Button size="sm" type="button" disabled={busy} onclick={() => decide('approve')}>Approve</Button>
 			<Button size="sm" variant="outline" type="button" disabled={busy} onclick={() => decide('reject')}>Reject</Button>
 		{/if}
-		<Button size="sm" variant="link" type="button" onclick={() => onadjust?.('Adjust the last run: ')}>Adjust &amp; rerun</Button>
-		<Button size="sm" variant="link" type="button" onclick={() => onadjust?.('File a follow-up: ')}>File follow-up</Button>
+		<Button size="sm" variant="link" type="button" onclick={() => onadjust?.('Adjust the last run: ')}>
+			Adjust &amp; rerun
+		</Button>
+		<Button size="sm" variant="link" type="button" onclick={() => onadjust?.('File a follow-up: ')}>
+			File follow-up
+		</Button>
 	</div>
 </div>
 

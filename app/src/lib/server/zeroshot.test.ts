@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DatabaseSync } from 'node:sqlite';
 import {
 	RUN_TIMEOUT_MS,
 	buildZeroshotArgs,
@@ -9,6 +11,8 @@ import {
 	liveRunCount,
 	profileConfigArg,
 	resolveCwd,
+	resolveZeroshotEntry,
+	runZeroshot,
 	startZeroshotRun,
 	stopAllRuns,
 	type RunOptions,
@@ -17,7 +21,16 @@ import {
 } from '$lib/server/zeroshot';
 import { createWorkItem, getWorkItemByPublicId } from '$lib/server/workitems';
 import { freshDb } from '$lib/server/testing';
+import { SETTLEMENT_VERDICT, SETTLEMENT_WARNING } from '$lib/server/receipt';
 import type { WorkItem } from '$lib/types';
+
+// The spawn seam is the bug: the resume surface's prompt must reach the child as ONE argv element.
+// The mock delegates to the real child_process by default (the shim-fixture test spawns a real
+// node child); the argv test swaps in a stub for exactly one call to inspect the invocation.
+vi.mock('node:child_process', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('node:child_process')>();
+	return { ...actual, spawnSync: vi.fn(actual.spawnSync) };
+});
 
 // ——— the execution core, with the CLI behind an injectable runner ———
 
@@ -88,8 +101,26 @@ describe('buildZeroshotArgs / composeSpec', () => {
 		expect(md).toContain('# Fix login');
 		expect(md).toContain('Button does nothing on Safari.');
 		expect(md).toContain('E:/repo');
-		expect(md).toContain('Finish with a short summary');
+		expect(md).toContain('closing JSON result block');
 		expect(composeSpec({ publicId: 'pub-1', title: 't', spec: 's', targetProject: null })).toContain('(none');
+	});
+
+	it('states the settlement contract at the TOP of the task — before the spec body — and re-states it in the instructions (AC2)', () => {
+		const md = composeSpec({
+			publicId: 'pub-1',
+			title: 'Fix login',
+			spec: 'Button does nothing on Safari.',
+			targetProject: null
+		});
+		const top = md.indexOf('## Settlement contract (read first)');
+		expect(top).toBeGreaterThan(0); // after the title, before everything else
+		expect(top).toBeLessThan(md.indexOf('Button does nothing'));
+		// the instructions re-state it instead of teaching prose finishing — the old wording
+		// ("Finish with a short summary") is what taught workers to end without the closing block
+		expect(md).not.toContain('Finish with a short summary');
+		const instructions = md.indexOf('## Instructions');
+		expect(instructions).toBeGreaterThan(md.indexOf('Button does nothing'));
+		expect(md.slice(instructions)).toContain('closing JSON result block');
 	});
 
 	it('the pinned work-type graph rides as the process contract; no graph, no contract', () => {
@@ -215,6 +246,139 @@ describe('startZeroshotRun', () => {
 		});
 		expect(await done).toMatchObject({ status: 'failed', error: expect.stringContaining('not a directory') });
 		expect(runner).not.toHaveBeenCalled();
+	});
+
+	// AC4 fixture: the observed silent-river-39 shape — a run whose worker output lacks the closing
+	// JSON block (zeroshot marks it structured_output_invalid) but whose own verification passed
+	// (tests green, recorded in the trace). It must settle as success-with-warning, not failed.
+	const SETTLEMENT_RECEIPT = {
+		schema: 'zeroshot-benchmark-result/v1',
+		runId: 'silent-river-39',
+		outcome: 'task_failure',
+		terminalOwner: 'task',
+		code: 'structured_output_invalid',
+		kind: 'declared_failure',
+		retryable: false
+	};
+	const GREEN = ' Test Files  4 passed (4)\n      Tests  29 passed (29)\n';
+
+	const settlementRunner = (stdout = GREEN, stderr = '') =>
+		vi.fn(async (args: string[], opts: RunOptions) => {
+			opts.onSpawn?.(4321, () => {});
+			const resultFile = args[args.indexOf('--result-file') + 1] as string;
+			fs.writeFileSync(resultFile, JSON.stringify(SETTLEMENT_RECEIPT), 'utf8');
+			return { code: 1, stdout, stderr };
+		});
+
+	it('settles a settlement miss over a green trace as done-with-warning — the receipt says so honestly', async () => {
+		const d = freshDb();
+		const it_ = item({}, d);
+		const { done } = startZeroshotRun(it_, { runner: settlementRunner(), database: d, itemsDir: TMP });
+		const finished = await done;
+		expect(finished).toMatchObject({ status: 'done', runId: 'silent-river-39', error: null });
+		expect(finished?.summary).toBe(SETTLEMENT_VERDICT);
+		expect(finished?.receipt?.warning).toBe(SETTLEMENT_WARNING);
+		expect(getWorkItemByPublicId(it_.publicId, d)).toMatchObject({ status: 'done', runId: 'silent-river-39' });
+	});
+
+	it('keeps a non-settlement failure failed even when the trace is green — only the contract miss upgrades', async () => {
+		const d = freshDb();
+		const it_ = item({}, d);
+		// Green tests in the trace, but the exit is a provider failure with no settlement markers:
+		// no upgrade, the run stays failed.
+		const runner = vi.fn(async (_args: string[], opts: RunOptions) => {
+			opts.onSpawn?.(4321, () => {});
+			return { code: 1, stdout: GREEN, stderr: 'Error: provider "pi" is not configured\n' };
+		});
+		const { done } = startZeroshotRun(it_, { runner, database: d, itemsDir: TMP });
+		expect(await done).toMatchObject({ status: 'failed', error: 'Error: provider "pi" is not configured' });
+		expect(getWorkItemByPublicId(it_.publicId, d)).toMatchObject({ status: 'failed' });
+	});
+
+	it('stamps real tokens and cost into the receipt when zeroshot records none — the failed-run spend is visible (telemetry AC1/AC3)', async () => {
+		const d = freshDb();
+		const it_ = item({}, d);
+		const zsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'monster-zs-usage-'));
+		try {
+			// zeroshot's side: an all-zero telemetry artifact beside the receipt (the observed run-21
+			// shape) and a run ledger whose AGENT_OUTPUT stream carries the real per-call usage.
+			const agentOutput = (event: Record<string, unknown>) =>
+				JSON.stringify({ type: 'json', line: JSON.stringify(event) });
+			const usage = { input: 19523, output: 97, cacheRead: 0, cacheWrite: 0, cost: { total: 0.003 } };
+			const receiptWithZeros = {
+				...V7_RECEIPT,
+				telemetry: { artifact: 'run-1.zsresult.json.telemetry.json', byteLength: 233, sha256: 'x' }
+			};
+			const runner = vi.fn(async (args: string[], opts: RunOptions) => {
+				opts.onSpawn?.(4321, () => {});
+				const resultFile = args[args.indexOf('--result-file') + 1] as string;
+				fs.writeFileSync(resultFile, JSON.stringify(receiptWithZeros), 'utf8');
+				fs.writeFileSync(
+					`${resultFile}.telemetry.json`,
+					JSON.stringify({
+						schema: 'zeroshot-benchmark-telemetry/v1',
+						runId: 'flaming-falcon-53',
+						messageCount: 4631,
+						tokensByRole: {
+							_total: {
+								inputTokens: 0,
+								outputTokens: 0,
+								cacheReadInputTokens: 0,
+								cacheCreationInputTokens: 0,
+								totalCostUsd: 0,
+								count: 0
+							}
+						}
+					}),
+					'utf8'
+				);
+				const ledger = new DatabaseSync(path.join(zsDir, 'flaming-falcon-53.db'));
+				ledger.exec(
+					'CREATE TABLE messages (id TEXT, timestamp INTEGER, topic TEXT, sender TEXT, receiver TEXT, content_text TEXT, content_data TEXT, metadata TEXT, cluster_id TEXT)'
+				);
+				ledger
+					.prepare('INSERT INTO messages (id, timestamp, topic, sender, content_data) VALUES (?, ?, ?, ?, ?)')
+					.run('m1', 1, 'AGENT_OUTPUT', 'worker', agentOutput({ type: 'message_start' }));
+				ledger
+					.prepare('INSERT INTO messages (id, timestamp, topic, sender, content_data) VALUES (?, ?, ?, ?, ?)')
+					.run('m2', 2, 'AGENT_OUTPUT', 'worker', agentOutput({ type: 'message_update', usage }));
+				ledger.close();
+				return { code: 0, stdout: 'cluster complete\n', stderr: '' };
+			});
+			const { done } = startZeroshotRun(it_, { runner, database: d, itemsDir: TMP, zeroshotDir: zsDir });
+			const finished = await done;
+			expect(finished?.usage).toMatchObject({
+				inputTokens: 19523,
+				outputTokens: 97,
+				totalCostUsd: 0.003,
+				source: 'ledger-events'
+			});
+			expect(finished?.receipt?.telemetryUsage).toMatchObject({ inputTokens: 19523, artifact: 'run-1.telemetry.json' });
+			// The corrected telemetry file lands beside the receipt (AC1: telemetry.json reports non-zero).
+			const corrected = JSON.parse(fs.readFileSync(path.join(TMP, it_.publicId, 'run-1.telemetry.json'), 'utf8')) as {
+				tokens: { inputTokens: number; outputTokens: number };
+				messageCount: number;
+			};
+			expect(corrected.tokens.inputTokens).toBe(19523);
+			expect(corrected.tokens.outputTokens).toBe(97);
+		} finally {
+			fs.rmSync(zsDir, { recursive: true, force: true, maxRetries: 3 });
+		}
+	});
+
+	it('a run with nothing to capture settles exactly as before — no stamp, no invented zeros', async () => {
+		const d = freshDb();
+		const it_ = item({}, d);
+		const zsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'monster-zs-usage-'));
+		try {
+			const { done } = startZeroshotRun(it_, { runner: okRunner(), database: d, itemsDir: TMP, zeroshotDir: zsDir });
+			const finished = await done;
+			expect(finished).toMatchObject({ status: 'done', runId: 'flaming-falcon-53' });
+			expect(finished?.usage).toBeNull();
+			expect(finished?.receipt?.telemetryUsage).toBeUndefined();
+		} finally {
+			fs.rmSync(zsDir, { recursive: true, force: true, maxRetries: 3 });
+		}
 	});
 });
 
@@ -354,5 +518,145 @@ describe('profiles (ADR-0021) — buildZeroshotArgs / profileConfigArg', () => {
 		} finally {
 			fs.rmSync(authoredHome, { recursive: true, force: true });
 		}
+	});
+});
+
+// ——— spawn hygiene: the prompt is ONE argv element (regression: cmd.exe split multi-word prompts) ———
+
+/** AC2: 40 words with spaces, double/single quotes, dashes — plus the shell metacharacters of AC3. */
+const PROMPT_40_WORDS = [
+	'resume',
+	'the',
+	'settled',
+	'cluster',
+	'"silent-river-39"',
+	'with',
+	'--keep-artifacts',
+	'and',
+	'a',
+	'steering',
+	'note',
+	'about',
+	"'quoted",
+	"phrases'",
+	'`back-ticks`',
+	'$vars',
+	'ampersands',
+	'&',
+	'pipes',
+	'|',
+	'semicolons',
+	';',
+	'dashes',
+	'--flag',
+	'must',
+	'reach',
+	'zeroshot',
+	'verbatim',
+	'as',
+	'one',
+	'argument',
+	'not',
+	'argv',
+	'splinters',
+	'w31',
+	'w32',
+	'w33',
+	'w34',
+	'w35',
+	'w36'
+].join(' ');
+
+describe('spawn hygiene — the prompt is ONE argv element', () => {
+	/** Fixture "CLI": prints its argv (minus node + script) as JSON — ground truth for the child. */
+	const writeArgvFixture = (): string => {
+		const file = path.join(TMP, 'fake-cli.js');
+		fs.writeFileSync(file, 'process.stdout.write(JSON.stringify(process.argv.slice(2)))', 'utf8');
+		return file;
+	};
+	const EMPTY_SPAWN = { status: 0, stdout: '', stderr: '' } as unknown as ReturnType<typeof spawnSync>;
+
+	it('resolveZeroshotEntry reads npm cmd-shims and sh-shims to the real JS entry; null for junk', () => {
+		const fixture = writeArgvFixture();
+		// cmd-shim shape (as in %APPDATA%\npm\zeroshot.cmd): last .js token is the entry, via %dp0%.
+		const cmdShim = path.join(TMP, 'zeroshot.cmd');
+		fs.writeFileSync(
+			cmdShim,
+			[
+				'@ECHO off',
+				'GOTO start',
+				':find_dp0',
+				'SET dp0=%~dp0',
+				'EXIT /b',
+				':start',
+				'SETLOCAL',
+				'CALL :find_dp0',
+				'SET PATHEXT=%PATHEXT:;.JS;=;%',
+				'endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\fake-cli.js" %*'
+			].join('\r\n'),
+			'utf8'
+		);
+		expect(resolveZeroshotEntry(cmdShim)).toBe(fixture);
+
+		// sh-shim shape (as in the extension-less npm `zeroshot`): $basedir token.
+		const shShim = path.join(TMP, 'zeroshot');
+		fs.writeFileSync(
+			shShim,
+			[
+				'#!/bin/sh',
+				'basedir=$(dirname "$0")',
+				'if [ -x "$basedir/node" ]; then',
+				'  exec "$basedir/node"  "$basedir/fake-cli.js" "$@"',
+				'else',
+				'  exec node  "$basedir/fake-cli.js" "$@"',
+				'fi'
+			].join('\n'),
+			'utf8'
+		);
+		expect(resolveZeroshotEntry(shShim)).toBe(fixture);
+
+		expect(resolveZeroshotEntry(path.join(TMP, 'missing.cmd'))).toBeNull();
+		const junk = path.join(TMP, 'junk.cmd');
+		fs.writeFileSync(junk, '@echo off\r\necho hello\r\n', 'utf8');
+		expect(resolveZeroshotEntry(junk)).toBeNull(); // no .js token -> unresolvable, loud, no shell fallback
+	});
+
+	it('a 40-word prompt with quotes and dashes reaches the CLI verbatim as ONE argv element; shell metacharacters stay inert', () => {
+		const fixture = writeArgvFixture();
+		const r = runZeroshot(['resume', 'silent-river-39', PROMPT_40_WORDS], 5_000, { entry: fixture });
+		expect(r.ok, r.stderr).toBe(true);
+		expect(JSON.parse(r.stdout) as string[]).toEqual(['resume', 'silent-river-39', PROMPT_40_WORDS]);
+
+		// AC3: a chained command inside the prompt is literal text — nothing executes, nothing lands.
+		const injected = runZeroshot(['resume', 'silent-river-39', 'note & echo PWNED > pwned.txt'], 5_000, {
+			entry: fixture
+		});
+		expect(injected.ok, injected.stderr).toBe(true);
+		expect((JSON.parse(injected.stdout) as string[])[2]).toBe('note & echo PWNED > pwned.txt');
+		expect(fs.existsSync(path.join(TMP, 'pwned.txt'))).toBe(false);
+	});
+
+	it('runZeroshot spawns node <entry> with the args array as-is and shell:false — the exact argv the resume surface builds', () => {
+		const fixture = writeArgvFixture();
+		const spy = vi.mocked(spawnSync);
+		spy.mockClear();
+		spy.mockImplementationOnce(() => EMPTY_SPAWN);
+		const r = runZeroshot(['resume', 'silent-river-39', PROMPT_40_WORDS], 5_000, { entry: fixture });
+		expect(r.ok).toBe(true);
+		expect(spy).toHaveBeenCalledOnce();
+		const [file, argv, opts] = spy.mock.lastCall!;
+		expect(file).toBe(process.execPath);
+		expect(argv).toEqual([fixture, 'resume', 'silent-river-39', PROMPT_40_WORDS]); // ONE element, verbatim
+		expect(opts).toMatchObject({ shell: false, timeout: 5_000 });
+	});
+
+	it('an unresolvable CLI entry fails loud with the resolution message — never a shell:true fallback', () => {
+		const spy = vi.mocked(spawnSync);
+		spy.mockClear();
+		const r = runZeroshot(['resume', 'silent-river-39', PROMPT_40_WORDS], 5_000, {
+			entry: path.join(TMP, 'missing.js')
+		});
+		expect(r).toMatchObject({ ok: false, stdout: '', stderr: expect.stringContaining('could not be resolved') });
+		expect(spy).not.toHaveBeenCalled();
 	});
 });

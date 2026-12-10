@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { DELIVERY_LEVELS, ZEROSHOT_PROFILES, type WorkItem } from '$lib/types';
 import { createWorkItem } from '$lib/server/workitems';
-import { isRegisteredProject } from '$lib/server/projects';
+import { findRegisteredProject } from '$lib/server/projects';
 import { describeZodIssues } from '$lib/server/validation';
 
 // ——— THE INTAKE CONTRACT ———
@@ -39,12 +39,18 @@ export function acceptIntake(body: unknown, database: DatabaseSync = db()): Inta
 	const candidate = { ...raw, spec: raw.spec ?? (typeof raw.rawText === 'string' ? raw.rawText : undefined) };
 	const parsed = IntakeInput.safeParse(candidate);
 	if (!parsed.success) return { ok: false, error: describeZodIssues(parsed.error.issues) };
-	// The registry gates every target: work may only be filed against a registered project.
-	if (parsed.data.targetProject && !isRegisteredProject(parsed.data.targetProject, database)) {
-		return {
-			ok: false,
-			error: `project is not registered: ${parsed.data.targetProject} — register it at /projects first`
-		};
+	// The registry gates every target: work may only be filed against a registered project — by
+	// NAME or by path. The registry's path is what gets stored either way, so the board's scoping
+	// and a run's cwd see the same string whichever way the filer said it.
+	if (parsed.data.targetProject) {
+		const project = findRegisteredProject(parsed.data.targetProject, database);
+		if (!project) {
+			return {
+				ok: false,
+				error: `project is not registered: ${parsed.data.targetProject} — register it at /projects first`
+			};
+		}
+		parsed.data.targetProject = project.path;
 	}
 	try {
 		return { ok: true, item: createWorkItem(parsed.data, database) };

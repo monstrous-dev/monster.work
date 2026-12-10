@@ -2,6 +2,7 @@ import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import type { PiSessionLike } from '$lib/server/chat';
 import { db } from '$lib/server/db';
 import { createRecapSession, piReady } from '$lib/server/pi';
+import { receiptWarning } from '$lib/server/receipt';
 import { getRun, setRecap } from '$lib/server/workitems';
 import { DELIVERY_LEVELS, type DeliveryLevel, type RunSummary, type WorkItem, type ZeroshotProfile } from '$lib/types';
 
@@ -42,6 +43,8 @@ export interface RecapFacts {
 	summary: string | null;
 	/** Why the run fell short, from its receipt; null on a clean pass. */
 	error: string | null;
+	/** Why a pass still carries a warning (a settlement miss classified as success-with-warning); null on a clean pass. */
+	warning?: string | null;
 	startedAt: string;
 	finishedAt: string | null;
 	deliveryLevel: DeliveryLevel;
@@ -69,6 +72,7 @@ export function collectFacts(
 		runStatus: run.status,
 		summary: run.summary,
 		error: run.error,
+		warning: receiptWarning(run.receipt),
 		startedAt: run.startedAt,
 		finishedAt: run.finishedAt,
 		deliveryLevel: item.deliveryLevel
@@ -123,7 +127,7 @@ export function recapRequest(facts: RecapFacts): string {
 		`Ask: ${facts.ask}`,
 		`Profile: ${facts.profile ?? 'default'}`,
 		`Target project: ${facts.targetProject ?? '(none — the app home)'}`,
-		`Run #${facts.runId} outcome: ${facts.runStatus}${facts.error ? ` (error: ${facts.error})` : ''}`,
+		`Run #${facts.runId} outcome: ${facts.runStatus}${facts.error ? ` (error: ${facts.error})` : ''}${facts.warning ? ` (warning: ${facts.warning})` : ''}`,
 		`Summary: ${facts.summary ?? '(none)'}`,
 		`Duration: ${duration ?? 'unknown'}`,
 		`Delivery level: ${facts.deliveryLevel}`,
@@ -171,9 +175,11 @@ export function deterministicRecap(facts: RecapFacts): string {
 			? `Run #${facts.runId} failed${facts.error ? `: ${facts.error}` : ''}.`
 			: facts.runStatus === 'review'
 				? `Run #${facts.runId} paused for a review${facts.error ? ` (${facts.error})` : ''}.`
-				: facts.deliveryLevel === 'leave-local'
-					? `Run #${facts.runId} passed and the item is done.`
-					: `Run #${facts.runId} passed; the ${facts.deliveryLevel} delivery waits for your approval.`;
+				: facts.warning
+					? `Run #${facts.runId} passed with a warning — ${facts.warning}.`
+					: facts.deliveryLevel === 'leave-local'
+						? `Run #${facts.runId} passed and the item is done.`
+						: `Run #${facts.runId} passed; the ${facts.deliveryLevel} delivery waits for your approval.`;
 	const duration = describeDuration(facts.startedAt, facts.finishedAt);
 	const how = facts.profile ? `${facts.profile} profile` : "zeroshot's default config";
 	const next =

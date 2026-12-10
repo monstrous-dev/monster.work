@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { ApiError, api, chatStreamUrl, pairingToken } from '$lib/client/api';
 	import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole, type RunSummary } from '$lib/types';
 	import Alert from '$lib/components/ui/Alert.svelte';
@@ -40,6 +41,10 @@
 	let source: EventSource | null = null;
 	// The workbench's in-conversation run events (spec §9): settled cards + the live activity tail.
 	let runCards = $state<RunSummary[]>([]);
+	// Every run id a card was shown for, across reconnects: the stream replays the latest failed run
+	// on every connect (the evidence survives a reload), and one card per run is the whole contract —
+	// never a duplicate on reconnect, never a resurrected card the person already acted on.
+	let seenRunIds = new SvelteSet<number>();
 	let runLog = $state<string[]>([]);
 
 	function upsert(message: ChatMessage) {
@@ -85,8 +90,12 @@
 				break;
 			case 'run':
 				// The outcome moment (the workbench spec §11.5): the settled run lands IN the item's
-				// conversation, with its affordances right there.
-				runCards = [...runCards, event.run];
+				// conversation, with its affordances right there — once per run, however often the
+				// stream replays it.
+				if (!seenRunIds.has(event.run.id)) {
+					seenRunIds.add(event.run.id);
+					runCards = [...runCards, event.run];
+				}
 				break;
 			case 'run-log':
 				runLog = [...runLog.slice(-40), event.line];
@@ -183,10 +192,10 @@
 			<div class="chat-log" bind:this={logEl} aria-live="polite">
 				{#each lines as line (line.key)}
 					{#if line.role !== 'assistant' || line.content.trim().length > 0}
-					<div class="msg m-{line.role}">
-						<span class="msg-role">{line.role === 'user' ? 'you' : 'chief'}</span>
-						<p class="msg-body">{line.content}</p>
-					</div>
+						<div class="msg m-{line.role}">
+							<span class="msg-role">{line.role === 'user' ? 'you' : 'chief'}</span>
+							<p class="msg-body">{line.content}</p>
+						</div>
 					{/if}
 				{/each}
 				{#if runLog.length}

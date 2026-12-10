@@ -15,6 +15,8 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
 	startedAt: '2026-12-04T10:00:00.000Z',
 	finishedAt: '2026-12-04T10:20:00.000Z',
 	receipt: null,
+	usage: null,
+	artifactPath: null,
 	...over
 });
 
@@ -27,7 +29,7 @@ describe('nextActionFor — one primary per decision', () => {
 		}
 	});
 
-	it('says it once (P1): no Execute card where the action is a panel\'s or the Item card\'s', () => {
+	it("says it once (P1): no Execute card where the action is a panel's or the Item card's", () => {
 		for (const status of ['captured', 'classifying', 'review', 'failed', 'done', 'dropped'] as WorkItemStatus[]) {
 			expect(nextActionFor({ status }).execute, status).toBeNull();
 		}

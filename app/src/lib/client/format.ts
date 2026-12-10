@@ -1,5 +1,6 @@
 import { STATUS_LABEL } from '$lib/types';
 import type {
+	RunUsage,
 	ZeroshotProfile,
 	BoardItem,
 	DeliveryLevel,
@@ -159,6 +160,27 @@ export function urgentTitle(reasons: readonly UrgentReason[]): string {
 	return reasons.length ? `Urgent: ${reasons.join(', ')}` : '';
 }
 
+/** "19.5k", "1.2m", "0" — compact token counts for ledger cells. */
+export function fmtTokens(n: number): string {
+	if (!Number.isFinite(n) || n <= 0) return '0';
+	if (n < 10_000) return String(Math.round(n));
+	if (n < 1_000_000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+	return `${(n / 1_000_000).toFixed(2).replace(/\.00$/, '')}m`;
+}
+
+/** "$0.0030" / "$1.23" — a run's cost, precise below a cent, plain above it. */
+export function fmtCost(usd: number): string {
+	if (!Number.isFinite(usd) || usd <= 0) return '$0';
+	return usd >= 0.01 ? `$${usd.toFixed(2)}` : `$${usd.toFixed(4)}`;
+}
+
+/** "19.5k in / 3.2k out · $0.0030" — a run's usage cell; null when nothing was captured. */
+export function usageCell(usage: RunUsage | null): string | null {
+	if (!usage) return null;
+	const t = `${fmtTokens(usage.inputTokens)} in / ${fmtTokens(usage.outputTokens)} out`;
+	return usage.totalCostUsd > 0 ? `${t} · ${fmtCost(usage.totalCostUsd)}` : t;
+}
+
 /** The receipt as label/value rows for the ledger's readable block: the fields the app knows first, then any other scalar the CLI wrote. */
 export function receiptRows(receipt: ZeroshotReceipt | null): Array<[string, string]> {
 	if (!receipt) return [];
@@ -169,7 +191,9 @@ export function receiptRows(receipt: ZeroshotReceipt | null): Array<[string, str
 		['Kind', receipt.kind],
 		['Terminal owner', receipt.terminalOwner],
 		['Retryable', receipt.retryable],
-		['Provider', receipt.provider]
+		['Provider', receipt.provider],
+		['Diagnostic', diagnosticText(receipt.diagnostic)],
+		['Usage', usageCell(receipt.telemetryUsage ?? null)]
 	];
 	const seen = new Set([
 		'runId',
@@ -186,7 +210,8 @@ export function receiptRows(receipt: ZeroshotReceipt | null): Array<[string, str
 		'error',
 		'schema',
 		'diagnostic',
-		'telemetry'
+		'telemetry',
+		'telemetryUsage'
 	]);
 	const rows: Array<[string, string]> = [];
 	for (const [label, v] of known) if (v !== undefined && v !== null && v !== '') rows.push([label, String(v)]);
@@ -197,6 +222,58 @@ export function receiptRows(receipt: ZeroshotReceipt | null): Array<[string, str
 		rows.push([k, String(v)]);
 	}
 	return rows;
+}
+
+// ——— A failed run's failure evidence ———
+// When a run fails, the person needs what the receipt actually says — the real code, the diagnostic
+// and the complete summary text — not a sentence capped mid-stack (run 21: the ledger cut the stack
+// at a few hundred chars and the truth lived only in the zsresult JSON on disk). failureEvidence is
+// the transformation the /runs ledger and the outcome card both render: every field straight off the
+// receipt, the text fields in FULL, and null when there is nothing to show.
+
+/** A failed run's evidence fields, read straight off the receipt — nothing truncated. */
+export interface FailureEvidence {
+	/** v7: "task_failure"; older shapes said "failed". */
+	outcome: string | null;
+	/** v7: "structured_output_invalid", "ok", … */
+	code: string | null;
+	/** Whether the CLI says the failure may succeed on a retry; null when it says nothing. */
+	retryable: boolean | null;
+	/** The CLI's diagnostic — compact JSON when it wrote an object (byteLength, sha256). */
+	diagnostic: string | null;
+	/** The COMPLETE summary text — every character the receipt carried, never cut mid-stack. */
+	summary: string | null;
+	/** The COMPLETE error text — every character the receipt carried, never cut mid-stack. */
+	error: string | null;
+}
+
+/** The receipt's diagnostic as a readable string: a scalar as-is, an object as compact JSON (byteLength, sha256); null when absent or empty. */
+export function diagnosticText(d: unknown): string | null {
+	if (d === null || d === undefined) return null;
+	if (typeof d === 'string') return d.trim() || null;
+	if (typeof d === 'object' && Object.keys(d as object).length === 0) return null;
+	return JSON.stringify(d);
+}
+
+/** The failure evidence a receipt carries — the fields a failed run's row and outcome card show in full. Null when the receipt says nothing at all. */
+export function failureEvidence(receipt: ZeroshotReceipt | null): FailureEvidence | null {
+	if (!receipt) return null;
+	const outcome = receipt.outcome ?? receipt.status ?? null;
+	const code = receipt.code ?? null;
+	const retryable = typeof receipt.retryable === 'boolean' ? receipt.retryable : null;
+	const diagnostic = diagnosticText(receipt.diagnostic);
+	const summary = typeof receipt.summary === 'string' && receipt.summary.trim() ? receipt.summary.trim() : null;
+	const error = typeof receipt.error === 'string' && receipt.error.trim() ? receipt.error.trim() : null;
+	if (
+		outcome === null &&
+		code === null &&
+		retryable === null &&
+		diagnostic === null &&
+		summary === null &&
+		error === null
+	)
+		return null;
+	return { outcome, code, retryable, diagnostic, summary, error };
 }
 
 // ——— work type slugs (chief parity) ———
