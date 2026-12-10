@@ -13,6 +13,7 @@ import {
 	sendDirectMessage,
 	type DirectSessionRow
 } from '$lib/server/direct';
+import { directEvents } from '$lib/server/direct';
 import { handleDirectCommand, DIRECT_COMMANDS, type DirectCommandContext } from '$lib/server/direct-commands';
 import { registerProject } from '$lib/server/projects';
 import { listProjectSessions } from '$lib/server/session-store';
@@ -102,11 +103,14 @@ describe('the command table', () => {
 		const row = insertDirectSession(project.id, 'Session 1');
 		db().prepare('UPDATE direct_sessions SET sessionFile = ? WHERE key = ?').run(file, row.key);
 		const ctx = ctxForRow(row, project.path, store);
+		ctx.ledgerEvent = vi.fn();
 		const out = await handleDirectCommand('/new', ctx);
 		expect(out?.switched).toBe(true);
 		expect(ctx.setRowFile).toHaveBeenCalledWith(null);
 		expect(fs.existsSync(file)).toBe(true); // /resume can still reach it
 		expect(getDirectSessionRow(row.key)?.sessionFile).toBeNull();
+		// the boundary marker is what keeps the cold replay from resurfacing the old turns
+		expect(ctx.ledgerEvent).toHaveBeenCalledWith('session', expect.stringContaining('/new'));
 	});
 
 	it('/resume lists recent sessions, then switches by index or id prefix', async () => {
@@ -270,5 +274,68 @@ describe('sendDirectMessage dispatch — commands ride the same gate', () => {
 		const project = newProject('Clip');
 		const event = appendProjectEvent(project.id, 'command', 'x'.repeat(5000), d);
 		expect(event.text.length).toBeLessThan(5000);
+	});
+});
+
+describe('directEvents cold replay — the canvas follows the file, not the row’s whole ledger', () => {
+	/** Drain a directEvents generator until `ready`, collecting the frames. */
+	async function framesUntilReady(key: string, database: ReturnType<typeof freshDb>) {
+		const abort = new AbortController();
+		const seen: Array<{ type: string; messages?: unknown[] }> = [];
+		const gen = directEvents(
+			key,
+			{
+				database,
+				history: () => [], // a cold session: the live transcript is empty
+				isReady: async () => true,
+				notAuthenticatedMessage: 'pi is not authenticated — test'
+			},
+			abort.signal
+		);
+		let next = await gen.next();
+		while (!next.done) {
+			seen.push(next.value as { type: string });
+			if (next.value.type === 'ready') break;
+			next = await gen.next();
+		}
+		abort.abort();
+		await gen.return(undefined as never).catch(() => undefined);
+		return seen;
+	}
+
+	it('a /new boundary marker cuts the row’s earlier ledger turns', async () => {
+		closeDb();
+		const d = db();
+		const project = newProject('ReplayCut');
+		const row = insertDirectSession(project.id, 'Session 1');
+		// the row's previous life: two recorded turns, then /new drops the marker, then a new turn
+		appendProjectEvent(project.id, 'turn', '[user] old question\n[assistant] old answer', d);
+		appendProjectEvent(project.id, 'turn', '[user] second question\n[assistant] second answer', d);
+		appendProjectEvent(project.id, 'session', '/new — earlier turns belong to the previous conversation', d);
+		appendProjectEvent(project.id, 'turn', '[user] fresh question\n[assistant] fresh answer', d);
+
+		const seen = await framesUntilReady(row.key, d);
+		const history = seen.find((f) => f.type === 'history');
+		const texts = ((history?.messages as Array<{ content: string }>) ?? []).map((m) => m.content);
+		expect(texts).toEqual(['fresh question', 'fresh answer']);
+	});
+
+	it('a row WITH a session file replays that file, full fidelity, not the ledger', async () => {
+		closeDb();
+		const d = db();
+		const project = newProject('ReplayFile');
+		const store = tmpDir('cmd-replay-file');
+		// ledger noise that must NOT appear: the file is the transcript
+		appendProjectEvent(project.id, 'turn', '[user] ledger ghost\n[assistant] ledger ghost reply', d);
+		const file = makeSession(project.path, store, 'the real resumed turn');
+		const row = insertDirectSession(project.id, 'Session 1');
+		d.prepare('UPDATE direct_sessions SET sessionFile = ? WHERE key = ?').run(file, row.key);
+
+		const seen = await framesUntilReady(row.key, d);
+		const history = seen.find((f) => f.type === 'history');
+		const texts = ((history?.messages as Array<{ content: string }>) ?? []).map((m) => m.content);
+		expect(texts).toEqual(['the real resumed turn']);
+		// full fidelity — no partial-replay apology
+		expect(seen.some((f) => f.type === 'status' && (f as { text?: string }).text?.includes('summarized'))).toBe(false);
 	});
 });

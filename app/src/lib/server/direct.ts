@@ -9,6 +9,7 @@ import { ChatError, ChatMessageInput, EventQueue, runTurn, sseResponse, type PiS
 import { handleDirectCommand } from '$lib/server/direct-commands';
 import { env } from '$lib/server/env';
 import { createDirectSession } from '$lib/server/pi';
+import { readSessionTranscript } from '$lib/server/session-store';
 import { describeZodIssues } from '$lib/server/validation';
 import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
 
@@ -450,6 +451,7 @@ async function dispatchDirectCommand(
 			}
 			lastKnownWrite.delete(key);
 		},
+		ledgerEvent: (kind, marker) => appendProjectEvent(row.projectId, kind, marker, database),
 		sessionDir: undefined
 	});
 }
@@ -641,12 +643,27 @@ export async function* directEvents(
 		let partial = false;
 		if (messages.length === 0) {
 			const row = getDirectSessionRow(key, database);
-			messages = row
-				? listProjectEvents(row.projectId, database)
-						.filter((event) => event.kind === 'turn')
-						.flatMap(turnRowToMessages)
-				: [];
-			partial = messages.length > 0;
+			if (row?.sessionFile) {
+				// The session file IS the transcript (spec §5): a cold /resume pick or a restart
+				// replays the real conversation, full fidelity — not the ledger's summaries.
+				messages = readSessionTranscript(row.sessionFile).map((t, i) => ({
+					id: i + 1,
+					workItemId: null,
+					role: t.role as ChatRole,
+					content: t.text,
+					createdAt: t.timestamp
+				}));
+			} else if (row) {
+				// A row without a session file is either brand new or /new'ed: its ledger turns up
+				// to the last 'session' boundary marker belong to a previous conversation — cut there
+				// (the /new marker), so the canvas is instantly the fresh conversation.
+				const allEvents = listProjectEvents(row.projectId, database);
+				const boundaryId = [...allEvents].reverse().find((e) => e.kind === 'session')?.id ?? 0;
+				messages = allEvents
+					.filter((event) => event.kind === 'turn' && event.id > boundaryId)
+					.flatMap(turnRowToMessages);
+				partial = messages.length > 0;
+			}
 		}
 		yield { type: 'history', messages };
 		const seen = new Set(messages.map((m) => m.id));

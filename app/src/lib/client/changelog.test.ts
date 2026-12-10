@@ -73,7 +73,7 @@ describe('parseChangelog', () => {
 
 describe('CHANGELOG (the real file)', () => {
 	it('has the shipped versions, newest first, every one with at least one section', () => {
-		expect(CHANGELOG.map((e) => e.version)).toEqual(['0.6.3', '0.6.2', '0.6.1', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.0', '0.1.0']);
+		expect(CHANGELOG.map((e) => e.version)).toEqual(['0.6.4', '0.6.3', '0.6.2', '0.6.1', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.0', '0.1.0']);
 		expect(CHANGELOG.every((e) => e.sections.length > 0 && e.sections.every((s) => s.items.length > 0))).toBe(true);
 		expect(CHANGELOG.every((e) => e.kind !== null)).toBe(true);
 	});

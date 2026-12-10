@@ -7,7 +7,7 @@ import { db, closeDb } from '$lib/server/db';
 import { insertDirectSession, getDirectSessionRow, migrateDirectSessionFiles } from '$lib/server/direct';
 import { forkItemSessionToProject } from '$lib/server/pi';
 import { registerProject } from '$lib/server/projects';
-import { listForApp, listProjectSessions } from '$lib/server/session-store';
+import { listForApp, listProjectSessions, readSessionTranscript } from '$lib/server/session-store';
 import {
 	createWorkItem,
 	handOffItemSession,
@@ -128,6 +128,41 @@ describe('migrateDirectSessionFiles — the one-time legacy move', () => {
 		// a project that no longer resolves is skipped, not fatal (no row points at it, so the
 		// scan simply finds nothing) — and the marker means the second call is a no-op
 		expect(migrateDirectSessionFiles(tmpHome, d, () => storeDir)).toBe(0);
+	});
+});
+
+describe('readSessionTranscript — the file is the transcript', () => {
+	it('maps a stored session file to user/assistant turns', () => {
+		const dir = tmpDir('transcript-store');
+		const cwd = tmpDir('transcript-cwd');
+		fs.mkdirSync(dir, { recursive: true });
+		const manager = SessionManager.create(cwd, dir);
+		manager.appendMessage({ role: 'user', content: 'hello there', timestamp: Date.now() });
+		manager.appendMessage({
+			role: 'assistant',
+			content: [{ type: 'text', text: 'the reply' }],
+			timestamp: Date.now(),
+			// the SDK types an assistant message with its provider envelope; the transcript reader
+			// only reads role/content, so the fixture fills the rest with stubs
+			api: 'openai-completions',
+			provider: 'test',
+			model: 'test-model',
+			usage: { input: 1, output: 1 },
+			stopReason: 'stop',
+			...({} as object)
+		} as Parameters<typeof manager.appendMessage>[0]);
+		const file = manager.getSessionFile();
+		if (!file) throw new Error('the session file never materialized');
+		const turns = readSessionTranscript(file);
+		expect(turns.map((t) => `${t.role}: ${t.text}`)).toEqual(['user: hello there', 'assistant: the reply']);
+	});
+
+	it('returns nothing for a file that is not a session', () => {
+		const dir = tmpDir('transcript-junk');
+		fs.mkdirSync(dir, { recursive: true });
+		const junk = path.join(dir, 'junk.jsonl');
+		fs.writeFileSync(junk, 'not json at all\n', 'utf8');
+		expect(readSessionTranscript(junk)).toEqual([]);
 	});
 });
 

@@ -4,6 +4,15 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.6.4] - 2026-12-10
+
+### Fixed
+
+- **`/new` now gives an instantly empty canvas**: the cold replay read the row's whole ledger and
+  resurfaced the previous conversation after the session file had been swapped. Cold sessions now
+  replay the session FILE itself (full fidelity — also what `/resume` shows), and `/new` writes a
+  boundary marker the replay cuts at.
+
 ## [0.6.3] - 2026-12-10
 
 ### Changed

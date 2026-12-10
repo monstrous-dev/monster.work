@@ -12,6 +12,50 @@ import { SessionManager, type SessionInfo } from '@earendil-works/pi-coding-agen
 
 export type SessionSource = 'app' | 'handoff' | 'terminal';
 
+/** One turn of a stored conversation, as the workbench canvas renders it. */
+export interface StoredTurn {
+	role: 'user' | 'assistant';
+	text: string;
+	timestamp: string;
+}
+
+/**
+ * A closed session's transcript, read straight from its pi JSONL — the file IS the transcript,
+ * so a cold direct session (a /resume pick, a restart) replays the real conversation instead of
+ * the ledger's turn summaries. Read-only: the manager reads entries and is dropped.
+ */
+export function readSessionTranscript(file: string): StoredTurn[] {
+	try {
+		const entries = SessionManager.open(file).getEntries() as Array<{
+			type?: string;
+			timestamp?: string;
+			message?: { role?: string; content?: unknown };
+		}>;
+		const out: StoredTurn[] = [];
+		for (const e of entries) {
+			if (e.type !== 'message' || !e.message) continue;
+			const role = e.message.role;
+			if (role !== 'user' && role !== 'assistant') continue;
+			const content = e.message.content;
+			const text = (
+				typeof content === 'string'
+					? content
+					: Array.isArray(content)
+						? content
+								.filter((b) => !!b && typeof b === 'object' && (b as { type?: string }).type === 'text')
+								.map((b) => String((b as { text?: string }).text ?? ''))
+								.join('')
+						: ''
+			).trim();
+			if (!text) continue;
+			out.push({ role, text, timestamp: typeof e.timestamp === 'string' ? e.timestamp : new Date().toISOString() });
+		}
+		return out;
+	} catch {
+		return []; // an unreadable file replays nothing; the ledger fallback still has the turns
+	}
+}
+
 export interface AppSessionInfo {
 	path: string;
 	id: string;

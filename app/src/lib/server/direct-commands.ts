@@ -38,6 +38,8 @@ export interface DirectCommandContext {
 	release: () => void;
 	/** Point the row at another session file (null = fresh transcript on next send). */
 	setRowFile: (file: string | null) => void;
+	/** Ledger writes the commands need themselves — the /new boundary marker (directEvents cuts there). */
+	ledgerEvent?: (kind: 'session', text: string) => void;
 	/** Test seam: overrides where forkFrom writes. Omitted = pi's native per-cwd store. */
 	sessionDir?: string;
 }
@@ -107,6 +109,9 @@ async function runCommand(
 			// store, reachable via /resume. The next send materializes the new session file.
 			ctx.setRowFile(null);
 			ctx.release();
+			// The canvas's cold replay must NOT resurface the row's earlier turns: the marker is
+			// the boundary directEvents cuts at (the replay otherwise reads the row's whole ledger).
+			ctx.ledgerEvent?.('session', '/new — earlier turns belong to the previous conversation');
 			return { text: 'New session — the previous conversation stays resumable with /resume.', switched: true };
 		}
 

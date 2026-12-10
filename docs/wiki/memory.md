@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13:28:03.713Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13:51:09.579Z.
 
 ## Recent Decisions
 
@@ -71,6 +71,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13
 
 ## Recent Learnings — development patterns
 
+- [Canvas replay reads the ledger, not the session file](learnings/canvas-replay-reads-the-ledger-not-the-session-file.md) — When a session is re-pointed (e.g. via `/new`), the direct-mode canvas replay falls back to the `project_events` ledger, which still contain… (2026-12-10)
 - [Boot-time schema migrations move direct sessions into pi's native store](learnings/boot-time-schema-migrations-move-direct-sessions-into-pi-s-n.md) — On server start, if a pending schema migration exists it fires automatically. The schema 10 migration on boot moved 2 direct session files i… (2026-12-10)
 - [Command palette is direct-mode only by design](learnings/command-palette-is-direct-mode-only-by-design.md) — The `/` composer palette exists only in direct mode; the managed conductor has no server-side command table, so exposing the palette there w… (2026-12-10)
 - [rawText already applies apiUrl — never pre-wrap paths](learnings/rawtext-already-applies-apiurl-never-pre-wrap-paths.md) — `rawText(apiUrl(...))` double-prefixes the origin, producing `origin + origin + /api/...` on hosted builds. This broke `readProjectDoc` prev… (2026-12-10)
@@ -90,7 +91,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13
 - [AgentSession hides its session manager](learnings/agentsession-hides-its-session-manager.md) — `AgentSession` does not expose its session manager, so code that needs to record files must obtain it from the factory at creation time and … (2026-12-10)
 - [CapabilityReport/CapabilitiesInfo type-name drift](learnings/capabilityreport-capabilitiesinfo-type-name-drift.md) — Found 2026-12-03 while syncing the wiki to the capabilities feature: `app/src/lib/types.ts` exports the system-check payload type as `Capabi… (2026-12-10)
 - [Port map: dev 47090, prod 47190, e2e 47290 — strictPort, no dev processor](learnings/dev-server-strictport-no-drift.md) — `npm run dev` in `app/` runs Vite at 127.0.0.1:47090 with strictPort (prod keeps 47190, e2e runs 47290) so dev and the always-up production … (2026-12-10)
-- [home-tools hit the app's singleton DB by design](learnings/home-tools-hit-the-app-s-singleton-db-by-design.md) — Tests for pi tools (`home-tools.ts`) can't use `freshDb()` — the tools operate on the real app's singleton DB, so test them against the real… (2026-12-10)
 
 ## Architecture
 
