@@ -94,6 +94,21 @@
 		}
 	}
 
+	/** The run cap and how many slots are taken right now (Settings → Runtime). */
+	let maxConcurrentRuns = $state(1);
+	let runningRuns = $state(0);
+	let concurrencyError = $state<string | null>(null);
+
+	async function loadConcurrency() {
+		try {
+			const out = await api.concurrency();
+			maxConcurrentRuns = out.maxConcurrentRuns;
+			runningRuns = out.running;
+		} catch (e) {
+			concurrencyError = e instanceof Error ? e.message : String(e);
+		}
+	}
+
 	async function refresh() {
 		if (document.visibilityState === 'hidden') return;
 		const [h, liveness] = await Promise.allSettled([api.harness({}), api.health({})]);
@@ -115,6 +130,7 @@
 		const every = setInterval(() => {
 			if (tab === 'runtime') void refresh();
 			if (tab === 'runtime') void loadDirectAccess();
+			if (tab === 'runtime') void loadConcurrency();
 			if (tab === 'demo') void loadDemo();
 		}, 5000);
 		const back = () => {
@@ -459,6 +475,43 @@
 								</div>
 								<p class="kv-help">Applies to every project's direct sessions. Managed mode is unaffected.</p>
 								{#if directError}<p class="kv-help is-bad">{directError}</p>{/if}
+							</dd>
+						</div>
+						<div class="kv-row">
+							<dt>Runs at once</dt>
+							<dd>
+								<div class="kv-line">
+									<select
+										class="kv-select"
+										value={String(maxConcurrentRuns)}
+										onchange={async (e) => {
+											const n = Number((e.target as HTMLSelectElement).value);
+											maxConcurrentRuns = n;
+											try {
+												const out = await api.setConcurrency(n);
+												maxConcurrentRuns = out.maxConcurrentRuns;
+												runningRuns = out.running;
+												concurrencyError = null;
+											} catch (err) {
+												concurrencyError = err instanceof Error ? err.message : String(err);
+											}
+										}}
+										aria-label="How many runs may work at once"
+									>
+										<option value="1">1 — one run owns the working tree</option>
+										<option value="2">2 — two runs, only for disjoint work</option>
+										<option value="3">3 — three runs</option>
+										<option value="4">4 — four runs</option>
+									</select>
+									{#if runningRuns > 0}
+										<span class="muted">{runningRuns} running now</span>
+									{/if}
+								</div>
+								<p class="kv-help">
+									A run edits the project's working tree, so two runs on the same project can overwrite each other's work
+									and fail together. Keep 1 unless the queued items touch different projects or different files.
+								</p>
+								{#if concurrencyError}<p class="kv-help is-bad">{concurrencyError}</p>{/if}
 							</dd>
 						</div>
 				</dl>

@@ -14,6 +14,7 @@ import {
 import { confirmClassification, readItems, refuseRun, setItemStatus } from '$lib/server/workitems';
 import { getWorkTypeSettings } from '$lib/server/work-types';
 import { probeZeroshot, resolveCwd, startZeroshotRun } from '$lib/server/zeroshot';
+import { getMaxConcurrentRuns, runningRunCount } from '$lib/server/run-limits';
 import type { ClassificationProposal, ProcessorState, WorkItem, ZeroshotProfile } from '$lib/types';
 
 // ——— The background processor (ADR-0010) ———
@@ -186,18 +187,24 @@ export class InboxProcessor {
 		const { classify, start } = this.candidates();
 		const queueDepth = classify.length + start.length;
 
-		// (a) A live run anywhere holds the single slot — whoever started it, by hand or here. Nothing here ever approves.
-		const live = this.database
-			.prepare("SELECT id, workItemId, startedAt FROM runs WHERE status = 'running' ORDER BY id DESC LIMIT 1")
-			.get() as { id: number; workItemId: number; startedAt: string } | undefined;
-		if (live) {
-			const item = this.item(live.workItemId);
+		// (a) Runs hold the slots (run-limits.ts): while the cap is reached, nothing new starts HERE.
+		// The last running row is the one the status line names. Nothing here ever approves.
+		const cap = getMaxConcurrentRuns(this.database);
+		const running = runningRunCount(this.database);
+		const live =
+			running > 0
+				? (this.database
+						.prepare("SELECT id, workItemId, startedAt FROM runs WHERE status = 'running' ORDER BY id DESC LIMIT 1")
+						.get() as { id: number; workItemId: number; startedAt: string } | undefined)
+				: undefined;
+		if (running >= cap) {
+			const item = live ? this.item(live.workItemId) : undefined;
 			this.set({
 				active: true,
 				phase: 'running',
 				currentPublicId: item?.publicId ?? null,
 				currentTitle: item?.title ?? null,
-				startedAt: live.startedAt,
+				startedAt: live?.startedAt ?? null,
 				queueDepth
 			});
 			return;

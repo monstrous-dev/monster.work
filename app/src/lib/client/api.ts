@@ -525,9 +525,12 @@ export const api = {
 		post<{ message: ChatMessage }>(`/api/direct/sessions/${key}/chat`, body, opts),
 	stopDirectTurn: (key: string, opts: RequestOptions = {}) =>
 		post<{ stopped: boolean }>(`/api/direct/sessions/${key}/chat/stop`, {}, opts),
-	devServer: (projectId: number, opts: RequestOptions = {}) => get<DevServerState>(`/api/devserver?projectId=${projectId}`, opts),
-	startDevServer: (projectId: number, opts: RequestOptions = {}) => post<DevServerState>('/api/devserver', { projectId, action: 'start' }, opts),
-	stopDevServer: (projectId: number, opts: RequestOptions = {}) => post<DevServerState>('/api/devserver', { projectId, action: 'stop' }, opts),
+	devServer: (projectId: number, opts: RequestOptions = {}) =>
+		get<DevServerState>(`/api/devserver?projectId=${projectId}`, opts),
+	startDevServer: (projectId: number, opts: RequestOptions = {}) =>
+		post<DevServerState>('/api/devserver', { projectId, action: 'start' }, opts),
+	stopDevServer: (projectId: number, opts: RequestOptions = {}) =>
+		post<DevServerState>('/api/devserver', { projectId, action: 'stop' }, opts),
 	readProjectDoc: (projectId: number, path: string, opts: RequestOptions = {}) => {
 		// The raw text comes back for the preview strip's renderer; the api wrapper expects JSON,
 		// so this one fetches itself.
@@ -535,9 +538,15 @@ export const api = {
 	},
 	updateProject: (id: number, body: { name?: string; devCommand?: string }, opts: RequestOptions = {}) =>
 		put<{ id: number; name: string; path: string; devCommand: string | null }>(`/api/projects/${id}`, body, opts),
-	directModeAccess: (opts: RequestOptions = {}) => get<{ directModeAccess: 'full' | 'files' | 'off' }>('/api/settings/access', opts),
+	directModeAccess: (opts: RequestOptions = {}) =>
+		get<{ directModeAccess: 'full' | 'files' | 'off' }>('/api/settings/access', opts),
 	setDirectModeAccess: (directModeAccess: 'full' | 'files' | 'off', opts: RequestOptions = {}) =>
 		patch<{ directModeAccess: 'full' | 'files' | 'off' }>('/api/settings/access', { directModeAccess }, opts),
+	/** How many zeroshot clusters may run at once (Settings → Runtime). 1 = one run owns the tree. */
+	concurrency: (opts: RequestOptions = {}) =>
+		get<{ maxConcurrentRuns: number; running: number }>('/api/settings/concurrency', opts),
+	setConcurrency: (maxConcurrentRuns: number, opts: RequestOptions = {}) =>
+		put<{ maxConcurrentRuns: number; running: number }>('/api/settings/concurrency', { maxConcurrentRuns }, opts),
 	resumeRun: (runId: number, prompt: string, opts: RequestOptions = {}) =>
 		post<{ ok: boolean; runId: string }>(`/api/runs/${runId}/resume`, { prompt }, opts),
 	steer: (publicId: string, body: { note: string } | { clear: true }, opts: RequestOptions = {}) =>
@@ -549,6 +558,5 @@ export const api = {
 	regenerateToken: (opts: RequestOptions = {}) => post<{ token: string }>('/api/settings/token', {}, opts),
 	/** The demo project's state (Settings → Demo): seeded, visible, and where its folder lives. */
 	demoState: (opts: RequestOptions = {}) => get<DemoState>('/api/demo', opts),
-	setDemoVisible: (visible: boolean, opts: RequestOptions = {}) =>
-		post<DemoState>('/api/demo', { visible }, opts),
+	setDemoVisible: (visible: boolean, opts: RequestOptions = {}) => post<DemoState>('/api/demo', { visible }, opts)
 };
