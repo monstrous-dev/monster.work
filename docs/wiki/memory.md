@@ -8,10 +8,13 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09:57:11.996Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T10:20:02.420Z.
 
 ## Recent Decisions
 
+- [Folder picker uses a native compiled FolderPicker.exe, with PowerShell only as a last resort](decisions/folder-picker-uses-a-native-compiled-folderpicker-exe-with-p.md) — The New-project **Browse…** button calls `/api/projects/pick`. That endpoint launches a small native program built from `app/native/FolderPi… (2026-12-10)
+- [Update UX is split: toast for the hosted SPA, opt-in update flow for the local server](decisions/update-ux-is-split-toast-for-the-hosted-spa-opt-in-update-fl.md) — Asked whether to "just ship the updates and show a toast", the assistant recommended treating the two deployment targets as different proble… (2026-12-10)
+- [In-app folder browser over OS dialog](decisions/in-app-folder-browser-over-os-dialog.md) — Folder selection in monster.work is done by an **in-app HTML folder browser**, not a native/OS directory dialog. The pattern was ported from… (2026-12-10)
 - [Compile window picker into a standalone .exe](decisions/compile-window-picker-into-a-standalone-exe.md) — Rather than invoking a PowerShell script with `Add-Type` on every click (10s window), compile the picker once into a small (~7 KB) native .e… (2026-12-10)
 - [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](decisions/folder-picker-uses-ifiledialog-fos-pickfolders-not-legacy-tr.md) — Projects → New project → Browse… uses the modern Windows Explorer-style picker: `IFileDialog` with `FOS_PICKFOLDERS` (address bar, nav pane,… (2026-12-10)
 - [Idle watchdog in the processor tick settles silent runs from their own evidence](decisions/idle-watchdog-in-the-processor-tick-settles-silent-runs-from.md) — Added an idle watchdog (commit `b1209db`) rather than relying on process exit alone: it tracks last activity per run from stdout chunks, and… (2026-12-10)
@@ -24,12 +27,11 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09
 - [Direct | managed work sessions: the main chat becomes a two-brain workbench](decisions/direct-managed-work-sessions.md) — **Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted… (2026-12-08)
 - [Pairing gate replaces window.prompt — the hosted SPA renders no ledger until its server accepts it](decisions/pairing-gate-replaces-window-prompt.md) — **Decision (gauntlet r4, J5 — accepted).** The hosted SPA (adapter-static) no longer prompts for the pairing token with `window.prompt` insi… (2026-12-08)
 - [Dev servers run until explicitly stopped](decisions/dev-servers-run-until-explicitly-stopped.md) — User decision: a dev server started from the preview chip persists across tab close, mode switch, and app-server restart (pid recorded in DB… (2026-12-08)
-- [Direct/managed work sessions spec locked in](decisions/direct-managed-work-sessions-spec-locked-in.md) — Spec at `docs/specs/2026-12-08-direct-managed-work-sessions.md` defines direct work sessions with full project folder access (read/edit/bash… (2026-12-08)
-- [Direct | managed work-session modes with managed as default](decisions/direct-managed-work-session-modes.md) — The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools (ru… (2026-12-08)
-- [UI vocabulary: 'work type' replaces 'archetype' everywhere](decisions/ui-vocabulary-work-type-replaces-archetype.md) — An existing naming decision mandates 'work type' as the domain term. During the UI audit, stale 'archetype' wording was found in the new-ite… (2026-12-06)
 
 ## Active Rules
 
+- [One update toast per version, dismiss remembered](rules/one-update-toast-per-version-dismiss-remembered.md) — Adopted from data.monster's pattern: a 'What's new' toast is shown once per version; once dismissed it stays quiet until a newer commit ship… (2026-12-10)
+- [This frontend has no icon or ui-barrel imports](rules/this-frontend-has-no-icon-or-ui-barrel-imports.md) — When adding components to monster.work, do not import `lucide` icons or a `$lib/ui` barrel — neither exists. Icons are **inline SVG** writte… (2026-12-10)
 - [Never rebuild under a running node server — restart after the build](rules/never-rebuild-under-a-running-node-server-restart-after-the-.md) — The rule (2026-12-10)
 - [Default picker folder resolution order](rules/default-picker-folder-resolution-order.md) — `defaultPickerDir()` resolves the initial folder as: `$MONSTER_WORKSPACE_ROOT` if set → `E:\data.monster` if that folder exists → user home … (2026-12-10)
 - [Give progress feedback for any blocking native dialog launch](rules/give-progress-feedback-for-any-blocking-native-dialog-launch.md) — Whenever a UI action hands off to a blocking OS-native dialog (folder picker, file picker, print), immediately switch the trigger to a busy … (2026-12-10)
@@ -53,11 +55,10 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09
 - [Skill vs sub-agent vs plugin decision rule](rules/skill-vs-sub-agent-vs-plugin-decision-rule.md) — When deciding where pi-extension knowledge belongs: **skill** (`~/.pi/agent/skills/` or `~/.agents/skills/`) when the main agent should *kno… (2026-12-06)
 - [Verify PID before killing/restarting servers](rules/verify-pid-before-killing-restarting-servers.md) — When restarting a dev server, first verify the PID of the process actually holding the port — an unverified kill can miss a stale instance f… (2026-12-05)
 - [CTA links are plain hrefs, not monster:// handlers](rules/cta-links-are-plain-hrefs-not-monster-handlers.md) — The 'Launch the app' button is a plain link to app.monster.work (carrying the pairing handoff). Do not reintroduce a monster:// custom-proto… (2026-12-05)
-- [Format only touched files, not the repo](rules/format-only-touched-files-not-the-repo.md) — When running the gate, apply prettier/eslint fixes only to files modified in the current turn. The repo has ~25 pre-existing prettier-drift … (2026-12-04)
-- [Browser-integration tests need spawn-aware timeouts](rules/browser-integration-tests-spawn-aware-timeouts.md) — Vitest's 5s default is too tight for tests that spawn real processes. `probeVersion` was flaky because it did four real spawns; giving it a … (2026-12-04)
 
 ## Preferences & Conventions
 
+- [User wants the exact native OS folder dialog, matching data.monster](preferences/user-wants-the-exact-native-os-folder-dialog-matching-data-m.md) — The user strongly rejects look-alike or custom pickers (an in-app browser, a PowerShell dialog with custom text). They want exactly the same… (2026-12-10)
 - [LLM referred to as "Chief"](preferences/llm-referred-to-as-chief.md) — All user-facing chat naming for the LLM should read "Chief" — role pills, busy states, aria labels, footers. Role pill for the user is "YOU"… (2026-12-08)
 - [Specs for handoff must be explicit enough for a weaker model](preferences/specs-for-handoff-explicit-enough.md) — The user sometimes asks for a spec only, with no code changes, written so a less capable LLM can carry it out. Such a spec should include: (2026-12-08)
 - [No local frontend; web UI served via app.monster.work](preferences/no-local-frontend-web-ui-served-via-app-monster.md) — User explicitly does not want any frontend running on the local machine. When the app isn't running locally, app.monster.work should offer a… (2026-12-08)
@@ -70,6 +71,11 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09
 
 ## Recent Learnings — development patterns
 
+- [Hosted SPA vs local server need different update feedback](learnings/hosted-spa-vs-local-server-need-different-update-feedback.md) — On app.monster.work the update has already applied by page load, so the honest signal is 'running old code — reload' plus a GitHub compare l… (2026-12-10)
+- [Changelog can come from git log, no release feed needed](learnings/changelog-can-come-from-git-log-no-release-feed-needed.md) — The checkout itself serves as the release history: `git log --oneline <running>..origin/main` gives the commits in a pending update, so no m… (2026-12-10)
+- [Foreground activation needs the input attach held while the dialog is created](learnings/foreground-activation-needs-the-input-attach-held-while-the-.md) — To bring the native dialog in front of the browser, the input attach to the foreground thread must stay in place while the dialog window is … (2026-12-10)
+- [Killing FolderPicker looked like a crash and triggered a ghost PowerShell dialog](learnings/killing-folderpicker-looked-like-a-crash-and-triggered-a-gho.md) — The server used to fall back to the PowerShell picker whenever the native picker exited abnormally. During testing, force-stopping the Folde… (2026-12-10)
+- [Native-dialog picker cost ~10s, in-app listing ~150ms](learnings/native-dialog-picker-cost-10s-in-app-listing-150ms.md) — Measured on Windows: PowerShell cold start 4.0 s, PowerShell + `Add-Type` compile 4.3 s, and the old picker additionally compiled COM intero… (2026-12-10)
 - [Git Bash mangles /flags — use -flavor form](learnings/git-bash-mangles-flags-use-flavor-form.md) — When invoking Windows tooling from Git Bash, forward-slash flags like `/flag` get path-mangled; use the `-flag` form instead (encountered wh… (2026-12-10)
 - [Window picker delay caused by PowerShell cold start + Add-Type](learnings/window-picker-delay-caused-by-powershell-cold-start-add-type.md) — The ~10s delay before the window picker appeared was caused by spawning PowerShell per click: PowerShell cold start alone measured ~4.0s, ~4… (2026-12-10)
 - [Vision reads depend on the same provider as chat, so a provider stall blinds screenshots](learnings/vision-reads-depend-on-the-same-provider-as-chat-so-a-provid.md) — The vision agent routes go through the same provider as normal chat (`zai/glm-5.3-flash`). When that provider stalls, image routes return no… (2026-12-10)
@@ -85,11 +91,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09
 - [app.css corruption silently disables Geist](learnings/app-css-corruption-silently-disables-geist.md) — The known recurring byte-corruption in `app.css` (header + first @font-face) had a hidden consequence: the broken @font-face meant Geist nev… (2026-12-10)
 - [Intake resolves targetProject by name or path](learnings/intake-resolves-target-by-name-or-path.md) — findRegisteredProject (projects.ts) matches an intake target against the registry by separator-normalized NOCASE path first, then by exact N… (2026-12-10)
 - [monster.work API gotchas from dogfooding](learnings/monster-work-api-gotchas-from-dogfooding.md) — Two dogfood API gotchas (targetProject needed the path; resume_run split multi-word prompts) are FIXED 2026-12-10; the Chief's run_logs tool… (2026-12-10)
-- [Spawns run node + the resolved entry — never cmd.exe](learnings/spawn-node-shell-false-never-cmd-exe.md) — Every zeroshot spawn resolves the npm shim to the CLI's real JS entry and runs `node <entry> ...args` with shell:false. cmd.exe + quoteForCm… (2026-12-10)
-- [Telemetry gaps: zero tokens counted, receipts truncated](learnings/telemetry-gaps-zero-tokens-no-fallback.md) — Run telemetry showed 4631 messages but zero tokens/cost counted — now fixed: run-telemetry.ts aggregates the run ledger's pi event stream in… (2026-12-10)
-- [Registration API used for real](learnings/registration-api-used-for-real.md) — Project registration goes through the machine's real API; tinykv came back as project id 5. Dogfooding registration rather than seeding data… (2026-12-09)
-- [640px max-width belongs to register form, not chat](learnings/640px-max-width-belongs-to-register-form-not-chat.md) — A `max-width: 640px` rule in the CSS belongs to `.register` (the project register form, from the 2026-12-06 grouping audit), not the chat tr… (2026-12-09)
-- [Renderer flushed lists on every blank line, resetting counters](learnings/renderer-flushed-lists-on-blank-lines.md) — The conductor writes numbered items separated by blank lines; the transcript renderer flushed the list on each blank line, so 14 items rende… (2026-12-09)
 
 ## Architecture
 
