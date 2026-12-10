@@ -17,6 +17,18 @@
 	import { webAppUrl } from '$lib/client/pair';
 	import { SETTINGS_TABS, SETTINGS_TAB_LABEL, settingsQuery, type SettingsTab } from '$lib/client/settings-url';
 	import { STATUS_LABEL, type HarnessInfo } from '$lib/types';
+	import { CHANGELOG, type ReleaseKind } from '$lib/client/changelog';
+
+	// The build identity (stamped by vite.config.ts) names the Changelog tab's "running build" line.
+	const buildCommit = import.meta.env.BUILD_COMMIT ?? 'dev';
+	const buildTime = import.meta.env.BUILD_TIME ?? '';
+	/** Release kind → the badge word. A null kind (e.g. an Unreleased block) shows no badge. */
+	const KIND_LABEL: Record<NonNullable<ReleaseKind>, string> = {
+		major: 'Major',
+		minor: 'Minor',
+		patch: 'Patch',
+		initial: 'Initial release'
+	};
 
 	// Settings, calm and tabbed (gauntlet r5, 2): one centred column, no right rail, no card inside
 	// a card — a tab bar, then groups of label/value rows separated by whitespace. Each tab is one
@@ -257,7 +269,6 @@
 				</Button>
 				<p class="section-lede muted">Pairs this browser in one step. For another device, use the token.</p>
 			</section>
-
 		{:else if tab === 'pairing'}
 			<section class="settings-section" aria-label="Pairing token">
 				<span class="kicker">Pairing token</span>
@@ -334,122 +345,122 @@
 			<section class="settings-section" aria-label="The work runtime">
 				<span class="kicker">The work runtime</span>
 				{#if !harness}
-				{#if failure}
-					<p class="read-line" role="status">
-						Couldn't read the runtime — {failure}. <Button variant="link" size="sm" type="button" onclick={refresh}>
-							Retry
-						</Button>
-					</p>
+					{#if failure}
+						<p class="read-line" role="status">
+							Couldn't read the runtime — {failure}. <Button variant="link" size="sm" type="button" onclick={refresh}>
+								Retry
+							</Button>
+						</p>
+					{:else}
+						<p class="read-line muted" role="status" aria-busy="true">Reading…</p>
+					{/if}
 				{:else}
-					<p class="read-line muted" role="status" aria-busy="true">Reading…</p>
-				{/if}
-			{:else}
-				<dl class="kv">
-					<div class="kv-row">
-						<dt>pi runtime</dt>
-						<dd>
-							<div class="kv-line">
-								{#if harness.pi.authenticated}
-									<Mark tone="ok" /><span>
-										authenticated — <span class="mono">{harness.pi.model?.split('/')[1] ?? harness.pi.model}</span><span
-											class="muted"
-										>
-											· {harness.pi.model?.split('/')[0]}
+					<dl class="kv">
+						<div class="kv-row">
+							<dt>pi runtime</dt>
+							<dd>
+								<div class="kv-line">
+									{#if harness.pi.authenticated}
+										<Mark tone="ok" /><span>
+											authenticated — <span class="mono">
+												{harness.pi.model?.split('/')[1] ?? harness.pi.model}
+											</span><span class="muted">
+												· {harness.pi.model?.split('/')[0]}
+											</span>
+										</span>
+									{:else}
+										<Mark tone="danger" /><span>not authenticated</span>
+									{/if}
+								</div>
+								{#each [...new Set(harness.pi.warnings)] as warning (warning)}
+									<p class="kv-help">{humanizeWarning(warning)}</p>
+								{/each}
+								{#if harness.pi.error}<p class="kv-help is-bad">{harness.pi.error}</p>{/if}
+								<p class="kv-help">
+									Lives in <span class="mono" title={harness.pi.agentDir}>…/{baseName(harness.pi.agentDir)}/</span>
+									under the app's data folder{#if harness.pi.authenticated}
+										· the key is stored locally, never shown{:else}
+										— <Button variant="link" size="sm" type="button" onclick={() => (credentialsOpen = true)}>
+											add credentials
+										</Button>{/if}.
+								</p>
+							</dd>
+						</div>
+						<!-- the version lives here; whether zeroshot is on PATH is a check's sentence, not this row's -->
+						<div class="kv-row">
+							<dt>zeroshot</dt>
+							<dd class="kv-line">
+								{#if harness.zeroshot.onPath}
+									<span class="mono">{harness.zeroshot.version}</span>
+								{:else}
+									<Mark tone="danger" />
+									<span>not found.</span>
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() gives the route; its query string is appended here -->
+									<a href={`${resolve('/settings')}${settingsQuery('checks')}`}>The fix is in Checks</a>
+								{/if}
+							</dd>
+						</div>
+						<!-- the control and its state on the value line; its explanation one 12px muted line under its own row -->
+						<div class="kv-row">
+							<dt>Background processor</dt>
+							<dd>
+								<div class="kv-line">
+									<Switch
+										aria-label="Run the background processor"
+										checked={harness.processor.started}
+										disabled={toggleBusy || harness.processorDisabled}
+										onchange={toggleProcessor}
+									/>
+									<span class="proc-state" class:is-working={harness.processor.active}>
+										<Mark tone={harness.processor.started ? null : 'attention'} />
+										{line?.state === 'off' ? 'off' : (line?.state ?? 'idle')}
+									</span>
+									<span class="muted">
+										{#if !harness.processor.started}
+											nothing starts on its own until it is switched on
+										{:else if line?.verb}
+											{line.text}{#if line.waiting > 0}
+												· {line.waiting} waiting{/if}
+											· since {harness.processor.startedAt ? timeAgo(harness.processor.startedAt) : 'just now'}
+										{:else}
+											{harness.processor.queueDepth > 0
+												? `${harness.processor.queueDepth} waiting for a slot`
+												: 'the queue is clear'}
+										{/if}
+										<span class="ui-num">
+											· {harness.processor.ticks} ticks{#if harness.processor.lastTickAt}
+												· last {timeAgo(harness.processor.lastTickAt)}{/if}
 										</span>
 									</span>
+								</div>
+								<p class="kv-help">
+									Every 5 s: classify the newest item, confirm a sound proposal, start one run at a time. It never
+									approves a delivery and never retries a failed run.
+								</p>
+								{#if harness.processorDisabled}<p class="kv-help">
+										Switched off by <code>MONSTER_NO_PROCESSOR</code> — the toggle is inert.
+									</p>{/if}
+								{#if harness.processor.lastError}<p class="kv-help is-bad">{harness.processor.lastError}</p>{/if}
+							</dd>
+						</div>
+						<div class="kv-row">
+							<dt>Live runs</dt>
+							<dd class="kv-line">
+								{#if harness.liveRuns.length === 0}
+									<span class="muted">none</span>
 								{:else}
-									<Mark tone="danger" /><span>not authenticated</span>
+									<ul class="points runs-live">
+										{#each harness.liveRuns as run (run.id)}
+											<li>
+												<a href={resolve(`/work/${run.publicId}`)}>{run.title}</a><span class="muted">
+													· since {timeAgo(run.startedAt)}
+												</span>
+											</li>
+										{/each}
+									</ul>
 								{/if}
-							</div>
-							{#each [...new Set(harness.pi.warnings)] as warning (warning)}
-								<p class="kv-help">{humanizeWarning(warning)}</p>
-							{/each}
-							{#if harness.pi.error}<p class="kv-help is-bad">{harness.pi.error}</p>{/if}
-							<p class="kv-help">
-								Lives in <span class="mono" title={harness.pi.agentDir}>…/{baseName(harness.pi.agentDir)}/</span> under
-								the app's data folder{#if harness.pi.authenticated}
-									· the key is stored locally, never shown{:else}
-									— <Button variant="link" size="sm" type="button" onclick={() => (credentialsOpen = true)}>
-										add credentials
-									</Button>{/if}.
-							</p>
-						</dd>
-					</div>
-					<!-- the version lives here; whether zeroshot is on PATH is a check's sentence, not this row's -->
-					<div class="kv-row">
-						<dt>zeroshot</dt>
-						<dd class="kv-line">
-							{#if harness.zeroshot.onPath}
-								<span class="mono">{harness.zeroshot.version}</span>
-							{:else}
-								<Mark tone="danger" />
-								<span>not found.</span>
-								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() gives the route; its query string is appended here -->
-								<a href={`${resolve('/settings')}${settingsQuery('checks')}`}>The fix is in Checks</a>
-							{/if}
-						</dd>
-					</div>
-					<!-- the control and its state on the value line; its explanation one 12px muted line under its own row -->
-					<div class="kv-row">
-						<dt>Background processor</dt>
-						<dd>
-							<div class="kv-line">
-								<Switch
-									aria-label="Run the background processor"
-									checked={harness.processor.started}
-									disabled={toggleBusy || harness.processorDisabled}
-									onchange={toggleProcessor}
-								/>
-								<span class="proc-state" class:is-working={harness.processor.active}>
-									<Mark tone={harness.processor.started ? null : 'attention'} />
-									{line?.state === 'off' ? 'off' : (line?.state ?? 'idle')}
-								</span>
-								<span class="muted">
-									{#if !harness.processor.started}
-										nothing starts on its own until it is switched on
-									{:else if line?.verb}
-										{line.text}{#if line.waiting > 0}
-											· {line.waiting} waiting{/if}
-										· since {harness.processor.startedAt ? timeAgo(harness.processor.startedAt) : 'just now'}
-									{:else}
-										{harness.processor.queueDepth > 0
-											? `${harness.processor.queueDepth} waiting for a slot`
-											: 'the queue is clear'}
-									{/if}
-									<span class="ui-num">
-										· {harness.processor.ticks} ticks{#if harness.processor.lastTickAt}
-											· last {timeAgo(harness.processor.lastTickAt)}{/if}
-									</span>
-								</span>
-							</div>
-							<p class="kv-help">
-								Every 5 s: classify the newest item, confirm a sound proposal, start one run at a time. It never
-								approves a delivery and never retries a failed run.
-							</p>
-							{#if harness.processorDisabled}<p class="kv-help">
-									Switched off by <code>MONSTER_NO_PROCESSOR</code> — the toggle is inert.
-								</p>{/if}
-							{#if harness.processor.lastError}<p class="kv-help is-bad">{harness.processor.lastError}</p>{/if}
-						</dd>
-					</div>
-					<div class="kv-row">
-						<dt>Live runs</dt>
-						<dd class="kv-line">
-							{#if harness.liveRuns.length === 0}
-								<span class="muted">none</span>
-							{:else}
-								<ul class="points runs-live">
-									{#each harness.liveRuns as run (run.id)}
-										<li>
-											<a href={resolve(`/work/${run.publicId}`)}>{run.title}</a><span class="muted">
-												· since {timeAgo(run.startedAt)}
-											</span>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-						</dd>
-					</div>
+							</dd>
+						</div>
 						<div class="kv-row">
 							<dt>Direct-mode access</dt>
 							<dd>
@@ -508,93 +519,96 @@
 									{/if}
 								</div>
 								<p class="kv-help">
-									A run edits the project's working tree, so two runs on the same project can overwrite each other's work
-									and fail together. Keep 1 unless the queued items touch different projects or different files.
+									A run edits the project's working tree, so two runs on the same project can overwrite each other's
+									work and fail together. Keep 1 unless the queued items touch different projects or different files.
 								</p>
 								{#if concurrencyError}<p class="kv-help is-bad">{concurrencyError}</p>{/if}
 							</dd>
 						</div>
-				</dl>
+					</dl>
 
-				<details class="disclose" bind:open={credentialsOpen}>
-					<summary>How to add credentials</summary>
-					<!-- A div, not a p: the HTML parser closes a <p> at the first <li>, which breaks hydration. -->
-					<div class="disclose-body points">
-						<li>
-							Quickest: copy a working pi setup in (PowerShell) —
-							<code>
-								Copy-Item ~\.pi\agent\auth.json, ~\.pi\agent\models.json, ~\.pi\agent\settings.json {harness.pi
-									.agentDir}
-							</code>
-							omit the files you do not have.
-						</li>
-						<li>
-							By hand: <span class="mono">auth.json</span> holds a built-in provider's key, e.g.
-							<code>{'{ "anthropic": { "type": "api_key", "key": "…" } }'}</code>; <span class="mono">models.json</span>
-							holds custom OpenAI-compatible providers with an <code>apiKey</code> and a <code>baseUrl</code>.
-						</li>
-						<li>
-							An optional <span class="mono">settings.json</span> in the same folder pins the model (<code>
-								defaultProvider
-							</code>, <code>defaultModel</code>); otherwise the first available model is used.
-						</li>
-						<li>The server notices a changed file on the next message — no restart.</li>
-					</div>
-				</details>
+					<details class="disclose" bind:open={credentialsOpen}>
+						<summary>How to add credentials</summary>
+						<!-- A div, not a p: the HTML parser closes a <p> at the first <li>, which breaks hydration. -->
+						<div class="disclose-body points">
+							<li>
+								Quickest: copy a working pi setup in (PowerShell) —
+								<code>
+									Copy-Item ~\.pi\agent\auth.json, ~\.pi\agent\models.json, ~\.pi\agent\settings.json {harness.pi
+										.agentDir}
+								</code>
+								omit the files you do not have.
+							</li>
+							<li>
+								By hand: <span class="mono">auth.json</span> holds a built-in provider's key, e.g.
+								<code>{'{ "anthropic": { "type": "api_key", "key": "…" } }'}</code>;
+								<span class="mono">models.json</span>
+								holds custom OpenAI-compatible providers with an <code>apiKey</code> and a <code>baseUrl</code>.
+							</li>
+							<li>
+								An optional <span class="mono">settings.json</span> in the same folder pins the model (<code>
+									defaultProvider
+								</code>, <code>defaultModel</code>); otherwise the first available model is used.
+							</li>
+							<li>The server notices a changed file on the next message — no restart.</li>
+						</div>
+					</details>
 
-				<section class="settings-section" aria-label="Recent runs">
-					<span class="kicker">Recent runs</span>
-					{#if harness.recentRuns.length === 0}
-						<p class="read-line muted">No run has finished yet.</p>
-					{:else}
-						<!-- run · item · status · when: one line each, the sentence in the item's title -->
-						<Table class="runs" caption="Recent runs" columns={['Run', 'Item', 'Status', 'When']}>
-							{#each harness.recentRuns as r (r.id)}
-								<tr>
-									<!-- the run number reads at a glance; the raw run id lives in the title — a
+					<section class="settings-section" aria-label="Recent runs">
+						<span class="kicker">Recent runs</span>
+						{#if harness.recentRuns.length === 0}
+							<p class="read-line muted">No run has finished yet.</p>
+						{:else}
+							<!-- run · item · status · when: one line each, the sentence in the item's title -->
+							<Table class="runs" caption="Recent runs" columns={['Run', 'Item', 'Status', 'When']}>
+								{#each harness.recentRuns as r (r.id)}
+									<tr>
+										<!-- the run number reads at a glance; the raw run id lives in the title — a
 														36-char uuid inline would eat the item's column (gauntlet r3) -->
-									<th scope="row" class="ui-num" title={r.runId ?? undefined}>#{r.id}</th>
-									<td class="runs-item">
-										<a href={resolve(`/work/${r.itemPublicId}`)} title={r.sentence}>{r.itemTitle}</a>
-									</td>
-									<td>
-										<Badge variant="tag" tone={statusBadge(r.status).tone}>{STATUS_LABEL[r.status] ?? r.status}</Badge>
-									</td>
-									<td class="ui-num">{timeAgo(r.finishedAt ?? r.startedAt)}</td>
-								</tr>
-							{/each}
-						</Table>
-					{/if}
-				</section>
-			{/if}
+										<th scope="row" class="ui-num" title={r.runId ?? undefined}>#{r.id}</th>
+										<td class="runs-item">
+											<a href={resolve(`/work/${r.itemPublicId}`)} title={r.sentence}>{r.itemTitle}</a>
+										</td>
+										<td>
+											<Badge variant="tag" tone={statusBadge(r.status).tone}>
+												{STATUS_LABEL[r.status] ?? r.status}
+											</Badge>
+										</td>
+										<td class="ui-num">{timeAgo(r.finishedAt ?? r.startedAt)}</td>
+									</tr>
+								{/each}
+							</Table>
+						{/if}
+					</section>
+				{/if}
 			</section>
 		{:else if tab === 'storage'}
 			<section class="settings-section" aria-label="Where state lives">
 				<span class="kicker">Where state lives</span>
 				<dl class="kv">
-				<div class="kv-row">
-					<dt>Data home</dt>
-					<dd class="kv-line"><span class="mono">{info.home}</span></dd>
-				</div>
-				<div class="kv-row">
-					<dt>Database</dt>
-					<dd class="kv-line"><span class="mono">{info.dbPath}</span></dd>
-				</div>
-				<div class="kv-row">
-					<dt>Items</dt>
-					<dd class="kv-line"><span class="mono">{info.itemsDir}</span></dd>
-				</div>
-				<div class="kv-row">
-					<dt>Schema</dt>
-					<dd class="kv-line">
-						{#if health}<span class="mono">{health.schema}</span>{:else}<span class="muted">—</span>{/if}
-					</dd>
-				</div>
-				<div class="kv-row">
-					<dt>Port</dt>
-					<dd class="kv-line"><span class="mono">{info.port}</span></dd>
-				</div>
-			</dl>
+					<div class="kv-row">
+						<dt>Data home</dt>
+						<dd class="kv-line"><span class="mono">{info.home}</span></dd>
+					</div>
+					<div class="kv-row">
+						<dt>Database</dt>
+						<dd class="kv-line"><span class="mono">{info.dbPath}</span></dd>
+					</div>
+					<div class="kv-row">
+						<dt>Items</dt>
+						<dd class="kv-line"><span class="mono">{info.itemsDir}</span></dd>
+					</div>
+					<div class="kv-row">
+						<dt>Schema</dt>
+						<dd class="kv-line">
+							{#if health}<span class="mono">{health.schema}</span>{:else}<span class="muted">—</span>{/if}
+						</dd>
+					</div>
+					<div class="kv-row">
+						<dt>Port</dt>
+						<dd class="kv-line"><span class="mono">{info.port}</span></dd>
+					</div>
+				</dl>
 			</section>
 
 			<section class="settings-section" aria-label="Trust model">
@@ -633,15 +647,40 @@
 				</div>
 				<p class="kv-help">
 					The demo ships with the app: a real git-inited folder{#if demo.path}
-					(<span class="mono" title={demo.path}>{demo.path}</span>){/if}, three backlog items in the structured
-					Goal / Requirements / Criteria shape, and two direct sessions with recorded turns. Hidden means every
-					surface stops listing it — nothing is deleted, and the folder stays on disk.
+						(<span class="mono" title={demo.path}>{demo.path}</span>){/if}, three backlog items in the structured Goal /
+					Requirements / Criteria shape, and two direct sessions with recorded turns. Hidden means every surface stops
+					listing it — nothing is deleted, and the folder stays on disk.
 				</p>
 				{#if demoError}<p class="kv-help is-bad">{demoError}</p>{/if}
 				{#if !demo.seeded}
 					<p class="kv-help">This ledger predates the demo — it was never seeded here.</p>
 				{/if}
 			</section>
+		{:else if tab === 'changelog'}
+			<section class="settings-section" aria-label="Running build">
+				<span class="kicker">Running build</span>
+				<p class="kv-help">
+					This build is <span class="mono">{buildCommit}</span>{#if buildTime}, made <time>
+							{new Date(buildTime).toLocaleString()}
+						</time>{/if}. Everything that shipped is below, newest first — Major breaks or changes the shape, Minor adds
+					features, Patch fixes.
+				</p>
+			</section>
+			{#each CHANGELOG as entry (entry.version)}
+				<section class="settings-section cl-entry" aria-label="Version {entry.version}">
+					<div class="cl-head">
+						<span class="cl-version mono">{entry.version}</span>
+						{#if entry.kind}<Badge variant="tag">{KIND_LABEL[entry.kind]}</Badge>{/if}
+						<time class="cl-date">{entry.date}</time>
+					</div>
+					{#each entry.sections as section (section.label)}
+						<p class="cl-label">{section.label}</p>
+						<ul class="cl-items">
+							{#each section.items as item, i (i)}<li>{@html item}</li>{/each}
+						</ul>
+					{/each}
+				</section>
+			{/each}
 		{/if}
 
 		{#if actionError}
@@ -649,3 +688,48 @@
 		{/if}
 	</div>
 </div>
+
+<style>
+	/* The Changelog tab: version rows read as a quiet ledger — mono version, tag badge, date on the
+	   muted side, then the Keep-a-Changelog groups as labelled lists. Scoped here because every
+	   other settings style is a page-level layout rule in app.css. */
+	.cl-entry {
+		padding-top: 8px;
+	}
+	.cl-head {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.cl-version {
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.cl-date {
+		margin-left: auto;
+		font-size: 12px;
+		color: hsl(var(--muted-foreground));
+	}
+	.cl-label {
+		margin: 14px 0 4px;
+		font-size: 11px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: hsl(var(--muted-foreground));
+	}
+	.cl-items {
+		margin: 0;
+		padding: 0 0 0 18px;
+		display: grid;
+		gap: 6px;
+	}
+	.cl-items li {
+		font-size: 13.5px;
+		line-height: 1.55;
+		color: hsl(var(--foreground));
+	}
+	.cl-items :global(code) {
+		font-family: var(--font-mono);
+		font-size: 12px;
+	}
+</style>

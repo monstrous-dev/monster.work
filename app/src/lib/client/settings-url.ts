@@ -2,10 +2,20 @@
 // `?tab=` lives in the address bar the way the inbox's does, so a tab is a link:
 // /settings?tab=checks. The default tab is left out of the link.
 
-/** The six tabs, left to right. `connection` is the default — the job most visits are for. The
+/** The seven tabs, left to right. `connection` is the default — the job most visits are for. The
     pairing and advanced rows used to be disclosure expanders under Connection; pills in the same
-    row say one thing and the panel shows the whole of it. */
-export const SETTINGS_TABS = ['connection', 'pairing', 'checks', 'runtime', 'advanced', 'storage', 'demo'] as const;
+    row say one thing and the panel shows the whole of it. Changelog (2026-12-10) is what shipped
+    when — read from app/CHANGELOG.md at build time. */
+export const SETTINGS_TABS = [
+	'connection',
+	'pairing',
+	'checks',
+	'runtime',
+	'advanced',
+	'storage',
+	'demo',
+	'changelog'
+] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 export const DEFAULT_SETTINGS_TAB: SettingsTab = 'connection';
 
@@ -17,7 +27,8 @@ export const SETTINGS_TAB_LABEL: Record<SettingsTab, string> = {
 	runtime: 'Runtime',
 	advanced: 'Advanced',
 	storage: 'Storage',
-	demo: 'Demo'
+	demo: 'Demo',
+	changelog: 'Changelog'
 };
 
 /** `?tab=` → a tab. Absent, empty or unknown (a stale or mistyped link) is the default — never an error. */

@@ -4,8 +4,17 @@ import { DEFAULT_SETTINGS_TAB, parseSettingsTab, SETTINGS_TABS, settingsQuery } 
 // The settings page's tab param (gauntlet r5, 2a/3): URL-driven like the inbox's.
 
 describe('parseSettingsTab — ?tab= to a tab', () => {
-	it('knows the seven tabs, in order, with connection first', () => {
-		expect(SETTINGS_TABS).toEqual(['connection', 'pairing', 'checks', 'runtime', 'advanced', 'storage', 'demo']);
+	it('knows the eight tabs, in order, with connection first and changelog last', () => {
+		expect(SETTINGS_TABS).toEqual([
+			'connection',
+			'pairing',
+			'checks',
+			'runtime',
+			'advanced',
+			'storage',
+			'demo',
+			'changelog'
+		]);
 		expect(DEFAULT_SETTINGS_TAB).toBe('connection');
 	});
 

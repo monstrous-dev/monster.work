@@ -138,7 +138,7 @@ export function pairingToken(): string | null {
 	return isBrowser ? window.localStorage.getItem(TOKEN_STORAGE_KEY) : null;
 }
 
-function authHeaders(ui: boolean): Record<string, string> {
+export function authHeaders(ui: boolean): Record<string, string> {
 	const token = pairingToken();
 	return { ...(token ? { 'x-monster-token': token } : {}), ...(ui ? { 'x-monster-ui': '1' } : {}) };
 }

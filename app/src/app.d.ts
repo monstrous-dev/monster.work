@@ -15,6 +15,9 @@ declare global {
 	interface ImportMetaEnv {
 		readonly ADAPTER: 'node' | 'static';
 		readonly PUBLIC_API_ORIGIN?: string;
+		/** The commit the bundle was built from ('unknown' when git was absent at build time). */
+		readonly BUILD_COMMIT?: string;
+		readonly BUILD_TIME?: string;
 	}
 }
 

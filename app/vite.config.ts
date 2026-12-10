@@ -1,5 +1,21 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
+import { execFileSync } from 'node:child_process';
+
+// ——— The build stamp (2026-12-10) ———
+// Every bundle carries the commit it was built from, so a page can tell whether the server it
+// talks to is running different code: that difference is exactly "a new version is live — reload".
+// git is read once, at build time; a checkout without git (a tarball) simply stamps "unknown".
+function gitCommit(): string {
+	try {
+		return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' }).trim() || 'unknown';
+	} catch {
+		return 'unknown';
+	}
+}
+
+export const BUILD_COMMIT = gitCommit();
+export const BUILD_TIME = new Date().toISOString();
 
 // The adapter mode reaches page options (ssr/prerender in +layout.ts) as a build-time constant.
 const adapter = process.env.ADAPTER ?? 'node';
@@ -23,7 +39,9 @@ export default defineConfig({
 	plugins: [sveltekit()],
 	define: {
 		'import.meta.env.ADAPTER': JSON.stringify(adapter),
-		'import.meta.env.PUBLIC_API_ORIGIN': JSON.stringify(publicApiOrigin)
+		'import.meta.env.PUBLIC_API_ORIGIN': JSON.stringify(publicApiOrigin),
+		'import.meta.env.BUILD_COMMIT': JSON.stringify(BUILD_COMMIT),
+		'import.meta.env.BUILD_TIME': JSON.stringify(BUILD_TIME)
 	},
 	// Loopback only, and fail loudly when the port is taken — the Host check in hooks.server.ts
 	// is pinned to PORT, so silently drifting to another port would 421 every request.
