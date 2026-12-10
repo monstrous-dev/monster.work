@@ -8,10 +8,11 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09:03:14.879Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09:28:06.734Z.
 
 ## Recent Decisions
 
+- [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](decisions/folder-picker-uses-ifiledialog-fos-pickfolders-not-legacy-tr.md) — Projects → New project → Browse… uses the modern Windows Explorer-style picker: `IFileDialog` with `FOS_PICKFOLDERS` (address bar, nav pane,… (2026-12-10)
 - [Idle watchdog in the processor tick settles silent runs from their own evidence](decisions/idle-watchdog-in-the-processor-tick-settles-silent-runs-from.md) — Added an idle watchdog (commit `b1209db`) rather than relying on process exit alone: it tracks last activity per run from stdout chunks, and… (2026-12-10)
 - [Run observability: per-run tokens, log tail, receipt artifact](decisions/run-observability-per-run-tokens-logs-artifact.md) — The DX-bar observability round: three read-only modules (run-telemetry, run-logs, run-artifact) serve a run's real token/cost spend, its wor… (2026-12-10)
 - [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary `#18181b`, muted/border `#e… (2026-12-10)
@@ -26,10 +27,10 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09
 - [Direct | managed work-session modes with managed as default](decisions/direct-managed-work-session-modes.md) — The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools (ru… (2026-12-08)
 - [UI vocabulary: 'work type' replaces 'archetype' everywhere](decisions/ui-vocabulary-work-type-replaces-archetype.md) — An existing naming decision mandates 'work type' as the domain term. During the UI audit, stale 'archetype' wording was found in the new-ite… (2026-12-06)
 - [Chief's archetype stack ported onto work types (versioned graphs + process chat + pele diagrams)](decisions/chief-s-archetype-stack-ported-onto-work-types.md) — **Decision (accepted, 2026-12-06).** `/work-types` now carries chief's full archetype stack, ported from E:\plugins.monster\chief (src/lib/s… (2026-12-06)
-- [Zeroshot-native thin manager for monster.work webapp](decisions/zeroshot-native-thin-manager-for-monster-work.md) — ADR-0021 — Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed… (2026-12-06)
 
 ## Active Rules
 
+- [Default picker folder resolution order](rules/default-picker-folder-resolution-order.md) — `defaultPickerDir()` resolves the initial folder as: `$MONSTER_WORKSPACE_ROOT` if set → `E:\data.monster` if that folder exists → user home … (2026-12-10)
 - [Give progress feedback for any blocking native dialog launch](rules/give-progress-feedback-for-any-blocking-native-dialog-launch.md) — Whenever a UI action hands off to a blocking OS-native dialog (folder picker, file picker, print), immediately switch the trigger to a busy … (2026-12-10)
 - [Before optimizing wall-clock time, verify how much of it is dead waiting](rules/before-optimizing-wall-clock-time-verify-how-much-of-it-is-d.md) — Runs that "take an hour" may have finished their work in minutes. Always compare the run's wall clock against the cluster ledger's first/las… (2026-12-10)
 - [Gate every new run-spawn path on the shared run-limits predicate](rules/gate-every-run-spawn-path-on-run-limits.md) — When adding anything that can start a run (route, cron, queue worker, script), call the shared `run-limits` check rather than inventing loca… (2026-12-10)
@@ -54,7 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09
 - [Format only touched files, not the repo](rules/format-only-touched-files-not-the-repo.md) — When running the gate, apply prettier/eslint fixes only to files modified in the current turn. The repo has ~25 pre-existing prettier-drift … (2026-12-04)
 - [Browser-integration tests need spawn-aware timeouts](rules/browser-integration-tests-spawn-aware-timeouts.md) — Vitest's 5s default is too tight for tests that spawn real processes. `probeVersion` was flaky because it did four real spawns; giving it a … (2026-12-04)
 - [Node adapter last](rules/node-adapter-last.md) — When running multiple adapter builds, always run the **node adapter build last**, then restart the local server by PID only, so the served `… (2026-12-04)
-- [Design-loop briefs carry pixel targets, and the builder proves them with a DOM measurement](rules/design-loop-briefs-pixel-targets-and-proof.md) — When briefing a builder in a design gauntlet, every spacing/hierarchy fix carries **measured numbers** (before → target), not adjectives. (2026-12-04)
 
 ## Preferences & Conventions
 
@@ -70,6 +70,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09
 
 ## Recent Learnings — development patterns
 
+- [Windows cancels a second modal folder dialog instantly — looks like a dead button](learnings/windows-cancels-a-second-modal-folder-dialog-instantly-looks.md) — When an `IFileDialog` modal is already open, a second modal pick is cancelled **instantly** by Windows. The call returns `null`/cancelled im… (2026-12-10)
 - [Windows FolderBrowserDialog opens invisible without a topmost owner](learnings/windows-folderbrowserdialog-opens-invisible-without-a-topmos.md) — The native folder picker was not failing to launch — the PowerShell process sat blocked inside `ShowDialog` for the full timeout because the… (2026-12-10)
 - [Each run's real timeline lives in its zeroshot cluster DB](learnings/each-run-s-real-timeline-lives-in-its-zeroshot-cluster-db.md) — Per-run ground truth (worker start, `TASK_COMPLETED`, `VALIDATION_RESULT`, validation verdicts) is in `~/.zeroshot/<cluster-id>.db` — e.g. `… (2026-12-10)
 - [monster.work only settles a run when the CLI process exits](learnings/monster-work-only-settles-a-run-when-the-cli-process-exits.md) — A run's status is not derived from the cluster's own ledger — the processor waits for the child CLI process to exit and for a result file to… (2026-12-10)
@@ -89,7 +90,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09
 - [Vite HMR serves empty CSS module after rapid successive edits](learnings/vite-hmr-serves-empty-css-module.md) — Mid-round the dev page rendered completely unstyled and the CSS module served an empty string, despite the file being structurally valid (ba… (2026-12-09)
 - [Conductor writes bare ids in parens, not markdown links](learnings/conductor-writes-bare-ids-in-parens.md) — The conductor emits work references as `**Title** (/work/<id>)` — a bare id in parentheses, not a markdown link. The renderer's bare-referen… (2026-12-09)
 - [Bubbling long markdown is an anti-pattern](learnings/bubbling-long-markdown-is-an-anti-pattern.md) — Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm: user turns belong in compact right-aligned tinted bubbles, but Chief replies … (2026-12-09)
-- [Measured chat typography defects](learnings/measured-chat-typography-defects.md) — Current chat UI runs ~110-char lines (WCAG ceiling is 80; Baymard found users abandon 100+ char lines), uses same-size bold headings invisib… (2026-12-09)
 
 ## Architecture
 
