@@ -4,6 +4,15 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.6.5] - 2026-12-10
+
+### Changed
+
+- **List rows flow left-to-right**: descriptions now sit right after their title/chip with a
+  normal gap and wrap like prose — the old 3-column grid pinned them into a 200px column at the
+  far edge of the card, so a short file name dragged its description across the whole transcript.
+  Status chips keep their look; rows with a status keep their hairline.
+
 ## [0.6.4] - 2026-12-10
 
 ### Fixed

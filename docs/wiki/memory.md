@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13:51:09.579Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T14:05:19.694Z.
 
 ## Recent Decisions
 
@@ -30,6 +30,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13
 
 ## Active Rules
 
+- [Run clean end-to-end tests when DOM state looks polluted](rules/run-clean-end-to-end-tests-when-dom-state-looks-polluted.md) — When a live browser test shows inexplicable UI state (e.g., a grep for the app source hits unrelated code like pi's TUI), don't debug the po… (2026-12-10)
+- [Restart the local server before live browser verification](rules/restart-the-local-server-before-live-browser-verification.md) — Applies to any release with server-side changes: when testing in the browser, first confirm the local server on 47190 is running the new bui… (2026-12-10)
 - [File pills use mono font and lucide icons, not emoji](rules/file-pills-use-mono-font-and-lucide-icons-not-emoji.md) — In PreviewStrip file pills, filenames render with `var(--font-mono)` (a filename reads as code) and icons come from the inline lucide conven… (2026-12-10)
 - [One-writer rule for shared session JSONL files](rules/one-writer-rule-for-shared-session-jsonl-files.md) — Session files are append-only JSONL trees; a terminal and an in-process app session appending to the same file concurrently will branch/garb… (2026-12-10)
 - [Chips are filters, tabs are navigation](rules/chips-are-filters-tabs-are-navigation.md) — When restyling tab bars, keep `.run-chip` status pills (e.g. runs ledger `all / running / …`) in their pill shape — a status filter is a chi… (2026-12-10)
@@ -53,8 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13
 - [App layout rules: shared page grid, content-sized intake, regrouped Rail](rules/app-layout-rules-shared-page-grid-content-sized.md) — All pages must sit on the shared page grid — the settings island was found centered ~310px off it and was re-anchored. The intake Spec texta… (2026-12-06)
 - [Kill only the exact PID during e2e restarts](rules/kill-only-the-exact-pid-during-e2e-restarts.md) — When restarting the dev/e2e server, kill only this run's exact PID (house rule) rather than pkill by name — avoids nuking unrelated processe… (2026-12-06)
 - [Never annotate an already-annotated image](rules/never-annotate-an-already-annotated-image.md) — When a user pastes a rendered PNG that already bears marks, treat it as a *reference* for style fixes and re-render from clean sources. Runn… (2026-12-06)
-- [Set badge:tr on annotate step marks](rules/set-badge-tr-on-annotate-step-marks.md) — For all /annotate specs, set `"badge": "tr"` on every step mark — user wants numbered dots at section top-right with automatic fallback. Doc… (2026-12-06)
-- [Annotate page sections in splits of ≤6 marks per image](rules/annotate-page-sections-in-splits-of-6-marks.md) — AInotate recommends max 6 marks per image. When annotating many sections of one page (e.g. 8 sections), split into two specs/images with con… (2026-12-06)
 
 ## Preferences & Conventions
 
@@ -71,6 +71,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13
 
 ## Recent Learnings — development patterns
 
+- [Cold replay reads the session file, not the ledger](learnings/cold-replay-reads-the-session-file-not-the-ledger.md) — Since 0.6.4, cold-session canvas replay reads the session file itself (full fidelity, so `/resume` shows real transcripts), and `/new` write… (2026-12-10)
+- [Local server on 47190 is the brain; hosted SPA is a thin client](learnings/local-server-on-47190-is-the-brain-hosted-spa-is-a-thin-clie.md) — The hosted SPA only renders; all command execution (`/new`, etc.) happens on the local server on port 47190. After building/deploying a new … (2026-12-10)
 - [Canvas replay reads the ledger, not the session file](learnings/canvas-replay-reads-the-ledger-not-the-session-file.md) — When a session is re-pointed (e.g. via `/new`), the direct-mode canvas replay falls back to the `project_events` ledger, which still contain… (2026-12-10)
 - [Boot-time schema migrations move direct sessions into pi's native store](learnings/boot-time-schema-migrations-move-direct-sessions-into-pi-s-n.md) — On server start, if a pending schema migration exists it fires automatically. The schema 10 migration on boot moved 2 direct session files i… (2026-12-10)
 - [Command palette is direct-mode only by design](learnings/command-palette-is-direct-mode-only-by-design.md) — The `/` composer palette exists only in direct mode; the managed conductor has no server-side command table, so exposing the palette there w… (2026-12-10)
@@ -89,8 +91,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13
 - [CORS preflight must whitelist DELETE for unlink](learnings/cors-preflight-must-whitelist-delete-for-unlink.md) — The hosted SPA calls the local API cross-origin, so non-simple methods (DELETE) trigger a preflight. The CORS layer only allowed GET/POST/PU… (2026-12-10)
 - [ADR-0022 parked the protocol handler, now un-parked](learnings/adr-0022-parked-the-protocol-handler-now-un-parked.md) — ADR-0022 previously parked the custom protocol handler decision; it was un-parked to record the `monster://` launcher approach. Check ADR-00… (2026-12-10)
 - [AgentSession hides its session manager](learnings/agentsession-hides-its-session-manager.md) — `AgentSession` does not expose its session manager, so code that needs to record files must obtain it from the factory at creation time and … (2026-12-10)
-- [CapabilityReport/CapabilitiesInfo type-name drift](learnings/capabilityreport-capabilitiesinfo-type-name-drift.md) — Found 2026-12-03 while syncing the wiki to the capabilities feature: `app/src/lib/types.ts` exports the system-check payload type as `Capabi… (2026-12-10)
-- [Port map: dev 47090, prod 47190, e2e 47290 — strictPort, no dev processor](learnings/dev-server-strictport-no-drift.md) — `npm run dev` in `app/` runs Vite at 127.0.0.1:47090 with strictPort (prod keeps 47190, e2e runs 47290) so dev and the always-up production … (2026-12-10)
 
 ## Architecture
 

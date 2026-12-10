@@ -2490,21 +2490,22 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	gap: 0;
 }
 
-/* a row is a grid the eye scans down a column: [28px mono index][title][status]; one line, a
-   hairline under each, the full words in the title attribute (R3). The data scale: 13px sans —
-   one notch under the 14px prose so data reads as data. Plain bullets — rows without a status
-   clause — stay simple: marker + text, no hairline (the data.monster list look) */
+/* a row is one flowing line: [28px mono marker][title][chip][description] left-to-right with a
+   normal gap — the old 3-column grid pinned descriptions into a 200px column at the far edge,
+   which made a short title drag its description across the whole card (2026-12-10). The full
+   words stay in the title attribute (R3); the data scale is 13px sans, one notch under prose.
+   Rows wrap like prose; rows with a status keep a hairline, plain bullets stay bare. */
 .msg-body.lite li {
 	position: relative;
-	display: grid;
-	grid-template-columns: 28px minmax(0, 1fr) 200px;
-	column-gap: 8px;
-	align-items: center;
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
 	padding: 5px 8px;
 	border-bottom: 1px solid hsl(var(--border));
 	font-size: 13px;
 	line-height: 1.45;
-	white-space: nowrap;
+	white-space: normal;
+	overflow-wrap: break-word;
 }
 
 .msg-body.lite li:last-child {
@@ -2512,20 +2513,14 @@ html[data-theme='dark'] .m-assistant .msg-role {
 }
 
 .msg-body.lite li:not(:has(.lite-row-status:not(:empty))) {
-	/* plain rows are prose: they WRAP like the paragraphs (the one-line rule is for the status
-	   ledger) and share the grid's exact indent — marker box 28px, text at 44px, both forms */
-	display: flex;
-	align-items: baseline;
-	gap: 8px;
+	/* plain rows are prose: no hairline, tighter padding — same flow, same indent */
 	padding: 4px 8px;
 	margin: 2px 0;
 	border-bottom: 0;
-	white-space: normal;
-	overflow-wrap: break-word;
 }
 
-/* the marker box: 28px in BOTH row forms, so every marker sits on one x (8px) and every text
-   starts on one x (44px) — the grid's own geometry, shared with the plain bullets */
+/* the marker box: 28px in every row form, so every marker sits on one x and every text starts
+   on one x — shared geometry across grid and plain bullets */
 .msg-body.lite li::before {
 	flex: none;
 	width: 28px;
@@ -2548,10 +2543,8 @@ html[data-theme='dark'] .m-assistant .msg-role {
 }
 
 .lite-row-title {
-	grid-column: 2;
 	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: break-word;
 	font-weight: 500;
 }
 
@@ -2564,13 +2557,10 @@ html[data-theme='dark'] .m-assistant .msg-role {
    recipe), then the rest of the clause as muted text, left-aligned on one x in every row; the note
    is one line, the full words in its title, and a click unfolds it under the title (E3) */
 .lite-row-status {
-	grid-column: 3;
 	display: inline-flex;
-	align-items: center;
-	justify-self: start;
+	align-items: baseline;
 	gap: 6px;
 	min-width: 0;
-	max-width: 200px;
 }
 
 .lite-row-status > .ui-badge {
@@ -2578,10 +2568,8 @@ html[data-theme='dark'] .m-assistant .msg-role {
 }
 
 .lite-row-note {
-	flex: 0 1 auto;
 	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: break-word;
 	font-size: 12.5px;
 	font-weight: 400;
 	color: hsl(var(--muted-foreground));
