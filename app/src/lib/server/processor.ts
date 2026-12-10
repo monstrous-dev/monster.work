@@ -13,7 +13,7 @@ import {
 } from '$lib/server/proposals';
 import { confirmClassification, readItems, refuseRun, setItemStatus } from '$lib/server/workitems';
 import { getWorkTypeSettings } from '$lib/server/work-types';
-import { probeZeroshot, resolveCwd, startZeroshotRun } from '$lib/server/zeroshot';
+import { probeZeroshot, resolveCwd, settleStalledRuns, startZeroshotRun } from '$lib/server/zeroshot';
 import { getMaxConcurrentRuns, runningRunCount } from '$lib/server/run-limits';
 import type { ClassificationProposal, ProcessorState, WorkItem, ZeroshotProfile } from '$lib/types';
 
@@ -183,6 +183,14 @@ export class InboxProcessor {
 	private async loop(): Promise<void> {
 		this.current.ticks++;
 		this.current.lastTickAt = this.now();
+		// Before anything else: a run whose cluster went quiet is settled from its own evidence, so a
+		// silent cluster cannot hold a slot for the whole rope (run 35: finished at 3.5 min, reported
+		// "running" for 45 more because the CLI never exited). Never throws; 0 when nothing stalled.
+		try {
+			settleStalledRuns(this.database);
+		} catch {
+			/* a settle miss must never stop the tick */
+		}
 		// The board as it is right now: one read, both candidate sets, the depth the page shows.
 		const { classify, start } = this.candidates();
 		const queueDepth = classify.length + start.length;

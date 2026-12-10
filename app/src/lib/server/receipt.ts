@@ -68,6 +68,14 @@ export const SETTLEMENT_VERDICT =
 export const SETTLEMENT_WARNING =
 	'settled without the closing JSON result block (structured_output_invalid) — classified as a pass with a warning because the run trace shows the work verified';
 
+/** The timeout variant of the same honesty: the rope expired, the verification had already run green. */
+export const TIMEOUT_WARNING =
+	'the run rope expired while the cluster looped — classified as a pass with a warning because the run trace shows the work verified (tests green, no failed count)';
+
+/** The one-line verdict for a timed-out run whose trace proves the work. */
+export const TIMEOUT_VERDICT =
+	'Work verified in the run trace; the cluster kept looping until its time rope expired.';
+
 /** What a classification folds into the ledger: the verdict, plus the settlement warning when one was given. */
 export interface RunClassification {
 	status: RunStatus;

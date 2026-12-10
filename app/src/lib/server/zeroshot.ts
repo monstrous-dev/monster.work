@@ -1,7 +1,8 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { getWorkTypeSettings } from '$lib/server/work-types';
 import { graphForRun, graphProcessContract } from '$lib/server/work-type-graphs';
@@ -388,6 +389,11 @@ interface LiveRun {
 	kill: () => void;
 	abortReason: string | null;
 	database: DatabaseSync;
+	/** Epoch ms of the last sign of life from the cluster (a stdout chunk). The idle watchdog reads it. */
+	lastActivityAt: number;
+	/** The item's run dir and the result file the CLI was told to write — the watchdog's evidence. */
+	dir: string;
+	resultFile: string;
 }
 
 /** Every cluster this process spawned, by ledger run id — the only processes stopAllRuns may kill. */
@@ -532,7 +538,16 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 	const timeoutMs = deps.timeoutMs ?? typeSettings.timeoutMinutes * 60_000;
 	// Live-activity rate limiting: one state object per run, reset here.
 	const logState = { lastAt: 0, dropped: 0 };
-	const entry: LiveRun = { pid: undefined, kill: () => {}, abortReason: null, database };
+	// The idle watchdog's two facts are filled once the run dir is known (below).
+	const entry: LiveRun = {
+		pid: undefined,
+		kill: () => {},
+		abortReason: null,
+		database,
+		lastActivityAt: Date.now(),
+		dir: '',
+		resultFile: ''
+	};
 	live.set(runId, entry);
 	// A settled run gets its hamster recap (ADR-0014) — fire-and-forget; a recap never fails a run.
 	const settled = (run: RunSummary | null): RunSummary | null => {
@@ -550,6 +565,10 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 		fs.mkdirSync(dir, { recursive: true });
 		const specFile = path.join(dir, 'spec.md');
 		const resultFile = path.join(dir, `run-${runId}.zsresult.json`);
+		// The idle watchdog reads these back: a cluster that has gone quiet is settled from its own
+		// result file (or its own verification), not left holding the only slot until the rope.
+		entry.dir = dir;
+		entry.resultFile = resultFile;
 		// The pinned graph (or the type's active one) rides as the run input's process contract —
 		// the work type's process graph is real, not decoration: edits reach the next run. A pending
 		// steering note rides after it, and is cleared only once the run has actually spawned.
@@ -581,7 +600,10 @@ async function execute(item: WorkItem, runId: number, deps: RunDeps): Promise<Ru
 					// here — not at compose time — is what makes "applies at the next run" honest.
 					clearSteeringById(item.id, database);
 				},
-				onStdout: (chunk) => emitRunLog(item.publicId, runId, chunk, logState)
+				onStdout: (chunk) => {
+					entry.lastActivityAt = Date.now();
+					emitRunLog(item.publicId, runId, chunk, logState);
+				}
 			}
 		);
 		const receipt = fs.existsSync(resultFile) ? parseReceipt(fs.readFileSync(resultFile, 'utf8')) : null;
@@ -634,4 +656,178 @@ export interface RunHandle {
 export function startZeroshotRun(item: WorkItem, deps: RunDeps = {}): RunHandle {
 	const run = startRun(item.id, deps.database ?? db());
 	return { run, done: execute(item, run.id, deps) };
+}
+
+// ——— The idle watchdog (2026-12-10) ———
+// Observed: run 35's cluster reported TASK_COMPLETED + a passing VALIDATION_RESULT at 3.5 minutes
+// (its own ledger, ~/.zeroshot/binary-wave-97.db), then went completely silent — no result file,
+// no exit — while the ledger row said "running" for another 45 minutes. The CLI is only expected to
+// exit; nothing here ever asked whether the cluster had finished. This is the fix: a run that has
+// produced no output for STALL_MS is settled from its own evidence, and its process is stopped, so
+// the slot frees in minutes instead of at the rope.
+
+/** How long a run may be silent before the watchdog settles it (a cluster's own steps are seconds apart). */
+export const STALL_MS = 5 * 60_000;
+
+/** A run the watchdog may settle: ledger id plus the facts it needs. */
+export interface StalledRun {
+	runId: number;
+	kill: () => void;
+	/** Settle the run with this outcome, exactly as the normal path would. */
+	settle: (outcome: RunOutcome) => RunSummary | null;
+}
+
+/** The verdict a finished-but-silent cluster left in its own ledger: done when it validated, else null. */
+export interface ClusterVerdict {
+	status: 'done' | 'failed';
+	summary: string | null;
+	error: string | null;
+	warning?: string;
+	runId: string | null;
+}
+
+/**
+ * Read a cluster's own ledger (~/.zeroshot/<clusterId>.db) for a terminal verdict:
+ * a VALIDATION_RESULT or TASK_COMPLETED is a pass; TASK_FAILED without one is a failure.
+ * Returns null when the file is missing, unreadable, or says nothing terminal yet.
+ */
+export function readClusterVerdict(clusterId: string, zeroshotDir?: string): ClusterVerdict | null {
+	if (!/^[^/\\]+$/.test(clusterId) || clusterId.includes('..')) return null;
+	const dir = zeroshotDir ?? path.join(os.homedir(), '.zeroshot');
+	const dbPath = path.join(dir, `${clusterId}.db`);
+	if (!fs.existsSync(dbPath)) return null;
+	try {
+		const ledger = new DatabaseSync(dbPath, { readOnly: true });
+		const rows = ledger
+			.prepare(
+				"SELECT topic, sender, content_text, timestamp FROM messages WHERE topic IN ('VALIDATION_RESULT','AGENT_LIFECYCLE','IMPLEMENTATION_READY') ORDER BY id"
+			)
+			.all() as Array<{ topic: string; sender: string; content_text: string; timestamp: number }>;
+		ledger.close();
+		const validation = rows.filter((r) => r.topic === 'VALIDATION_RESULT').at(-1);
+		const completed =
+			rows.filter((r) => r.topic === 'AGENT_LIFECYCLE' && /TASK_COMPLETED/.test(r.content_text)).length > 0;
+		const failed = rows.filter((r) => r.topic === 'AGENT_LIFECYCLE' && /TASK_FAILED/.test(r.content_text)).length > 0;
+		if (validation) {
+			const line = `Validation passed: ${String(validation.content_text).replace(/\s+/g, ' ').slice(0, 240)}`;
+			return {
+				status: 'done',
+				summary: line,
+				error: null,
+				warning:
+					'the cluster validated the work, then stopped reporting before writing its result file — settled from its own ledger (the worker went quiet; the run was stopped)',
+				runId: clusterId
+			};
+		}
+		if (completed) {
+			return {
+				status: 'done',
+				summary: 'The cluster reported completion in its own ledger.',
+				error: null,
+				warning: 'the cluster reported completion but wrote no result file — settled from its own ledger',
+				runId: clusterId
+			};
+		}
+		if (failed) {
+			const last = rows.filter((r) => r.topic === 'AGENT_LIFECYCLE').at(-1);
+			return {
+				status: 'failed',
+				summary: null,
+				error: `cluster reported TASK_FAILED: ${String(last?.content_text ?? '').slice(0, 200)}`,
+				runId: clusterId
+			};
+		}
+		return null;
+	} catch {
+		return null;
+	}
+}
+
+/** The newest zeroshot ledger written at or after `since` — how a silent run's cluster is found. */
+export function newestClusterSince(since: number, zeroshotDir?: string): string | null {
+	const dir = zeroshotDir ?? path.join(os.homedir(), '.zeroshot');
+	try {
+		let best: { id: string; m: number } | null = null;
+		for (const f of fs.readdirSync(dir)) {
+			if (!f.endsWith('.db') || f.includes('-shm') || f.includes('-wal')) continue;
+			const m = fs.statSync(path.join(dir, f)).mtimeMs;
+			if (m < since) continue;
+			if (!best || m > best.m) best = { id: f.slice(0, -3), m };
+		}
+		return best?.id ?? null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Settle every live run that has gone silent past `stallMs`, from its own evidence, and stop its
+ * process so the slot frees. Called from the processor's tick; returns how many were settled.
+ * Order of evidence: the result file the CLI was told to write, then the cluster's own ledger
+ * (a passing VALIDATION_RESULT or TASK_COMPLETED is a pass, TASK_FAILED is a failure), then a
+ * plain "stalled" failure that names the silence — never a silent hang.
+ */
+export function settleStalledRuns(
+	database: DatabaseSync = db(),
+	opts: { now?: number; stallMs?: number; zeroshotDir?: string } = {}
+): number {
+	const now = opts.now ?? Date.now();
+	const stallMs = opts.stallMs ?? STALL_MS;
+	let settled = 0;
+	for (const [runId, entry] of [...live.entries()]) {
+		if (now - entry.lastActivityAt < stallMs) continue;
+		const row = database
+			.prepare(
+				'SELECT r.startedAt, w.publicId, w.title FROM runs r JOIN work_items w ON w.id = r.workItemId WHERE r.id = ?'
+			)
+			.get(runId) as { startedAt?: string; publicId?: string; title?: string } | undefined;
+		const startedMs = row?.startedAt ? Date.parse(row.startedAt) : NaN;
+		let outcome: RunOutcome | null = null;
+		// (1) the result file the CLI was told to write — its own receipt, classified normally
+		if (entry.resultFile && fs.existsSync(entry.resultFile)) {
+			try {
+				const receipt = parseReceipt(fs.readFileSync(entry.resultFile, 'utf8'));
+				outcome = outcomeFromClassified(classifyRun(0, receipt, '', ''), receipt, '');
+			} catch {
+				/* fall through to the ledger */
+			}
+		}
+		// (2) the cluster's own ledger, found by "newest one written since this run started"
+		if (!outcome && Number.isFinite(startedMs)) {
+			const clusterId = newestClusterSince(startedMs - 60_000, opts.zeroshotDir);
+			const verdict = clusterId ? readClusterVerdict(clusterId, opts.zeroshotDir) : null;
+			if (verdict) {
+				outcome = {
+					status: verdict.status,
+					runId: verdict.runId,
+					receipt: verdict.error
+						? { error: verdict.error }
+						: { summary: verdict.summary, warning: verdict.warning, settledBy: 'idle-watchdog' }
+				};
+			}
+		}
+		// (3) nothing proves anything — say exactly that
+		if (!outcome) {
+			outcome = {
+				status: 'failed',
+				runId: null,
+				receipt: {
+					error: `stalled: no output from the cluster for ${Math.round(stallMs / 60_000)} min — stopped the run`
+				}
+			};
+		}
+		try {
+			entry.kill();
+		} catch {
+			/* already gone */
+		}
+		live.delete(runId);
+		try {
+			finishRun(runId, outcome, database);
+			settled++;
+		} catch {
+			/* the ledger refused — leave it to the next tick */
+		}
+	}
+	return settled;
 }
