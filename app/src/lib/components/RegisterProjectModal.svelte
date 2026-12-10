@@ -6,10 +6,13 @@
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
+	import FolderBrowser from '$lib/components/FolderBrowser.svelte';
 
 	// The one register form, shared by the projects page's + button and the intake page's header:
 	// a dialog over the app's own overlay shell (.ui-overlay / .ui-dialog). Escape and a backdrop
-	// click close it; the folder's Browse opens the OS picker and suggests the name.
+	// click close it; the folder's Browse opens the IN-APP folder browser (2026-12-10) — a listing
+	// rendered in this same window, so it appears with the first paint. It used to shell out to the
+	// OS dialog through PowerShell, which cost 4 s of cold start before the window even began.
 
 	let {
 		open,
@@ -25,26 +28,24 @@
 	let name = $state('');
 	let path = $state('');
 	let busy = $state(false);
-	let picking = $state(false);
+	/** The in-app folder browser is showing (Browse…). */
+	let browsing = $state(false);
 	let error = $state<string | null>(null);
 	let dialogEl = $state<HTMLElement | null>(null);
 
 	const canSubmit = $derived(name.trim().length > 0 && path.trim().length > 0 && !busy);
 
-	async function browse() {
-		picking = true;
+	/** Browse… → the in-app browser, starting at the folder already typed (or the workspace root). */
+	function browse() {
 		error = null;
-		try {
-			const { picked } = await api.pickFolder();
-			if (picked) {
-				path = picked;
-				if (!name.trim()) name = folderName(picked);
-			}
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			picking = false;
-		}
+		browsing = true;
+	}
+
+	/** The browser chose a folder: fill the path and suggest the name when it is still empty. */
+	function pickedFolder(picked: string) {
+		browsing = false;
+		path = picked;
+		if (!name.trim()) name = folderName(picked);
 	}
 
 	async function submit(e: SubmitEvent) {
@@ -113,16 +114,22 @@
 				<span class="ui-field-label">Folder</span>
 				<div class="register-folder">
 					<Input bind:value={path} required placeholder="E:/projects/data-monster" />
-					<Button variant="outline" type="button" disabled={picking || busy} onclick={browse}>
-						{picking ? 'Dialog open…' : 'Browse…'}
+					<Button variant="outline" type="button" disabled={busy || browsing} onclick={browse}>
+						{browsing ? 'Browsing…' : 'Browse…'}
 					</Button>
 				</div>
-				<span class="ui-help">
-					The folder the work runs in — it must exist on this machine. Browse opens your OS folder dialog.
-				</span>
-				{#if picking}
-					<span class="ui-help" role="status">
-						Your system's folder dialog is open — check the taskbar if you don't see it in front.
+				{#if browsing}
+					<div class="register-browser">
+						<FolderBrowser
+							open={browsing}
+							initial={path.trim()}
+							onpick={pickedFolder}
+							onclose={() => (browsing = false)}
+						/>
+					</div>
+				{:else}
+					<span class="ui-help">
+						The folder the work runs in — it must exist on this machine. Browse lists the folders right here.
 					</span>
 				{/if}
 			</label>
@@ -160,6 +167,9 @@
 	.register-folder :global(input) {
 		flex: 1;
 		min-width: 0;
+	}
+	.register-browser {
+		margin-top: 8px;
 	}
 	.register-actions {
 		display: flex;
