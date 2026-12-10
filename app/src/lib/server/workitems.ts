@@ -43,6 +43,34 @@ const str = (v: SQLOutputValue | undefined): string => String(v ?? '');
 const num = (v: SQLOutputValue | undefined): number => Number(v);
 const nullable = (v: SQLOutputValue | undefined): string | null => (v === null || v === undefined ? null : String(v));
 
+// ——— the session hand-off (2026-12-10): a done item gifts its conversation to the project ———
+// Wired at boot (hooks.server.ts) so this module never imports the pi runtime — the setRecapWriter
+// pattern. The writer forks the item's newest pi session file into pi's native per-project store;
+// this side records the fork path and stays idempotent (one hand-off per item, ever).
+let forkItemSession: ((publicId: string, title: string, projectPath: string) => string | null) | null = null;
+
+export function setSessionHandoffWriter(
+	fn: (publicId: string, title: string, projectPath: string) => string | null
+): void {
+	forkItemSession = fn;
+}
+
+/** Fork the item's conversation into the project's pi store when it lands done. Best-effort, never throws. */
+export function handOffItemSession(workItemId: number, database: DatabaseSync = db()): void {
+	try {
+		const row = database
+			.prepare('SELECT publicId, title, targetProject, handoffSessionFile FROM work_items WHERE id = ?')
+			.get(workItemId) as Row | undefined;
+		if (!row || row.handoffSessionFile !== null || !forkItemSession) return;
+		const projectPath = nullable(row.targetProject);
+		if (!projectPath) return;
+		const file = forkItemSession(str(row.publicId), str(row.title), projectPath);
+		if (file) database.prepare('UPDATE work_items SET handoffSessionFile = ? WHERE id = ?').run(file, workItemId);
+	} catch (e) {
+		console.warn('[monster.work] session hand-off failed (the item still closes):', e instanceof Error ? e.message : e);
+	}
+}
+
 /** Classifying this long with no proposal at all → attention (ADR-0010). */
 export const STALLED_CLASSIFY_MS = 5 * 60_000;
 
@@ -128,6 +156,8 @@ function toWorkItem(r: Row): WorkItem {
 		deliveryLevel: deliveryLevelOf(r.deliveryLevel),
 		deliverySet: num(r.deliverySet) === 1,
 		graphVersionId: r.graphVersionId === null || r.graphVersionId === undefined ? null : num(r.graphVersionId),
+		// Schema v10: the done gate's fork of this conversation into pi's native project store.
+		handoffSessionFile: nullable(r.handoffSessionFile),
 		lastRunNote: nullable(r.lastRunNote),
 		readAt: nullable(r.readAt),
 		recap: nullable(r.recap),
@@ -379,6 +409,7 @@ export function setDeliveryLevel(
 		if (item.status === 'review' && item.latestRun?.status === 'done' && level === 'leave-local') {
 			database.prepare(`UPDATE work_items SET status = 'done', lastRunNote = NULL WHERE id = ?`).run(item.id);
 			recordEvent(item.id, 'note', 'delivery set to leave-local — nothing leaves the machine', { database });
+			handOffItemSession(item.id, database);
 		}
 		database.exec('COMMIT');
 	} catch (e) {
@@ -643,6 +674,8 @@ export function finishRun(runId: number, outcome: RunOutcome, database: Database
 				});
 			} else if (outcome.status === 'done') {
 				recordEvent(workItemId, 'passed', summary ? `${label} passed — ${summary}` : `${label} passed`, { database });
+				// leave-local runs close the item without a gate — the hand-off fires here too.
+				handOffItemSession(workItemId, database);
 			} else if (outcome.status === 'review') {
 				recordEvent(
 					workItemId,

@@ -138,25 +138,35 @@
 					stroke-linejoin="round"
 					aria-hidden="true"
 				>
-					<rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" />
+					<rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect
+						width="7"
+						height="7"
+						x="14"
+						y="14"
+						rx="1"
+					/><rect width="7" height="7" x="3" y="14" rx="1" />
 				</svg>
 			{/snippet}
-			<table class="rail-table" aria-label="Board counts">
-				<tbody>
-					<tr>
-						<th scope="row"><a href={resolve('/inbox')}>Unread</a></th>
-						<!-- every count on the board is a plain mono number — none wears a filled badge;
-						     a zero count dims its whole row so the live facts keep the contrast -->
-						<td class:is-zero={counts.unread === 0}>{counts.unread}</td>
-					</tr>
-					{#each ROWS as r (r.tab)}
-						<tr class:is-active={active === r.tab} class:is-zero-row={r.value === 0}>
-							<th scope="row"><a href={resolve(`/inbox?tab=${r.tab}`)}>{r.label}</a></th>
-							<td class:is-zero={r.value === 0}>{r.value}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
+			<nav class="rail-counts" aria-label="Board counts">
+				<!-- every count is a plain mono chip beside its label — none wears a filled badge;
+				     a zero count dims its whole row so the live facts keep the contrast -->
+				<a class="rail-count-row" class:is-zero={counts.unread === 0} href={resolve('/inbox/new?tab=new')}>
+					<span class="rail-count-label">Unread</span>
+					<span class="rail-count-value">{counts.unread}</span>
+				</a>
+				{#each ROWS as r (r.tab)}
+					<a
+						class="rail-count-row"
+						class:is-active={active === r.tab}
+						class:is-zero={r.value === 0}
+						class:is-error={r.tab === 'errors' && r.value > 0}
+						href={resolve(`/inbox?tab=${r.tab}`)}
+					>
+						<span class="rail-count-label">{r.label}</span>
+						<span class="rail-count-value">{r.value}</span>
+					</a>
+				{/each}
+			</nav>
 		</Card>
 	{/if}
 
@@ -206,8 +216,24 @@
 			{@render shortcutsAccordion()}
 			<Accordion kicker="Composer keys">
 				{#snippet icon()}
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-						<path d="M10 8h.01" /><path d="M12 12h.01" /><path d="M14 8h.01" /><path d="M16 12h.01" /><path d="M18 8h.01" /><path d="M6 8h.01" /><path d="M7 16h10" /><path d="M8 12h.01" /><rect width="20" height="16" x="2" y="4" rx="2" />
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M10 8h.01" /><path d="M12 12h.01" /><path d="M14 8h.01" /><path d="M16 12h.01" /><path
+							d="M18 8h.01"
+						/><path d="M6 8h.01" /><path d="M7 16h10" /><path d="M8 12h.01" /><rect
+							width="20"
+							height="16"
+							x="2"
+							y="4"
+							rx="2"
+						/>
 					</svg>
 				{/snippet}
 				<table class="rail-table rail-keys" aria-label="Keyboard shortcuts">
@@ -270,7 +296,11 @@
 							<li>
 								<!-- the whole row is the link; a truncated title unfolds in place on hover or focus, and the
 								     title attribute carries the milestone's words (closure) -->
-								<a href={resolve(`/work/${ev.publicId}`)} class="rail-recent-row" title="{ev.title} — {feedHeadline(ev.kind, ev.text)}">
+								<a
+									href={resolve(`/work/${ev.publicId}`)}
+									class="rail-recent-row"
+									title="{ev.title} — {feedHeadline(ev.kind, ev.text)}"
+								>
 									<Badge variant="tag" tone={eventTone(ev.kind)}>{EVENT_LABEL[ev.kind] ?? ev.kind}</Badge>
 									<span class="rail-recent-text">{ev.title}</span>
 									<span class="ui-num">{timeAgo(ev.createdAt)}</span>

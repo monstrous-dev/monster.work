@@ -7,7 +7,7 @@ import { DELIVERY_LEVELS, ITEM_EVENT_KINDS, STATUSES } from '$lib/types';
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
 const deliveryList = DELIVERY_LEVELS.map((l) => `'${l}'`).join(', ');
@@ -251,6 +251,15 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
 		version: 9,
 		sql: `
 			ALTER TABLE projects ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
+		`
+	},
+	{
+		// The shared pi session store (2026-12-10): when a work item lands done, its conversation
+		// is forked into pi's native per-project store so a pi terminal's /resume in the project
+		// folder shows the context hand-off. The fork path is recorded once — idempotency mark.
+		version: 10,
+		sql: `
+			ALTER TABLE work_items ADD COLUMN handoffSessionFile TEXT;
 		`
 	}
 ];

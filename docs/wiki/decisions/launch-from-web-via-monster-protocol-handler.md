@@ -4,7 +4,7 @@ title: "Launch-from-web via monster:// protocol handler"
 description: The monster:// URL protocol (one-time `npm run install-launcher`) lets the Doorway's Launch button start the local app and always open the hosted UI — probe /healthz, start the server detached if down, pass the pairing token in the URL fragment so app.monster.work opens already paired.
 tags: [launch, protocol-handler, frontend, installer, adr, adr-0022, pairing]
 resource: app/scripts/launch.mjs
-timestamp: "2026-12-04T15:17:53.535Z"
+timestamp: "2026-12-10T11:12:41.705Z"
 ---
 
 # Launch-from-web via monster:// protocol handler

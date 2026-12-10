@@ -3,10 +3,12 @@
 	import { base } from '$app/paths';
 	import { ApiError, api, directStreamUrl, pairingToken } from '$lib/client/api';
 	import {
+		DIRECT_COMMAND_DEFS,
 		PI_NOT_AUTHENTICATED,
 		type ChatEvent,
 		type ChatMessage,
 		type ChatRole,
+		type DirectCommandDef,
 		type DirectSessionRow,
 		type RegisteredProject
 	} from '$lib/types';
@@ -28,6 +30,8 @@
 		id: number | null;
 		role: ChatRole;
 		content: string;
+		/** pi's native /command output (2026-12-10): a control frame, styled apart from model text. */
+		command?: string;
 	}
 	interface Chip {
 		key: string;
@@ -144,6 +148,17 @@
 					connected = false;
 				} else {
 					error = event.message;
+				}
+				break;
+			case 'command':
+				lines = [
+					...lines,
+					{ key: `cmd${crypto.randomUUID()}`, id: null, role: 'assistant', content: event.text, command: event.command }
+				];
+				status = null;
+				if (event.switched) {
+					// The row changed identity (new/resume/fork) — a reconnect replays the switched-to history.
+					connect();
 				}
 				break;
 			case 'done':
@@ -316,10 +331,63 @@
 	}
 
 	function key(e: KeyboardEvent) {
+		if (paletteOpen) {
+			// pi's completion UX: arrows pick, Enter/Tab completes into the composer, Esc dismisses
+			// until the query changes. A second Enter sends the completed command.
+			if (e.key === 'ArrowDown') {
+				e.preventDefault();
+				sel = paletteItems.length === 0 ? 0 : (sel + 1) % paletteItems.length;
+				return;
+			}
+			if (e.key === 'ArrowUp') {
+				e.preventDefault();
+				sel = paletteItems.length === 0 ? 0 : (sel - 1 + paletteItems.length) % paletteItems.length;
+				return;
+			}
+			if (e.key === 'Enter' || e.key === 'Tab') {
+				e.preventDefault();
+				const picked = paletteItems[Math.min(sel, paletteItems.length - 1)];
+				if (picked) completeCommand(picked);
+				return;
+			}
+			if (e.key === 'Escape') {
+				e.preventDefault();
+				dismissed = true;
+				return;
+			}
+		}
 		if (e.key === 'Enter' && !e.shiftKey) {
 			e.preventDefault();
 			void send();
 		}
+	}
+
+	// ——— the / command palette (2026-12-10): pi's commands surface as you type the slash ———
+	let dismissed = $state(false);
+	let sel = $state(0);
+
+	/** The palette shows only while the composer holds exactly a slash-query being typed —
+	    a bare "/" lists all of pi's commands. */
+	const paletteItems = $derived.by(() => {
+		if (!/^\/[a-zA-Z0-9_-]*$/.test(text)) return [];
+		const q = text.slice(1).toLowerCase();
+		return DIRECT_COMMAND_DEFS.filter((c) => c.name.startsWith(q));
+	});
+	const paletteOpen = $derived(!dismissed && paletteItems.length > 0);
+
+	$effect(() => {
+		// editing the query re-arms the palette after an Escape, and keeps the selection honest
+		void text;
+		dismissed = false;
+		if (sel >= paletteItems.length) sel = 0;
+	});
+
+	/** Complete the picked command into the composer: a trailing space invites the args. */
+	function completeCommand(c: DirectCommandDef) {
+		text = `/${c.name} `;
+		sel = 0;
+		taEl?.focus();
+		taEl?.setSelectionRange(text.length, text.length);
 	}
 
 	/** Put words in the composer and set the caret after them — the starters do it. */
@@ -467,8 +535,13 @@
 		{/if}
 
 		{#each lines as line (line.key)}
-			<div class="msg m-{line.role}">
-				{#if line.role === 'assistant'}
+			<div class="msg m-{line.command ? 'command' : line.role}">
+				{#if line.command}
+					<div class="msg-head">
+						<span class="msg-role mono">{line.command}</span>
+					</div>
+					<p class="msg-body mono">{line.content}</p>
+				{:else if line.role === 'assistant'}
 					<div class="msg-head">
 						<span class="msg-role">chief</span>
 					</div>
@@ -527,6 +600,27 @@
 	<PreviewStrip {project} {openedFiles} />
 
 	<form class="composer" onsubmit={send}>
+		{#if paletteOpen}
+			<!-- pi's commands surface as the slash is typed; Enter completes, a second Enter sends -->
+			<div class="cmd-palette" role="listbox" aria-label="pi commands">
+				{#each paletteItems as c, i (c.name)}
+					<button
+						type="button"
+						role="option"
+						aria-selected={i === sel}
+						class="cmd-item"
+						class:is-sel={i === sel}
+						onclick={() => completeCommand(c)}
+						onmouseenter={() => (sel = i)}
+					>
+						<span class="cmd-name mono">
+							/{c.name}{#if c.args}<span class="cmd-args">{c.args}</span>{/if}
+						</span>
+						<span class="cmd-desc">{c.description}</span>
+					</button>
+				{/each}
+			</div>
+		{/if}
 		<Textarea
 			variant="bare"
 			bind:ref={taEl}
@@ -594,6 +688,59 @@
 {/if}
 
 <style>
+	/* the / command palette (2026-12-10): floats above the composer while a slash-query is typed */
+	.cmd-palette {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: calc(100% + 6px);
+		display: flex;
+		flex-direction: column;
+		padding: 4px;
+		background: hsl(var(--card));
+		border: 1px solid hsl(var(--border));
+		border-radius: 10px;
+		box-shadow: 0 8px 24px hsl(240 6% 10% / 0.14);
+		z-index: 30;
+		overflow: hidden;
+	}
+
+	.cmd-item {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+		width: 100%;
+		text-align: left;
+		border: 0;
+		background: transparent;
+		padding: 7px 10px;
+		border-radius: 8px;
+		cursor: pointer;
+	}
+
+	.cmd-item.is-sel {
+		background: hsl(var(--muted) / 0.7);
+	}
+
+	.cmd-name {
+		font-size: 12.5px;
+		color: hsl(var(--foreground));
+		white-space: nowrap;
+	}
+
+	.cmd-args {
+		color: hsl(var(--muted-foreground));
+		margin-left: 6px;
+	}
+
+	.cmd-desc {
+		font-size: 12px;
+		color: hsl(var(--muted-foreground));
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
 	/* the arm gate floats mid-canvas: the one decision reads at eye level on the empty canvas */
 	.bench-arm {
 		flex: 1;

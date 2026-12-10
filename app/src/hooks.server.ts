@@ -4,8 +4,8 @@ import { closeDb, db, reconcileOrphanRuns } from '$lib/server/db';
 import { env } from '$lib/server/env';
 import { gateRequest, tokenFromQuery } from '$lib/server/gate';
 import { getPairingToken } from '$lib/server/pairing';
-import { disposeAllSessions } from '$lib/server/pi';
-import { disposeDirectSessions } from '$lib/server/direct';
+import { disposeAllSessions, forkItemSessionToProject } from '$lib/server/pi';
+import { disposeDirectSessions, migrateDirectSessionFiles } from '$lib/server/direct';
 import { publish } from '$lib/server/chat';
 import { publishHomeEvent } from '$lib/server/home';
 import { startProcessor, stopProcessor } from '$lib/server/processor';
@@ -13,6 +13,7 @@ import { seedDemo } from '$lib/server/seed-demo';
 import { writeRecapForRun } from '$lib/server/recap';
 import { resetWorkTypeChat } from '$lib/server/work-type-graphs';
 import { setRecapWriter, setRunEventSink, stopAllRuns } from '$lib/server/zeroshot';
+import { setSessionHandoffWriter } from '$lib/server/workitems';
 
 // ——— The W3 seam (ADR-0017): every browser-origin request is gated; same-origin local traffic is not ———
 // The rules live in gate.ts (pure, unit-tested); this hook maps decisions onto HTTP:
@@ -144,6 +145,12 @@ if (!building && !dev) {
 	if (!env.noDemo) seedDemo(database);
 	const orphans = reconcileOrphanRuns(database);
 	if (orphans > 0) console.warn(`[monster.work] ${orphans} run(s) were interrupted by a restart and have been failed.`);
+	// The shared pi session store (2026-12-10): legacy direct-session files move into pi's native
+	// per-project store once, on boot, before anything can open a session.
+	const migratedSessions = migrateDirectSessionFiles();
+	if (migratedSessions > 0) {
+		console.warn(`[monster.work] ${migratedSessions} direct session file(s) moved into pi's native session store.`);
+	}
 	// The background processor (ADR-0010): classify, queue, start one run at a time — unless the
 	// test seam MONSTER_NO_PROCESSOR keeps it off. It never starts a second run behind a gate.
 	startProcessor();
@@ -153,6 +160,11 @@ if (!building && !dev) {
 // A settled run gets its hamster recap (ADR-0014). Wired here, at module load, so zeroshot.ts
 // never imports the pi runtime; in tests the writer stays unset and runs simply get no recap.
 if (!building) setRecapWriter((runId, database) => writeRecapForRun(runId, database));
+
+// The session hand-off writer (2026-12-10): when a work item lands done, its conversation forks
+// into pi's native per-project store. Wired here so workitems.ts never imports the pi runtime —
+// same pattern as the recap writer above.
+if (!building) setSessionHandoffWriter(forkItemSessionToProject);
 
 // The workbench's run-event sink (spec §9): live stdout lines and settled outcome cards flow
 // into the item conversation, and the settle also lands on the home canvas. Wired at module

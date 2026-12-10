@@ -33,7 +33,11 @@ vi.mock('$lib/server/zeroshot', () => ({ stopAllRuns: () => 0, setRecapWriter: (
 vi.mock('$lib/server/processor', () => ({ startProcessor: () => {}, stopProcessor: () => {} }));
 vi.mock('$lib/server/recap', () => ({ writeRecapForRun: async () => null }));
 // The pi runtime is SDK glue with a half-second import; the hook only calls its teardown.
-vi.mock('$lib/server/pi', () => ({ disposeAllSessions: () => 0 }));
+vi.mock('$lib/server/pi', () => ({
+	disposeAllSessions: () => 0,
+	// the session hand-off writer is wired against this export at boot (hooks.server.ts)
+	forkItemSessionToProject: () => null
+}));
 vi.mock('$lib/server/env', () => ({
 	env: {
 		port: 47190,

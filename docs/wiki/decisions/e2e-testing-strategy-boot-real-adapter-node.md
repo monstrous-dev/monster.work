@@ -4,7 +4,7 @@ title: "E2E testing strategy: boot real adapter-node server in isolation"
 description: Adopted the `e2e-testing-patterns` skill as the project's standing E2E method. Tests build the real adapter-node output (`build/index.js`) and boot it directly 
 tags: [testing, e2e, architecture]
 resource: app/e2e/global-setup.ts
-timestamp: "2026-12-04T15:23:28.814Z"
+timestamp: "2026-12-10T11:12:41.705Z"
 ---
 
 # E2E testing strategy: boot real adapter-node server in isolation

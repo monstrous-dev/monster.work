@@ -3,6 +3,7 @@ type: Decision
 title: Idle watchdog in the processor tick settles silent runs from their own evidence
 description: "Added an idle watchdog (commit `b1209db`) rather than relying on process exit alone: it tracks last activity per run from stdout chunks, and after 5 minutes of "
 tags: [architecture, watchdog, monster.work]
+resource: app/src/lib/server/zeroshot.ts
 timestamp: "2026-12-10T08:54:56.099Z"
 ---
 

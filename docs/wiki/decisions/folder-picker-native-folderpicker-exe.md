@@ -3,6 +3,7 @@ type: Decision
 title: Folder picker uses a native compiled FolderPicker.exe, with PowerShell only as a last resort
 description: The New-project **Browse…** button calls `/api/projects/pick`. That endpoint launches a small native program built from `app/native/FolderPicker.cs`. The progra
 tags: [folder-picker, windows, native, projects]
+resource: app/native/FolderPicker.cs
 timestamp: "2026-12-10T10:18:11.835Z"
 ---
 

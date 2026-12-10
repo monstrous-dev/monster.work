@@ -546,8 +546,9 @@ export const api = {
 		post<DevServerState>('/api/devserver', { projectId, action: 'stop' }, opts),
 	readProjectDoc: (projectId: number, path: string, opts: RequestOptions = {}) => {
 		// The raw text comes back for the preview strip's renderer; the api wrapper expects JSON,
-		// so this one fetches itself.
-		return rawText(apiUrl(`/api/projects/${projectId}/docs?path=${encodeURIComponent(path)}`), opts);
+		// so this one fetches itself. rawText applies the API prefix itself — hand it a PATH, or
+		// the hosted SPA builds origin+origin (the 2026-12-10 doubled-origin bug).
+		return rawText(`/api/projects/${projectId}/docs?path=${encodeURIComponent(path)}`, opts);
 	},
 	updateProject: (id: number, body: { name?: string; devCommand?: string }, opts: RequestOptions = {}) =>
 		put<{ id: number; name: string; path: string; devCommand: string | null }>(`/api/projects/${id}`, body, opts),

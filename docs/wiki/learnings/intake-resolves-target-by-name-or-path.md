@@ -4,7 +4,7 @@ title: "Intake resolves targetProject by name or path"
 description: "findRegisteredProject (projects.ts) matches an intake target against the registry by separator-normalized NOCASE path first, then by exact NOCASE name; the registry's path is stored either way, so board scoping and a run's cwd see the same string."
 tags: [intake, projects, registry, gotcha]
 resource: app/src/lib/server/projects.ts
-timestamp: "2026-12-10T07:27:26.134Z"
+timestamp: "2026-12-10T11:12:41.705Z"
 ---
 
 # Intake resolves targetProject by name or path

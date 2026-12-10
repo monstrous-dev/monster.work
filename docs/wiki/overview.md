@@ -2,7 +2,7 @@
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-08T23:57:14.173Z"
+timestamp: "2026-12-10T11:12:41.705Z"
 ---
 
 # Overview
@@ -24,8 +24,8 @@ splits into three top-level pieces:
   wizard when the launcher is missing, and unpaired asks for the token `npm run token` prints.
   The site's Launch button and every launcher outcome open the hosted UI — never a local page.
   Key surfaces: intake → grill → work-item mailbox, per-item chat, a background processor
-  (classify → queue → run, gated by the `maxConcurrentRuns` setting — default 1 because a run owns the working tree, 1–4 in Settings → Runtime, enforced at every spawn path), approval/delivery gates, run ledger + recap (per-run token/cost telemetry, worker log tails and the zsresult receipt artifact served read-only from zeroshot's own records; the settlement contract classifies a verified-but-unsettleable run as pass-with-warning),
-  search, presence, tabbed settings (Connection/Checks/Runtime/Storage) with the system check
+  (classify → queue → run, gated by the `maxConcurrentRuns` setting — default 1 because a run owns the working tree, 1–4 in Settings → Runtime, enforced at every spawn path), approval/delivery gates, run ledger + recap — `/runs` is one line per run, a chevron opens each run's drawer (failure evidence, full reason, lazily fetched worker-log tail, zsresult receipt artifact served read-only from zeroshot's own records, link to the raw session transcript at `/session/<publicId>`, which renders the run's messages from zeroshot's message ledger as a chat window); the settlement contract classifies a verified-but-unsettleable run as pass-with-warning; when the app boots with clusters still running (they live on the server, so closing the app doesn't stop them) a reopen modal asks once — keep them or stop them via the graceful `zeroshot stop`,
+  search, presence, tabbed settings — now eight tabs including **Changelog** (every shipped version from `app/CHANGELOG.md`, parsed at build time) and the update story (hosted SPA: build-stamp toast "running old code — reload"; local server: opt-in check → apply flow in `updates.ts`) — with the system check
   (GET /api/capabilities) on Checks. **Work types** (`/work-types`, chief's archetype controls
   under their honest name) give each zeroshot profile a delivery default, auto-run, auto-confirm,
   a timeout rope in minutes (5–120; Feature 40, Chore 15) and a cluster-config override; `/runs`
@@ -35,7 +35,9 @@ splits into three top-level pieces:
   `run_status`/`run_logs`/`add_steering`/`serve_project`/`stop_project_server`), steering notes
   apply at the next run (zeroshot takes no stdin); direct arms a pi coding agent in the project
   folder (access knob: full/files/off); a per-project dev-server chip starts/stops the project's
-  dev command (servers run until explicitly stopped). Execution ships one bundled zeroshot
+  dev command (servers run until explicitly stopped). The `/projects` registry gates intake
+  (register-before-work) and its New-project **Browse…** opens the native Windows folder dialog
+  via a compiled `FolderPicker.exe`. Execution ships one bundled zeroshot
   cluster config per work type
   (`app/src/lib/server/profiles/{bugfix,feature,chore}.json`) so classifier choices actually run;
   `app/scripts/install-launcher.mjs` + `launch.mjs` register the `monster://` protocol so the

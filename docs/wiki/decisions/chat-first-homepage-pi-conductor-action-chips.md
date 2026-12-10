@@ -5,7 +5,7 @@ description: "Built 2026-12-03: the monster.work homepage (`/`) is now a **chat-
 tags: [monster.work, pi, chat, architecture, homepage]
 resource: app/src/lib/server/home-tools.ts
 status: accepted
-timestamp: "2026-12-06T09:02:33.455Z"
+timestamp: "2026-12-10T11:12:41.705Z"
 ---
 
 # Chat-first homepage: pi conductor with six ledger tools and action chips

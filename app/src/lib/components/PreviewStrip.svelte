@@ -4,6 +4,7 @@
 	import { base } from '$app/paths';
 	import type { DevServerState, RegisteredProject } from '$lib/types';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Icon from '$lib/components/ui/Icon.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 
 	// The preview strip (the workbench spec §11.4): the session's results, one tab each — a
@@ -47,7 +48,8 @@
 	const tabs = $derived.by(() => {
 		const out: Tab[] = [];
 		if (latestPath) out.push({ key: `latest:${latestPath}`, label: 'latest', path: latestPath, kind: 'latest' });
-		for (const f of openedFiles) out.push({ key: `file:${f}`, label: f.split(/[\\/]/).pop() ?? f, path: f, kind: 'file' });
+		for (const f of openedFiles)
+			out.push({ key: `file:${f}`, label: f.split(/[\\/]/).pop() ?? f, path: f, kind: 'file' });
 		return out;
 	});
 
@@ -165,7 +167,9 @@
 						class:is-active={active?.key === t.key}
 						onclick={() => (activeKey = t.key)}
 					>
-						{#if t.kind === 'latest'}📄{:else}📝{/if}
+						<!-- lucide file-text (the pinned deliverable) / file (an opened file) — the
+						     app's icon convention: path data inlined in ui/Icon.svelte -->
+						<Icon name={t.kind === 'latest' ? 'file-text' : 'file'} size={12} />
 						{t.label}
 					</button>
 				{/each}
@@ -173,13 +177,18 @@
 				<div class="strip-server">
 					{#if !server || server.status === 'stopped'}
 						<Button size="sm" variant="outline" type="button" onclick={start} disabled={busyServer}>
-							▶ run {project.name}
+							<Icon name="play" size={11} /> run {project.name}
 						</Button>
 					{:else if server.status === 'starting'}
 						<span class="strip-server-state"><Spinner label="server starting" /> starting…</span>
 					{:else if server.status === 'running'}
-						<span class="strip-server-state is-up">▶ {server.port ? `127.0.0.1:${server.port}` : server.url}</span>
-						<Button size="sm" type="button" onclick={openServerTab}>Open ↗</Button>
+						<span class="strip-server-state is-up">
+							<Icon name="play" size={11} />
+							{server.port ? `127.0.0.1:${server.port}` : server.url}
+						</span>
+						<Button size="sm" type="button" onclick={openServerTab}>
+							<Icon name="external-link" size={11} /> Open
+						</Button>
 						<Button size="sm" variant="outline" type="button" onclick={stop} disabled={busyServer}>Stop</Button>
 					{:else}
 						<span class="strip-server-state is-failed">failed</span>
@@ -242,10 +251,15 @@
 		flex-wrap: wrap;
 	}
 	.strip-tab {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 		border: 1px solid hsl(var(--border));
 		background: hsl(var(--muted) / 0.4);
 		border-radius: 999px;
 		padding: 3px 10px;
+		/* a file name is code: the mono face is what makes a pill read as a file, not a filter */
+		font-family: var(--font-mono);
 		font-size: 12px;
 		color: hsl(var(--muted-foreground));
 		cursor: pointer;

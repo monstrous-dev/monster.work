@@ -155,6 +155,8 @@ export interface WorkItem {
 	deliverySet: boolean;
 	/** The graph version the item was pinned to at queue time (schema v7); null = follow the type's active graph. */
 	graphVersionId: number | null;
+	/** Schema v10 — the fork of this item's conversation in pi's native project store, written once at the done gate. */
+	handoffSessionFile: string | null;
 	blockedBy: string[];
 	createdAt: string;
 	updatedAt: string;
@@ -607,7 +609,8 @@ export type ChatEvent =
 	| { type: 'error'; message: string; code?: string }
 	| { type: 'done'; aborted: boolean }
 	| { type: 'run'; run: RunSummary }
-	| { type: 'run-log'; runId: number; line: string };
+	| { type: 'run-log'; runId: number; line: string }
+	| { type: 'command'; command: string; text: string; switched?: boolean };
 
 /** pi's credential state under ~/.monster.work — what /settings and the stream's error banner show. */
 export interface PiStatus {
@@ -664,3 +667,25 @@ export interface RunLogTailPayload {
 	lines: string[];
 	truncated: boolean;
 }
+
+// ——— pi's native slash commands in direct mode (2026-12-10) ———
+// The client-side command palette reads this list; direct-commands.ts renders /help from it.
+// Client-safe on purpose: pure data, no server imports (pi.ts pulls in the whole SDK).
+
+export interface DirectCommandDef {
+	name: string;
+	/** The argument hint the palette shows, when the command takes one. */
+	args?: string;
+	description: string;
+}
+
+export const DIRECT_COMMAND_DEFS: readonly DirectCommandDef[] = [
+	{ name: 'new', description: 'start a fresh conversation (the old one stays resumable with /resume)' },
+	{ name: 'resume', args: '[n | id]', description: 'list recent sessions of this project, or switch to one' },
+	{ name: 'fork', description: 'branch the current conversation into a new session' },
+	{ name: 'rename', args: '<name>', description: "set this session's display name (what /resume shows)" },
+	{ name: 'model', args: '[query]', description: 'list available models, or switch to one' },
+	{ name: 'compact', description: 'summarize the context so far to free the window' },
+	{ name: 'thinking', args: '<level>', description: 'reasoning level: off, minimal, low, medium, high, xhigh, max' },
+	{ name: 'help', description: 'this list' }
+];

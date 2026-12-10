@@ -4,6 +4,38 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.6.2] - 2026-12-10
+
+### Added
+
+- **Shared pi session store** (spec 2026-12-10): direct sessions now live in pi's native
+  per-project store (`~/.pi/agent/sessions/--<encoded cwd>--/`), so `/resume` in any pi terminal
+  in a project folder lists monster.work sessions — and the app lists terminal-created ones
+  (`GET /api/projects/<id>/sessions`, labeled app / handoff / terminal). One-time migration moves
+  legacy direct-session files on the next server boot; a done item forks its conversation into
+  the project store as a named hand-off (schema v10).
+- **pi's native slash commands in direct mode**: `/new /resume /fork /rename /model /compact
+  /thinking /help` work in the workbench chat, mapped onto the SDK calls pi's TUI would make.
+  Typing `/` in the composer opens a command palette (↑/↓ pick, Enter completes, Esc dismisses);
+  unknown `/word`s fall through to the model, and the project's own `.pi` prompt templates now
+  expand in direct mode.
+- **One-writer rule**: a pi terminal writing to a session the app knows makes the app reopen
+  fresh (with a visible note) instead of silently branching the transcript.
+
+### Changed
+
+- **Board card**: each count sits in a mono chip beside its label instead of pinned to the far
+  edge of the card; live errors get a destructive tint, zero rows dim whole.
+- **File pills** above the composer use the mono face and lucide icons (file / file-text, play,
+  external-link) instead of emoji glyphs.
+
+### Fixed
+
+- **Doubled-origin fetch**: opening a preview doc on the hosted SPA built `origin + origin +
+  /api/…` ("Failed to parse URL") — `readProjectDoc` prefixed the API origin twice.
+- **Chief pill contrast**: the role pill's text is white on ink (light theme) and ink on paper
+  (dark theme), stated literally so it cannot regress via variable drift.
+
 ## [0.6.1] - 2026-12-10
 
 ### Changed

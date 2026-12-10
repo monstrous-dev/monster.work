@@ -2360,8 +2360,14 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .m-assistant .msg-role {
-	/* the Chief speaks in ink: the black pill with white text mirrors the primary buttons */
+	/* the Chief speaks in ink: the black pill with white text mirrors the primary buttons.
+	   White is stated literally — the muted var lost a contrast fight here once and the pill
+	   went dark-on-dark (2026-12-10). Dark mode's pill is paper, so ink comes back there. */
 	background: hsl(var(--primary));
+	color: hsl(0 0% 100%);
+}
+
+html[data-theme='dark'] .m-assistant .msg-role {
 	color: hsl(var(--primary-foreground));
 }
 
@@ -2374,6 +2380,22 @@ details.dep > summary::-webkit-details-marker {
 	border-radius: 0;
 	background: transparent;
 	width: 100%;
+}
+
+.m-command {
+	/* pi's native /command output (2026-12-10): a control frame, not a speaker — the mono body
+	   and the quiet pill say "the harness answered", and no bubble competes with the turns */
+	align-self: flex-start;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	width: 100%;
+}
+
+.m-command .msg-body {
+	white-space: pre-wrap;
+	color: hsl(var(--muted-foreground));
+	font-size: 12.5px;
 }
 
 /* the turn's header row: the role label at the left, the copy affordance at the right; 6px to the body */
@@ -2652,6 +2674,7 @@ details.dep > summary::-webkit-details-marker {
    One line of text: 4 + 44 + 32 + 4 = 84px. The work-item conversation wears it plain; the home
    adds the two tool buttons. */
 .composer {
+	position: relative;
 	display: grid;
 	gap: 0;
 	padding: 4px;
@@ -3643,6 +3666,62 @@ details.dep > summary::-webkit-details-marker {
 
 .rail-table td.is-zero {
 	color: hsl(var(--muted-foreground));
+}
+
+/* the board counts (2026-12-10): the figure sits WITH its label — a number pinned to the far
+   edge of a wide card made the eye travel a full row per fact. The chip is the figure's home;
+   the row is the link; a zero dims its row; live errors get the destructive tint. */
+.rail-counts {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+}
+
+.rail-count-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 27px;
+	border-bottom: 1px solid hsl(var(--border));
+	font-size: 13px;
+	color: hsl(var(--muted-foreground));
+	text-decoration: none;
+}
+
+.rail-count-row:last-child {
+	border-bottom: 0;
+}
+
+.rail-count-row.is-active {
+	color: hsl(var(--foreground));
+	font-weight: 500;
+}
+
+.rail-count-row.is-zero {
+	color: hsl(var(--muted-foreground));
+	opacity: 0.55;
+}
+
+.rail-count-value {
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+	font-size: 11.5px;
+	line-height: 1;
+	padding: 3px 8px;
+	border-radius: 999px;
+	background: hsl(var(--muted) / 0.6);
+	color: hsl(var(--foreground));
+}
+
+.rail-count-row.is-zero .rail-count-value {
+	color: hsl(var(--muted-foreground));
+	background: hsl(var(--muted) / 0.35);
+}
+
+.rail-count-row.is-error .rail-count-value {
+	color: hsl(var(--destructive));
+	background: hsl(var(--destructive) / 0.1);
 }
 
 /* a zero row recedes whole: its label dims with its number, so the live facts

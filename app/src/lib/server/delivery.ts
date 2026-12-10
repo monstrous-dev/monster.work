@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { db } from '$lib/server/db';
 import { recordEvent } from '$lib/server/events';
-import { getWorkItemByPublicId, setItemStatus, setLastRunNote } from '$lib/server/workitems';
+import { getWorkItemByPublicId, handOffItemSession, setItemStatus, setLastRunNote } from '$lib/server/workitems';
 import type { DeliveryLevel, DeliveryResult, WorkItemWithRun } from '$lib/types';
 
 // ——— The delivery gate (ADR-0008, thin) ———
@@ -145,6 +145,8 @@ export async function approveItem(
 		setItemStatus(item.id, 'done', database);
 		setLastRunNote(item.id, delivery.stub ? `${GATE_PREFIX} ${delivery.summary}` : null, database);
 		recordEvent(item.id, 'note', `approved — ${delivery.summary}`, { database });
+		// The done gate's gift: the item's conversation lands in pi's native project store (2026-12-10).
+		handOffItemSession(item.id, database);
 		database.exec('COMMIT');
 	} catch (e) {
 		database.exec('ROLLBACK');

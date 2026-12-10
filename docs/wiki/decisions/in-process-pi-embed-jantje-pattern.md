@@ -4,7 +4,7 @@ title: In-process pi embed (Jantje pattern) for backend intelligence
 description: "ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\.dev-patterns\pi-dev-in-process-ag"
 tags: [pi, architecture, jantje, adr-0020]
 resource: app/src/lib/server/pi.ts
-timestamp: "2026-12-06T09:02:33.455Z"
+timestamp: "2026-12-10T11:12:41.705Z"
 ---
 
 # In-process pi embed (Jantje pattern) for backend intelligence

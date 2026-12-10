@@ -4,7 +4,7 @@ title: Direct | managed work-session modes with managed as default
 description: The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools (run observation, steering, preview chips — 14 custom tools total); mid-run user messages land as steering notes applied at the next run. **Direct** is a real pi coding agent in the project folder, armed explicitly per project.
 tags: [ux, sessions]
 resource: app/src/lib/server/direct.ts
-timestamp: "2026-12-08T12:01:05.823Z"
+timestamp: "2026-12-10T11:12:41.705Z"
 ---
 
 # Direct | managed work-session modes with managed as default

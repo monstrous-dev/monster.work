@@ -150,8 +150,15 @@ export interface TurnResult {
  * Subscribe BEFORE prompting (pi's documented contract — a subscriber attached later misses the
  * first deltas). The prompt promise is drained alongside the queue: when it settles the queue
  * closes and the loop ends, so `agent_settled` (run truly over) always precedes the return.
+ *
+ * expandPromptTemplates stays false by default (chat text is the person's literal words); direct
+ * mode opts in so pi's native prompt templates answer to /name before the model sees the text.
  */
-export async function* runTurn(session: PiSessionLike, text: string): AsyncGenerator<TurnEvent, TurnResult> {
+export async function* runTurn(
+	session: PiSessionLike,
+	text: string,
+	opts: { expandPromptTemplates?: boolean } = {}
+): AsyncGenerator<TurnEvent, TurnResult> {
 	const queue = new EventQueue<TurnEvent>();
 	let aborted = false;
 	let failure: string | undefined;
@@ -184,7 +191,8 @@ export async function* runTurn(session: PiSessionLike, text: string): AsyncGener
 		const assistantBefore = session.messages.length;
 		// expandPromptTemplates: false — chat text is the person's literal words; a line starting
 		// with "/" must not be swallowed as a slash command or expanded as a prompt template.
-		const settled = session.prompt(text, { expandPromptTemplates: false }).then(
+		// Direct mode overrides this (direct-commands.ts has first claim on /commands).
+		const settled = session.prompt(text, { expandPromptTemplates: opts.expandPromptTemplates === true }).then(
 			() => undefined,
 			(e: unknown) => (e instanceof Error ? e.message : String(e))
 		);

@@ -5,7 +5,7 @@ description: "**Decision (accepted, 2026-12-08).** One canvas, two brains, a swi
 tags: [workbench, direct-mode, managed, steering, preview, adr]
 status: accepted
 resource: app/src/lib/server/direct.ts
-timestamp: "2026-12-08T14:30:00.000Z"
+timestamp: "2026-12-10T11:12:41.705Z"
 ---
 
 # Direct | managed work sessions: the main chat becomes a two-brain workbench

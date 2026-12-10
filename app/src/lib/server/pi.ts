@@ -283,6 +283,8 @@ async function buildSession(input: {
 	/** Explicit tool allowlist — wins over `noTools` (the SDK applies it directly). Direct sessions name the builtins they get. */
 	tools?: string[];
 	customTools?: ToolDefinition[];
+	/** Discover the cwd's own prompt templates (direct mode: the project's `.pi` templates answer to /name). */
+	promptTemplates?: boolean;
 }): Promise<AgentSession> {
 	const p = piPaths(input.home);
 	const settings = loadSettingsSeed(input.home);
@@ -304,7 +306,7 @@ async function buildSession(input: {
 		appendSystemPrompt: [],
 		noExtensions: true,
 		noSkills: true,
-		noPromptTemplates: true,
+		noPromptTemplates: input.promptTemplates !== true,
 		noThemes: true,
 		noContextFiles: true
 	});
@@ -474,6 +476,11 @@ export interface DirectSession {
  * named session (resumed on reopen — context survives idle disposal and restarts). This is the
  * factory's first caller whose cwd is NOT app-owned — the whole point of direct mode — so
  * `defaultProjectTrust: 'always'` in buildSession is what makes it boot without a trust prompt.
+ *
+ * Session storage is pi's NATIVE per-cwd store (`~/.pi/agent/sessions/--<encoded project>--`),
+ * deliberately shared with terminal pi clients per the 2026-12-10 decision (it narrows ADR-0020's
+ * isolation): `/resume` in a pi terminal in the project folder lists these sessions, and the app
+ * reads the same store back (session-store.ts). Auth/models stay app-owned under pi-agent/.
  */
 export async function createDirectSession(
 	projectPath: string,
@@ -481,19 +488,68 @@ export async function createDirectSession(
 	access: 'full' | 'files',
 	home: string = env.home
 ): Promise<DirectSession> {
-	const sessionDir = path.join(home, 'direct-sessions');
-	fs.mkdirSync(sessionDir, { recursive: true });
-	const manager = sessionFile
-		? SessionManager.open(sessionFile, sessionDir, projectPath)
-		: SessionManager.create(projectPath, sessionDir);
+	// No custom session dir: the SDK's default is the native per-cwd store — that placement is
+	// the feature. open() reads the header's cwd; create() writes the file there on first turn.
+	const manager = sessionFile ? SessionManager.open(sessionFile) : SessionManager.create(projectPath);
 	const session = await buildSession({
 		cwd: projectPath,
 		home,
 		systemPrompt: directPrompt(projectPath),
 		sessionManager: manager,
-		tools: [...DIRECT_TOOLS[access]]
+		tools: [...DIRECT_TOOLS[access]],
+		promptTemplates: true
 	});
 	return { session, manager };
+}
+
+/**
+ * The newest pi session file of a work item's conversation (the per-item chat lives under
+ * pi-sessions/<publicId>/). Null when the item was never chatted with — nothing to hand off.
+ */
+export function itemSessionFile(publicId: string, home: string = env.home): string | null {
+	const dir = path.join(piPaths(home).sessionsDir, publicId);
+	try {
+		const files = fs
+			.readdirSync(dir)
+			.filter((f) => f.endsWith('.jsonl'))
+			.map((f) => ({ path: path.join(dir, f), mtime: fs.statSync(path.join(dir, f)).mtimeMs }))
+			.sort((a, b) => b.mtime - a.mtime);
+		return files[0]?.path ?? null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Fork a work item's conversation into the project's native pi session store — the hand-off the
+ * done gate gives a pi terminal: /resume in the project folder shows `monster.work — <title>`
+ * with the full context. A fork, not a move: the item's own file stays the app's source of truth,
+ * and continuing the fork in a terminal does not write back. Never throws — an approval must not
+ * fail because a gift could not be wrapped. Returns the fork path (null = not created).
+ */
+export function forkItemSessionToProject(
+	publicId: string,
+	title: string,
+	projectPath: string,
+	sessionDir?: string,
+	home: string = env.home
+): string | null {
+	try {
+		const source = itemSessionFile(publicId, home);
+		if (!source) return null;
+		const manager = sessionDir
+			? SessionManager.forkFrom(source, projectPath, sessionDir)
+			: SessionManager.forkFrom(source, projectPath);
+		const file = manager.getSessionFile();
+		if (file) manager.appendSessionInfo(`monster.work — ${title}`);
+		return file ?? null;
+	} catch (e) {
+		console.warn(
+			`[monster.work] session hand-off for ${publicId} failed (the item still closes):`,
+			e instanceof Error ? e.message : e
+		);
+		return null;
+	}
 }
 
 /** One persistent conductor session: fresh (a blank chat) by default, or a pinned file on resume. */

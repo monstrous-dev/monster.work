@@ -41,6 +41,8 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	const body: unknown = await request.json().catch(() => undefined);
 	const outcome: DirectSendOutcome = await sendDirectMessage(params.key, body, {
 		getSession: (r) => acquireDirectSession(r, level === 'full' ? 'full' : 'files'),
+		// The full pi session for pi's native /commands — /model /compact /thinking act on it.
+		getFullSession: (r) => acquireDirectSession(r, level === 'full' ? 'full' : 'files'),
 		releaseSession: releaseDirectSession,
 		isReady: () => piReady(),
 		notAuthenticatedMessage: notAuthenticatedMessage()

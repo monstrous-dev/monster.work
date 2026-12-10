@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
-import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import { SessionManager, type AgentSession } from '@earendil-works/pi-coding-agent';
 import { db } from '$lib/server/db';
 import { getDirectAccess } from '$lib/server/access';
 import { ChatError, ChatMessageInput, EventQueue, runTurn, sseResponse, type PiSessionLike } from '$lib/server/chat';
+import { handleDirectCommand } from '$lib/server/direct-commands';
 import { env } from '$lib/server/env';
 import { createDirectSession } from '$lib/server/pi';
 import { describeZodIssues } from '$lib/server/validation';
@@ -103,8 +106,21 @@ export function renameDirectSession(
 }
 
 export function deleteDirectSessionRow(key: string, database: DatabaseSync = db()): boolean {
+	const row = getDirectSessionRow(key, database);
 	const r = database.prepare('DELETE FROM direct_sessions WHERE key = ?').run(key);
-	return Number(r.changes) > 0;
+	if (Number(r.changes) === 0) return false;
+	// The session file is monster.work's own (now inside pi's native store): deleting the row
+	// deletes the transcript with it. A missing file is fine — a fresh row never turned.
+	releaseDirectSession(key);
+	lastKnownWrite.delete(key);
+	if (row?.sessionFile) {
+		try {
+			fs.rmSync(row.sessionFile, { force: true });
+		} catch {
+			/* a file locked by another process is dropped; the row is gone either way */
+		}
+	}
+	return true;
 }
 
 function touchDirectSession(key: string, database: DatabaseSync): void {
@@ -115,9 +131,66 @@ function setDirectSessionFile(key: string, file: string, database: DatabaseSync)
 	database.prepare('UPDATE direct_sessions SET sessionFile = ? WHERE key = ?').run(file, key);
 }
 
+// ——— one-time migration: legacy direct-sessions files into pi's native store ———
+
+const MIGRATION_KEY = 'direct_session_migration';
+
+/** Last-modified time of a file, 0 when it does not exist (yet) — the one-writer heartbeat reads it. */
+function statMtime(file: string): number {
+	try {
+		return fs.statSync(file).mtimeMs;
+	} catch {
+		return 0;
+	}
+}
+
+/**
+ * Copy every legacy direct-session file (`~/.monster.work/direct-sessions`) into pi's native
+ * per-cwd store for its project, via forkFrom — pi rewrites the header, the row is re-pointed,
+ * and the fork is named `monster.work — <title>` so the terminal picker shows the origin.
+ * Copy, never move: the legacy dir is left untouched for cheap rollback. Runs once, on boot;
+ * a project that no longer resolves is skipped and its file stays where it is.
+ */
+export function migrateDirectSessionFiles(
+	home: string = env.home,
+	database: DatabaseSync = db(),
+	/** Test seam: where forks land. Omitted = pi's native per-cwd store. */
+	sessionDirFor?: (projectPath: string) => string
+): number {
+	const done = database.prepare('SELECT value FROM settings WHERE key = ?').get(MIGRATION_KEY) as
+		{ value: string } | undefined;
+	if (done) return 0;
+	const legacyDir = path.join(home, 'direct-sessions');
+	let migrated = 0;
+	for (const row of (database.prepare('SELECT * FROM direct_sessions').all() as Row[]).map(toSessionRow)) {
+		if (!row.sessionFile || !row.sessionFile.startsWith(legacyDir + path.sep)) continue;
+		const projectPath = getProjectPath(row.projectId, database);
+		if (!projectPath) continue;
+		try {
+			const fork = sessionDirFor
+				? SessionManager.forkFrom(row.sessionFile, projectPath, sessionDirFor(projectPath))
+				: SessionManager.forkFrom(row.sessionFile, projectPath);
+			const file = fork.getSessionFile();
+			if (!file) continue;
+			fork.appendSessionInfo(`monster.work — ${row.title}`);
+			setDirectSessionFile(row.key, file, database);
+			migrated++;
+		} catch (e) {
+			console.warn(`[monster.work] session migration skipped for "${row.title}":`, e instanceof Error ? e.message : e);
+		}
+	}
+	database
+		.prepare(
+			`INSERT INTO settings (key, value) VALUES (?, ?)
+		 ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+		)
+		.run(MIGRATION_KEY, 'v1');
+	return migrated;
+}
+
 // ——— project_events rows: the direct work's ledger ———
 
-export type ProjectEventKind = 'turn' | 'tool' | 'server' | 'session';
+export type ProjectEventKind = 'turn' | 'tool' | 'server' | 'session' | 'command';
 
 export interface ProjectEvent {
 	id: number;
@@ -210,6 +283,22 @@ interface LiveSession {
 const live = new Map<string, LiveSession>();
 
 /**
+ * The app's last-known write time per session key — the one-writer heartbeat (spec §5). Sessions
+ * are held only for the length of a turn, so every acquire opens the file fresh; this map is what
+ * makes an EXTERNAL write (a pi terminal resuming the same file) visible: mtime past the baseline
+ * means someone else wrote here, and the recent window warns instead of silently branching.
+ */
+const lastKnownWrite = new Map<string, number>();
+
+const RECENT_EXTERNAL_MS = 2 * 60_000;
+
+function noteAppWrite(key: string, file: string | null): void {
+	if (!file) return;
+	const mtime = statMtime(file);
+	if (mtime > 0) lastKnownWrite.set(key, mtime);
+}
+
+/**
  * Open (or reuse) the pi session for a direct session row. The first turn of a fresh session
  * records the session file on the row — that is what a later restart resumes.
  */
@@ -220,14 +309,29 @@ export async function acquireDirectSession(
 	database: DatabaseSync = db()
 ): Promise<AgentSession> {
 	const cached = live.get(row.key);
-	if (cached) return cached.session;
+	if (cached) {
+		// Held only mid-turn (the 409 gate keeps others out) — reuse it.
+		return cached.session;
+	}
 	const projectPath = getProjectPath(row.projectId, database);
 	if (!projectPath) throw new ChatError(404, 'the project for this session no longer exists');
 	const hidden = database.prepare('SELECT hidden FROM projects WHERE id = ?').get(row.projectId) as
-		| { hidden: number }
-		| undefined;
+		{ hidden: number } | undefined;
 	if (hidden && Number(hidden.hidden) === 1) {
 		throw new ChatError(403, 'the demo project is hidden — show it again in Settings → Demo');
+	}
+	// One-writer rule: the file moved past what the app last wrote — someone resumed it elsewhere
+	// (a pi terminal). The fresh open below picks those turns up (SessionManager.open re-reads);
+	// the recent window says so out loud instead of silently continuing from two histories.
+	const known = lastKnownWrite.get(row.key);
+	if (row.sessionFile && known !== undefined && statMtime(row.sessionFile) > known) {
+		if (Date.now() - statMtime(row.sessionFile) < RECENT_EXTERNAL_MS) {
+			publish(row.key, {
+				type: 'status',
+				text: 'reopened — the session file changed on disk (continued elsewhere?)'
+			});
+		}
+		lastKnownWrite.delete(row.key);
 	}
 	const { session, manager } = await createDirectSession(projectPath, row.sessionFile, access, home);
 	const file = manager.getSessionFile() || row.sessionFile;
@@ -299,6 +403,8 @@ export interface DirectDeps {
 	database?: DatabaseSync;
 	/** The row's session, created or reused; throws ChatError when pi has no credentials. */
 	getSession: (row: DirectSessionRow) => Promise<PiSessionLike>;
+	/** The same session, typed rich — pi's /commands (/model /compact /thinking) need the SDK surface. */
+	getFullSession?: (row: DirectSessionRow) => Promise<AgentSession>;
 	releaseSession: (key: string) => void;
 	isReady: () => Promise<boolean>;
 	notAuthenticatedMessage: string;
@@ -307,8 +413,46 @@ export interface DirectDeps {
 }
 
 export type DirectSendOutcome =
-	{ ok: true; message: ChatMessage } | { ok: false; status: number; error: string; code?: string };
+	| { ok: true; message: ChatMessage; command?: { text: string; switched?: boolean } }
+	| { ok: false; status: number; error: string; code?: string };
 
+/**
+ * Build the command context from the registry's own pieces and run pi's /command table.
+ * Null = not a table command (falls through to a normal turn, prompt templates expanded).
+ */
+async function dispatchDirectCommand(
+	key: string,
+	row: DirectSessionRow,
+	text: string,
+	deps: DirectDeps,
+	database: DatabaseSync
+): Promise<{ text: string; switched?: boolean } | null> {
+	const projectPath = getProjectPath(row.projectId, database);
+	if (!projectPath) return null;
+	return handleDirectCommand(text, {
+		row,
+		projectPath,
+		home: env.home,
+		database,
+		getSession: async () => {
+			const held = live.get(key)?.session;
+			if (held) return held;
+			if (deps.getFullSession) return deps.getFullSession(row);
+			return (await deps.getSession(row)) as AgentSession;
+		},
+		release: () => releaseDirectSession(key),
+		setRowFile: (file) => {
+			if (file) {
+				setDirectSessionFile(row.key, file, database);
+			} else {
+				// /new: the next send materializes a fresh file in the native store.
+				database.prepare('UPDATE direct_sessions SET sessionFile = NULL WHERE key = ?').run(row.key);
+			}
+			lastKnownWrite.delete(key);
+		},
+		sessionDir: undefined
+	});
+}
 /** One message into one named session: validate, gate, record, publish, hand the turn off. */
 export async function sendDirectMessage(key: string, body: unknown, deps: DirectDeps): Promise<DirectSendOutcome> {
 	const parsed = ChatMessageInput.safeParse(body);
@@ -326,9 +470,6 @@ export async function sendDirectMessage(key: string, body: unknown, deps: Direct
 	running.add(key);
 	let handedOff = false;
 	try {
-		if (!(await deps.isReady())) {
-			return { ok: false, status: 503, error: deps.notAuthenticatedMessage, code: PI_NOT_AUTHENTICATED };
-		}
 		const message: ChatMessage = {
 			id: Date.now(),
 			workItemId: null,
@@ -337,6 +478,27 @@ export async function sendDirectMessage(key: string, body: unknown, deps: Direct
 			createdAt: new Date().toISOString()
 		};
 		publish(key, { type: 'user', message });
+		// pi's native /commands (2026-12-10 spec §6): the table has first claim on a leading /, and
+		// commands never write to the session file — they are control operations on it. An unknown
+		// /word falls through to a normal turn, where prompt-template expansion handles the project's
+		// own .pi templates (direct sessions build with promptTemplates: true).
+		if (parsed.data.text.trim().startsWith('/')) {
+			const command = await dispatchDirectCommand(key, row, parsed.data.text, deps, database);
+			if (command) {
+				appendProjectEvent(row.projectId, 'command', `${parsed.data.text.trim()} — ${command.text}`, database);
+				publish(key, {
+					type: 'command',
+					command: parsed.data.text.trim().split(/\s+/)[0].toLowerCase(),
+					text: command.text,
+					switched: command.switched
+				});
+				publish(key, { type: 'done', aborted: false });
+				return { ok: true, message, command };
+			}
+		}
+		if (!(await deps.isReady())) {
+			return { ok: false, status: 503, error: deps.notAuthenticatedMessage, code: PI_NOT_AUTHENTICATED };
+		}
 		handedOff = true;
 		touchDirectSession(key, database);
 		void runDirectTurn(key, row, parsed.data.text, deps, database);
@@ -344,6 +506,8 @@ export async function sendDirectMessage(key: string, body: unknown, deps: Direct
 	} catch (e) {
 		return { ok: false, status: 500, error: e instanceof Error ? e.message : String(e) };
 	} finally {
+		// handedOff turns delete this in their own finally (after the heartbeat); commands and
+		// failed gates never started a turn, so the guard is theirs to clear.
 		if (!handedOff) running.delete(key);
 	}
 }
@@ -371,7 +535,9 @@ async function runDirectTurn(
 			return;
 		}
 		emit({ type: 'status', text: 'working…' });
-		const turn = runTurn(session, text);
+		// A leading / that survived dispatch is an unknown command — pi expands the project's own
+		// prompt templates natively (direct sessions build with promptTemplates: true).
+		const turn = runTurn(session, text, { expandPromptTemplates: text.trim().startsWith('/') });
 		let next = await turn.next();
 		let reply = '';
 		while (!next.done) {
@@ -418,6 +584,10 @@ async function runDirectTurn(
 		emit({ type: 'error', message: e instanceof Error ? e.message : String(e) });
 		emit({ type: 'done', aborted: false });
 	} finally {
+		// The one-writer heartbeat: the mtime the app leaves behind is the baseline an external
+		// write (a pi terminal on the same file) is measured against at the next acquire.
+		const held = live.get(key);
+		if (held?.file) noteAppWrite(key, held.file);
 		running.delete(key);
 		deps.releaseSession(key);
 	}

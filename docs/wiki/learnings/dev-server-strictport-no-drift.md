@@ -4,7 +4,7 @@ title: "Port map: dev 47090, prod 47190, e2e 47290 — strictPort, no dev proces
 description: "`npm run dev` in `app/` runs Vite at 127.0.0.1:47090 with strictPort (prod keeps 47190, e2e runs 47290) so dev and the always-up production server run side by side. Dev also sets MONSTER_NO_PROCESSOR=1 — dev never starts its own background processor; the production server owns the queue."
 tags: [devops, vite, ports]
 resource: app/vite.config.ts
-timestamp: "2026-12-08T23:57:14.173Z"
+timestamp: "2026-12-10T11:12:41.705Z"
 ---
 
 # Port map: dev 47090, prod 47190, e2e 47290 — strictPort, no dev processor

@@ -3,6 +3,7 @@ type: Decision
 title: Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog
 description: "Projects → New project → Browse… uses the modern Windows Explorer-style picker: `IFileDialog` with `FOS_PICKFOLDERS` (address bar, nav pane, search, "New folder"
 tags: [picker, windows, com, frontend]
+resource: app/native/FolderPicker.cs
 timestamp: "2026-12-10T09:28:06.551Z"
 ---
 
