@@ -114,12 +114,17 @@
 				<div class="register-folder">
 					<Input bind:value={path} required placeholder="E:/projects/data-monster" />
 					<Button variant="outline" type="button" disabled={picking || busy} onclick={browse}>
-						{picking ? 'Waiting…' : 'Browse…'}
+						{picking ? 'Dialog open…' : 'Browse…'}
 					</Button>
 				</div>
 				<span class="ui-help">
 					The folder the work runs in — it must exist on this machine. Browse opens your OS folder dialog.
 				</span>
+				{#if picking}
+					<span class="ui-help" role="status">
+						Your system's folder dialog is open — check the taskbar if you don't see it in front.
+					</span>
+				{/if}
 			</label>
 			{#if error}
 				<Alert variant="destructive" role="alert">{error}</Alert>

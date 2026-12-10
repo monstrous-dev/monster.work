@@ -43,17 +43,43 @@ const defaultRunner: Runner = (file, args, timeout) =>
 export function pickerCommand(platform: NodeJS.Platform = process.platform): { file: string; args: string[] } | null {
 	switch (platform) {
 		case 'win32':
+			// Why the owner form (2026-12-10): FolderBrowserDialog opened from the server process is
+			// drawn BEHIND the browser — the person clicks Browse…, sees nothing, and the request sits
+			// for the whole 10-minute picker timeout. A zero-size TopMost owner form, shown first and
+			// passed to ShowDialog, brings the dialog to the foreground the way an Explorer window
+			// would. EnableVisualStyles keeps the modern control look.
 			return {
 				file: 'powershell.exe',
 				args: [
 					'-NoProfile',
 					'-NoLogo',
 					'-STA',
+					'-WindowStyle',
+					'Hidden',
 					'-Command',
-					"Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description = 'Pick the project folder'; if ($f.ShowDialog() -eq 'OK') { $f.SelectedPath }"
+					[
+						'Add-Type -AssemblyName System.Windows.Forms',
+						'[System.Windows.Forms.Application]::EnableVisualStyles()',
+						// the invisible owner: topmost, taskbar-less, no chrome — its only job is to be the dialog\'s parent
+						'$owner = New-Object System.Windows.Forms.Form',
+						'$owner.TopMost = $true',
+						'$owner.ShowInTaskbar = $false',
+						"$owner.FormBorderStyle = 'None'",
+						'$owner.Size = New-Object System.Drawing.Size(1,1)',
+						"$owner.StartPosition = 'CenterScreen'",
+						'$owner.Show()',
+						'$owner.Activate()',
+						'$f = New-Object System.Windows.Forms.FolderBrowserDialog',
+						"$f.Description = 'Pick the project folder'",
+						'$f.ShowNewFolderButton = $true',
+						// ShowDialog(owner) is what makes it appear on top instead of behind the browser
+						"if ($f.ShowDialog($owner) -eq 'OK') { $f.SelectedPath }",
+						'$owner.Close()'
+					].join('; ')
 				]
 			};
 		case 'darwin':
+			// AppleScript's choose folder already activates its own sheet/window.
 			return { file: 'osascript', args: ['-e', 'POSIX path of (choose folder with prompt "Pick the project folder")'] };
 		case 'linux':
 			return { file: 'zenity', args: ['--file-selection', '--directory', '--title', 'Pick the project folder'] };
