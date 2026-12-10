@@ -106,7 +106,21 @@ describe('hooks.server.ts — the seam on the wire', () => {
 		expect(resolve).not.toHaveBeenCalled();
 		expect(r.headers.get('access-control-allow-origin')).toBe(APP);
 		expect(r.headers.get('access-control-allow-headers')).toBe('content-type, x-monster-token, x-monster-ui');
-		expect(r.headers.get('access-control-allow-methods')).toBe('GET, POST, OPTIONS');
+		expect(r.headers.get('access-control-allow-methods')).toBe('GET, POST, PUT, PATCH, DELETE, OPTIONS');
+		// DELETE specifically: the hosted app's Unregister button depends on it (2026-12-10).
+		const del = await handle(
+			input(
+				{
+					host: LOOPBACK,
+					origin: APP,
+					'access-control-request-method': 'DELETE'
+				},
+				'/api/projects/5',
+				'OPTIONS'
+			).i
+		);
+		expect(del.status).toBe(204);
+		expect(del.headers.get('access-control-allow-methods')).toContain('DELETE');
 		expect(r.headers.get('access-control-allow-private-network')).toBe('true');
 	});
 

@@ -27,7 +27,10 @@ const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 	'Referrer-Policy': 'strict-origin-when-cross-origin'
 };
 
-const CORS_METHODS = 'GET, POST, OPTIONS';
+// DELETE is on the list: the hosted SPA's Unregister button calls DELETE /api/projects/<id>
+// cross-origin, and a methods list without it fails the preflight (2026-12-10, "Failed to fetch"
+// on the projects page).
+const CORS_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
 // x-monster-ui: the webapp's own polls carry it — the browser presence signal (ADR-0010 presence).
 const CORS_HEADERS = 'content-type, x-monster-token, x-monster-ui';
 
