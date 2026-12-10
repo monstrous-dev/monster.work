@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -251,7 +251,67 @@ export async function pickFolder(
 	}
 }
 
+// ——— The native picker exe (2026-12-10) ———
+// The PowerShell route took ~10 s per click (4 s PowerShell cold start + an in-process C# compile).
+// data.monster's dialog is instant because it calls IFileOpenDialog directly (tauri-plugin-dialog →
+// rfd). native/FolderPicker.cs makes exactly rfd's calls — no title, no button label (Windows says
+// "Select Folder"), the foreground browser window as owner — and is compiled ONCE with the csc.exe
+// that ships with Windows, cached under ~/.monster.work/bin. A click then costs a process spawn.
+
+const CSC = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe';
+
+export function pickerSource(): string {
+	return path.resolve(process.cwd(), 'native', 'FolderPicker.cs');
+}
+
+function pickerExePath(): string {
+	const home = process.env.MONSTER_WORK_HOME ?? path.join(os.homedir(), '.monster.work');
+	return path.join(home, 'bin', 'FolderPicker.exe');
+}
+
+/** The compiled picker, building it when missing or older than its source; null when it can't be. */
+export function ensurePickerExe(): string | null {
+	const src = pickerSource();
+	const exe = pickerExePath();
+	try {
+		const srcTime = fs.statSync(src).mtimeMs;
+		try {
+			if (fs.statSync(exe).mtimeMs >= srcTime) return exe;
+		} catch {
+			/* not built yet */
+		}
+		if (!fs.existsSync(CSC)) return null;
+		fs.mkdirSync(path.dirname(exe), { recursive: true });
+		execFileSync(CSC, ['-nologo', '-target:winexe', '-optimize', `-out:${exe}`, src], {
+			windowsHide: true,
+			timeout: 60_000,
+			stdio: 'ignore'
+		});
+		return fs.existsSync(exe) ? exe : null;
+	} catch {
+		return null;
+	}
+}
+
 async function pickFolderInner(platform: NodeJS.Platform, run: Runner, initialDir: string): Promise<PickOutcome> {
+	if (platform === 'win32' && run === defaultRunner) {
+		const exe = ensurePickerExe();
+		if (exe) {
+			const r = await run(exe, [initialDir], PICK_TIMEOUT_MS);
+			const text = r.stdout.trim();
+			if (r.code === 0 && text && !/^CANCELLED$/i.test(text)) return { ok: true, path: path.normalize(text) };
+			if (r.code === 0) return { ok: true, path: null };
+			// It ran, so a dialog was already on screen: a second (PowerShell) one would be a ghost.
+			// Fall back only when the exe could not start at all.
+			if (!r.missing) {
+				return {
+					ok: false,
+					status: 500,
+					error: r.stderr.trim() || `the folder picker closed unexpectedly (exit ${r.code})`
+				};
+			}
+		}
+	}
 	// Windows: the modern Explorer-style picker first, the legacy tree only if it cannot load.
 	if (platform === 'win32') {
 		const modern = await runScript(run, win32ModernPickerScript(initialDir), PICK_TIMEOUT_MS);
