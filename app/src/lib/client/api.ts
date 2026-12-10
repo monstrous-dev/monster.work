@@ -16,6 +16,9 @@ import type {
 	ProcessorState,
 	ProjectWithInsights,
 	RunLedgerEntry,
+	LiveRun,
+	RunLogTailPayload,
+	SessionPage,
 	WorkType,
 	WorkTypeCard,
 	WorkTypeChatTurn,
@@ -474,6 +477,16 @@ export const api = {
 	pickFolder: (opts: RequestOptions = {}) => post<{ picked: string | null }>('/api/projects/pick', {}, opts),
 	/** Every run across every work item — the /runs ledger. */
 	runs: (opts: RequestOptions = {}) => get<{ runs: RunLedgerEntry[] }>('/api/runs', opts),
+	/** A run's worker log tail (the accordion's log section; one line per worker action). */
+	runLogs: (id: number, tail = 60, opts: RequestOptions = {}) =>
+		get<RunLogTailPayload>(`/api/runs/${id}/logs?tail=${tail}`, opts),
+	/** Gracefully stop one run (`zeroshot stop <runId>` — the Chief's own stop path). */
+	runStop: (id: number, opts: RequestOptions = {}) => post<{ stopped: boolean }>(`/api/runs/${id}/stop`, {}, opts),
+	/** The clusters actually running right now — the reopen modal's data. */
+	inflight: (opts: RequestOptions = {}) => get<{ runs: LiveRun[] }>('/api/inflight', opts),
+	/** A work item's run list plus the selected run's raw session transcript. */
+	session: (publicId: string, runId?: number, opts: RequestOptions = {}) =>
+		get<SessionPage>(`/api/session/${publicId}${runId ? `?run=${runId}` : ''}`, opts),
 	/** The work types with their settings, effective cluster config and graph facts. */
 	workTypes: (opts: RequestOptions = {}) => get<{ types: WorkTypeCard[] }>('/api/work-types', opts),
 	/** Save one work type's controls (settings and/or cluster config override). */

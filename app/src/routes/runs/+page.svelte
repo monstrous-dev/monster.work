@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { api, apiUrl } from '$lib/client/api';
 	import { fmtDuration, profileLabel, statusLabel, timeAgo, usageCell } from '$lib/client/format';
 	import type { RunLedgerEntry, RunStatus } from '$lib/types';
 	import Alert from '$lib/components/ui/Alert.svelte';
@@ -47,7 +48,41 @@
 			.trim();
 		return first.length > 90 ? `${first.slice(0, 89)}…` : first;
 	};
+
+	// ——— The accordion (2026-12-10) ———
+	// The table stays one line per run, always; every detail (failure evidence, full reason,
+	// worker log, receipt artifact, raw session) lives in a collapsed accordion row.
+	let open = $state<Record<number, boolean>>({});
+	/** Worker log tails, fetched once on first expand (run id -> tail, 'error', or null while loading). */
+	let logs = $state<Record<number, { lines: string[]; truncated: boolean } | 'error' | null>>({});
+
+	function toggle(id: number) {
+		open = { ...open, [id]: !open[id] };
+		if (open[id] && logs[id] === undefined) {
+			logs = { ...logs, [id]: null };
+			api
+				.runLogs(id, 40)
+				.then((t) => (logs = { ...logs, [id]: t }))
+				.catch(() => (logs = { ...logs, [id]: 'error' }));
+		}
+	}
 </script>
+
+{#snippet workerLog(log: { lines: string[]; truncated: boolean } | 'error' | null | undefined)}
+	<div class="run-detail-logs">
+		<span class="run-detail-label">Worker log</span>
+		{#if log === undefined || log === null}
+			<span class="muted">…</span>
+		{:else if log === 'error'}
+			<span class="muted">No worker log for this run (it may predate the log ledger).</span>
+		{:else if log.lines.length === 0}
+			<span class="muted">The worker said nothing yet.</span>
+		{:else}
+			<pre class="run-detail-log">{log.lines.join('\n')}</pre>
+			{#if log.truncated}<span class="muted">Showing the last 40 lines.</span>{/if}
+		{/if}
+	</div>
+{/snippet}
 
 <svelte:head>
 	<title>Runs · monster.work</title>
@@ -94,8 +129,31 @@
 			caption="Every run across every work item"
 		>
 			{#each rows as r (r.id)}
-				<tr>
-					<td class="ui-num">#{r.id}</td>
+				<tr class:is-open={open[r.id]}>
+					<td class="run-cell">
+						<button
+							type="button"
+							class="run-toggle"
+							aria-expanded={open[r.id] ?? false}
+							aria-label="Details of run #{r.id}"
+							onclick={() => toggle(r.id)}
+						>
+							<svg
+								viewBox="0 0 24 24"
+								width="12"
+								height="12"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="m9 18 6-6-6-6" />
+							</svg>
+							<span class="ui-num">#{r.id}</span>
+						</button>
+					</td>
 					<td>
 						<a href={resolve(`/work/${r.itemPublicId}`)}>{r.itemTitle}</a>
 					</td>
@@ -120,13 +178,33 @@
 					</td>
 					<td class="run-reason" title={r.reason ?? ''}>{reasonLine(r.reason)}</td>
 				</tr>
-				{#if r.status === 'failed' && r.receipt}
-					<!-- The failure evidence in full (the /runs AC): the receipt's outcome, code and
-						retryable, the diagnostic, the COMPLETE summary text and the artifact link —
-						the truth the one-line reason above can only point at. -->
-					<tr class="run-fail-detail">
+				{#if open[r.id]}
+					<!-- The accordion's drawer: the failure evidence in full (the /runs AC), the plain
+						reason when there is no receipt, the worker log tail, the receipt artifact and
+						the raw session — the truth the one-line row above only points at. -->
+					<tr class="run-detail">
 						<td colspan="9">
-							<FailureEvidence run={r} />
+							<div class="run-detail-inner">
+								{#if r.status === 'failed' && r.receipt}
+									<FailureEvidence run={r} />
+								{:else if r.reason}
+									<pre class="run-detail-reason">{r.reason}</pre>
+								{/if}
+								{@render workerLog(logs[r.id])}
+								<div class="run-detail-links">
+									<a class="run-detail-link" href="{resolve(`/session/${r.itemPublicId}`)}?run={r.id}"> Raw session </a>
+									{#if r.artifactPath && !(r.status === 'failed' && r.receipt)}
+										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an api route -->
+										<a
+											class="run-detail-link mono"
+											href={apiUrl(`/api/runs/${r.id}/receipt`)}
+											title="Open the receipt artifact zeroshot wrote"
+										>
+											{r.artifactPath}
+										</a>
+									{/if}
+								</div>
+							</div>
 						</td>
 					</tr>
 				{/if}
@@ -134,3 +212,90 @@
 		</Table>
 	{/if}
 </div>
+
+<style>
+	.run-cell {
+		white-space: nowrap;
+	}
+	.run-toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 2px 4px;
+		margin: -2px -4px;
+		border: 0;
+		background: none;
+		color: hsl(var(--foreground));
+		cursor: pointer;
+		border-radius: var(--radius-sm);
+	}
+	.run-toggle:hover {
+		background: hsl(var(--accent));
+	}
+	.run-toggle svg {
+		transition: transform 120ms ease;
+		color: hsl(var(--muted-foreground));
+	}
+	.run-toggle[aria-expanded='true'] svg {
+		transform: rotate(90deg);
+	}
+	.run-detail td {
+		padding: 0 8px 10px 24px;
+	}
+	.run-detail-inner {
+		display: grid;
+		gap: 10px;
+		min-width: 0;
+	}
+	.run-detail-reason {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 12px;
+		line-height: 1.45;
+		white-space: pre-wrap;
+		word-break: break-word;
+		max-height: 14em;
+		overflow-y: auto;
+		color: hsl(var(--foreground));
+		background: hsl(var(--muted) / 0.4);
+		border: 1px solid hsl(var(--border));
+		border-radius: 6px;
+		padding: 6px 8px;
+	}
+	.run-detail-logs {
+		display: grid;
+		gap: 4px;
+		min-width: 0;
+	}
+	.run-detail-label {
+		font-family: var(--font-mono);
+		font-size: 10px;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: hsl(var(--muted-foreground));
+	}
+	.run-detail-log {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 12px;
+		line-height: 1.45;
+		white-space: pre;
+		overflow-x: auto;
+		max-height: 14em;
+		overflow-y: auto;
+		background: hsl(var(--muted) / 0.4);
+		border: 1px solid hsl(var(--border));
+		border-radius: 6px;
+		padding: 6px 8px;
+	}
+	.run-detail-links {
+		display: flex;
+		gap: 14px;
+		flex-wrap: wrap;
+	}
+	.run-detail-link {
+		font-size: 12px;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+</style>

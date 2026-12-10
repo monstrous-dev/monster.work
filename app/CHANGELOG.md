@@ -4,6 +4,19 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.6.0] - 2026-12-10
+
+### Added
+
+- **Runs ledger, tidied**: every row is one line, always — failure evidence, full reasons, worker
+  logs and the receipt artifact moved into a collapsed accordion drawer per run (chevron on the
+  run number).
+- **Raw session transcript** (`/session/<publicId>`): a run's messages from zeroshot's own
+  ledger, rendered as a chat window — worker text and tool calls in order, stream noise skipped.
+  Linked from every run's drawer.
+- **Reopen modal**: closed the app while a cluster ran? On the next boot the app asks once —
+  keep the in-flight sessions running or stop them (per run or all, `zeroshot stop` underneath).
+
 ## [0.5.0] - 2026-12-10
 
 ### Added

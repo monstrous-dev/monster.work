@@ -367,6 +367,39 @@ export interface LiveRun {
 	startedAt: string;
 }
 
+/** One message of a run's raw session transcript (the /session chat window). */
+export interface SessionMessage {
+	/** Epoch ms of the message (0 when the source has no clock — the .log fallback). */
+	at: number;
+	sender: string;
+	/** `text` is what a worker said; `tool` is a tool call or its result, one mono line. */
+	kind: 'text' | 'tool';
+	text: string;
+}
+
+/** One run in the /session run list — light, no receipt. */
+export interface SessionRunRow {
+	id: number;
+	status: string;
+	startedAt: string;
+	finishedAt: string | null;
+	/** False when the run never reached the engine or its records are gone. */
+	hasTranscript: boolean;
+}
+
+/** GET /api/session/<publicId> — an item's run list plus the selected run's raw transcript. */
+export interface SessionPage {
+	item: { publicId: string; title: string };
+	runs: SessionRunRow[];
+	run: {
+		id: number;
+		status: string;
+		source: 'ledger' | 'artifact' | null;
+		truncated: boolean;
+		messages: SessionMessage[];
+	} | null;
+}
+
 /** GET /api/harness — what runs the work, as the settings page shows it. */
 export interface HarnessInfo {
 	zeroshot: { version: string | null; onPath: boolean };
@@ -625,3 +658,9 @@ export const STATUS_LABEL: Record<WorkItemStatus, string> = {
 	failed: 'failed',
 	dropped: 'closed'
 };
+
+/** GET /api/runs/<id>/logs?tail=N — the run's worker log tail (one line per worker action). */
+export interface RunLogTailPayload {
+	lines: string[];
+	truncated: boolean;
+}
