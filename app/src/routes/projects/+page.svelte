@@ -7,6 +7,7 @@
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import RegisterProjectModal from '$lib/components/RegisterProjectModal.svelte';
+	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
 
 	// The project registry: manage the folders work may target, and read each one's ledger facts.
@@ -32,18 +33,28 @@
 		}
 	}
 
-	/** The OS folder dialog runs on the server machine — this one. Fills the path, and the name when empty. */
-	async function remove(p: ProjectWithInsights) {
-		if (!confirm(`Unregister "${p.name}"? Active work items keep running; new work cannot target it.`)) return;
-		busyId = p.id;
+	/** Unregister opens the app's own confirm dialog (2026-12-10): the words say what actually
+	 *  happens — unlink, not delete — because the browser's plain confirm() could not. */
+	let confirmTarget = $state<ProjectWithInsights | null>(null);
+	let removing = $state(false);
+
+	function remove(p: ProjectWithInsights) {
+		confirmTarget = p;
+	}
+
+	async function removeConfirmed() {
+		const p = confirmTarget;
+		if (!p) return;
+		removing = true;
 		error = null;
 		try {
 			await api.deleteProject(p.id);
+			confirmTarget = null;
 			await invalidateAll();
 		} catch (err) {
 			error = err instanceof Error ? err.message : String(err);
 		} finally {
-			busyId = null;
+			removing = false;
 		}
 	}
 </script>
@@ -143,3 +154,13 @@
 		</Table>
 	{/if}
 </div>
+
+<ConfirmDialog
+	open={confirmTarget !== null}
+	title={confirmTarget ? `Unregister "${confirmTarget.name}"?` : ''}
+	note="This unlinks the folder from the app: its work items and run history stay in the ledger but drop out of every view, and re-registering the folder brings them back. New work cannot target it while it is unregistered."
+	confirmLabel="Unregister"
+	busy={removing}
+	onconfirm={removeConfirmed}
+	oncancel={() => (confirmTarget = null)}
+/>
