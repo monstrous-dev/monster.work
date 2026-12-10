@@ -898,11 +898,14 @@ html[data-theme='dark'] {
 /* the chip tabs (2026-12-08): one tab pattern on every surface — borderless row of pills,
    the active one filled with ink. The runs ledger's filter chips share the exact recipe. */
 .ui-tabs {
-	display: flex;
+	display: inline-flex;
 	align-items: center;
 	flex-wrap: wrap;
-	gap: 8px;
+	gap: 2px;
 	max-width: 100%;
+	padding: 3px;
+	border-radius: var(--radius);
+	background: hsl(var(--muted) / 0.5);
 	color: hsl(var(--muted-foreground));
 }
 
@@ -910,7 +913,49 @@ html[data-theme='dark'] {
 	display: none;
 }
 
-.ui-tab,
+/* tabs: the bits-ui/shadcn segmented pattern (2026-12-10) — one muted container owns the
+   background; the active tab lifts back onto the page background with a soft shadow. The old
+   free-floating pill recipe is retired for tabs; .run-chip below keeps its pill — a status
+   filter is a chip, not a tab. */
+.ui-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	flex: none;
+	height: 30px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: calc(var(--radius) - 3px);
+	background: transparent;
+	color: hsl(var(--muted-foreground));
+	font: 500 12px/1 var(--font-sans);
+	cursor: pointer;
+	text-decoration: none;
+	white-space: nowrap;
+	transition:
+		background-color 0.15s,
+		color 0.15s,
+		box-shadow 0.15s;
+}
+
+.ui-tab:hover {
+	color: hsl(var(--foreground));
+}
+
+.ui-tab:focus-visible {
+	outline: 2px solid hsl(var(--ring));
+	outline-offset: 2px;
+}
+
+.ui-tab-active,
+.ui-tab-active:hover {
+	background: hsl(var(--background));
+	color: hsl(var(--foreground));
+	box-shadow:
+		0 1px 2px hsl(var(--foreground) / 0.08),
+		0 0 0 1px hsl(var(--border) / 0.7);
+}
+
 .run-chip {
 	display: inline-flex;
 	align-items: center;
@@ -932,20 +977,16 @@ html[data-theme='dark'] {
 		border-color 0.15s;
 }
 
-.ui-tab:hover,
 .run-chip:hover {
 	border-color: hsl(var(--foreground));
 	color: hsl(var(--foreground));
 }
 
-.ui-tab:focus-visible,
 .run-chip:focus-visible {
 	outline: 2px solid hsl(var(--ring));
 	outline-offset: 2px;
 }
 
-.ui-tab-active,
-.ui-tab-active:hover,
 .run-chip.is-active,
 .run-chip.is-active:hover {
 	background: hsl(var(--primary));
@@ -5411,7 +5452,8 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 	flex-wrap: wrap;
 }
 
-/* .run-chip shares the .ui-tab chip recipe above — one tab pattern everywhere */
+/* .run-chip keeps the standalone pill recipe (see the tabs block above): a status filter is a
+   chip, not a tab — one segmented pattern for tab bars, one pill pattern for filter chips */
 
 .run-reason {
 	max-width: 420px;

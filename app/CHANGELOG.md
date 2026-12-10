@@ -4,6 +4,15 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.6.1] - 2026-12-10
+
+### Changed
+
+- **Tabs** restyled to the segmented pattern (bits-ui/shadcn): one muted container owns the
+  background, the active tab lifts onto the page background with a soft shadow. Applies to the
+  Settings, Inbox and New-item tab bars. Status filter chips (the runs ledger's all/running/…)
+  keep their pill shape — a filter is a chip, not a tab.
+
 ## [0.6.0] - 2026-12-10
 
 ### Added
