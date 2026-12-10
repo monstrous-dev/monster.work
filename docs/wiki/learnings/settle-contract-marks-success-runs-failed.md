@@ -3,7 +3,7 @@ type: Learning
 title: Settle contract quirk marks successful runs as failed
 description: The harness requires a closing `VALIDATION_RESULT` block to settle a run. Workers that complete the work (29 tests green, tsc clean) but omit that block get ret
 tags: [monster.work, harness, settlement-contract]
-timestamp: "2026-12-10T00:32:34.538Z"
+timestamp: "2026-12-10T08:39:44.428Z"
 ---
 
 # Settle contract quirk marks successful runs as failed
@@ -25,3 +25,13 @@ Ground truth: run silent-river-39 (item 2b8523bc, tinykv), receipt `outcome: "ta
 - **AC2** — the settlement contract is now stated at the TOP of the task (composeSpec's `## Settlement contract (read first)` block, before the spec body) and re-stated in the instructions (the prose-fighting wording is gone); every bundled-profile agent prompt (worker + validator) opens with the same short settlement block, so it survives long contexts at both ends of the prompt.
 - **AC3/AC4** — `classifyRun` (receipt.ts) detects settlement misses (`structured_output_invalid` / `missing_json` / `MAX_ITERATIONS_REACHED` in receipt codes or trace) and, when the trace shows the cluster's own verification green (test summaries with a passed count, no FAIL/failed evidence), settles the run as **done with a warning**: the receipt carries an honest `warning` field and the summary says the block was missed. A settlement miss without green evidence stays failed, labelled as the contract miss.
 - **AC1** — the warning flows into the run recap (collectFacts/recapRequest/deterministicRecap state it); this learning is the written diagnosis.
+
+## Timeout variant (defined 2026-12-10, not yet wired)
+
+`receipt.ts` also defines `TIMEOUT_WARNING` and `TIMEOUT_VERDICT` — the rope-expired sibling of
+the same honesty: a run whose time rope expired while the cluster kept looping, but whose trace
+shows the work verified, is meant to settle as done-with-warning ("the run rope expired while the
+cluster looped — classified as a pass with a warning because the run trace shows the work
+verified"). As of 2026-12-10 the constants are defined but not consumed: `startZeroshotRun` still
+classifies a `timedOut` run as failed with "timed out after N min". Wiring them into the timeout
+branch is the pending follow-up — until then, do not claim timeout-as-pass behavior.

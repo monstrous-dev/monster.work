@@ -5,7 +5,7 @@ description: "The DX-bar observability round: three read-only modules (run-telem
 tags: [monster.work, observability, telemetry, runs, zeroshot]
 status: accepted
 resource: app/src/lib/server/run-telemetry.ts
-timestamp: "2026-12-10T07:27:26.134Z"
+timestamp: "2026-12-10T08:39:44.428Z"
 ---
 
 # Run observability: per-run tokens, log tail, receipt artifact
@@ -38,7 +38,9 @@ corrected `artifact` path, because provenance is what makes the numbers trustwor
 worker action (tool calls and results; token deltas and thinking noise skipped). When the ledger
 is gone (old runs, cleanup) a plain-text `~/.zeroshot/<runId>.log` is read instead. `tail`
 defaults to 60 and clamps to [1, 500]; unknown row/records → 404, no zeroshot run id → 409,
-malformed tail → 400 — every response decided without touching SvelteKit (unit-testable). A
+malformed tail → 400 — every response decided without touching SvelteKit (unit-testable); the
+route adapter adds one guard of its own: a ledger row id that is not a positive integer 404s
+before run-logs is consulted. A
 read-only SQLite open cannot contend with a live cluster.
 
 ## run-artifact.ts — the receipt artifact on disk

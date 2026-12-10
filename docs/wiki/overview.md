@@ -24,7 +24,7 @@ splits into three top-level pieces:
   wizard when the launcher is missing, and unpaired asks for the token `npm run token` prints.
   The site's Launch button and every launcher outcome open the hosted UI — never a local page.
   Key surfaces: intake → grill → work-item mailbox, per-item chat, a background processor
-  (classify → queue → run, one run at a time), approval/delivery gates, run ledger + recap (per-run token/cost telemetry, worker log tails and the zsresult receipt artifact served read-only from zeroshot's own records; the settlement contract classifies a verified-but-unsettleable run as pass-with-warning),
+  (classify → queue → run, gated by the `maxConcurrentRuns` setting — default 1 because a run owns the working tree, 1–4 in Settings → Runtime, enforced at every spawn path), approval/delivery gates, run ledger + recap (per-run token/cost telemetry, worker log tails and the zsresult receipt artifact served read-only from zeroshot's own records; the settlement contract classifies a verified-but-unsettleable run as pass-with-warning),
   search, presence, tabbed settings (Connection/Checks/Runtime/Storage) with the system check
   (GET /api/capabilities) on Checks. **Work types** (`/work-types`, chief's archetype controls
   under their honest name) give each zeroshot profile a delivery default, auto-run, auto-confirm,

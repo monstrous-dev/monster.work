@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { pickFolder, pickerCommand, PICK_TIMEOUT_MS } from '$lib/server/folder-picker';
+import {
+	defaultPickerDir,
+	pickFolder,
+	pickerCommand,
+	PICK_TIMEOUT_MS,
+	win32ModernPickerScript
+} from '$lib/server/folder-picker';
 
 // The OS folder picker: one command per platform, cancel means null, a missing helper means an
 // honest 501. The runner is injected — no real dialog ever opens in tests.
@@ -55,5 +61,25 @@ describe('pickFolder', () => {
 		const r = run(0, 'E:\\x');
 		await pickFolder('win32', r);
 		expect(r).toHaveBeenCalledWith('powershell.exe', expect.any(Array), PICK_TIMEOUT_MS);
+	});
+});
+
+describe('defaultPickerDir', () => {
+	it('opens at the workspace root when it exists (E:\\data.monster on this machine)', () => {
+		const dir = defaultPickerDir();
+		// either the workspace root (when present) or the home fallback — never empty
+		expect(dir.length).toBeGreaterThan(2);
+		expect(dir).toMatch(/^(E:\\data\.monster|.*(Users|home).*)$/i);
+	});
+});
+
+describe('win32ModernPickerScript', () => {
+	it('asks for the explorer-style folder dialog: FOS_PICKFOLDERS and a topmost owner', () => {
+		const script = win32ModernPickerScript('E:\\data.monster');
+		expect(script).toContain('IFileOpenDialog');
+		expect(script).toContain('0x20u'); // FOS_PICKFOLDERS
+		expect(script).toContain('TopMost');
+		expect(script).toContain('E:\\data.monster');
+		expect(script).toContain('CANCELLED');
 	});
 });

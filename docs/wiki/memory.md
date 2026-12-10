@@ -8,13 +8,14 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T07:44:11.718Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T09:03:14.879Z.
 
 ## Recent Decisions
 
+- [Idle watchdog in the processor tick settles silent runs from their own evidence](decisions/idle-watchdog-in-the-processor-tick-settles-silent-runs-from.md) — Added an idle watchdog (commit `b1209db`) rather than relying on process exit alone: it tracks last activity per run from stdout chunks, and… (2026-12-10)
+- [Run observability: per-run tokens, log tail, receipt artifact](decisions/run-observability-per-run-tokens-logs-artifact.md) — The DX-bar observability round: three read-only modules (run-telemetry, run-logs, run-artifact) serve a run's real token/cost spend, its wor… (2026-12-10)
 - [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary `#18181b`, muted/border `#e… (2026-12-10)
 - [Archetype profiles ship as standalone zeroshot cluster configs](decisions/archetype-profiles-standalone-zeroshot-configs.md) — app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies of zeroshot 7.0.1's base templates (single-worker / worker-validator / de… (2026-12-10)
-- [Run observability: per-run tokens, log tail, receipt artifact](decisions/run-observability-per-run-tokens-logs-artifact.md) — The DX-bar observability round: three read-only modules (run-telemetry, run-logs, run-artifact) serve a run's real token/cost spend, its wor… (2026-12-10)
 - [Gauntlet bar: named comparable harness, blind critic judgment](decisions/gauntlet-bar-blind-critic-judgment.md) — The 9/10 DX gauntlet exit criterion is not round counts: an equivalent feature is driven through a top-tier harness (Claude Code / Codex CLI… (2026-12-09)
 - [monster.work moves to port 47190 and serves no local UI](decisions/monster-work-port-47190-no-local-ui.md) — monster.work's local server moves from 5190 to **47190**. That port is unassigned, sits below the Windows ephemeral range (49152 and up), an… (2026-12-08)
 - [The Chief: the conductor's UI persona name](decisions/the-chief-conductor-persona-name.md) — **Decision (2026-12-08/09, chat-restyle round).** The managed-mode conductor is named **the Chief** in the UI — chat role pill `chief` (with… (2026-12-08)
@@ -26,11 +27,12 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T07
 - [UI vocabulary: 'work type' replaces 'archetype' everywhere](decisions/ui-vocabulary-work-type-replaces-archetype.md) — An existing naming decision mandates 'work type' as the domain term. During the UI audit, stale 'archetype' wording was found in the new-ite… (2026-12-06)
 - [Chief's archetype stack ported onto work types (versioned graphs + process chat + pele diagrams)](decisions/chief-s-archetype-stack-ported-onto-work-types.md) — **Decision (accepted, 2026-12-06).** `/work-types` now carries chief's full archetype stack, ported from E:\plugins.monster\chief (src/lib/s… (2026-12-06)
 - [Zeroshot-native thin manager for monster.work webapp](decisions/zeroshot-native-thin-manager-for-monster-work.md) — ADR-0021 — Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed… (2026-12-06)
-- [Archetype controls become 'Work types' feature](decisions/archetype-controls-become-work-types-feature.md) — Ported chief's archetype controls into monster.work as **work types** (user explicitly rejected the 'archetype' name): `/work-types` overvie… (2026-12-06)
 
 ## Active Rules
 
-- [Gate every new run-spawn path on the shared run-limits predicate](rules/gate-every-new-run-spawn-path-on-the-shared-run-limits-predi.md) — When adding anything that can start a run (route, cron, queue worker, script), call the shared `run-limits` check rather than inventing loca… (2026-12-10)
+- [Give progress feedback for any blocking native dialog launch](rules/give-progress-feedback-for-any-blocking-native-dialog-launch.md) — Whenever a UI action hands off to a blocking OS-native dialog (folder picker, file picker, print), immediately switch the trigger to a busy … (2026-12-10)
+- [Before optimizing wall-clock time, verify how much of it is dead waiting](rules/before-optimizing-wall-clock-time-verify-how-much-of-it-is-d.md) — Runs that "take an hour" may have finished their work in minutes. Always compare the run's wall clock against the cluster ledger's first/las… (2026-12-10)
+- [Gate every new run-spawn path on the shared run-limits predicate](rules/gate-every-run-spawn-path-on-run-limits.md) — When adding anything that can start a run (route, cron, queue worker, script), call the shared `run-limits` check rather than inventing loca… (2026-12-10)
 - [Tag a restore point before risky restyle rounds](rules/tag-a-restore-point-before-risky-restyle-rounds.md) — For risky UI/CSS rounds: commit pending dirty work, push a tag like `restore/<round-name>` to GitHub, then branch (e.g. `chat-readability`) … (2026-12-09)
 - [Smoke-test chat rendering with a real conversation, not the fake seam](rules/smoke-test-chat-rendering-real-conversation.md) — Visual verification of conductor/chat UI can't use `MONSTER_FAKE_CHAT` (it seeds work-type process chat, not the home conductor) and the hom… (2026-12-09)
 - [Never write CSS via heredoc — use the edit tool](rules/never-write-css-via-heredoc-use-the-edit-tool.md) — In this project, heredoc-based shell writes of CSS blocks silently vanish or fail on nesting (large bodies never land, nested probes trip). … (2026-12-09)
@@ -53,8 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T07
 - [Browser-integration tests need spawn-aware timeouts](rules/browser-integration-tests-spawn-aware-timeouts.md) — Vitest's 5s default is too tight for tests that spawn real processes. `probeVersion` was flaky because it did four real spawns; giving it a … (2026-12-04)
 - [Node adapter last](rules/node-adapter-last.md) — When running multiple adapter builds, always run the **node adapter build last**, then restart the local server by PID only, so the served `… (2026-12-04)
 - [Design-loop briefs carry pixel targets, and the builder proves them with a DOM measurement](rules/design-loop-briefs-pixel-targets-and-proof.md) — When briefing a builder in a design gauntlet, every spacing/hierarchy fix carries **measured numbers** (before → target), not adjectives. (2026-12-04)
-- [Perception audits need a different loop than visual-language audits](rules/perception-audits-differ-from-visual-language.md) — A visual-language loop (e.g., judging against Midday tokens) makes the *tokens* right but cannot see *perception* problems — grouping, focus… (2026-12-04)
-- [Vision via the dedicated vision agent; verify after worker stream death](rules/vision-via-the-dedicated-vision-agent-verify.md) — For vision/pixel-judging needs, use the vision agent at `C:\Users\PTW\.pi\agent\agents\vision-agent.md` (its model `zai/glm-5.3-flash` saw a… (2026-12-04)
 
 ## Preferences & Conventions
 
@@ -70,15 +70,19 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T07
 
 ## Recent Learnings — development patterns
 
-- [Restarting the prod server kills live runs — and labels them honestly](learnings/restarting-the-prod-server-kills-live-runs-and-labels-them-h.md) — Runs 33/34 died from a deploy restart and recorded "interrupted by a restart" instead of vanishing silently. That honest failure reporting i… (2026-12-10)
-- [Manual /run route bypassed the processor's slot check](learnings/manual-run-route-bypassed-the-processor-s-slot-check.md) — The background processor enforced a single-slot rule, but `POST /api/items/:id/run` spawned runs directly and ignored it — that hole is how … (2026-12-10)
+- [Windows FolderBrowserDialog opens invisible without a topmost owner](learnings/windows-folderbrowserdialog-opens-invisible-without-a-topmos.md) — The native folder picker was not failing to launch — the PowerShell process sat blocked inside `ShowDialog` for the full timeout because the… (2026-12-10)
+- [Each run's real timeline lives in its zeroshot cluster DB](learnings/each-run-s-real-timeline-lives-in-its-zeroshot-cluster-db.md) — Per-run ground truth (worker start, `TASK_COMPLETED`, `VALIDATION_RESULT`, validation verdicts) is in `~/.zeroshot/<cluster-id>.db` — e.g. `… (2026-12-10)
+- [monster.work only settles a run when the CLI process exits](learnings/monster-work-only-settles-a-run-when-the-cli-process-exits.md) — A run's status is not derived from the cluster's own ledger — the processor waits for the child CLI process to exit and for a result file to… (2026-12-10)
+- [monster.work intake auto-runs a zeroshot cluster on the filing session's own tree](learnings/monster-work-intake-auto-runs-a-zeroshot-cluster.md) — Filing a work item at `POST http://127.0.0.1:47190/api/intake` (the chief-first gate) is not just tracking: monster.work's background proces… (2026-12-10)
+- [Settle contract quirk marks successful runs as failed](learnings/settle-contract-marks-success-runs-failed.md) — The harness requires a closing `VALIDATION_RESULT` block to settle a run. Workers that complete the work (29 tests green, tsc clean) but omi… (2026-12-10)
+- [Restarting the prod server kills live runs — and labels them honestly](learnings/restart-kills-live-runs-labeled-honestly.md) — Runs 33/34 died from a deploy restart and recorded an 'interrupted by a restart' failure instead of vanishing silently — honest failure repo… (2026-12-10)
+- [Manual /run route bypassed the processor's slot check](learnings/manual-run-route-bypassed-slot-check.md) — The background processor enforced a single-slot rule, but `POST /api/items/:id/run` spawned runs directly and ignored it — that hole is how … (2026-12-10)
 - [app.css byte corruption recurs — recover from a pre-7a937a2 commit](learnings/app-css-byte-corruption-git-recovery.md) — `app/src/app.css` is vulnerable to silent byte-level corruption (periods/semicolons morphing into random letters, comment openers lost). It … (2026-12-10)
 - [app.css corruption silently disables Geist](learnings/app-css-corruption-silently-disables-geist.md) — The known recurring byte-corruption in `app.css` (header + first @font-face) had a hidden consequence: the broken @font-face meant Geist nev… (2026-12-10)
 - [Intake resolves targetProject by name or path](learnings/intake-resolves-target-by-name-or-path.md) — findRegisteredProject (projects.ts) matches an intake target against the registry by separator-normalized NOCASE path first, then by exact N… (2026-12-10)
 - [monster.work API gotchas from dogfooding](learnings/monster-work-api-gotchas-from-dogfooding.md) — Two dogfood API gotchas (targetProject needed the path; resume_run split multi-word prompts) are FIXED 2026-12-10; the Chief's run_logs tool… (2026-12-10)
 - [Spawns run node + the resolved entry — never cmd.exe](learnings/spawn-node-shell-false-never-cmd-exe.md) — Every zeroshot spawn resolves the npm shim to the CLI's real JS entry and runs `node <entry> ...args` with shell:false. cmd.exe + quoteForCm… (2026-12-10)
 - [Telemetry gaps: zero tokens counted, receipts truncated](learnings/telemetry-gaps-zero-tokens-no-fallback.md) — Run telemetry showed 4631 messages but zero tokens/cost counted — now fixed: run-telemetry.ts aggregates the run ledger's pi event stream in… (2026-12-10)
-- [Settle contract quirk marks successful runs as failed](learnings/settle-contract-marks-success-runs-failed.md) — The harness requires a closing `VALIDATION_RESULT` block to settle a run. Workers that complete the work (29 tests green, tsc clean) but omi… (2026-12-10)
 - [Registration API used for real](learnings/registration-api-used-for-real.md) — Project registration goes through the machine's real API; tinykv came back as project id 5. Dogfooding registration rather than seeding data… (2026-12-09)
 - [640px max-width belongs to register form, not chat](learnings/640px-max-width-belongs-to-register-form-not-chat.md) — A `max-width: 640px` rule in the CSS belongs to `.register` (the project register form, from the 2026-12-06 grouping audit), not the chat tr… (2026-12-09)
 - [Renderer flushed lists on every blank line, resetting counters](learnings/renderer-flushed-lists-on-blank-lines.md) — The conductor writes numbered items separated by blank lines; the transcript renderer flushed the list on each blank line, so 14 items rende… (2026-12-09)
@@ -86,10 +90,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T07
 - [Conductor writes bare ids in parens, not markdown links](learnings/conductor-writes-bare-ids-in-parens.md) — The conductor emits work references as `**Title** (/work/<id>)` — a bare id in parentheses, not a markdown link. The renderer's bare-referen… (2026-12-09)
 - [Bubbling long markdown is an anti-pattern](learnings/bubbling-long-markdown-is-an-anti-pattern.md) — Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm: user turns belong in compact right-aligned tinted bubbles, but Chief replies … (2026-12-09)
 - [Measured chat typography defects](learnings/measured-chat-typography-defects.md) — Current chat UI runs ~110-char lines (WCAG ceiling is 80; Baymard found users abandon 100+ char lines), uses same-size bold headings invisib… (2026-12-09)
-- [SSE upsert can emit empty assistant lines](learnings/sse-upsert-can-emit-empty-assistant-lines.md) — The home chat's SSE upsert accepts any message, including assistant placeholders whose body has emptied out — leaving orphan 'chief' pills i… (2026-12-09)
-- [Sticky rail traps tooltip z-index](learnings/sticky-rail-traps-tooltip-z-index.md) — The sticky side rail creates its own stacking context, so tooltips inside it paint under main content even with a raised z-index. Fix requir… (2026-12-09)
-- [Dev/prod port split and background processor rule](learnings/dev-prod-port-split-and-background-processor-rule.md) — Prod owns port 47190 with `strictPort`; dev was moved to 47090 (e2e reserved 47290). Two gotchas: SvelteKit's dev server does not propagate … (2026-12-09)
-- [AgentSession hides its session manager](learnings/agentsession-hides-its-session-manager.md) — `AgentSession` does not expose its session manager, so code that needs to record files must obtain it from the factory at creation time and … (2026-12-08)
 
 ## Architecture
 
