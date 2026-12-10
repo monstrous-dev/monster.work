@@ -4,6 +4,14 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.6.3] - 2026-12-10
+
+### Changed
+
+- **`/` palette Enter executes**: picking a command with Enter runs it at once — `/new` + Enter
+  gives the fresh session instantly, no second keystroke. Tab still completes into the composer
+  for commands that take arguments.
+
 ## [0.6.2] - 2026-12-10
 
 ### Added

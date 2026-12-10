@@ -344,7 +344,21 @@
 				sel = paletteItems.length === 0 ? 0 : (sel - 1 + paletteItems.length) % paletteItems.length;
 				return;
 			}
-			if (e.key === 'Enter' || e.key === 'Tab') {
+			if (e.key === 'Enter') {
+				// Enter EXECUTES the picked command at once — /new + Enter gives the fresh session
+				// instantly (2026-12-10 ask), no second keystroke. Bare arg-commands answer with
+				// their usage/list (/resume lists, /model lists), so sending immediately is safe.
+				e.preventDefault();
+				const picked = paletteItems[Math.min(sel, paletteItems.length - 1)];
+				if (picked) {
+					text = `/${picked.name}`;
+					dismissed = true;
+					void send();
+				}
+				return;
+			}
+			if (e.key === 'Tab') {
+				// Tab is the arg-inviting completion: fills "/cmd " and lets the person add args.
 				e.preventDefault();
 				const picked = paletteItems[Math.min(sel, paletteItems.length - 1)];
 				if (picked) completeCommand(picked);
