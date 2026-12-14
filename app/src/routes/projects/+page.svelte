@@ -158,7 +158,7 @@
 <ConfirmDialog
 	open={confirmTarget !== null}
 	title={confirmTarget ? `Unregister "${confirmTarget.name}"?` : ''}
-	note="This unlinks the folder from the app: its work items and run history stay in the ledger but drop out of every view, and re-registering the folder brings them back. New work cannot target it while it is unregistered."
+	note="This unlinks the folder from the app: its work items, run history and workbench sessions stay in the ledger but drop out of every view, and re-registering the folder brings them all back. New work cannot target it while it is unregistered."
 	confirmLabel="Unregister"
 	busy={removing}
 	onconfirm={removeConfirmed}

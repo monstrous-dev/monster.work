@@ -55,6 +55,50 @@ describe('the project registry', () => {
 		expect(item.publicId).toBeTruthy();
 	});
 
+	it('unregister keeps the ledger row: workbench children survive, re-register re-arms the SAME id', () => {
+		const d = freshDb();
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-projects-'));
+		const reg = registerProject({ name: 'With kids', path: dir }, d);
+		if (!reg.ok) throw new Error(reg.error);
+		// v8 children that reference projects(id) — the FK trap that turned unregister into a 500
+		const now = new Date().toISOString();
+		d
+			.prepare('INSERT INTO direct_sessions (projectId, key, title, createdAt, lastUsedAt) VALUES (?, ?, ?, ?, ?)')
+			.run(reg.project.id, 'k1', 'Session 1', now, now);
+		d
+			.prepare('INSERT INTO project_events (projectId, kind, text, createdAt) VALUES (?, ?, ?, ?)')
+			.run(reg.project.id, 'direct_turn', 'hello', now);
+		expect(deleteProject(reg.project.id, d)).toEqual({ ok: true });
+		// gone from every registered read
+		expect(listProjectsWithInsights(d).find((r) => r.id === reg.project.id)).toBeUndefined();
+		expect(isRegisteredProject(dir, d)).toBe(false);
+		// the row and its children survive in the ledger, ready to come back
+		const row = d.prepare('SELECT COUNT(*) AS n FROM projects WHERE id = ?').get(reg.project.id) as { n: number };
+		expect(Number(row.n)).toBe(1);
+		const kids = d
+			.prepare('SELECT COUNT(*) AS n FROM direct_sessions WHERE projectId = ?')
+			.get(reg.project.id) as { n: number };
+		expect(Number(kids.n)).toBe(1);
+		// re-register re-arms the same id — sessions and events return with it
+		const back = registerProject({ name: 'With kids', path: dir }, d);
+		if (!back.ok) throw new Error(back.error);
+		expect(back.project.id).toBe(reg.project.id);
+		expect(isRegisteredProject(dir, d)).toBe(true);
+	});
+
+	it('re-registering the hidden demo folder un-hides the SAME row instead of tripping the path UNIQUE constraint', () => {
+		const d = freshDb();
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-projects-'));
+		const reg = registerProject({ name: 'Demo', path: dir }, d);
+		if (!reg.ok) throw new Error(reg.error);
+		d.prepare('UPDATE projects SET hidden = 1 WHERE id = ?').run(reg.project.id);
+		const again = registerProject({ name: 'Demo back', path: dir }, d);
+		if (!again.ok) throw new Error(again.error);
+		expect(again.project.id).toBe(reg.project.id);
+		const row = d.prepare('SELECT hidden FROM projects WHERE id = ?').get(reg.project.id) as { hidden: number };
+		expect(Number(row.hidden)).toBe(0);
+	});
+
 	it('matches a target by name (case-insensitive) or separator-normalized path, not by a lookalike', () => {
 		const d = freshDb();
 		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-projects-'));

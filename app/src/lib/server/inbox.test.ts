@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { db } from '$lib/server/db';
+import { db, SCHEMA_VERSION } from '$lib/server/db';
 import { deleteProject, registerProject } from '$lib/server/projects';
 import { counts, inboxQuery, listFeed, listProjects, listTab, markItemRead, readBoard } from '$lib/server/inbox';
 import { recordEvent } from '$lib/server/events';
@@ -254,7 +254,7 @@ describe('the app singleton', () => {
 	it('readBoard over the app database works and is empty on a fresh home', () => {
 		// vitest.setup.ts gives the run a private home, so this is the singleton's own fresh ledger.
 		expect(Array.isArray(readBoard())).toBe(true);
-		expect(db().prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 10 });
+		expect(db().prepare('PRAGMA user_version').get()).toMatchObject({ user_version: SCHEMA_VERSION });
 	});
 });
 

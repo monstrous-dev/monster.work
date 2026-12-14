@@ -7,7 +7,7 @@ import { DELIVERY_LEVELS, ITEM_EVENT_KINDS, STATUSES } from '$lib/types';
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
 const deliveryList = DELIVERY_LEVELS.map((l) => `'${l}'`).join(', ');
@@ -260,6 +260,18 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
 		version: 10,
 		sql: `
 			ALTER TABLE work_items ADD COLUMN handoffSessionFile TEXT;
+		`
+	},
+	{
+		// Soft unregister (2026-12-14): v8's direct_sessions, project_events and dev_servers all
+		// reference projects(id) with foreign keys ON and no ON DELETE action, so the hard DELETE
+		// in deleteProject threw FOREIGN KEY constraint failed for any project with a workbench
+		// session or event history. Unregister now FLAGS the row instead of removing it: the id
+		// stays stable, every child keeps its parent, and re-registering the folder re-arms the
+		// same row — the dialog's "re-registering brings them back" becomes literally true.
+		version: 11,
+		sql: `
+			ALTER TABLE projects ADD COLUMN unregisteredAt TEXT;
 		`
 	}
 ];

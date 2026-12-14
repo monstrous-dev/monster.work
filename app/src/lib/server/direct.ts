@@ -61,11 +61,11 @@ function toSessionRow(r: Row): DirectSessionRow {
 }
 
 export function listDirectSessions(projectId: number, database: DatabaseSync = db()): DirectSessionRow[] {
-	// a hidden project (the demo, via Settings → Demo) keeps its sessions but the surface is gone
+	// a hidden (demo) or unregistered project keeps its sessions but the surface is gone
 	return database
 		.prepare(
 			`SELECT ds.* FROM direct_sessions ds JOIN projects p ON p.id = ds.projectId
-		 WHERE ds.projectId = ? AND p.hidden = 0 ORDER BY ds.lastUsedAt DESC, ds.id DESC`
+		 WHERE ds.projectId = ? AND p.hidden = 0 AND p.unregisteredAt IS NULL ORDER BY ds.lastUsedAt DESC, ds.id DESC`
 		)
 		.all(projectId)
 		.map(toSessionRow);

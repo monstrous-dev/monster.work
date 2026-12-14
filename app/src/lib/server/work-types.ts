@@ -161,7 +161,7 @@ export function countItemsForType(key: ZeroshotProfile, database: DatabaseSync):
 	const row = database
 		.prepare(
 			`SELECT COUNT(*) AS n FROM work_items WHERE profile = ? AND deletedAt IS NULL
-			 AND (targetProject IS NULL OR REPLACE(targetProject, CHAR(92), '/') COLLATE NOCASE IN (SELECT REPLACE(path, CHAR(92), '/') FROM projects))`
+			 AND (targetProject IS NULL OR REPLACE(targetProject, CHAR(92), '/') COLLATE NOCASE IN (SELECT REPLACE(path, CHAR(92), '/') FROM projects WHERE unregisteredAt IS NULL))`
 		)
 		.get(key) as { n: number | bigint } | undefined;
 	return Number(row?.n ?? 0);

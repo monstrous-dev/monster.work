@@ -113,6 +113,7 @@ export function listProjects(database: DatabaseSync = db()): Array<{ project: st
 		.prepare(
 			`SELECT p.path AS project, COUNT(w.id) AS items FROM projects p
 			 LEFT JOIN work_items w ON REPLACE(w.targetProject, CHAR(92), '/') COLLATE NOCASE = p.path AND w.deletedAt IS NULL
+			 WHERE p.unregisteredAt IS NULL
 			 GROUP BY p.path ORDER BY items DESC, project ASC`
 		)
 		.all()

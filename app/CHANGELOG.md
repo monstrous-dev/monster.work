@@ -4,6 +4,20 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.6.6] - 2026-12-14
+
+### Fixed
+
+- **Unregistering a project no longer 500s** once it has workbench history: `DELETE /api/projects/:id`
+  threw `FOREIGN KEY constraint failed` for any project with a direct session, project event or
+  dev-server row (every project that ever ran a workbench session) — the v8 tables reference
+  `projects(id)` with foreign keys on and no ON DELETE action. Unregister now flags the row
+  (`unregisteredAt`) instead of deleting it: the project id stays stable, its workbench sessions,
+  project events and dev-server row keep their parent, and re-registering the same folder re-arms
+  the SAME row — the confirm dialog's "re-registering brings them back" now holds for everything,
+  not just work items and run history. Also fixes a latent 500 where re-registering the hidden
+  demo's folder tripped the path UNIQUE constraint.
+
 ## [0.6.5] - 2026-12-10
 
 ### Changed

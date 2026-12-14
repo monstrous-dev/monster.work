@@ -23,17 +23,29 @@ const RegisterInput = z.object({
 
 export type RegisterOutcome = { ok: true; project: RegisteredProject } | { ok: false; status: number; error: string };
 
-/** Same folder, written once: the registry's uniqueness is case-insensitive on Windows. */
-function samePath(a: string, b: string): boolean {
-	return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
-}
-
 function toProject(r: Row): RegisteredProject {
 	return { id: num(r.id), name: str(r.name), path: str(r.path), devCommand: r.devCommand === null ? null : str(r.devCommand), createdAt: str(r.createdAt) };
 }
 
+/** Path lookup over the projects table. Default is the REGISTERED gate (excludes unregistered
+ *  rows); registerProject's uniqueness check passes includeUnregistered because the registry's
+ *  uniqueness is per folder — a dormant row must be found there, not in listProjects. */
+function findProjectRowByPath(
+	candidate: string,
+	database: DatabaseSync,
+	opts: { includeUnregistered?: boolean } = {}
+): Row | undefined {
+	const filter = opts.includeUnregistered ? '' : 'AND unregisteredAt IS NULL';
+	return database
+		.prepare(
+			`SELECT * FROM projects WHERE REPLACE(path, CHAR(92), '/') COLLATE NOCASE = REPLACE(?, CHAR(92), '/') ${filter} LIMIT 1`
+		)
+		.get(candidate) as Row | undefined;
+}
+
 export function listProjects(database: DatabaseSync = db(), includeHidden = false): RegisteredProject[] {
-	const where = includeHidden ? '' : 'WHERE hidden = 0';
+	// unregistered rows NEVER list — they are flagged, not gone; includeHidden is only about the demo.
+	const where = includeHidden ? 'WHERE unregisteredAt IS NULL' : 'WHERE unregisteredAt IS NULL AND hidden = 0';
 	return database.prepare(`SELECT * FROM projects ${where} ORDER BY name COLLATE NOCASE`).all().map(toProject);
 }
 
@@ -41,13 +53,11 @@ export function listProjects(database: DatabaseSync = db(), includeHidden = fals
  *  exactly, case-insensitively; paths match separator-normalized (the registry stores forward
  *  slashes, callers may say either). The path match wins when a name doubles as another path. */
 export function findRegisteredProject(target: string, database: DatabaseSync = db()): RegisteredProject | null {
-	const byPath = database
-		.prepare(
-			"SELECT * FROM projects WHERE REPLACE(path, CHAR(92), '/') COLLATE NOCASE = REPLACE(?, CHAR(92), '/') LIMIT 1"
-		)
-		.get(target);
+	const byPath = findProjectRowByPath(target, database);
 	if (byPath) return toProject(byPath);
-	const byName = database.prepare('SELECT * FROM projects WHERE name COLLATE NOCASE = ? LIMIT 1').get(target);
+	const byName = database
+		.prepare('SELECT * FROM projects WHERE name COLLATE NOCASE = ? AND unregisteredAt IS NULL LIMIT 1')
+		.get(target);
 	return byName ? toProject(byName) : null;
 }
 
@@ -63,9 +73,20 @@ export function registerProject(body: unknown, database: DatabaseSync = db()): R
 	if (!fs.existsSync(candidate) || !fs.statSync(candidate).isDirectory()) {
 		return { ok: false, status: 400, error: `${candidate} is not a directory on this machine — nothing to register` };
 	}
-	const existing = listProjects(database).find((p) => samePath(p.path, candidate));
-	if (existing) {
-		return { ok: false, status: 409, error: `already registered as "${existing.name}" (${existing.path})` };
+	// Full-table path match: a REGISTERED row is a 409; a DORMANT row (unregistered, or the hidden
+	// demo) is re-armed under its existing id — children keep their projectId and come back with it.
+	const existingRow = findProjectRowByPath(candidate, database, { includeUnregistered: true });
+	if (existingRow) {
+		const dormant = existingRow.unregisteredAt !== null || num(existingRow.hidden) === 1;
+		if (!dormant) {
+			const prior = toProject(existingRow);
+			return { ok: false, status: 409, error: `already registered as "${prior.name}" (${prior.path})` };
+		}
+		database
+			.prepare('UPDATE projects SET name = ?, unregisteredAt = NULL, hidden = 0 WHERE id = ?')
+			.run(name, num(existingRow.id));
+		const row = database.prepare('SELECT * FROM projects WHERE id = ?').get(num(existingRow.id)) as Row;
+		return { ok: true, project: toProject(row) };
 	}
 	const createdAt = new Date().toISOString();
 	const r = database
@@ -94,7 +115,12 @@ export function deleteProject(
 	if (num((live as { n: SQLOutputValue } | undefined)?.n) > 0) {
 		return { ok: false, status: 409, error: `a run is live on "${project.name}" — stop it before disconnecting` };
 	}
-	database.prepare('DELETE FROM projects WHERE id = ?').run(id);
+	database.prepare('UPDATE projects SET unregisteredAt = ? WHERE id = ?').run(new Date().toISOString(), id);
+	// Flag, never delete: direct_sessions, project_events and dev_servers (v8) reference
+	// projects(id) with foreign keys ON, so a hard DELETE threw FOREIGN KEY constraint failed for
+	// any project with a workbench session or event history — and even without the constraint it
+	// would orphan its children under a new id on re-register. The flag keeps the id stable, so
+	// re-registering the folder brings EVERYTHING back. Idempotent: flagging twice is harmless.
 	return { ok: true };
 }
 
@@ -107,7 +133,7 @@ export function deleteProject(
 export function registeredScopeSQL(alias = 'w'): string {
 	// registered AND visible: a hidden project (the demo, via Settings → Demo) drops out of the
 	// board, the backlog, the feed and the counts without its data being touched.
-	return `(${alias}.targetProject IS NULL OR REPLACE(${alias}.targetProject, '\\', '/') COLLATE NOCASE IN (SELECT REPLACE(path, CHAR(92), '/') FROM projects WHERE hidden = 0))`;
+	return `(${alias}.targetProject IS NULL OR REPLACE(${alias}.targetProject, '\\', '/') COLLATE NOCASE IN (SELECT REPLACE(path, CHAR(92), '/') FROM projects WHERE hidden = 0 AND unregisteredAt IS NULL))`;
 }
 
 // ——— insights: what each registered project's ledger says ———
