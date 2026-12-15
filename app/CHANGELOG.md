@@ -4,6 +4,17 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.9.7] - 2026-12-15
+
+### Added
+
+- **A real installer** — the pairing gate's wizard walked new users through git clone + npm
+install + six manual steps (an app folder nobody has). Now: repo-root `install.ps1` (Windows)
+and `install.sh` (macOS/Linux) do the whole thing — download the app as a plain zip (no git),
+install dependencies, build, write `APP_ORIGIN` so app.monster.work can pair, register the
+monster:// launcher and logon autostart, start the server and open the app. The wizard collapses
+to three steps: Node check → one line per OS → connect. Re-running the installer updates the app.
+
 ## [0.9.6] - 2026-12-15
 
 ### Fixed

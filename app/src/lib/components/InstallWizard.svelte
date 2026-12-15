@@ -2,12 +2,12 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 
-	// The install wizard (2026-12-08): six steps from "what do I need" to "start and connect",
-	// shown by the pairing gate when the local server is down and this browser has never seen
+	// The install wizard (2026-12-15): three steps — Node, the one-line installer, connect. The
+	// installer (repo-root install.ps1 / install.sh) does the download-build-register-start flow;
 	// one (or a start attempt failed). Every command is copy-paste PowerShell on Windows;
-	// the note under step 5 covers the other platforms. The gate stays mounted behind this —
-	// once the server answers, the probe leaves 'server-down' and the whole gate (this wizard
-	// with it) goes away on its own. No local colours: the gate's own classes do the styling.
+	// the local server is down and this browser has never seen one (or a start attempt failed).
+	// The gate stays mounted behind this — once the server answers, the probe leaves 'server-down'
+	// and the whole gate (this wizard with it) goes away on its own.
 
 	let {
 		onrecheck,
@@ -29,38 +29,23 @@
 	const STEPS: Step[] = [
 		{
 			title: 'Check what you need',
-			why: 'monster.work runs on Node 22 or newer and is downloaded with git.',
-			commands: ['node -v', 'git --version'],
-			note: 'If node -v prints less than v22, install Node from nodejs.org first. Optional, for running work items: npm i -g @the-open-engine/zeroshot'
+			why: 'monster.work runs on your machine and needs Node 22 or newer. That is all — no git, no repository, no app folder to find.',
+			commands: ['node -v'],
+			note: 'If node -v prints less than v22 — or nothing — install Node from nodejs.org first. Optional, for running work items: npm i -g @the-open-engine/zeroshot'
 		},
 		{
-			title: 'Download it',
-			why: 'This puts the app in a folder called monster.work.',
-			commands: ['git clone https://github.com/monstrous-dev/monster.work.git', 'cd monster.work\\app'],
-			note: ''
-		},
-		{
-			title: 'Install and build',
-			why: 'Installs the dependencies and builds the local API server.',
-			commands: ['npm install', 'npm run build'],
-			note: ''
-		},
-		{
-			title: 'Allow this web app',
-			why: 'The settings file lets app.monster.work talk to your computer, on port 47190.',
-			commands: ['Copy-Item .env.example .env'],
-			note: ''
-		},
-		{
-			title: 'One-click start',
-			why: 'Lets this page start monster.work for you, and starts it every time you log in. Windows only.',
-			commands: ['npm run install-launcher', 'npm run install-autostart'],
-			note: 'On macOS or Linux, skip this step and use npm start.'
+			title: 'Install it — one line',
+			why: 'Downloads the app to your user folder, installs and builds it, registers the monster:// launcher and starts the server. The installer can be re-run any time to update.',
+			commands: [
+				'irm https://raw.githubusercontent.com/monstrous-dev/monster.work/main/install.ps1 | iex',
+				'curl -fsSL https://raw.githubusercontent.com/monstrous-dev/monster.work/main/install.sh | sh'
+			],
+			note: 'First line: Windows PowerShell. Second line: macOS / Linux Terminal. Takes a few minutes — it installs dependencies and builds.'
 		},
 		{
 			title: 'Start and connect',
-			why: 'Start it once. This page connects by itself when the server answers.',
-			commands: ['npm start'],
+			why: 'The installer already started the server and opened app.monster.work — this page connects by itself the moment the server answers. Any later time: the monster:// launcher (installed above) starts it for you.',
+			commands: [],
 			note: ''
 		}
 	];
