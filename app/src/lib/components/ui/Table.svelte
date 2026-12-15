@@ -19,18 +19,20 @@
 	let { class: klass = '', caption, columns, children, ...rest }: Props = $props();
 </script>
 
-<table class={cn('ui-table', klass)} {...rest}>
-	{#if caption}<caption class="ui-sr-only">{caption}</caption>{/if}
-	{#if columns}
-		<thead>
-			<tr>
-				{#each columns as column, i (column + i)}
-					<th scope="col">{column}</th>
-				{/each}
-			</tr>
-		</thead>
-	{/if}
-	<tbody>
-		{@render children?.()}
-	</tbody>
-</table>
+<div class="ui-table-scroll">
+	<table class={cn('ui-table', klass)} {...rest}>
+		{#if caption}<caption class="ui-sr-only">{caption}</caption>{/if}
+		{#if columns}
+			<thead>
+				<tr>
+					{#each columns as column, i (column + i)}
+						<th scope="col">{column}</th>
+					{/each}
+				</tr>
+			</thead>
+		{/if}
+		<tbody>
+			{@render children?.()}
+		</tbody>
+	</table>
+</div>

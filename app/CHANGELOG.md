@@ -4,6 +4,19 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.7.2] - 2026-12-15
+
+### Fixed
+
+- **Every page passes the rail audit: no horizontal scroll, no broken shape, at any viewport** —
+  a 30-route × 4-viewport sweep (desktop / tall / narrow / phone) found the left rail perfect
+  everywhere but three pages dragging the canvas sideways on small windows: the runs ledger and
+  other wide tables (1050px of columns), the Inbox's project-scope select (a long path's intrinsic
+  width), and the work-types card grid (a 320px floor that cannot fit beside the rail on a phone).
+  Wide tables now scroll inside their own box (`.ui-table-scroll` in the shared Table component),
+  the scope select keeps a 260px cap, and the card grid falls back to a single column below its
+  floor (`min(320px, 100%)`). 120/120 checks green after the fix.
+
 ## [0.7.1] - 2026-12-15
 
 ### Changed

@@ -21,8 +21,8 @@
 		<h1 class="page-title">Work types</h1>
 		<div class="page-sub">
 			<span>
-				Each work type carries exactly one versioned process graph — edits go through the chat and
-				land as a draft you approve; running work keeps the version it was queued with.
+				Each work type carries exactly one versioned process graph — edits go through the chat and land as a draft you
+				approve; running work keeps the version it was queued with.
 			</span>
 		</div>
 	</header>
@@ -59,15 +59,17 @@
 								{t.settings.deliveryLevel === 'leave-local' ? 'leave local' : t.settings.deliveryLevel}
 							</span>
 							<span class="fact" title="Items ever queued as this type, any graph version">
-								<Icon name="layers" size={12} /> {t.items} {t.items === 1 ? 'item' : 'items'}
+								<Icon name="layers" size={12} />
+								{t.items}
+								{t.items === 1 ? 'item' : 'items'}
 							</span>
 							<span class="fact muted">{t.versionCount} {t.versionCount === 1 ? 'version' : 'versions'}</span>
 							<span class="fact muted" title="The cluster config this type runs with">
 								config · {t.configSource === 'override' ? 'edited' : 'bundled'}
 							</span>
 							{#if t.settings.updatedAt}
-							<span class="fact muted">updated {timeAgo(t.settings.updatedAt)}</span>
-						{/if}
+								<span class="fact muted">updated {timeAgo(t.settings.updatedAt)}</span>
+							{/if}
 						</div>
 					</a>
 				</li>
@@ -79,7 +81,9 @@
 <style>
 	.cards {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+		/* min(320px, 100%): a 320px floor would overflow the phone canvas (rail + padding + 320 > 400) —
+		   below 320px of room the tracks fall back to full width and the grid goes single-column */
+		grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
 		grid-auto-rows: 1fr;
 		gap: 12px;
 		margin: 0;

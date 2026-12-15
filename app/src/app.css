@@ -1022,6 +1022,14 @@ html[data-theme='dark'] {
 	text-align: left;
 }
 
+/* the table scrolls inside its own box on a narrow canvas — it never stretches the page wide
+   (the runs ledger's 1050px of columns would otherwise drag the whole document sideways).
+   max-width keeps the box honest even under content-sized parents (column flex, flex-start) */
+.ui-table-scroll {
+	overflow-x: auto;
+	max-width: 100%;
+}
+
 .ui-table thead tr {
 	border-bottom: 1px solid hsl(var(--border));
 }
@@ -4085,10 +4093,11 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	color: hsl(var(--foreground));
 }
 
-/* the scope sits in the tabs' band: the same 26px height, so the band is one line */
+/* the scope sits in the tabs' band: the same 26px height, so the band is one line. The select
+   keeps a hard cap — a long project path's intrinsic width would push the phone canvas sideways */
 .scope .ui-select {
 	width: auto;
-	max-width: 100%;
+	max-width: 260px;
 	height: 26px;
 	padding-right: 1.75rem;
 	background-position: right 8px center;
