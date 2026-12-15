@@ -4,6 +4,29 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.9.5] - 2026-12-15
+
+### Added
+
+- **The work item page's session actions become a top-right panel — with a continuable chat** —
+"Open session in: Terminal · Chat". Terminal stays what 0.9.2 shipped (wt/cmd resuming the
+worker's session file when one exists). Chat is new: `POST /api/runs/[id]/chat` seeds a fresh,
+app-owned pi session in the project folder whose first message carries the run's FULL ledger
+transcript (capped at 40k chars), registers it as a direct session, and opens `/chat/<key>` —
+a chief-like canvas (same wire, markdown-lite transcript, send/stop) where the person continues
+the run's work. zeroshot launches pi workers `--no-session`, so there is no worker file to fork:
+the ledger seeds, the fork path stays for a future zeroshot that persists sessions.
+- `GET /api/direct/sessions/<key>` — one row, so the chat page titles itself.
+
+### Fixed
+
+- **The runs ledger reconciles verified-but-unsettled runs** — a failed run whose validator
+approved the work now reads "Validator approved the work — the run settled as failed, so the
+delivery went out as a pass-with-warning" instead of a raw log crumb (the earlier board showed
+"failed" beside an Updates feed that said "passed").
+- A terminal/chat open on a sessionless run now says so honestly ("zeroshot launches workers
+`--no-session`") instead of spawning a terminal that cannot resume anything.
+
 ## [0.9.4] - 2026-12-15
 
 ### Fixed

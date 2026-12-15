@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { base, resolve } from '$app/paths';
+	import { goto } from '$app/navigation';
 	import { api } from '$lib/client/api';
 	import {
 		DELIVERY_LABEL,
@@ -47,6 +48,7 @@
 	let deliveryBusy = $state(false);
 	let dropBusy = $state(false);
 	let terminalBusy = $state(false);
+	let chatBusy = $state(false);
 
 	const next = $derived(nextActionFor(item));
 	const running = $derived(item.status === 'running' || starting);
@@ -71,6 +73,21 @@
 			error = message(e);
 		} finally {
 			starting = false;
+		}
+	}
+
+	// POST /api/runs/:id/chat — fork the run's worker session into an app-owned chat and open it.
+	async function openChat() {
+		if (!item.latestRun) return;
+		chatBusy = true;
+		error = null;
+		try {
+			const r = await api.runChat(item.latestRun.id);
+			await goto(`/chat/${r.key}`);
+		} catch (e) {
+			error = message(e);
+		} finally {
+			chatBusy = false;
 		}
 	}
 
@@ -195,20 +212,17 @@
 		</span>
 	</div>
 	{#if item.latestRun}
-		<div class="page-actions">
-			<Button
-				variant="outline"
-				size="sm"
-				href={`${resolve(`/session/${item.publicId}`)}?run=${item.latestRun.id}`}
-			>
-				Open chat
-			</Button>
-			<Button variant="outline" size="sm" onclick={openTerminal} disabled={terminalBusy}>
-				{terminalBusy ? 'Opening…' : 'Open in terminal'}
-			</Button>
-			<span class="muted page-actions-hint">
-				the run's pi session — the chat follows a live run, the terminal resumes it
+		<div class="session-panel">
+			<span class="session-panel-label">Open session in</span>
+			<span class="session-panel-actions">
+				<Button variant="outline" size="sm" onclick={openTerminal} disabled={terminalBusy}>
+					{terminalBusy ? 'Opening…' : 'Terminal'}
+				</Button>
+				<Button variant="outline" size="sm" onclick={openChat} disabled={chatBusy}>
+					{chatBusy ? 'Forking…' : 'Chat'}
+				</Button>
 			</span>
+			<span class="muted session-panel-hint">the run's pi session — the terminal resumes it, the chat seeds a continuation with the full transcript</span>
 		</div>
 	{/if}
 	{#if item.sfe}

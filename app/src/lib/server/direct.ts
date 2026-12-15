@@ -128,7 +128,7 @@ function touchDirectSession(key: string, database: DatabaseSync): void {
 	database.prepare('UPDATE direct_sessions SET lastUsedAt = ? WHERE key = ?').run(new Date().toISOString(), key);
 }
 
-function setDirectSessionFile(key: string, file: string, database: DatabaseSync): void {
+export function setDirectSessionFile(key: string, file: string, database: DatabaseSync): void {
 	database.prepare('UPDATE direct_sessions SET sessionFile = ? WHERE key = ?').run(file, key);
 }
 

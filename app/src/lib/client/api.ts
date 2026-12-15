@@ -579,6 +579,8 @@ export const api = {
 	// ——— the direct | managed workbench ———
 	listDirectSessions: (projectId: number, opts: RequestOptions = {}) =>
 		get<{ sessions: DirectSessionRow[] }>(`/api/direct/sessions?projectId=${projectId}`, opts),
+	directSession: (key: string, opts: RequestOptions = {}) =>
+		get<{ session: { key: string; title: string; sessionFile: string | null } }>(`/api/direct/sessions/${encodeURIComponent(key)}`, opts),
 	createDirectSession: (body: { projectId: number; title?: string }, opts: RequestOptions = {}) =>
 		post<{ session: DirectSessionRow }>('/api/direct/sessions', body, opts),
 	renameDirectSession: (body: { key: string; title: string }, opts: RequestOptions = {}) =>
@@ -587,6 +589,8 @@ export const api = {
 		request<{ ok: boolean }>(`/api/direct/sessions?key=${encodeURIComponent(key)}`, { method: 'DELETE' }, opts),
 	sendDirectMessage: (key: string, body: { text: string }, opts: RequestOptions = {}) =>
 		post<{ message: ChatMessage }>(`/api/direct/sessions/${key}/chat`, body, opts),
+	runChat: (id: number, opts: RequestOptions = {}) =>
+		post<{ key: string; title: string; sessionFile: string; forked: boolean }>(`/api/runs/${id}/chat`, {}, opts),
 	stopDirectTurn: (key: string, opts: RequestOptions = {}) =>
 		post<{ stopped: boolean }>(`/api/direct/sessions/${key}/chat/stop`, {}, opts),
 	devServer: (projectId: number, opts: RequestOptions = {}) =>
