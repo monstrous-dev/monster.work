@@ -27,3 +27,4 @@ _Documents, diagrams, and deliverables will be listed here._
 - [v0.6.2 release](./v0-6-2-release.md) - Shipped to both doors (local 47190 and Railway). Gate: 675/675 tests, build done. Commit `6f85cc2` on main. Deployed bundle content-verified for the new feature
 - [CONTEXT.md](./context-md.md) - Project glossary file started at repo root as `CONTEXT.md`; intended to hold shared terminology for the composition model.
 - [ADR 0001: composition is a flat typed graph](./adr-0001-composition-is-a-flat-typed-graph.md) - First architecture decision record at `docs/adr/0001-composition-is-a-flat-typed-graph.md`, capturing the graph-not-tree data model decision.
+- [pele-growth map sources](./pele-growth-map-sources.md) - Territory map sources live in `C:\Users\PTW\AppData\Local\Temp\pele-growth\` (`map.mmd` + `map-brainstorm.html`), pending a move of the `.mmd` files under `docs

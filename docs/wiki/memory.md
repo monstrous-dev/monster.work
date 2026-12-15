@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T10:09:16.008Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T10:24:45.388Z.
 
 ## Recent Decisions
 
@@ -30,6 +30,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T10
 
 ## Active Rules
 
+- [App sidebar: always full height, never a different shape](rules/app-sidebar-always-full-height-never-a-different-shape.md) — **The app sidebar never changes shape.** The left `.rail-shell` is always the 56px, full-viewport-height icon rail (sticky, logo top, nav ic… (2026-12-15)
+- [Exclude in-flight grill artifacts from ship commits](rules/exclude-in-flight-grill-artifacts-from-ship-commits.md) — When committing a ship, deliberately leave `CONTEXT.md` and `docs/adr/` out of the commit if they are in-flight artifacts from an active gri… (2026-12-15)
 - [Orient pages, don't list: cap groups and hand off the tail](rules/orient-pages-don-t-list-cap-groups-and-hand-off-the-tail.md) — Any dashboard/overview view should cap each group (here 6 cards) and link the long tail to its detail page ("98 more on the Inbox") instead … (2026-12-15)
 - [Node standing precedence: active > to do > delivered > untouched](rules/node-standing-precedence-active-to-do-delivered-untouched.md) — When collapsing the work attached to a composition node into a single standing state, use the precedence **active > to do > delivered > unto… (2026-12-15)
 - [Chief-authored graph, human-confirmed deltas](rules/chief-authored-graph-human-confirmed-deltas.md) — Keep the composition current via the Chief proposing deltas at moments it is already active (registration, grill, post-run), with the user c… (2026-12-15)
@@ -53,8 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T10
 - [Dashboard rail rows must mirror .home-top geometry](rules/dashboard-rail-rows-must-mirror-home-top-geometry.md) — In the dashboard, secondary rows (close/open toggle buttons, board card) must always align with the primary row they sit beside (Managed/Dir… (2026-12-08)
 - [All icons must use official Lucide data](rules/all-icons-must-use-official-lucide-data.md) — As of the 2025 icon sweep (commit 22146fc), every icon in monster.work is exact official Lucide path data — inline SVGs were replaced agains… (2026-12-08)
 - [Gauntlet fidelity bar: ≥90% per surface, no zero-score law](rules/gauntlet-fidelity-bar-90-no-zero-score-law.md) — When running the Gestalt gauntlet on GUI redesigns, the completion criterion is every captured surface at or above 90% fidelity and no singl… (2026-12-08)
-- [Design-consistency rule: reuse patterns across pages, not per-page styles](rules/design-consistency-reuse-patterns-across-pages.md) — Repeated user directive: the same patterns, components, spacing rhythm (24px header rhythm), tabs, and elements must appear on every page an… (2026-12-08)
-- [Honesty rules for steering and process kills](rules/honesty-rules-for-steering-and-process-kills.md) — Steering during a live managed run must always say "applies at the next run" — never "sent to the running agents". Only pids recorded in the… (2026-12-08)
 
 ## Preferences & Conventions
 
@@ -72,6 +72,10 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T10
 
 ## Recent Learnings — development patterns
 
+- [The rail's shape broke only at the 860px breakpoint — desktop was already invariant](learnings/the-rail-s-shape-broke-only-at-the-860px-breakpoint-desktop-.md) — The pre-0.7.1 CSS had a `@media (max-width: 860px)` block that rebuilt `.rail-shell` as a horizontal sticky top bar (row direction, height a… (2026-12-15)
+- [Pele block diagram supports edges](learnings/pele-block-diagram-supports-edges.md) — Pele's **`block`** diagram type accepts edges (`A -- "builds on" --> B`), so structural links can be drawn directly on territory-style maps,… (2026-12-15)
+- [Local server restart hygiene: verify PID, check CORS preflight](learnings/local-server-restart-hygiene-verify-pid-check-cors-preflight.md) — Restart the local monster.work server by identifying the exact PID serving `scripts/start.mjs` and killing by PID, then confirm health via `… (2026-12-15)
+- [Railway deploy verification via live bundle content](learnings/railway-deploy-verification-via-live-bundle-content.md) — After a Railway deploy succeeds, spot-check the hosted SPA by grepping the served bundle chunks for new feature strings (e.g. board copy at … (2026-12-15)
 - [`.page a` underline out-specifies component classes](learnings/page-a-underline-out-specifies-component-classes.md) — Global `app.css` styles like `.page a { text-decoration: underline }` beat flat component classes like `.work-card`; card titles rendered wi… (2026-12-15)
 - [Homepage/Inbox share one enrichment pass](learnings/homepage-inbox-share-one-enrichment-pass.md) — The Work board and the Inbox use the same enrichment pass, so their statuses can never disagree; the board polls live every 3 seconds. Board… (2026-12-15)
 - [MonsterApp.fileItem must target ?tab=new](learnings/monsterapp-fileitem-must-target-tab-new.md) — `/inbox/new` now defaults to the Backlog tab; the intake filing form lives at `?tab=new`. The `MonsterApp.fileItem` e2e page object also had… (2026-12-15)
@@ -88,10 +92,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T10
 - [Boot-time schema migrations move direct sessions into pi's native store](learnings/boot-time-schema-migrations-move-direct-sessions.md) — Two boot mechanisms, not one: schema migrations (SCHEMA_VERSION, pure DDL — v10 added work_items.handoffSessionFile) and a one-time session … (2026-12-14)
 - [Intake resolves targetProject by name or path](learnings/intake-resolves-target-by-name-or-path.md) — findRegisteredProject (projects.ts) matches an intake target against the registry by separator-normalized NOCASE path first, then by exact N… (2026-12-14)
 - [Lite list rows flow inline, no pinned columns](learnings/lite-list-rows-flow-inline-no-pinned-columns.md) — The lite list rows (transcript bullet items with a mono marker, e.g. file lists and step lists) are a **flowing line**, not a grid: `[28px m… (2026-12-11)
-- [640px max-width belongs to register form, not chat](learnings/640px-max-width-belongs-to-register-form-not-chat.md) — A `max-width: 640px` rule in the CSS belongs to `.register` (the project register form, from the 2026-12-06 grouping audit), not the chat tr… (2026-12-11)
-- [AgentSession hides its session manager](learnings/agentsession-hides-its-session-manager.md) — `AgentSession` does not expose its session manager, so code that needs to record files must obtain it from the factory at creation time and … (2026-12-11)
-- [app.css byte corruption recurs — recover from a pre-7a937a2 commit](learnings/app-css-byte-corruption-git-recovery.md) — `app/src/app.css` is vulnerable to silent byte-level corruption (periods/semicolons morphing into random letters, comment openers lost). It … (2026-12-11)
-- [app.css corruption silently disables Geist](learnings/app-css-corruption-silently-disables-geist.md) — The known recurring byte-corruption in `app.css` (header + first @font-face) had a hidden consequence: the broken @font-face meant Geist nev… (2026-12-11)
 
 ## Architecture
 
@@ -99,6 +99,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T10
 
 ## Global Patterns
 
+- [Project-as-territory map conventions](pages/concepts/project-as-territory-map-conventions.md) — Visual mapping for project growth maps: framed districts = Surfaces, blocks = Core Features (a spanning feature is repeated in every distric… (2026-12-15)
 - [Week → composition work feed](pages/concepts/week-composition-work-feed.md) — Proposed design: a single flowchart with two linked panels. The **left panel** is a week's work at user-story granularity — dated stories (M… (2026-12-15)
 - [Work-to-project growth graph (pele.run model, proposed)](pages/concepts/work-to-project-growth-graph-pele-run-model-proposed.md) — Brainstormed model for mapping how a project grew from work. Node kinds: Project (boundary), Surface (stadium, user-facing area), Core Featu… (2026-12-15)
 - [session-store.ts — shared session reader](pages/concepts/session-store-ts-shared-session-reader.md) — Planned small module wrapping `SessionManager.list(projectPath)` returning `SessionInfo[]` (id, name, timestamps, messageCount, firstMessage… (2026-12-10)
