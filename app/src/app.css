@@ -1775,6 +1775,19 @@ main {
 	color: inherit;
 }
 
+/* the work page's session actions, top left under the badges: the same run in two surfaces —
+   the in-app chat window (/session) and a real terminal resuming the worker's pi session */
+.page-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-2);
+	margin-top: var(--sp-3);
+}
+
+.page-actions .page-actions-hint {
+	font-size: 12px;
+}
+
 /* ——— surfaces ——— */
 
 .stack {
@@ -5637,6 +5650,47 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 
 .work-card:focus-visible {
 	outline-offset: -2px;
+}
+
+/* a live run sweeps one soft highlight clockwise around the card hairline:
+   a masked 1px ring over the border, a conic arc slowly turning — subtle, zinc-on-zinc */
+@property --card-spin {
+	syntax: '<angle>';
+	initial-value: 0deg;
+	inherits: false;
+}
+
+.work-card.is-running::before {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	border-radius: inherit;
+	padding: 1px;
+	background: conic-gradient(
+		from var(--card-spin),
+		hsl(var(--border)) 0turn,
+		hsl(var(--border)) 0.6turn,
+		hsl(var(--foreground) / 0.45) 0.8turn,
+		hsl(var(--border)) 1turn
+	);
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	mask-composite: exclude;
+	pointer-events: none;
+	animation: card-spin 2.8s linear infinite;
+}
+
+@keyframes card-spin {
+	to {
+		--card-spin: 360deg;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.work-card.is-running::before {
+		animation: none;
+	}
 }
 
 .card-top {

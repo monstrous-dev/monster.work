@@ -46,6 +46,7 @@
 	let starting = $state(false);
 	let deliveryBusy = $state(false);
 	let dropBusy = $state(false);
+	let terminalBusy = $state(false);
 
 	const next = $derived(nextActionFor(item));
 	const running = $derived(item.status === 'running' || starting);
@@ -70,6 +71,24 @@
 			error = message(e);
 		} finally {
 			starting = false;
+		}
+	}
+
+	// POST /api/runs/:id/terminal — open the run's pi session in a real terminal on this machine.
+	async function openTerminal() {
+		if (!item.latestRun) return;
+		terminalBusy = true;
+		error = null;
+		try {
+			const r = await api.runTerminal(item.latestRun.id);
+			notice = {
+				text: `Terminal opened (${r.launcher}) — pi is resuming this run's session${r.sessionFile ? '' : ' by id'}.`,
+				ok: true
+			};
+		} catch (e) {
+			error = message(e);
+		} finally {
+			terminalBusy = false;
 		}
 	}
 
@@ -175,6 +194,23 @@
 			{/if}
 		</span>
 	</div>
+	{#if item.latestRun}
+		<div class="page-actions">
+			<Button
+				variant="outline"
+				size="sm"
+				href={`${resolve(`/session/${item.publicId}`)}?run=${item.latestRun.id}`}
+			>
+				Open chat
+			</Button>
+			<Button variant="outline" size="sm" onclick={openTerminal} disabled={terminalBusy}>
+				{terminalBusy ? 'Opening…' : 'Open in terminal'}
+			</Button>
+			<span class="muted page-actions-hint">
+				the run's pi session — the chat follows a live run, the terminal resumes it
+			</span>
+		</div>
+	{/if}
 	{#if item.sfe}
 		<div class="sfe-line" role="group" aria-label="Composition (SFE)">
 			<span class="kicker">SFE</span>

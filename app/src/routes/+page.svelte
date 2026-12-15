@@ -220,6 +220,7 @@
 										<a
 											class="work-card"
 											class:unread={item.unread}
+											class:is-running={item.phase === 'running'}
 											href={resolve(`/work/${item.publicId}`)}
 											data-id={item.publicId}
 											title={why ? `${item.title} — ${why.text}` : item.title}

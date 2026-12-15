@@ -4,6 +4,27 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.9.2] - 2026-12-15
+
+### Added
+
+- **The work item page can open a run's session in two more surfaces, from the header** —
+next to the badges sit two actions: **Open chat** (the run's full pi transcript at
+`/session`, which follows a live run) and **Open in terminal** — a real terminal on this
+machine (`wt.exe`, `cmd start` fallback) running `pi --session` on the worker's actual pi
+session file, so a person can read the run live and take the wheel by hand. The session is
+resolved from zeroshot's own per-run message ledger (raw `"type":"session"` events → the
+worker's last session id → the file in pi's per-folder store; bare id when the store is
+missing). New `POST /api/runs/[id]/terminal`, unit-tested (`session-terminal.test.ts`, 9
+tests) — which also caught and fixed a latent bug: the transcript-artifact fallback could
+never yield a session (a non-iterable was silently swallowed).
+
+### Changed
+
+- **A running board card shows it** — a soft highlight sweeps clockwise around the card's
+hairline border (masked 1px conic ring, zinc-on-zinc, 2.8 s, honors
+`prefers-reduced-motion`), so the live run reads at a glance without any color added.
+
 ## [0.9.1] - 2026-12-15
 
 ### Fixed

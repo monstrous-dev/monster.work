@@ -515,6 +515,9 @@ export const api = {
 		get<RunLogTailPayload>(`/api/runs/${id}/logs?tail=${tail}`, opts),
 	/** Gracefully stop one run (`zeroshot stop <runId>` — the Chief's own stop path). */
 	runStop: (id: number, opts: RequestOptions = {}) => post<{ stopped: boolean }>(`/api/runs/${id}/stop`, {}, opts),
+	/** Open the run's pi session in a terminal on this machine (wt first, cmd start as fallback). */
+	runTerminal: (id: number, opts: RequestOptions = {}) =>
+		post<{ sessionId: string; sessionFile: string | null; launcher: string }>(`/api/runs/${id}/terminal`, {}, opts),
 	/** The clusters actually running right now — the reopen modal's data. */
 	inflight: (opts: RequestOptions = {}) => get<{ runs: LiveRun[] }>('/api/inflight', opts),
 	/** A work item's run list plus the selected run's raw session transcript. */
