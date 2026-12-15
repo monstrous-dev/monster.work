@@ -4,7 +4,7 @@ title: app.css byte corruption recurs — recover from a pre-7a937a2 commit
 description: "`app/src/app.css` is vulnerable to silent byte-level corruption (periods/semicolons morphing into random letters, comment openers lost). It recurred on 2026-12-09 and this time the corrupted bytes were committed: every commit from `7a937a2` onward carries them, including a broken `@font-face` block. Recover from `daf4b55` (last clean) or earlier — NOT from HEAD."
 tags: [css, recovery, git, corruption]
 resource: app/src/app.css
-timestamp: "2026-12-11T10:55:22.504Z"
+timestamp: "2026-12-15T12:10:19.942Z"
 ---
 
 # app.css byte corruption recurs — recover from a pre-7a937a2 commit
@@ -52,3 +52,5 @@ from `7a937a2` onward carries them" claim no longer holds — HEAD and the
 working tree are clean. The signatures scan stays in the pre-commit routine:
 the corruption has recurred twice, and the failure mode (silent byte morphing)
 means the next recurrence can be committed again before anyone looks.
+
+Re-checked 2026-12-15 after the 0.7.1–0.7.3 layout rounds: signature scan clean (`monsterhwork`, `^/font`, `cfont-style` — zero hits).

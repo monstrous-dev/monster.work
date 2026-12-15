@@ -2,7 +2,7 @@
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-10T11:12:41.705Z"
+timestamp: "2026-12-15T12:10:19.942Z"
 ---
 
 # Overview
@@ -23,13 +23,16 @@ splits into three top-level pieces:
   Start monster.work button (fires `monster://launch/hosted`, polled 30 s) and a six-step install
   wizard when the launcher is missing, and unpaired asks for the token `npm run token` prints.
   The site's Launch button and every launcher outcome open the hosted UI — never a local page.
-  Key surfaces: intake → grill → work-item mailbox, per-item chat, a background processor
+  Key surfaces: the homepage is the **work board** — every ticket that is not closed, grouped by
+  what it asks of you (Needs you / In flight / Filed, capped groups handing the tail to the Inbox;
+  0.7.0) — intake → grill → work-item mailbox, per-item chat, a background processor
   (classify → queue → run, gated by the `maxConcurrentRuns` setting — default 1 because a run owns the working tree, 1–4 in Settings → Runtime, enforced at every spawn path), approval/delivery gates, run ledger + recap — `/runs` is one line per run, a chevron opens each run's drawer (failure evidence, full reason, lazily fetched worker-log tail, zsresult receipt artifact served read-only from zeroshot's own records, link to the raw session transcript at `/session/<publicId>`, which renders the run's messages from zeroshot's message ledger as a chat window); the settlement contract classifies a verified-but-unsettleable run as pass-with-warning; when the app boots with clusters still running (they live on the server, so closing the app doesn't stop them) a reopen modal asks once — keep them or stop them via the graceful `zeroshot stop`,
   search, presence, tabbed settings — now eight tabs including **Changelog** (every shipped version from `app/CHANGELOG.md`, parsed at build time) and the update story (hosted SPA: build-stamp toast "running old code — reload"; local server: opt-in check → apply flow in `updates.ts`) — with the system check
   (GET /api/capabilities) on Checks. **Work types** (`/work-types`, chief's archetype controls
   under their honest name) give each zeroshot profile a delivery default, auto-run, auto-confirm,
   a timeout rope in minutes (5–120; Feature 40, Chore 15) and a cluster-config override; `/runs`
-  is the cross-item run ledger. The project chat is the **workbench** with a Direct | Managed
+  is the cross-item run ledger. The conductor chat lives at `/chief` (moved off the homepage in
+  0.7.0) and is the **workbench** with a Direct | Managed
   mode switch: managed is **the Chief** — the pi conductor's UI persona (chat role pill `chief`,
   lucide tent mark; 14 tools incl. `resume_run`/`stop_run`/
   `run_status`/`run_logs`/`add_steering`/`serve_project`/`stop_project_server`), steering notes

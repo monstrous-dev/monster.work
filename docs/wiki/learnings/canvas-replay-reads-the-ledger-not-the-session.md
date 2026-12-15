@@ -3,7 +3,8 @@ type: Learning
 title: Canvas replay reads the ledger, not the session file
 description: The 0.6.4 fix for a stale canvas after `/new`: the session FILE is the transcript — a cold session replays readSessionTranscript (full fidelity, same as /resume), and a /new'ed row (no session file) replays ledger turns cut at the last 'session'-kind boundary marker. Before the fix the replay read the whole row ledger and resurfaced the previous conversation.
 tags: [canvas, replay, direct, bugfix]
-timestamp: "2026-12-11T10:55:22.504Z"
+resource: app/src/lib/server/direct.ts
+timestamp: "2026-12-15T12:30:00.000Z"
 ---
 
 # Canvas replay reads the ledger, not the session file

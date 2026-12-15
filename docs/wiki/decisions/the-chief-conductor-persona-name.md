@@ -3,17 +3,21 @@ type: Decision
 title: "The Chief: the conductor's UI persona name"
 description: "**Decision (2026-12-08/09, chat-restyle round).** The managed-mode conductor is named **the Chief** in the UI — chat role pill `chief` (with live status), aria-labels `Chief`, the rail accordion kicker `The Chief`, and the lucide `tent` icon as its mark. This is monster.work's own persona, distinct from the old chief app in E:\\plugins.monster\\chief."
 tags: [naming, ui-copy, chief, conductor]
-resource: app/src/routes/+page.svelte
-timestamp: "2026-12-15T09:23:20.061Z"
+resource: app/src/routes/chief/+page.svelte
+timestamp: "2026-12-15T12:10:19.942Z"
 ---
 
 # The Chief: the conductor's UI persona name
 
-The managed-mode conductor (the embedded pi session on the homepage
-workbench, ADR-0020 pattern) is addressed in the UI as **the Chief**:
+The managed-mode conductor (the embedded pi session, ADR-0020 pattern) is
+addressed in the UI as **the Chief**:
 
 - chat role pill reads `chief` plus a muted live-status suffix
-  (`chief · classifying`, `chief · running`) — `app/src/routes/+page.svelte`
+  (`chief · classifying`, `chief · running`) — `app/src/routes/chief/+page.svelte`
+- **Home since 0.7.0:** the homepage became the work board
+  (decisions/homepage-work-board-chief-moves) and the Chief's conductor chat
+  moved intact to `/chief` (rail icon 2) — the claims above verify against
+  that route now, not `app/src/routes/+page.svelte`
 - greeting/empty-state copy speaks of the Chief in third person ("The Chief
   reads your ledger, files work with you…"); composer aria-label
   "Message the Chief"

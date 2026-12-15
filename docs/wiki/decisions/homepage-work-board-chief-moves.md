@@ -4,7 +4,8 @@ title: Homepage becomes the work board; the Chief moves to /chief
 description: **Decision (accepted, 2026-12-15).** The homepage `/` is now the **work board** — every ticket in any status except closed (dropped), grouped by what it asks of
 tags: [homepage, work-board, frontend, design, chief]
 status: accepted
-timestamp: "2026-12-15T10:08:39.608Z"
+resource: app/src/routes/+page.svelte
+timestamp: "2026-12-15T12:30:00.000Z"
 ---
 
 # Homepage becomes the work board; the Chief moves to /chief

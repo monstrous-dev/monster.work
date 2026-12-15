@@ -4,7 +4,7 @@ title: ADR numbering for chief/new-project chain
 description: FINAL mapping for the monster.work chain: ADR-0019 zeroshot core, ADR-0020 in-process pi embed, ADR-0021 zeroshot-native thin manager + named profiles
 tags: [adr, numbering, adr-0019, adr-0020, adr-0021]
 resource: docs/wiki/decisions/index.md
-timestamp: "2026-12-15T09:23:20.061Z"
+timestamp: "2026-12-15T12:10:19.942Z"
 ---
 
 # ADR numbering for chief/new-project chain

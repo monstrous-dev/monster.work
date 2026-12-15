@@ -28,3 +28,5 @@ _Documents, diagrams, and deliverables will be listed here._
 - [CONTEXT.md](./context-md.md) - Project glossary file started at repo root as `CONTEXT.md`; intended to hold shared terminology for the composition model.
 - [ADR 0001: composition is a flat typed graph](./adr-0001-composition-is-a-flat-typed-graph.md) - First architecture decision record at `docs/adr/0001-composition-is-a-flat-typed-graph.md`, capturing the graph-not-tree data model decision.
 - [pele-growth map sources](./pele-growth-map-sources.md) - Territory map sources live in `C:\Users\PTW\AppData\Local\Temp\pele-growth\` (`map.mmd` + `map-brainstorm.html`), pending a move of the `.mmd` files under `docs
+- [Composition model diagram](./composition-model-diagram.md) - Diagrams in `pele-growth/dm/`: `composition-model.html` (overview), `model.mmd`/`model.svg` (typed graph view), `model-er.mmd`/`model-er.svg` (ER/data-model vie
+- [data.monster mindmap](./data-monster-mindmap.md) - The mindmap built from Pele's `mindmap` type: root `data.monster` with five branches — **Goals** (get data in · query & explore · model meaning · ask in plain l
