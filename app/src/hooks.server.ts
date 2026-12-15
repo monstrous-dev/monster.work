@@ -9,6 +9,7 @@ import { disposeDirectSessions, migrateDirectSessionFiles } from '$lib/server/di
 import { publish } from '$lib/server/chat';
 import { publishHomeEvent } from '$lib/server/home';
 import { startProcessor, stopProcessor } from '$lib/server/processor';
+import { startSfeSweep, stopSfeSweep } from '$lib/server/sfe-jobs';
 import { seedDemo } from '$lib/server/seed-demo';
 import { writeRecapForRun } from '$lib/server/recap';
 import { resetWorkTypeChat } from '$lib/server/work-type-graphs';
@@ -154,6 +155,9 @@ if (!building && !dev) {
 	// The background processor (ADR-0010): classify, queue, start one run at a time — unless the
 	// test seam MONSTER_NO_PROCESSOR keeps it off. It never starts a second run behind a gate.
 	startProcessor();
+	// Background SFE sweep (2026-12-15): when the SFE tool is on, quietly refresh stale project
+	// maps on a timer (the processor-test seam keeps it off in e2e).
+	if (!env.noProcessor) startSfeSweep(database);
 	wireShutdown();
 }
 
@@ -193,6 +197,11 @@ function wireShutdown(): void {
 			stopProcessor();
 		} catch {
 			/* its timer is unref'd — nothing keeps the process alive on its own */
+		}
+		try {
+			stopSfeSweep();
+		} catch {
+			/* ditto */
 		}
 		try {
 			disposeAllSessions();

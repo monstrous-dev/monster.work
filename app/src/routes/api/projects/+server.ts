@@ -1,7 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { listProjectsWithInsights, registerProject } from '$lib/server/projects';
-import { scanProjectSfe, sfeSummary } from '$lib/server/sfe';
+import { sfeSummary } from '$lib/server/sfe';
+import { enqueueSfeScan } from '$lib/server/sfe-jobs';
 import { isSfeToolEnabled } from '$lib/server/tools';
 
 // The project registry: GET lists every registered folder with its insights (the /projects
@@ -16,7 +17,11 @@ export const POST: RequestHandler = async ({ request }) => {
 	if (!out.ok) return json({ error: out.error }, { status: out.status });
 	if (isSfeToolEnabled()) {
 		try {
-			scanProjectSfe(out.project.path);
+			// Background scan: registration returns immediately; the sidebar notifies when the map is ready.
+			enqueueSfeScan(
+				{ projectId: out.project.id, projectName: out.project.name, projectPath: out.project.path },
+				'registration'
+			);
 		} catch (e) {
 			console.warn('[monster.work] SFE scan on registration failed:', e instanceof Error ? e.message : e);
 		}

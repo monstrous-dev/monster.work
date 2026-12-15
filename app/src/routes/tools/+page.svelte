@@ -28,6 +28,7 @@
 	let notice = $state<{ text: string; ok: boolean } | null>(null);
 
 	const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+	const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 	async function toggle(tool: ToolInfo, enabled: boolean) {
 		busylKey = tool.key;
@@ -35,7 +36,11 @@
 		notice = null;
 		try {
 			const r = await api.setToolEnabled(tool.key, enabled);
-			notice = { text: `${r.tool?.name ?? tool.name} switched ${enabled ? 'on' : 'off'}.`, ok: true };
+			const queued = r.queued ?? 0;
+			notice = {
+				text: `${r.tool?.name ?? tool.name} switched ${enabled ? 'on' : 'off'}.${queued > 0 ? ` Scanning ${queued} project${queued === 1 ? '' : 's'} in the background — the sidebar notifies you as each map is ready.` : ''}`,
+				ok: true
+			};
 			await invalidateAll();
 		} catch (e) {
 			error = message(e);
@@ -44,17 +49,46 @@
 		}
 	}
 
+	/** Queue a background SFE scan for a project, then follow the job until it settles. */
 	async function scan(project: ProjectWithInsights) {
 		scanBusyId = project.id;
 		error = null;
 		notice = null;
 		try {
-			const r = await api.scanProjectSfe(project.id);
-			const s = r.summary;
-			notice = {
-				text: `Scanned ${project.name} in ${r.durationMs ?? 0} ms — ${s.surfaces} surface${s.surfaces === 1 ? '' : 's'} · ${s.features} core feature${s.features === 1 ? '' : 's'} · ${s.entities} entit${s.entities === 1 ? 'y' : 'ies'} → ${s.path}.`,
-				ok: true
-			};
+			const before = project.sfe?.generatedAt ?? null;
+			await api.scanProjectSfe(project.id);
+			let completed = false;
+			const deadline = Date.now() + 45_000;
+			while (Date.now() < deadline) {
+				await sleep(650);
+				const r = await api.projectSfe(project.id);
+				const job = r.job;
+				if (job?.status === 'failed') throw new Error(job.error ?? 'SFE scan failed');
+				if (job?.status === 'done') {
+					const s = r.summary;
+					notice = {
+						text: `SFE map updated for ${project.name} in ${job.durationMs ?? 0} ms — ${s.surfaces} surface${s.surfaces === 1 ? '' : 's'} · ${s.features} core feature${s.features === 1 ? '' : 's'} · ${s.entities} entit${s.entities === 1 ? 'y' : 'ies'} → ${s.path}.`,
+						ok: true
+					};
+					completed = true;
+					break;
+				}
+				if (!job && r.summary.generatedAt && r.summary.generatedAt !== before) {
+					const s = r.summary;
+					notice = {
+						text: `SFE map updated for ${project.name} — ${s.surfaces} surface${s.surfaces === 1 ? '' : 's'} · ${s.features} core feature${s.features === 1 ? '' : 's'} · ${s.entities} entit${s.entities === 1 ? 'y' : 'ies'} → ${s.path}.`,
+						ok: true
+					};
+					completed = true;
+					break;
+				}
+			}
+			if (!completed) {
+				notice = {
+					text: `SFE scan for ${project.name} is still running in the background — the sidebar notifies you when it is done.`,
+					ok: true
+				};
+			}
 			await invalidateAll();
 		} catch (e) {
 			error = message(e);

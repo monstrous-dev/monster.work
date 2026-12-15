@@ -4,6 +4,32 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.9.0] - 2026-12-15
+
+### Added
+
+- **SFE scans run in the background, and the sidebar tells you when a map is done** — the SFE CLI
+now runs as a queued background job (one at a time, deduped per project) instead of blocking a
+request or needing a click. Switching the SFE tool on queues every registered project; a new
+project, a stale map (periodic sweep), a grilling request and a completed run all refresh maps in
+the background too. When a scan finishes — or fails — a notification appears in the sidebar: a
+bell with an unread badge opens the tray, and a small card beside the rail announces a new map
+("SFE map updated — <project>: N surfaces · N core features · N entities in N ms"). Quiet
+background refreshes that changed nothing stay silent; the current page refreshes its counts when
+a notification arrives.
+- **Projects page: Run SFE and view the SFE document** — while the SFE tool is on, each project
+row gets a **Run SFE** button that triggers the CLI in the background and reports when the map is
+updated. Once `.monster/sfe.json` exists, **View document** opens the map as a readable SFE
+document (scanned time, counts, links, Surfaces / Core Features / Entities with evidence paths)
+plus the raw JSON.
+
+### Fixed
+
+- **Hosted app → local server CORS failure on `/api/projects`** — a rebuild under the running
+adapter-node server left it serving a stale build manifest, so lazily-loaded API routes answered
+500 without CORS headers. Fixed by a clean build → stop → start (never rebuild under the live
+server).
+
 ## [0.8.0] - 2026-12-15
 
 ### Added

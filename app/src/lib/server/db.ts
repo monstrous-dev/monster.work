@@ -7,7 +7,7 @@ import { DELIVERY_LEVELS, ITEM_EVENT_KINDS, STATUSES } from '$lib/types';
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
 const deliveryList = DELIVERY_LEVELS.map((l) => `'${l}'`).join(', ');
@@ -281,6 +281,23 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
 		version: 12,
 		sql: `
 			ALTER TABLE work_items ADD COLUMN sfe TEXT;
+		`
+	},
+	{
+		// The sidebar notifications (2026-12-15): background SFE scans finish without the user
+		// watching and leave a short-lived notification here (title, body, project, read state).
+		version: 13,
+		sql: `
+			CREATE TABLE notifications (
+				id INTEGER PRIMARY KEY,
+				kind TEXT NOT NULL,
+				title TEXT NOT NULL,
+				body TEXT NOT NULL,
+				projectPath TEXT,
+				createdAt TEXT NOT NULL,
+				readAt TEXT
+			);
+			CREATE INDEX notifications_createdAt_idx ON notifications(id DESC);
 		`
 	}
 ];

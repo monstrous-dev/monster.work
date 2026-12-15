@@ -1,7 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { findRegisteredProject } from '$lib/server/projects';
-import { assignSfeForProject, readSfeMapSafe, sfeSummary } from '$lib/server/sfe';
+import { readSfeMapSafe, sfeSummary } from '$lib/server/sfe';
+import { assignSfeInBackground } from '$lib/server/sfe-jobs';
 import { isSfeToolEnabled } from '$lib/server/tools';
 
 // Preview the SFE assignment for a potential work item (the New form).
@@ -32,7 +33,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		});
 	}
 	try {
-		const out = assignSfeForProject(project.path, { title, spec });
+		const out = assignSfeInBackground(project.path, { title, spec });
 		return json({
 			enabled: true,
 			assignment: out.assignment,

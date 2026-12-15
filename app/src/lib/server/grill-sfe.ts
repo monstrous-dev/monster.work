@@ -1,13 +1,14 @@
 import { findRegisteredProject } from '$lib/server/projects';
-import { ensureSfeMap, sfeContextText } from '$lib/server/sfe';
+import { readSfeMapSafe, sfeContextText, SFE_FRESH_MS } from '$lib/server/sfe';
+import { enqueueSfeScan } from '$lib/server/sfe-jobs';
 import { isSfeToolEnabled } from '$lib/server/tools';
-import { readSfeMap as readMapFile } from '$lib/sfe/scan.mjs';
 import type { GrillSfeContext } from '$lib/server/grill';
 
 // ——— What the SFE tool tells the grilling session ———
 // When the tool is ON the item is auto-assigned from the project map, so grilling must not spend
 // questions on SFE; when it is OFF grilling has to figure the Surface · Core Feature · Entity out
-// with the person. Either way the project's existing map (if any) rides as context.
+// with the person. Either way the project's existing map (if any) rides as context — and when the
+// tool is on, a missing/stale map is refreshed in the background instead of blocking the grilling.
 
 const ON_INSTRUCTION = [
 	'The SFE composition tool is ON: this work item will be automatically assigned a Surface, a Core Feature and an Entity from the project composition map.',
@@ -21,9 +22,8 @@ const OFF_INSTRUCTION = [
 	'Keep the whole reply to 3 to 5 questions; combine two SFE questions into one when needed.'
 ].join('\n');
 
-const NO_TARGET_OFF = [
-	'The work item has no target project yet. Ask which Surface, Core Feature and Entity the work belongs to in plain words (one question can cover surface/feature and another the entity).'
-].join('\n');
+const NO_TARGET_OFF =
+	'The work item has no target project yet. Ask which Surface, Core Feature and Entity the work belongs to in plain words (one question can cover surface/feature and another the entity).';
 
 export function grillSfeContext(input: {
 	spec: string;
@@ -36,10 +36,21 @@ export function grillSfeContext(input: {
 	let context = '';
 	let mapText = '';
 	if (project) {
+		const map = readSfeMapSafe(project.path);
+		if (enabled) {
+			const age = map ? Date.now() - (Date.parse(map.generatedAt) || 0) : Infinity;
+			if (age > SFE_FRESH_MS) {
+				try {
+					enqueueSfeScan(
+						{ projectId: project.id, projectName: project.name, projectPath: project.path },
+						map ? 'stale-refresh' : 'grill'
+					);
+				} catch {
+					/* a refresh is best-effort */
+				}
+			}
+		}
 		try {
-			// ON keeps the map fresh (a scan is a few seconds at most); OFF only reads what exists —
-			// a disabled tool never scans on its own.
-			const map = enabled ? ensureSfeMap(project.path).map : readMapFile(project.path);
 			mapText = sfeContextText(map);
 		} catch {
 			mapText = '';

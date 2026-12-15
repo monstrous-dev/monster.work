@@ -5,7 +5,8 @@ import { DELIVERY_LEVELS, ZEROSHOT_PROFILES, type WorkItem } from '$lib/types';
 import { createWorkItem } from '$lib/server/workitems';
 import { findRegisteredProject } from '$lib/server/projects';
 import { describeZodIssues } from '$lib/server/validation';
-import { assignSfeForProject, manualSfeAssignment } from '$lib/server/sfe';
+import { manualSfeAssignment } from '$lib/server/sfe';
+import { assignSfeInBackground } from '$lib/server/sfe-jobs';
 import { isSfeToolEnabled } from '$lib/server/tools';
 import type { SfeAssignment } from '$lib/types';
 
@@ -69,10 +70,11 @@ export function acceptIntake(body: unknown, database: DatabaseSync = db()): Inta
 	let sfe: SfeAssignment | null = null;
 	if (isSfeToolEnabled(database) && parsed.data.targetProject) {
 		try {
-			sfe = assignSfeForProject(parsed.data.targetProject, {
-				title: parsed.data.title,
-				spec: parsed.data.spec
-			}).assignment;
+			sfe = assignSfeInBackground(
+				parsed.data.targetProject,
+				{ title: parsed.data.title, spec: parsed.data.spec },
+				{ database }
+			).assignment;
 		} catch (e) {
 			console.warn('[monster.work] SFE assignment on intake failed:', e instanceof Error ? e.message : e);
 		}

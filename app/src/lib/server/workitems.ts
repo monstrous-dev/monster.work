@@ -7,7 +7,8 @@ import { isRegisteredProject, registeredScopeSQL } from '$lib/server/projects';
 import { peekSteering } from '$lib/server/steering';
 import { getWorkTypeSettings } from '$lib/server/work-types';
 import { parseReceipt, receiptError, receiptSummary } from '$lib/server/receipt';
-import { assignSfeForProject, ensureSfeMap, parseSfeAssignment, serializeSfeAssignment } from '$lib/server/sfe';
+import { parseSfeAssignment, serializeSfeAssignment } from '$lib/server/sfe';
+import { assignSfeInBackground, enqueueSfeScan } from '$lib/server/sfe-jobs';
 import { isSfeToolEnabled } from '$lib/server/tools';
 import { receiptUsage } from '$lib/server/run-telemetry';
 import { receiptArtifactPath } from '$lib/server/run-artifact';
@@ -70,15 +71,21 @@ export function handOffItemSession(workItemId: number, database: DatabaseSync = 
 		const file = forkItemSession(str(row.publicId), str(row.title), projectPath);
 		if (file) database.prepare('UPDATE work_items SET handoffSessionFile = ? WHERE id = ?').run(file, workItemId);
 		// The SFE tool, when enabled, keeps the project map current after work lands: the run just
-		// changed files, so force a rescan in the background (never blocking the settle).
+		// changed files, so queue a background rescan (never blocking the settle; a sidebar
+		// notification appears when the refreshed map differs).
 		if (isSfeToolEnabled(database)) {
-			setImmediate(() => {
-				try {
-					ensureSfeMap(projectPath, { force: true });
-				} catch (e) {
-					console.warn('[monster.work] SFE refresh after done failed:', e instanceof Error ? e.message : e);
-				}
-			});
+			try {
+				const project = database
+					.prepare(
+						`SELECT id, name FROM projects WHERE REPLACE(path, CHAR(92), '/') COLLATE NOCASE = REPLACE(?, CHAR(92), '/') LIMIT 1`
+					)
+					.get(projectPath) as { id: number; name: string } | undefined;
+				enqueueSfeScan({ projectId: project?.id ?? null, projectName: project?.name, projectPath }, 'run-done', {
+					database
+				});
+			} catch (e) {
+				console.warn('[monster.work] SFE refresh after done failed:', e instanceof Error ? e.message : e);
+			}
 		}
 	} catch (e) {
 		console.warn('[monster.work] session hand-off failed (the item still closes):', e instanceof Error ? e.message : e);
@@ -98,7 +105,7 @@ export function assignSfeForItem(
 	if (!isSfeToolEnabled(database)) return null;
 	if (!input.targetProject) return null;
 	try {
-		const out = assignSfeForProject(input.targetProject, { title: input.title, spec: input.spec });
+		const out = assignSfeInBackground(input.targetProject, { title: input.title, spec: input.spec }, { database });
 		database
 			.prepare('UPDATE work_items SET sfe = ?, updatedAt = ? WHERE id = ?')
 			.run(serializeSfeAssignment(out.assignment), new Date().toISOString(), workItemId);

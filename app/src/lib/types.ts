@@ -689,6 +689,46 @@ export interface ToolsState {
 	projects: ProjectWithInsights[];
 }
 
+// ——— Background SFE jobs + sidebar notifications (2026-12-15) ———
+
+export type SfeJobStatus = 'queued' | 'running' | 'done' | 'failed';
+
+/** One SFE CLI run, queued or finished — what the projects/Tools pages poll while a scan runs. */
+export interface SfeJobInfo {
+	id: string;
+	projectId: number | null;
+	projectName: string;
+	projectPath: string;
+	/** Why the scan ran: registration, tool-enabled, run-done, stale-refresh, manual. */
+	reason: string;
+	status: SfeJobStatus;
+	queuedAt: string;
+	startedAt: string | null;
+	finishedAt: string | null;
+	durationMs: number | null;
+	error: string | null;
+}
+
+export type NotificationKind = 'sfe-scan' | 'sfe-scan-failed';
+
+export interface AppNotification {
+	id: number;
+	kind: NotificationKind;
+	title: string;
+	body: string;
+	projectPath: string | null;
+	createdAt: string;
+	read: boolean;
+}
+
+/** GET /api/notifications — the sidebar's tray: recent notifications, unread count and live scans. */
+export interface NotificationsState {
+	notifications: AppNotification[];
+	unread: number;
+	/** Queued or running SFE scans right now. */
+	jobs: SfeJobInfo[];
+}
+
 /** One persisted line of a conversation — a work item's (workItemId set) or the home chat's (null). */
 export interface ChatMessage {
 	id: number;

@@ -26,9 +26,11 @@ import type {
 	RunSummary,
 	SearchResult,
 	SfeAssignment,
+	SfeJobInfo,
 	SfeKind,
 	SfeMap,
 	SfeSummary,
+	NotificationsState,
 	ToolInfo,
 	ToolsState,
 	UiPresence,
@@ -129,6 +131,10 @@ export interface ProjectSfeResponse {
 	project: { id: number; name: string; path: string };
 	summary: SfeSummary;
 	map: SfeMap | null;
+	/** The current/last background scan job for this project (queued, running, done or failed). */
+	job?: SfeJobInfo | null;
+	/** True when POST queued a background scan (202). */
+	queued?: boolean;
 	scanned?: boolean;
 	durationMs?: number;
 }
@@ -555,7 +561,7 @@ export const api = {
 	// ——— the Tools tab + the SFE composition tool (2026-12-15) ———
 	tools: (opts: RequestOptions = {}) => get<ToolsState>('/api/tools', opts),
 	setToolEnabled: (key: string, enabled: boolean, opts: RequestOptions = {}) =>
-		patch<{ tool: ToolInfo }>(`/api/tools/${encodeURIComponent(key)}`, { enabled }, opts),
+		patch<{ tool: ToolInfo; queued?: number }>(`/api/tools/${encodeURIComponent(key)}`, { enabled }, opts),
 	/** One project's composition map (GET reads the file; POST scans on demand now). */
 	projectSfe: (id: number, opts: RequestOptions = {}) => get<ProjectSfeResponse>(`/api/projects/${id}/sfe`, opts),
 	scanProjectSfe: (id: number, opts: RequestOptions = {}) =>
@@ -563,6 +569,10 @@ export const api = {
 	/** Preview the SFE assignment for a potential item (or the map's node names when the tool is off). */
 	assignSfe: (body: { targetProject: string; title?: string; spec?: string }, opts: RequestOptions = {}) =>
 		post<SfeAssignResponse>('/api/sfe/assign', body, opts),
+	/** The sidebar notification tray: recent notifications, unread count, active scan jobs. */
+	notifications: (opts: RequestOptions = {}) => get<NotificationsState>('/api/notifications', opts),
+	markNotificationsRead: (body: { all?: boolean; id?: number }, opts: RequestOptions = {}) =>
+		post<{ notifications: NotificationsState['notifications']; unread: number }>('/api/notifications/read', body, opts),
 	// ——— the direct | managed workbench ———
 	listDirectSessions: (projectId: number, opts: RequestOptions = {}) =>
 		get<{ sessions: DirectSessionRow[] }>(`/api/direct/sessions?projectId=${projectId}`, opts),

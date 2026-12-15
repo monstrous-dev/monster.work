@@ -3,9 +3,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// The Tools tab + the SFE composition CLI, end to end: switch the tool on, scan a project on
-// demand (the map lands in its .monster/sfe.json), then file a work item and see the automatic
-// Surface · Core Feature · Entity assignment on the item page.
+// The Tools tab + SFE composition CLI, end to end: switching the tool on queues background scans
+// for registered projects, the sidebar notifies when a map is done, the Projects page runs the
+// CLI on demand and opens the SFE document, and an intake gets its Surface · Core Feature ·
+// Entity assigned from the fresh map.
 function fixtureProject(name: string): string {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-e2e-sfe-'));
 	const write = (rel: string, content: string) => {
@@ -35,12 +36,25 @@ function fixtureProject(name: string): string {
 	return dir;
 }
 
-test('Tools: switch the SFE CLI on, scan a project, and an intake gets its SFE assigned', async ({ page, request }) => {
+test('Tools + SFE: background scan, sidebar notification, Projects run/view, auto assignment', async ({
+	page,
+	request
+}) => {
+	// The e2e ledger is shared across runs: clear leftover projects + tool state so switching SFE
+	// on queues only this test's project (real users keep all their projects, of course).
+	const leftovers = ((await (await request.get('/api/projects')).json()) as { projects: Array<{ id: number }> })
+		.projects;
+	for (const p of leftovers) await request.delete(`/api/projects/${p.id}`);
+	await request.patch('/api/tools/sfe', { data: { enabled: false } });
+	await request.post('/api/notifications/read', { data: { all: true } });
+
 	const dir = fixtureProject('e2e-sfe');
 	const name = `E2E SFE ${Date.now()}`;
 	const reg = await request.post('/api/projects', { data: { name, path: dir } });
 	expect(reg.ok(), await reg.text()).toBeTruthy();
+	const projectId = ((await reg.json()) as { project: { id: number } }).project.id;
 
+	// Switch the tool on: registered projects get a background scan queued.
 	await page.goto('/tools');
 	await expect(page.getByRole('heading', { name: 'Tools', level: 1 })).toBeVisible();
 	const sw = page.getByRole('switch', { name: /SFE composition CLI/ });
@@ -48,13 +62,44 @@ test('Tools: switch the SFE CLI on, scan a project, and an intake gets its SFE a
 	await sw.click();
 	await expect(page.getByText('ON', { exact: true })).toBeVisible();
 
-	// Scan on demand from the project table.
+	// The scan finishes unseen — a sidebar notification (toast + unread bell) appears.
+	await expect(page.getByRole('status').filter({ hasText: 'SFE map updated' })).toBeVisible({
+		timeout: 12_000
+	});
+	expect(fs.existsSync(path.join(dir, '.monster', 'sfe.json'))).toBe(true);
+	const bell = page.getByRole('button', { name: /Notifications.*unread/i });
+	await expect(bell).toBeVisible();
+	await bell.click();
+	const tray = page.getByRole('dialog', { name: 'Notifications' });
+	await expect(tray).toBeVisible();
+	await expect(tray).toContainText(`SFE map updated — ${name}`);
+	await page.getByRole('button', { name: 'Close notifications' }).click();
+
+	// Projects: map counts, Run SFE button (tool on) and the SFE document viewer.
+	await page.goto('/projects');
 	const row = page.getByRole('row', { name: new RegExp(name) });
 	await expect(row).toBeVisible();
-	await row.getByRole('button', { name: 'Scan now' }).click();
-	await expect(page.getByRole('status')).toContainText(/Scanned .* in \d+ ms/);
-	expect(fs.existsSync(path.join(dir, '.monster', 'sfe.json'))).toBe(true);
 	await expect(row).toContainText(/\d+ S · \d+ F · \d+ E/);
+	const runBtn = row.getByRole('button', { name: 'Run SFE' });
+	await expect(runBtn).toBeVisible();
+
+	await row.getByRole('button', { name: 'View document' }).click();
+	const doc = page.getByRole('dialog', { name: `SFE document — ${name}` });
+	await expect(doc).toBeVisible();
+	await expect(doc).toContainText('Surfaces');
+	await expect(doc).toContainText('Core features');
+	await expect(doc).toContainText('Entities');
+	await expect(doc).toContainText('Work Item');
+	await expect(doc.getByText('Raw JSON')).toBeVisible();
+	await page.getByRole('button', { name: 'Close SFE document' }).click();
+	await expect(doc).toBeHidden();
+
+	// Trigger the CLI from the Projects row (background): the row reports when the map is updated.
+	await runBtn.click();
+	await expect(page.getByRole('status').filter({ hasText: `SFE map updated for ${name}` })).toBeVisible({
+		timeout: 15_000
+	});
+	await expect(row.getByRole('button', { name: 'Run SFE' })).toBeVisible();
 
 	// The item filed with the tool on gets a Surface · Core Feature · Entity from the map.
 	const filed = await request.post('/api/intake', {
@@ -68,7 +113,12 @@ test('Tools: switch the SFE CLI on, scan a project, and an intake gets its SFE a
 	expect(filed.ok(), await filed.text()).toBeTruthy();
 	const item = (await filed.json()) as {
 		publicId: string;
-		sfe?: { surface?: { name: string }; feature?: { name: string }; entity?: { name: string }; source: string };
+		sfe?: {
+			surface?: { name: string };
+			feature?: { name: string };
+			entity?: { name: string };
+			source: string;
+		};
 	};
 	expect(item.sfe).toMatchObject({
 		source: 'tool',
@@ -89,12 +139,11 @@ test('Tools: switch the SFE CLI on, scan a project, and an intake gets its SFE a
 	await expect(page.getByText('Composition (SFE)')).toBeVisible();
 	await expect(page.getByText('Pick a target project — the tool assigns the SFE automatically.')).toBeVisible();
 
-	// Switch the tool back off (the ledger is shared with other specs).
+	// Switch the tool back off and clean up (the ledger is shared with other specs).
 	await page.goto('/tools');
 	await page.getByRole('switch', { name: /SFE composition CLI/ }).click();
 	await expect(page.getByText('OFF', { exact: true })).toBeVisible();
+	await request.post('/api/notifications/read', { data: { all: true } });
 	await request.post(`/api/items/${item.publicId}/drop`);
-	await request.delete(
-		`/api/projects/${((await (await request.get('/api/projects')).json()) as { projects: Array<{ id: number; name: string }> }).projects.find((p) => p.name === name)?.id}`
-	);
+	await request.delete(`/api/projects/${projectId}`);
 });

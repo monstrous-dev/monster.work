@@ -47,7 +47,7 @@ const SFE_TOOL: Omit<ToolInfo, 'enabled'> = {
 	description:
 		'Scans a project on demand and maps its composition of Surfaces, Core Features and Entities in a few seconds. Writes the map to .monster/sfe.json inside the project folder, where it stays in context for the Chief, grilling, classification and item chats.',
 	whenOn:
-		'Every work item filed at New is automatically assigned a Surface · Core Feature · Entity from the project map (also when the classifier settles a target project), and each project keeps an up-to-date .monster/sfe.json.',
+		"Every work item filed at New is automatically assigned a Surface · Core Feature · Entity from the project map (also when the classifier settles a target project), and each project's .monster/sfe.json refreshes in the background — a sidebar notification tells you when a map is updated.",
 	whenOff:
 		'Nothing is auto-assigned: the grilling session asks you which Surface, Core Feature and Entity the work touches, and the New form lets you type them.'
 };

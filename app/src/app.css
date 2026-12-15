@@ -1624,6 +1624,7 @@ html[data-theme='dark'] {
 	margin-top: auto;
 	display: grid;
 	place-items: center;
+	gap: 6px;
 }
 
 .theme-toggle.compact {

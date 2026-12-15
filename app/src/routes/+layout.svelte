@@ -18,6 +18,7 @@
 	import { stripFragment, takeHandoffToken } from '$lib/client/pair';
 	import PairingGate from '$lib/components/PairingGate.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
+	import SidebarNotifications from '$lib/components/SidebarNotifications.svelte';
 	import InflightModal from '$lib/components/InflightModal.svelte';
 
 	let { children }: { children: import('svelte').Snippet } = $props();
@@ -402,6 +403,7 @@
 				</a>
 			</nav>
 			<div class="rail-foot">
+				<SidebarNotifications />
 				<ThemeToggle compact />
 			</div>
 		</aside>
