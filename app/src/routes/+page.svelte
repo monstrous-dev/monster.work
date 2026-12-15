@@ -166,23 +166,25 @@
 </svelte:head>
 
 <div class="page">
-	<!-- the head says the day in one breath: the focus line, then the two ways into work -->
-	<header class="page-head">
-		<span class="kicker">Work</span>
-		<h1 class="page-title">Board</h1>
-		<div class="page-sub">
-			{#if focus}<span>{focus}</span><span aria-hidden="true">·</span>{/if}
-			<a href={resolve('/inbox/new?tab=new')}>File a new item</a>
-			<span aria-hidden="true">·</span>
-			<a href={resolve('/chief')}>Ask the Chief</a>
-		</div>
-	</header>
-
 	{#if error}
 		<Alert variant="destructive" role="alert">Lost the local server: {error}</Alert>
 	{/if}
 
+	<!-- the workspace is the whole canvas: the head lives in its first row so the rail column
+	     spans from the app's top edge down — the sidebar reads full height on every viewport -->
 	<div class="workspace" class:is-railcol-closed={!railCol.open}>
+		<!-- the head says the day in one breath: the focus line, then the two ways into work -->
+		<header class="page-head">
+			<span class="kicker">Work</span>
+			<h1 class="page-title">Board</h1>
+			<div class="page-sub">
+				{#if focus}<span>{focus}</span><span aria-hidden="true">·</span>{/if}
+				<a href={resolve('/inbox/new?tab=new')}>File a new item</a>
+				<span aria-hidden="true">·</span>
+				<a href={resolve('/chief')}>Ask the Chief</a>
+			</div>
+		</header>
+
 		<!-- the region carries the arrow-key walk only; the targets are the cards, each its own link -->
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 		<div class="board-col" role="region" aria-label="Work board" tabindex="-1" bind:this={boardEl} onkeydown={listKeys}>

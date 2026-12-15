@@ -2960,8 +2960,7 @@ html[data-theme='dark'] .m-assistant .msg-role {
 		height: calc(100vh - var(--topbar-h) - 1px);
 	}
 
-	.home,
-	.workspace {
+	.home {
 		grid-template-rows: minmax(0, 1fr);
 	}
 }
@@ -3862,7 +3861,10 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	flex: 1;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) 312px;
-	grid-template-rows: minmax(0, 1fr);
+	/* the head and (on the mailbox) the tabs band are grid rows, so the rail column spans from
+	   the app's top edge to its bottom — the sidebar reads full height, never mid-page */
+	grid-template-rows: auto auto minmax(0, 1fr);
+	row-gap: var(--sp-6);
 	column-gap: var(--sp-7);
 	align-items: stretch;
 	min-height: 0;
@@ -3886,7 +3888,7 @@ html[data-theme='dark'] .m-assistant .msg-role {
    12px under it, and nothing is pinned to a floor (S5) */
 .list-col {
 	grid-column: 1;
-	grid-row: 1;
+	grid-row: 3;
 	display: flex;
 	flex-direction: column;
 	gap: var(--sp-3);
@@ -3901,7 +3903,28 @@ html[data-theme='dark'] .m-assistant .msg-role {
 
 .workspace > .rail-col {
 	grid-column: 2;
+	grid-row: 1 / -1;
+}
+
+/* the workspace's own first-row children: the head and the tabs band are column-1 rows, so the
+   rail's hairline runs beside them too (the chief reference geometry) */
+.workspace > .page-head {
+	grid-column: 1;
 	grid-row: 1;
+}
+
+.workspace > .list-bar {
+	grid-column: 1;
+	grid-row: 2;
+	/* the workspace's row-gap is the rhythm now — the old margin would double it */
+	margin-bottom: 0;
+}
+
+.workspace > .board-col {
+	grid-column: 1;
+	grid-row: 2 / -1;
+	min-width: 0;
+	min-height: 0;
 }
 
 /* the Processor module keeps only what the status line above does not say: the last tick and how
@@ -3952,9 +3975,13 @@ html[data-theme='dark'] .m-assistant .msg-role {
 @media (max-width: 860px) {
 	.workspace {
 		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: none;
 	}
 
+	.workspace > .page-head,
+	.workspace > .list-bar,
 	.list-col,
+	.board-col,
 	.workspace > .rail-col {
 		grid-column: 1;
 		grid-row: auto;

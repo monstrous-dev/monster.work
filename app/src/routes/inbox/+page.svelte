@@ -166,60 +166,64 @@
 </svelte:head>
 
 <div class="page">
-	<!-- three short bands, 12px apart: eyebrow → "Inbox" (the tab names the state) → the count and
-	     the way out (S3) -->
-	<header class="page-head">
-		<span class="kicker">Mailbox</span>
-		<h1 class="page-title">Inbox</h1>
-		<div class="page-sub">
-			<span title={count.unread > 0 ? unreadTitle : undefined}>{headline}</span>
-			{#if tab === 'urgent' && count.total === 0 && inbox.counts.tabs.open.total > 0}
-				<!-- calm mailbox kept: nothing needs you, but your filed work is one click away -->
-				<span aria-hidden="true">·</span>
-				<a href={resolve('/inbox?tab=open')}>Open the board — {inbox.counts.tabs.open.total}</a>
-			{/if}
-			<span aria-hidden="true">·</span>
-			<a href={resolve('/inbox/new')}>File a new item</a>
-		</div>
-	</header>
-
 	{#if error}
 		<Alert variant="destructive" role="alert">Lost the local server: {error}</Alert>
 	{/if}
 
-	<!-- the list's own bar: the tabs on the left, the project scope on the right -->
-	<div class="list-bar">
-		<Tabs
-			class="inbox-tabs"
-			label="Inbox tabs"
-			controls="inbox-panel"
-			value={tab}
-			items={tabs}
-			onselect={(next) => go(withTab({ project: inbox.project }, next))}
-		/>
-
-		<div class="scope">
-			<span class="kicker">Project</span>
-			<Select
-				aria-label="Project scope"
-				value={inbox.project ?? ''}
-				onchange={(e) => go(withProject({ tab }, (e.currentTarget as HTMLSelectElement).value || null))}
-			>
-				<option value="">All projects</option>
-				{#each inbox.projects as p (p.project)}
-					<option value={p.project}>{p.project} ({p.items})</option>
-				{/each}
-				{#if inbox.project && !inbox.projects.some((p) => p.project === inbox.project)}
-					<option value={inbox.project}>{inbox.project} (0)</option>
-				{/if}
-			</Select>
-			{#if inbox.project}
-				<Button variant="outline" size="sm" type="button" onclick={() => go(withProject({ tab }, null))}>Clear</Button>
-			{/if}
-		</div>
-	</div>
-
+	<!-- the workspace is the whole canvas: head and tabs live in its first rows so the rail
+	     column spans from the app's top edge down — the sidebar reads full height everywhere -->
 	<div class="workspace" class:is-railcol-closed={!railCol.open}>
+		<!-- three short bands, 12px apart: eyebrow → "Inbox" (the tab names the state) → the count and
+		     the way out (S3) -->
+		<header class="page-head">
+			<span class="kicker">Mailbox</span>
+			<h1 class="page-title">Inbox</h1>
+			<div class="page-sub">
+				<span title={count.unread > 0 ? unreadTitle : undefined}>{headline}</span>
+				{#if tab === 'urgent' && count.total === 0 && inbox.counts.tabs.open.total > 0}
+					<!-- calm mailbox kept: nothing needs you, but your filed work is one click away -->
+					<span aria-hidden="true">·</span>
+					<a href={resolve('/inbox?tab=open')}>Open the board — {inbox.counts.tabs.open.total}</a>
+				{/if}
+				<span aria-hidden="true">·</span>
+				<a href={resolve('/inbox/new')}>File a new item</a>
+			</div>
+		</header>
+
+		<!-- the list's own bar: the tabs on the left, the project scope on the right -->
+		<div class="list-bar">
+			<Tabs
+				class="inbox-tabs"
+				label="Inbox tabs"
+				controls="inbox-panel"
+				value={tab}
+				items={tabs}
+				onselect={(next) => go(withTab({ project: inbox.project }, next))}
+			/>
+
+			<div class="scope">
+				<span class="kicker">Project</span>
+				<Select
+					aria-label="Project scope"
+					value={inbox.project ?? ''}
+					onchange={(e) => go(withProject({ tab }, (e.currentTarget as HTMLSelectElement).value || null))}
+				>
+					<option value="">All projects</option>
+					{#each inbox.projects as p (p.project)}
+						<option value={p.project}>{p.project} ({p.items})</option>
+					{/each}
+					{#if inbox.project && !inbox.projects.some((p) => p.project === inbox.project)}
+						<option value={inbox.project}>{inbox.project} (0)</option>
+					{/if}
+				</Select>
+				{#if inbox.project}
+					<Button variant="outline" size="sm" type="button" onclick={() => go(withProject({ tab }, null))}>
+						Clear
+					</Button>
+				{/if}
+			</div>
+		</div>
+
 		<!-- the list column: the table card, then the processor module 12px under it. The card ends
 		     where its rows end (S5); nothing inside it is pinned to a floor -->
 		<div class="list-col">
@@ -372,18 +376,18 @@
 			     and how the machine behaves — never the state word or the queue again. An empty list
 			     already says it inside the empty state: one quiet state, one card. -->
 			{#if !listEmpty}
-			<section class="list-foot" aria-label="Processor">
-				<div class="list-foot-head">
-					<span class="kicker">Processor</span>
-					<span class="mono ui-num">
-						last tick {inbox.processor.lastTickAt ? timeAgo(inbox.processor.lastTickAt) : '—'}
-					</span>
-				</div>
-				<!-- the on/off fact stays in the status line above; the foot says only how the machine behaves -->
-				<p class="list-foot-body muted">
-					The queue starts one run at a time, newest first — anything needing your judgement waits in Urgent.
-				</p>
-			</section>
+				<section class="list-foot" aria-label="Processor">
+					<div class="list-foot-head">
+						<span class="kicker">Processor</span>
+						<span class="mono ui-num">
+							last tick {inbox.processor.lastTickAt ? timeAgo(inbox.processor.lastTickAt) : '—'}
+						</span>
+					</div>
+					<!-- the on/off fact stays in the status line above; the foot says only how the machine behaves -->
+					<p class="list-foot-body muted">
+						The queue starts one run at a time, newest first — anything needing your judgement waits in Urgent.
+					</p>
+				</section>
 			{/if}
 		</div>
 
@@ -397,8 +401,20 @@
 					aria-label={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
 					data-tip={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
 				>
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-						{#if railCol.open}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m8 9 3 3-3 3" />{:else}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />{/if}
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						{#if railCol.open}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
+								d="m8 9 3 3-3 3"
+							/>{:else}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
+								d="m10 15-3-3 3-3"
+							/>{/if}
 					</svg>
 				</button>
 			</div>
@@ -410,7 +426,15 @@
 					aria-label="Show the sidebar"
 					data-tip="Show the sidebar"
 				>
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
 						<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />
 					</svg>
 				</button>

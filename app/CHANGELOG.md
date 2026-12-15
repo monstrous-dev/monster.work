@@ -4,6 +4,19 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.7.3] - 2026-12-15
+
+### Fixed
+
+- **The right sidebar is full height on every surface** — pixel-scans of the board and Inbox on a
+  tall viewport showed the rail column's hairline starting mid-page (below the header/tabs, 223px
+  and 313px down) and the document scrolling 91–163px past the fold, while the Chief reference ran
+  the line from the app's top edge to the bottom. The page head (and the Inbox's tabs band) now
+  live inside the workspace grid as its first rows, so the rail column spans the whole canvas:
+  divider from top edge to bottom edge, its toggle beside the header, and the phantom page scroll
+  is gone. Verified by a 120-check geometry sweep (30 routes × 4 viewports) plus divider checks on
+  all three sidebar surfaces.
+
 ## [0.7.2] - 2026-12-15
 
 ### Fixed
