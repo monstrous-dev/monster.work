@@ -4,7 +4,7 @@ title: Item detail enriches against the whole board
 description: `getWorkItemDetail` in `app/src/lib/server/workitems.ts` must enrich the item against the whole live board (`enrichBoard(readItems(database))`), never against a
 tags: [workitems, enrichment, blocked, gotcha]
 resource: app/src/lib/server/workitems.ts
-timestamp: "2026-12-10T11:12:41.705Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # Item detail enriches against the whole board

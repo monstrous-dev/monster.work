@@ -4,7 +4,7 @@ title: /work-types pages
 description: `/work-types` lists all work types; `/work-types/<slug>` controls per-type delivery default, auto-run, auto-confirm, timeout minutes (5–120), and cluster-config override. Backed by a se
 tags: [routes, work-types]
 resource: app/src/lib/server/work-types.ts
-timestamp: "2026-12-06T09:08:54.323Z"
+timestamp: "2026-12-14T13:21:45.078Z"
 ---
 
 # /work-types pages

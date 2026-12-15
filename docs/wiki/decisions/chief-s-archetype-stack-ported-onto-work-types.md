@@ -5,7 +5,8 @@ description: "**Decision (accepted, 2026-12-06).** `/work-types` now carries chi
 tags: [work-types, process-graphs, chief-parity, chat, pele]
 status: accepted
 supersedes: decisions/archetype-controls-become-work-types-feature
-timestamp: "2026-12-06T10:52:23.991Z"
+resource: app/src/lib/server/work-type-graphs.ts
+timestamp: "2026-12-15T09:23:20.061Z"
 ---
 
 # Chief's archetype stack ported onto work types (versioned graphs + process chat + pele diagrams)

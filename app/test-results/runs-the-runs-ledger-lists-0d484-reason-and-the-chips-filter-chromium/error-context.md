@@ -28,14 +28,15 @@ Call log:
 ```
 
 ```yaml
-- 'row "#65 Runs seed item — the one the ledger shows bugfix failed 3 d ago 3 d ago 1m 00s node ''build'' failed: type errors"':
-  - cell "#65"
+- 'row "Details of run #65 Runs seed item — the one the ledger shows bugfix failed 10 d ago 10 d ago 1m 00s — node ''build'' failed: type errors"':
+  - 'cell "Details of run #65"'
   - cell "Runs seed item — the one the ledger shows"
   - cell "bugfix"
   - cell "failed"
-  - cell "3 d ago"
-  - cell "3 d ago"
+  - cell "10 d ago"
+  - cell "10 d ago"
   - cell "1m 00s"
+  - cell "—"
   - 'cell "node ''build'' failed: type errors"'
 ```
 

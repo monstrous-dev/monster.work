@@ -96,21 +96,23 @@
 	const current = $derived(
 		path === '/'
 			? '/'
-			: path === '/inbox/new'
-				? '/inbox/new'
-				: path === '/inbox' || path.startsWith('/work/')
-					? '/inbox'
-					: path === '/work-types'
-						? '/work-types'
-						: path === '/runs'
-							? '/runs'
-							: path === '/projects'
-								? '/projects'
-								: path === '/sessions'
-									? '/sessions'
-									: path === '/settings'
-										? '/settings'
-										: null
+			: path === '/chief'
+				? '/chief'
+				: path === '/inbox/new'
+					? '/inbox/new'
+					: path === '/inbox' || path.startsWith('/work/')
+						? '/inbox'
+						: path === '/work-types'
+							? '/work-types'
+							: path === '/runs'
+								? '/runs'
+								: path === '/projects'
+									? '/projects'
+									: path === '/sessions'
+										? '/sessions'
+										: path === '/settings'
+											? '/settings'
+											: null
 	);
 
 	onMount(() => {
@@ -172,7 +174,7 @@
 		     full-bleed canvas. Every destination is an icon with a tooltip; the inbox carries its unread
 		     count as a small square. -->
 		<aside class="rail-shell" aria-label="Primary">
-			<a class="rail-mark" href={resolve('/')} aria-label="monster.work — Chief" title="monster.work">
+			<a class="rail-mark" href={resolve('/')} aria-label="monster.work — Work" title="monster.work">
 				<span class="rail-mark-glyph" aria-hidden="true">
 					<svg
 						viewBox="0 0 24 24"
@@ -191,6 +193,25 @@
 					class="rail-item"
 					href={resolve('/')}
 					aria-current={current === '/' ? 'page' : undefined}
+					aria-label="Work"
+					data-tip="Work"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M6 5v11" /><path d="M12 5v6" /><path d="M18 5v14" />
+					</svg>
+				</a>
+				<a
+					class="rail-item"
+					href={resolve('/chief')}
+					aria-current={current === '/chief' ? 'page' : undefined}
 					aria-label="Chief"
 					data-tip="Chief"
 				>

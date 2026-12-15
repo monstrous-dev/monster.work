@@ -4,6 +4,38 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.7.0] - 2026-12-15
+
+### Added
+
+- **The homepage is the Work Board** — every ticket in any status except closed, grouped by what
+  it asks of you: **Needs you** (a gate, a pick, a blocker, a failed run — the why in ink on each
+  card), **In flight** (the live run with its working dot, then the queue's next picks), **Filed**
+  (fresh intake the classifier takes from here) and a quiet **Recently done** strip. One scroll
+  answers what to pick up, what is running and what needs attention; unread first inside each
+  group; the page's head says the day in one breath ("5 items need you", "Running 2 — nothing
+  needs you", "The board is clear" — only ever after a load that answered).
+- **The board orients, it does not list**: each group shows its head cards and hands the tail to
+  the matching Inbox tab ("N more on the Inbox"), so the page stays scannable at any ledger size.
+  Cards carry the Inbox's own status chips, unread dots and why-lines; a 3-second poll keeps it
+  live off the same enriched board pass the Inbox reads — the two can never disagree.
+
+### Changed
+
+- **The Chief conductor chat moved to `/chief`** (rail icon 2, the tent mark; rail icon 1 is now
+  Work). The workbench is intact there — Managed | Direct, sessions, starters, outcome cards —
+  and Sessions-page resume/new lands on it. The logo mark now opens the board.
+- Empty board state: one bordered breath with the two ways into work (file an item, ask the
+  Chief) — never a fake "clear" over a failed load.
+
+### Fixed
+
+- E2E page object files work through the structured intake form again: the Filing-form rework
+  moved the form to `/inbox/new?tab=new` (the bare route shows the Backlog) and gave its fields
+  wrapping labels, so the old `getByLabel('Title', { exact: true })` selectors matched nothing —
+  intake and visual specs pass again; the board, chief and gauntlet captures cover the new
+  homepage split.
+
 ## [0.6.6] - 2026-12-14
 
 ### Fixed

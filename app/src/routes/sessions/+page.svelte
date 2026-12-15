@@ -11,7 +11,7 @@
 
 	// Every conductor conversation, one row each: what it was about, when it moved, how big it got,
 	// and whether it is the one on the conductor right now. Resume hands the session to the
-	// homepage's chat; New chat starts a blank one there.
+	// chief workbench; New chat starts a blank one there.
 
 	let { data }: { data: { sessions: HomeSessionInfo[]; error: string | null } } = $props();
 
@@ -23,7 +23,7 @@
 		error = null;
 		try {
 			await api.activateHomeSession({ path: s.path }, { fetch });
-			await goto(resolve('/'));
+			await goto(resolve('/chief'));
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -36,7 +36,7 @@
 		error = null;
 		try {
 			await api.activateHomeSession({ fresh: true }, { fetch });
-			await goto(resolve('/'));
+			await goto(resolve('/chief'));
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -71,10 +71,7 @@
 			<span>No sessions yet — say something to the Chief first, and it lands here.</span>
 		</div>
 	{:else}
-		<Table
-			columns={['Conversation', 'Started', 'Last activity', 'Messages', '']}
-			caption="All conductor sessions"
-		>
+		<Table columns={['Conversation', 'Started', 'Last activity', 'Messages', '']} caption="All conductor sessions">
 			{#each data.sessions as s (s.path)}
 				<tr>
 					<td>

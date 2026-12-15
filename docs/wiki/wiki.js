@@ -89,12 +89,12 @@ title: Adopt Midday design language, ported to Svelte (patterns only)
 description: "Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary \`#18181b\`, muted/border \`#e4e4e7\`, tag backgrou"
 tags: [design-system, frontend, licensing]
 resource: app/src/app.css
-timestamp: "2026-12-10T07:27:26.134Z"
+timestamp: "2026-12-11T10:53:25.252Z"
 ---
 
 # Adopt Midday design language, ported to Svelte (patterns only)
 
-Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary \`#18181b\`, muted/border \`#e4e4e7\`, tag backgrounds \`#F2F1EF\`, secondary text \`#606060\`/\`#666666\`/\`#878787\`, radius \`0.5rem\` cards with square tags/outlines, \`h-9\` controls, tabular tables with vertical borders. Refreshed 2026-12-04: the palette now ships as HSL tokens in \`app/src/app.css\` under \`ui-*\` recipes (light: \`--foreground 0 0% 7%\`, \`--border 0 0% 87%\`; dark: \`--background 0 0% 5%\`, \`--foreground 0 0% 98%\`) — same neutral zinc hues, self-hosted Geist + Geist Mono, 4px \`--sp-*\` scale, radius family 2px/3px (tokens ship at \`--radius-sm: 2px\` / \`--radius: 3px\` — smaller than Midday's own 4px/6px reference; the app.css comment still says 4px/6px, the values are the truth). The literal hex values above are the original Midday references, not the shipped tokens. Midday is AGPL-3.0 — only patterns and visual language are ported, never source, to keep monster.work clean. Re-verified against the 2026-12-06 grouping-audit changes to \`app/css\`: the audit added layout rules, not token changes (conductor empty state centers with \`margin-block: auto\`, intake grid content-sized, register form capped at 640px, settings rejoined to the shared page grid) — the layout side lives in rules/app-layout-rules-shared-page-grid-content-sized; the token claims above still match the file (\`--radius-sm: 2px\` / \`--radius: 3px\`, comment still says 4px/6px). Re-verified again 2026-12-08/09 against the chat-restyle round: the tokens are untouched — the round only added layout/typography rules on top (speaker turn bars via \`.msg::before\`, the person's turn in a quiet gray card and the Chief's in an ink pill, tooltips raised to paint above page content) plus the minimizable 68px left rail / 300px right sidebar geometry. Re-verified 2026-12-10 after the chat-readability round (\`d319005\`…\`829daac\`) and the uncommitted run-observability work: still token-untouched — the type scale moved (13px/19.5 data scale everywhere; prose — the conductor transcript, a spec — is the one 14px surface, H1 18px), chat prose returned to **sans Geist** (the brief mono 13px Agent-P styling was walked back), the person's strip spans the full transcript width, and the app.css byte corruption of the 12-08/09 round is **repaired** (clean header and \`@font-face\` verified; see learnings/app-css-byte-corruption-git-recovery).
+Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary \`#18181b\`, muted/border \`#e4e4e7\`, tag backgrounds \`#F2F1EF\`, secondary text \`#606060\`/\`#666666\`/\`#878787\`, radius \`0.5rem\` cards with square tags/outlines, \`h-9\` controls, tabular tables with vertical borders. Refreshed 2026-12-04: the palette now ships as HSL tokens in \`app/src/app.css\` under \`ui-*\` recipes (light: \`--foreground 0 0% 7%\`, \`--border 0 0% 87%\`; dark: \`--background 0 0% 5%\`, \`--foreground 0 0% 98%\`) — same neutral zinc hues, self-hosted Geist + Geist Mono, 4px \`--sp-*\` scale, radius family 2px/3px (tokens ship at \`--radius-sm: 2px\` / \`--radius: 3px\` — smaller than Midday's own 4px/6px reference; the app.css comment still says 4px/6px, the values are the truth). The literal hex values above are the original Midday references, not the shipped tokens. Midday is AGPL-3.0 — only patterns and visual language are ported, never source, to keep monster.work clean. Re-verified against the 2026-12-06 grouping-audit changes to \`app/css\`: the audit added layout rules, not token changes (conductor empty state centers with \`margin-block: auto\`, intake grid content-sized, register form capped at 640px, settings rejoined to the shared page grid) — the layout side lives in rules/app-layout-rules-shared-page-grid-content-sized; the token claims above still match the file (\`--radius-sm: 2px\` / \`--radius: 3px\`, comment still says 4px/6px). Re-verified again 2026-12-08/09 against the chat-restyle round: the tokens are untouched — the round only added layout/typography rules on top (speaker turn bars via \`.msg::before\`, the person's turn in a quiet gray card and the Chief's in an ink pill, tooltips raised to paint above page content) plus the minimizable 68px left rail / 300px right sidebar geometry. Re-verified 2026-12-10 after the chat-readability round (\`d319005\`…\`829daac\`) and the uncommitted run-observability work: still token-untouched — the type scale moved (13px/19.5 data scale everywhere; prose — the conductor transcript, a spec — is the one 14px surface, H1 18px), chat prose returned to **sans Geist** (the brief mono 13px Agent-P styling was walked back), the person's strip spans the full transcript width, and the app.css byte corruption of the 12-08/09 round is **repaired** (clean header and \`@font-face\` verified; see learnings/app-css-byte-corruption-git-recovery). Re-verified again 2026-12-10 after the 0.6.1–0.6.5 rounds: tokens untouched — the component recipes moved on top (tabs restyled to the bits-ui/shadcn **segmented** pattern — one muted container owns the background, the active tab lifts onto the page background with a soft shadow, while status filters keep their pill chips; the Chief's role pill states white **literally** after a var-drift contrast regression; a new \`.m-command\` control frame renders pi's \`/command\` output apart from model text; board/list rows flow title-then-description inline).
 `,
   "decisions/archetype-controls-become-work-types-feature.md": `---
 type: Decision
@@ -102,7 +102,7 @@ title: Archetype controls become 'Work types' feature
 description: "Ported chief's archetype controls into monster.work as **work types** (user explicitly rejected the 'archetype' name): \`/work-types\` overview plus \`/work-types/<slug>\` detail with delivery default (only wired/honest levels allowed), auto-run, auto-confirm, timeout minutes, and editable cluster-config override. Added \`/runs\` cross-item run ledger modeled on chief's runs ledger."
 tags: [feature, work-types, runs]
 resource: app/src/lib/server/work-types.ts
-timestamp: "2026-12-06T09:07:47.824Z"
+timestamp: "2026-12-14T13:21:45.078Z"
 ---
 
 # Archetype controls become 'Work types' feature
@@ -238,7 +238,8 @@ description: "**Decision (accepted, 2026-12-06).** \`/work-types\` now carries c
 tags: [work-types, process-graphs, chief-parity, chat, pele]
 status: accepted
 supersedes: decisions/archetype-controls-become-work-types-feature
-timestamp: "2026-12-06T10:52:23.991Z"
+resource: app/src/lib/server/work-type-graphs.ts
+timestamp: "2026-12-15T09:23:20.061Z"
 ---
 
 # Chief's archetype stack ported onto work types (versioned graphs + process chat + pele diagrams)
@@ -273,7 +274,8 @@ title: Chief sessions + project registry (blank-start conductor, pi files as tru
 description: "**Decision (accepted, 2026-12-05).** Three connected changes to the conductor surface:"
 tags: [sessions, chief, projects, architecture]
 status: accepted
-timestamp: "2026-12-05T12:20:42.987Z"
+resource: app/src/lib/server/pi.ts
+timestamp: "2026-12-15T09:23:20.061Z"
 ---
 
 # Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)
@@ -282,7 +284,9 @@ timestamp: "2026-12-05T12:20:42.987Z"
 
 1. **The chat is Chief.** The conductor persona is Chief, the app's chief of staff. Its system prompt (pi.ts \`homePrompt\`) says so, names all seven tools (\`list_projects\` added), and instructs it to call \`list_projects\` before naming a target — Chief understands the context of registered projects.
 2. **Sessions, not one transcript.** The pi session file under \`pi-sessions/home/\` is the source of truth for a conversation's transcript (the SSE \`history\` frame reads the active session via \`buildSessionContext()\`; \`home_messages\` stays as an append-only audit trail only). The app starts with NO pinned session — \`SessionManager.create\` on first message, so the chat is blank on start. Resume pins a file via \`SessionManager.open\` (\`activateHomeSession\`, 409 while a turn runs); sessions list via \`SessionManager.list\`. UI: Sessions button in the composer opens a drawer; \`/sessions\` rail page is a resumable table. Scroll on open is instant (\`behavior: 'instant'\`, overriding app.css smooth).
-3. **Projects register before work.** Migration v5 adds \`projects\` (name, unique path, createdAt). \`acceptIntake\` and \`confirmClassification\` refuse unregistered targets; the Chief's \`file_work\` inherits the gate through the intake contract. \`/projects\` is the manage+insights page (register form, insights per row: active/total items, runs, failed runs, last activity); unregister is refused while active items target the folder.
+3. **Projects register before work.** Migration v5 adds \`projects\` (name, unique path, createdAt). \`acceptIntake\` and \`confirmClassification\` refuse unregistered targets; the Chief's \`file_work\` inherits the gate through the intake contract. \`/projects\` is the manage+insights page (register form, insights per row: active/total items, runs, failed runs, last activity); unregister is refused only while a RUN is live on the folder (409) — captured/queued work is fine, it just hides until the project is back.
+
+**Refreshed 2026-12-14 (schema v11, v0.6.6):** unregister **flags** the row (\`unregisteredAt\`) instead of deleting it — the v8 FK children (\`direct_sessions\`, \`project_events\`, \`dev_servers\`) made a hard DELETE throw \`FOREIGN KEY constraint failed\`. The id stays stable, so re-registering the folder re-arms the SAME row and every child keeps its parent ([[unregister-unlinks-does-not-delete-data]]).
 
 Alternatives considered: session grouping via a \`sessionId\` column on home_messages (rejected — two sources of truth, legacy rows unreplayable); free-text targets with a warning (rejected — the gate is the point). Consequences: intake/classify tests register folders via a \`registered()\` helper; legacy unregistered targets in old items still classify only after registration; the Chief's prompt is static between session rebuilds, so live truth comes from \`list_projects\`.
 `,
@@ -292,12 +296,28 @@ title: Compile window picker into a standalone .exe
 description: Rather than invoking a PowerShell script with \`Add-Type\` on every click (10s window), compile the picker once into a small (~7 KB) native .exe and spawn that di
 tags: [architecture, performance, picker]
 resource: app/native/FolderPicker.cs
-timestamp: "2026-12-10T09:57:11.953Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # Compile window picker into a standalone .exe
 
-Rather than invoking a PowerShell script with \`Add-Type\` on every click (10s window), compile the picker once into a small (~7 KB) native .exe and spawn that directly — matching the instant behavior of the native Tauri call in \`E:\\data.monster\`.
+Rather than invoking a PowerShell script with \`Add-Type\` on every click (10s window), compile the picker once into a small native .exe and spawn that directly — matching the instant behavior of the native Tauri call in \`E:\\data.monster\`. Refreshed 2026-12-11 against the shipped \`native/FolderPicker.cs\`: the exe is built with the **csc.exe every Windows ships** (.NET Framework 4), cached at \`~/.monster.work/bin/FolderPicker.exe\` (~6.5 KB), warmed by the postbuild step and recompiled lazily on first use — a click costs a process spawn (~50 ms), not PowerShell's 4 s cold start plus an in-process compile. Current state and fallback: [[folder-picker-native-folderpicker-exe]].
+`,
+  "decisions/composition-standing-work-first-framing-of-project-compositi.md": `---
+type: Decision
+title: "Composition standing: work-first framing of project composition"
+description: "Direction for project composition overview: restart from the **work side** rather than the structure side. Every work item is filed against exactly one composit"
+tags: [composition, standing, work-tracking, design]
+timestamp: "2026-12-15T10:03:53.390Z"
+---
+
+# Composition standing: work-first framing of project composition
+
+Direction for project composition overview: restart from the **work side** rather than the structure side. Every work item is filed against exactly one composition node, and each node's standing rolls up from the work attached to it — so the map shows the project's full composition and where it stands, not just its structure.
+
+The preview renders two things off the same composition nodes, the same attachment records, and the same composition-delta records: a **standing map** (current snapshot, shaded per node with inline label counts such as \`2 done · 1 active\`) plus a **node drill-down** showing the actual work chips filed against a node. It sits as the temporal companion to the earlier **growth map** (structure over time); both read identical underlying records.
+
+Pending work that raises a composition delta surfaces as **proposed** ghost nodes on the standing map — this already makes the feature's own pending work-tracking nodes visible as the project's next shape.
 `,
   "decisions/dev-servers-run-until-explicitly-stopped.md": `---
 type: Decision
@@ -318,12 +338,12 @@ title: Direct | managed work-session modes with managed as default
 description: The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools (run observation, steering, preview chips — 14 custom tools total); mid-run user messages land as steering notes applied at the next run. **Direct** is a real pi coding agent in the project folder, armed explicitly per project.
 tags: [ux, sessions]
 resource: app/src/lib/server/direct.ts
-timestamp: "2026-12-10T11:12:41.705Z"
+timestamp: "2026-12-14T13:21:45.078Z"
 ---
 
 # Direct | managed work-session modes with managed as default
 
-The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools — \`resume_run\`, \`stop_run\`, \`run_status\`, \`run_logs\`, \`add_steering\` (steering notes applied at the next run), later also \`serve_project\`, \`stop_project_server\` and \`list_projects\`; 14 custom tools in all (refreshed 2026-12-10; the spec-time "five steering tools" was the design count). **Direct** swaps to a real pi coding agent in the project folder (\`buildSession\` with project cwd + builtins enabled), armed explicitly once per project since it edits/runs with no gates. Design doc: \`docs/design/2026-12-08-direct-managed-work-session-ux.md\`.
+The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools — \`resume_run\`, \`stop_run\`, \`run_status\`, \`run_logs\`, \`add_steering\` (steering notes applied at the next run), later also \`serve_project\`, \`stop_project_server\` and \`list_projects\`; 14 custom tools in all (refreshed 2026-12-10; the spec-time "five steering tools" was the design count). **Direct** swaps to a real pi coding agent in the project folder (\`buildSession\` with project cwd + builtins enabled), armed explicitly once per project since it edits/runs with no gates. Since 0.6.2 (2026-12-10) direct sessions live in **pi's native per-cwd store**, shared with terminal clients ([[share-pi-s-native-session-store-between-monster]]), and the workbench chat answers **pi's native slash commands** (\`/new /resume /fork /rename /model /compact /thinking /help\` — \`direct-commands.ts\` maps each onto the SDK call the TUI would make; unknown \`/word\`s fall through to a model turn with prompt-template expansion). Design doc: \`docs/design/2026-12-08-direct-managed-work-session-ux.md\`.
 `,
   "decisions/direct-managed-work-sessions-spec-locked-in.md": `---
 type: Decision
@@ -345,11 +365,11 @@ The chain grew schema v9 afterwards (filing-form rework + the hidden demo projec
   "decisions/direct-managed-work-sessions.md": `---
 type: Decision
 title: "Direct | managed work sessions: the main chat becomes a two-brain workbench"
-description: "**Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted by one global setting. Direct sessions are named, per project, full read/edit/bash in the project folder, recorded into the ledger."
+description: "**Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted by one global setting. Direct sessions are named, per project, full read/edit/bash in the project folder, recorded into the ledger, stored in pi's native shared session store, and steered with pi's native slash commands."
 tags: [workbench, direct-mode, managed, steering, preview, adr]
 status: accepted
 resource: app/src/lib/server/direct.ts
-timestamp: "2026-12-10T11:12:41.705Z"
+timestamp: "2026-12-14T13:21:45.078Z"
 ---
 
 # Direct | managed work sessions: the main chat becomes a two-brain workbench
@@ -379,8 +399,26 @@ session's results: document tabs render in-app (auto-pinned \`latest\` + files t
 and the project's dev server runs **until stopped** (recorded pid, URL parsed from stdout, opened
 in a real new browser tab — an https page cannot iframe loopback http).
 
+**Refreshed 2026-12-10 (0.6.2–0.6.4):** direct sessions moved from \`~/.monster.work/direct-sessions\`
+into **pi's native per-cwd store** shared with terminal clients
+([[share-pi-s-native-session-store-between-monster]] — one-time boot migration, copy
+not move), the chat answers **pi's native slash commands** (\`/new /resume /fork /rename /model
+/compact /thinking /help\`, mapped onto the SDK calls the TUI would make; unknown \`/word\`s fall
+through to a normal turn with the project's \`.pi\` prompt templates expanding), and a **one-writer
+heartbeat** catches external writes: a pi terminal resuming the same file makes the app reopen
+fresh with a visible note instead of silently branching. The cold replay reads **the session file
+itself** (full fidelity — what a \`/resume\` pick or restart shows), not the ledger's turn summaries;
+a row without a session file replays its ledger turns up to the \`/new\` boundary marker.
+
 Spec: \`docs/specs/2026-12-08-direct-managed-work-sessions.md\` · design:
-\`docs/design/2026-12-08-direct-managed-work-session-ux.md\`.
+\`docs/design/2026-12-08-direct-managed-work-session-ux.md\` · shared store:
+\`docs/specs/2026-12-10-shared-pi-session-store.md\`.
+
+**Ledger/file semantics (0.6.2–0.6.6):** every dispatched slash command lands in \`project_events\`
+as a new **\`command\`** kind (next to turn/tool/server/session), and commands never write the
+session file — they are control operations on it. Deleting a direct session deletes its
+transcript file with the row (the file is monster.work's own now), and a \`/new\`'d row clears its
+\`sessionFile\` so the next send materializes a fresh one in the native store.
 `,
   "decisions/e2e-testing-strategy-boot-real-adapter-node.md": `---
 type: Decision
@@ -402,15 +440,15 @@ Hermetic techniques (workflow.spec.ts, 2026-12-04): a settled passing run is see
   "decisions/folder-picker-ifiledialog-fos-pickfolders.md": `---
 type: Decision
 title: Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog
-description: "Projects → New project → Browse… uses the modern Windows Explorer-style picker: \`IFileDialog\` with \`FOS_PICKFOLDERS\` (address bar, nav pane, search, "New folder"
+description: "Projects → New project → Browse… uses the modern Windows Explorer-style picker: IFileOpenDialog (the IFileDialog family) with FOS_PICKFOLDERS — rfd's exact option set, no custom title or button label (Windows says Select Folder), owned by the foreground browser window. The compiled FolderPicker.exe makes only modern calls; the legacy tree dialog survives only in the PowerShell last-resort script.",
 tags: [picker, windows, com, frontend]
 resource: app/native/FolderPicker.cs
-timestamp: "2026-12-10T09:28:06.551Z"
+timestamp: "2026-12-11T10:53:25.252Z"
 ---
 
 # Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog
 
-Projects → New project → Browse… uses the modern Windows Explorer-style picker: \`IFileDialog\` with \`FOS_PICKFOLDERS\` (address bar, nav pane, search, "New folder"), driven from a topmost owner window so it can't open behind the browser. The legacy tree dialog is kept only as a fallback if the modern COM dialog fails to load on an odd machine.
+Projects → New project → Browse… uses the modern Windows Explorer-style picker: \`IFileOpenDialog\` (the \`IFileDialog\` family) with \`FOS_PICKFOLDERS\` (address bar, nav pane, search, "New folder"), no custom title or button label (Windows says "Select Folder"), and the foreground browser window passed as owner so it opens on top and modal. Refreshed 2026-12-11 against the shipped \`native/FolderPicker.cs\`: the option set is exactly rfd's (\`PICKFOLDERS | FORCEFILESYSTEM | PATHMUSTEXIST\`), and the compiled picker makes **only** modern calls — the legacy \`SHBrowseForFolder\`-style tree dialog survives solely inside the PowerShell last-resort script in \`folder-picker.ts\` ([[folder-picker-native-folderpicker-exe]]).
 
 Do not swap this back to \`SHBrowseForFolder\`-style dialogs for "simplicity" — the user explicitly rejected the legacy tree UI.
 `,
@@ -442,6 +480,42 @@ timestamp: "2026-12-09T23:32:29.697Z"
 # Gauntlet bar: named comparable harness, blind critic judgment
 
 The 9/10 DX gauntlet exit criterion is not round counts: an equivalent feature is driven through a top-tier harness (Claude Code / Codex CLI) and judged blind side-by-side against driving it through monster.work by a fresh-context harsh critic. Exit = critic picks monster.work's experience.
+`,
+  "decisions/homepage-becomes-the-work-board-the-chief-moves-to-chief.md": `---
+type: Decision
+title: Homepage becomes the work board; the Chief moves to /chief
+description: **Decision (accepted, 2026-12-15).** The homepage \`/\` is now the **work board** — every ticket in any status except closed (dropped), grouped by what it asks of
+tags: [homepage, work-board, frontend, design, chief]
+status: accepted
+timestamp: "2026-12-15T10:08:39.608Z"
+---
+
+# Homepage becomes the work board; the Chief moves to /chief
+
+**Decision (accepted, 2026-12-15).** The homepage \`/\` is now the **work board** — every ticket in any status except closed (dropped), grouped by what it asks of you. The Chief conductor chat moved intact to \`/chief\` (rail icon 2, tent mark); the rail icon 1 is Work (kanban mark) at \`/\`.
+
+## The board
+- **Needs you** (amber mark) — urgent ∪ errors ∪ failed ∪ review-gate. Why-lines: \`urgentLine\` first, \`errorLine\` second (error keeps the red).
+- **In flight** — phase running ∪ queued; the pulsing proc-dot marks the live run.
+- **Filed** — captured ∪ classifying.
+- **Recently done** — a quiet compact-row strip, recency-sorted, capped 8, "all done →" to the Inbox's done tab.
+- First match wins, so every ticket appears exactly once; inside a group unread first, then freshest.
+- **The board orients, it does not list**: each group caps at 6 cards and hands the tail to the matching Inbox tab ("N more on the Inbox"). With a 300-item ledger the page still fits one screen.
+- Data: \`GET /api/items\` (readBoard, one enriched pass shared with the Inbox — tabs and board can never disagree) + \`/api/board\` for the rail counts; 3 s visibility-gated poll, the Inbox's own pattern. \`dropped\` is filtered client-side.
+- Focus line in the head: "N items need you" / "Running N — nothing needs you" / "Quiet — nothing needs you" / "The board is clear" (only after a load that answered — null never fakes a zero).
+
+## Why this shape
+The user asked for a homepage "super focused on work": what to pick up, do next, or what needs attention. A greeting + composer tells you nothing about your work; the tab-count board in the rail was numbers without bodies. The kanban-by-ownership answers the three daily questions in one scroll.
+
+## Alternatives
+- Tabbed list like the Inbox (rejected: the Inbox already exists at /inbox; the board must answer priority, not category).
+- Full kanban with drag (rejected: statuses are machine-driven; nothing to drag).
+- Keeping chat at \`/\` with a board tab (rejected: the ask was "the homepage becomes the board").
+
+## Consequences
+- \`/sessions\` resume/new now lands on \`/chief\`; e2e home.spec covers the board (\`/\`) + chief (\`/chief\`); visual/gauntlet shots updated.
+- Pre-existing e2e failures unrelated to this change remain red (projects Browse button, runs chip filter, work-types save toast — MonsterApp.fileItem's \`/inbox/new\` → \`?tab=new\` and role-name fixes landed here; those three specs still need their own pass).
+- CSS gotcha: \`.page a\` out-specifies a bare class — card underline kill needed \`a.work-card\`.
 `,
   "decisions/idle-watchdog-settles-silent-runs.md": `---
 type: Decision
@@ -486,12 +560,18 @@ title: In-process pi embed (Jantje pattern) for backend intelligence
 description: "ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.dev-patterns\\pi-dev-in-process-ag"
 tags: [pi, architecture, jantje, adr-0020]
 resource: app/src/lib/server/pi.ts
-timestamp: "2026-12-10T11:12:41.705Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # In-process pi embed (Jantje pattern) for backend intelligence
 
 ADR-0020. Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.dev-patterns\\pi-dev-in-process-agent-runtime. It must seamlessly connect to the online web surface.
+
+**Isolation narrowed (2026-12-10, 0.6.2):** the original embed kept everything app-owned under
+\`~/.monster.work/pi-agent\`. The shared-store decision ([[share-pi-s-native-session-store-between-monster]])
+deliberately shares **session storage** with pi's native per-cwd store so terminal clients and
+the app see the same \`/resume\` listing — auth, models and settings stay app-owned. Managed item
+sessions stay app-owned; a done item gets a forked hand-off into the project store instead.
 `,
   "decisions/index.md": `# Decisions
 
@@ -522,12 +602,15 @@ ADR-0020. Per user directive, the backend embeds pi in-process rather than as an
 - [Gauntlet bar: named comparable harness, blind critic judgment](./gauntlet-bar-blind-critic-judgment.md) - The 9/10 DX gauntlet exit criterion is not round counts: an equivalent feature is driven through a top-tier harness (Claude Code / Codex CLI) and judged blind s
 - [Run observability: per-run tokens, log tail, receipt artifact](./run-observability-per-run-tokens-logs-artifact.md) - Three read-only modules (run-telemetry, run-logs, run-artifact) serve a run's real token/cost spend, its worker log tail and its zsresult receipt artifact from zeroshot's own records — never spawning the CLI; the /runs ledger gains a Tokens column and failed runs render their full evidence.
 - [Idle watchdog in the processor tick settles silent runs from their own evidence](./idle-watchdog-settles-silent-runs.md) - Added an idle watchdog (commit \`b1209db\`) rather than relying on process exit alone: it tracks last activity per run from stdout chunks, and after 5 minutes of
-- [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](./folder-picker-ifiledialog-fos-pickfolders.md) - Projects → New project → Browse… uses the modern Windows Explorer-style picker: \`IFileDialog\` with \`FOS_PICKFOLDERS\` (address bar, nav pane, search, "New folder
+- [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](./folder-picker-ifiledialog-fos-pickfolders.md) - Projects → New project → Browse… uses the modern Windows Explorer-style picker: IFileOpenDialog (the IFileDialog family) with FOS_PICKFOLDERS — rfd's exact option set, no custom title or button label (Windows says Select Folder), owned by the foreground browser window. The compiled FolderPicker.exe makes only modern calls; the legacy tree dialog survives only in the PowerShell last-resort script.s bar, nav pane, search, "New folder
 - [Compile window picker into a standalone .exe](./compile-window-picker-into-a-standalone-exe.md) - Rather than invoking a PowerShell script with \`Add-Type\` on every click (10s window), compile the picker once into a small (~7 KB) native .exe and spawn that di
 - [In-app folder browser over OS dialog](./in-app-folder-browser-over-os-dialog.md) - Folder selection in monster.work is done by an **in-app HTML folder browser**, not a native/OS directory dialog. The pattern was ported from \`E:\\jantje.pippeloi
 - [Update UX is split: toast for the hosted SPA, opt-in update flow for the local server](./update-ux-split-toast-and-opt-in-flow.md) - Asked whether to "just ship the updates and show a toast", the assistant recommended treating the two deployment targets as different problems and began buildin
 - [Folder picker uses a native compiled FolderPicker.exe, with PowerShell only as a last resort](./folder-picker-native-folderpicker-exe.md) - The New-project **Browse…** button calls \`/api/projects/pick\`. That endpoint launches a small native program built from \`app/native/FolderPicker.cs\`. The progra
-- [Share pi's native session store between monster.work and terminal clients](./share-pi-s-native-session-store-between-monster-work-and-ter.md) - Decision to stop parking direct sessions in \`~/.monster.work/direct-sessions\` and instead write them via \`SessionManager.create(projectPath)\` into pi's native p
+- [Share pi's native session store between monster.work and terminal clients](./share-pi-s-native-session-store-between-monster.md) - Decision to stop parking direct sessions in \`~/.monster.work/direct-sessions\` and instead write them via \`SessionManager.create(projectPath)\` into pi's native p
+- [Oversight UI primary screen: portfolio-first with drill-down](./oversight-ui-primary-screen-portfolio-first-with-drill-down.md) - For the oversight UI's primary screen, option A (portfolio-first with drill-down) is the recommended direction over a single global mega-map (B) or a ledger-fir
+- [Composition standing: work-first framing of project composition](./composition-standing-work-first-framing-of-project-compositi.md) - Direction for project composition overview: restart from the **work side** rather than the structure side. Every work item is filed against exactly one composit
+- [Homepage becomes the work board; the Chief moves to /chief](./homepage-becomes-the-work-board-the-chief-moves-to-chief.md) - **Decision (accepted, 2026-12-15).** The homepage \`/\` is now the **work board** — every ticket in any status except closed (dropped), grouped by what it asks of
 `,
   "decisions/launch-from-web-via-monster-protocol-handler.md": `---
 type: Decision
@@ -606,6 +689,22 @@ monster.work's local server moves from 5190 to **47190**. That port is unassigne
 The built local server now answers only \`/api/*\` and \`/healthz\`. Any other page URL redirects to \`https://app.monster.work\` with the same path, and non-page requests get a 404. \`npm run dev\` still serves pages, and e2e tests can turn them back on with \`MONSTER_LOCAL_UI=1\`.
 
 The launcher (\`monster://\`, \`npm start\`) always opens the hosted app. A new \`npm run token\` command replaces the local settings page for pairing. Spec: \`docs/specs/2026-12-08-hosted-only-ui-and-port-47190.md\`.
+`,
+  "decisions/oversight-ui-primary-screen-portfolio-first-with-drill-down.md": `---
+type: Decision
+title: "Oversight UI primary screen: portfolio-first with drill-down"
+description: For the oversight UI's primary screen, option A (portfolio-first with drill-down) is the recommended direction over a single global mega-map (B) or a ledger-fir
+tags: [ui, oversight, design]
+timestamp: "2026-12-15T09:49:14.279Z"
+---
+
+# Oversight UI primary screen: portfolio-first with drill-down
+
+For the oversight UI's primary screen, option A (portfolio-first with drill-down) is the recommended direction over a single global mega-map (B) or a ledger-first work-item board (C).
+
+Rationale: B becomes unreadable beyond ~3 projects / ~100 nodes — zooming out loses work state, zooming in loses the map. C answers "what's next" but flattens composition structure into a filter column, abandoning the "how is it related" need.
+
+A layers the two question types: status ("what's running and what's next") at portfolio level via per-project cards with live run badges; structure ("how is it related") at project level via a composition-map graph with run state overlaid on nodes. Awaiting user confirmation.
 `,
   "decisions/pairing-gate-replaces-window-prompt.md": `---
 type: Decision
@@ -715,12 +814,13 @@ copy as fallback; 404 when neither exists.
 Related: [[settle-contract-marks-success-runs-failed]] (the warning a pass-with-warning verdict
 carries), [[zeroshot-native-thin-manager-for-monster-work]] (ADR-0021, the run ledger).
 `,
-  "decisions/share-pi-s-native-session-store-between-monster-work-and-ter.md": `---
+  "decisions/share-pi-s-native-session-store-between-monster.md": `---
 type: Decision
 title: Share pi's native session store between monster.work and terminal clients
 description: Decision to stop parking direct sessions in \`~/.monster.work/direct-sessions\` and instead write them via \`SessionManager.create(projectPath)\` into pi's native p
 tags: [sessions, adr-0020, pi]
-timestamp: "2026-12-10T11:49:06.542Z"
+resource: app/src/lib/server/session-store.ts
+timestamp: "2026-12-11T10:53:25.252Z"
 ---
 
 # Share pi's native session store between monster.work and terminal clients
@@ -767,7 +867,8 @@ type: Decision
 title: "The Chief: the conductor's UI persona name"
 description: "**Decision (2026-12-08/09, chat-restyle round).** The managed-mode conductor is named **the Chief** in the UI — chat role pill \`chief\` (with live status), aria-labels \`Chief\`, the rail accordion kicker \`The Chief\`, and the lucide \`tent\` icon as its mark. This is monster.work's own persona, distinct from the old chief app in E:\\\\plugins.monster\\\\chief."
 tags: [naming, ui-copy, chief, conductor]
-timestamp: "2026-12-08T23:57:14.173Z"
+resource: app/src/routes/+page.svelte
+timestamp: "2026-12-15T09:23:20.061Z"
 ---
 
 # The Chief: the conductor's UI persona name
@@ -800,7 +901,7 @@ tags: [ux, delivery, honesty, gates]
 resource: app/src/lib/server/delivery.ts
 status: accepted
 supersedes: "[]"
-timestamp: "2026-12-06T09:07:47.824Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # UI offers only engine-wired delivery levels (pr/ship stay stubbed out of the picker)
@@ -897,7 +998,7 @@ okf_version: "0.2"
 <!-- wiki-nav:start -->
 ## Navigation map
 
-Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 294 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-10T11:18:14.427Z.
+Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 323 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-15T09:24:30.437Z.
 
 Each entry: [title](concept-id.md) — description. Links are clickable in /wiki; pass the concept-id (link target minus .md) to wiki_get.
 
@@ -933,28 +1034,32 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Settings Changelog tab](pages/artifacts/settings-changelog-tab.md) — Settings page gained an eighth tab (\`?tab=changelog\`) rendering every shipped version (0.1.0 → current) with Added/Changed/Fixed notes, Major/Minor/Patch badges
 - [ship-monster-work skill](pages/artifacts/ship-monster-work-skill.md) — New project skill at \`.pi/skills/ship-monster-work/SKILL.md\` (~86 lines), authored per the \`write-a-skill\` template and review checklist.
 - [spec-fields.ts composer](pages/artifacts/spec-fields-ts-composer.md) — Pure module composing the filing form's structured fields — **Goal / Requirements / Criteria** — into markdown spec sections (\`## Goal\`, \`## Requirements\`, \`## 
+- [Spec: shared pi session store + native slash commands in direct mode](pages/artifacts/spec-shared-pi-session-store-native-slash-commands.md) — \`docs/specs/2026-12-10-shared-pi-session-store.md\` covers two parts. **Part 1:** \`createDirectSession\` stops passing a custom dir so sessions land in pi's nativ
 - [The Gestalt Hydra document](pages/artifacts/the-gestalt-hydra-document.md) — Reference design document at \`C:\\Users\\PTW\\Desktop\\The Gestalt Hydra — nine perception laws, 72 interface patterns.html\` containing nine perception laws and 72 
+- [v0.6.2 release](pages/artifacts/v0-6-2-release.md) — Shipped to both doors (local 47190 and Railway). Gate: 675/675 tests, build done. Commit \`6f85cc2\` on main. Deployed bundle content-verified for the new feature
 - [Agent ecosystem map: skills vs plugins vs sub-agents](pages/concepts/agent-ecosystem-map.md) — Four layers: **agentskills.io** is the open spec for a *skill* (folder with \`SKILL.md\` + YAML frontmatter, progressive disclosure). **agent-plugins.org** is the
 - [Gestalt Gauntlet Loop](pages/concepts/gestalt-gauntlet-loop.md) — A scoring loop where N surfaces (16 in the first run: home both modes, inbox, 3 backlog tabs, work item, projects, 7 settings tabs, runs) get full-page screensh
 - [Global spacing system via .page flex rhythm](pages/concepts/global-spacing-system-via-page-flex-rhythm.md) — \`.page\` is now a single flex container with \`gap: 24px\` from \`--sp-6\`; per-page margins that fought the rhythm were removed. Existing pages normalize automatica
 - [Grill this idea flow](pages/concepts/grill-this-idea-flow.md) — On the Ideate tab, a rough idea can be 'grilled' — pi asks the questions whose answers change the work. Short answers plus the idea are moved into the New tab a
 - [Registry as read-scope (disconnect hides, never deletes)](pages/concepts/registry-read-scope-hides-never-deletes.md) — The project registry is the read-scope for ALL mailbox data: every read path (inbox tabs, counts, feed, rail board, Chief's tools, project select) only surfaces
+- [session-store.ts — shared session reader](pages/concepts/session-store-ts-shared-session-reader.md) — Planned small module wrapping \`SessionManager.list(projectPath)\` returning \`SessionInfo[]\` (id, name, timestamps, messageCount, firstMessage). App-created sessi
 - [The dev's five jobs-to-be-done (J1–J5)](pages/concepts/the-dev-s-five-jobs-to-be-done-j1-j5.md) — The conductor app's UX bar is defined as five concrete dev jobs derived from the codebase's own surface (five surfaces, light + dark, plus the hosted SPA's unpa
 - [app.monster.work](pages/entities/app-monster-work.md) — The rebuilt app's live host is \`app.monster.work\`, distinct from the marketing site \`monster.work\`. Site CTAs should target this app subdomain rather than the m
 - [Backlog page (/inbox/new)](pages/entities/backlog-page-inbox-new.md) — The intake page was restructured into a tabbed Backlog page with three chip tabs: Backlog (compact table of open work: title link, project, profile, status badg
 - [Badge placement convention](pages/entities/badge-placement-convention.md) — Project convention: step-mark badges pin to top-right corners (\`badge: "tr"\`), falling back to the planner's least-covering free spot. Strict tr→br→label-edge o
 - [Demo project (self-seeding sample data)](pages/entities/demo-project-self-seeding-sample-data.md) — A built-in **Demo** project ships with the app and is auto-seeded on first boot (schema v9) by the demo seed module. It creates a real git-inited folder under t
-- [Direct | managed workbench — server modules](pages/entities/direct-managed-workbench-server-modules.md) — The four modules behind the workbench (spec docs/specs/2026-12-08-direct-managed-work-sessions.md) — direct.ts (named pi sessions per project + project_events ledger), steering.ts (notes applied at the next run), devserver.ts (one dev server per project, pid in DB), access.ts (the direct-mode knob).
+- [DIRECT_COMMAND_DEFS command registry](pages/entities/direct-command-defs-command-registry.md) — Client-safe command definitions live in \`types.ts\` and are the single source for both the \`/\` command palette in the DirectWorkbench composer and the server-sid
+- [Direct | managed workbench — server modules](pages/entities/direct-managed-workbench-server-modules.md) — The six modules behind the workbench — direct.ts (named pi sessions per project + project_events ledger), direct-commands.ts (pi's /command table), session-store.ts (read side of the shared pi store), steering.ts (notes applied at the next run), devserver.ts (one dev server per project, pid in DB), access.ts (the direct-mode knob).
 - [Entity dedupe pass in chat renderer](pages/entities/entity-dedupe-pass-in-chat-renderer.md) — Renderer pass that collapses \`/work/<id>\` references (both markdown-link and bare-id-in-parens forms) to a quiet short id when the title was just spoken, preven
 - [In-flight session continuation modal on app close](pages/entities/in-flight-session-continuation-modal-on-app-close.md) — Clusters live on the server, so closing the app does not stop them: on the next boot GET /api/inflight is consulted and, if live runs exist, the app asks once — keep them running or stop them (per-run Stop / Stop all).
 - [Midday as the styling reference bar](pages/entities/midday-as-the-styling-reference-bar.md) — Midday is the named visual bar for the redesign gauntlet (target ≥9/10 against its real pixels). Two registers: the **marketing site** (dark, near-black \`#0d0d0
 - [Monster Work MVP monorepo](pages/entities/monster-work-mvp-monorepo.md) — New project structure: \`site/\` (Doorway marketing site), \`app/\` (SvelteKit app, local API server on loopback port 47190, home dir \`~/.monster.work\`). Core loop is intake → zerosho
 - [monsterlook AInotate look package](pages/entities/monsterlook-ainotate-look-package.md) — A custom AInotate look plugin living at \`E:\\plugins.monster\\annotate\\bin\\monsterlook\\\` that replaces the bold default annotation style with the app's own visual
-- [pi in-process runtime (src/lib/server/pi.ts)](pages/entities/pi-in-process-runtime-src-lib-server-pi-ts.md) — Jantje pattern: createAgentSession, app-owned agentDir at ~/.monster.work/pi-agent, ModelRuntime via files not env vars, sessions per work item with idle disposal, subscribe-before-prompt bridged to SSE. Also builds the workbench's direct sessions (tools allowlist, project cwd).
+- [pi in-process runtime (src/lib/server/pi.ts)](pages/entities/pi-in-process-runtime-src-lib-server-pi-ts.md) — Jantje pattern: createAgentSession, app-owned agentDir at ~/.monster.work/pi-agent, ModelRuntime via files not env vars, sessions per work item with idle disposal, subscribe-before-prompt bridged to SSE. Also builds the workbench's direct sessions (native per-cwd store, tools allowlist, project cwd, prompt templates) and the done-gate hand-off fork.
 - [RailFold accordion (sidebar rail)](pages/entities/railfold-accordion-sidebar-rail.md) — THE CHIEF / SHORTCUTS / COMPOSER KEYS sidebar sections are minimized into \`RailFold\` accordion rows (icon + kicker + chevron); expanding shows the same card con
 - [Raw session page (/session/<publicId>)](pages/entities/raw-session-page-session-publicid.md) — \`/session/<publicId>\` renders the raw transcript as a chat window directly from zeroshot's message ledger: worker text + tool calls in order, stream noise skipp
 - [run-limits module and \`maxConcurrentRuns\` setting](pages/entities/run-limits-module-and-maxconcurrentruns-setting.md) — \`app/src/lib/server/run-limits.ts\` owns the persisted \`maxConcurrentRuns\` setting (validated on read and write; a corrupt row falls back to 1), the running-run count, and the shared may-I-start predicate; range 1–4, default 1.
-- [/runs ledger](pages/entities/runs-ledger.md) — "Cross-item run overview at \`/runs\`, a generalization of the existing \`recentRuns\` join pattern. Covered by an E2E that seeds a run with a timestamped name (unique per run to avoid residue from failed runs) and asserts chips and rows.",
+- [/runs ledger](pages/entities/runs-ledger.md) — "Cross-item run overview at \`/runs\` — since 0.6.0 every row is ONE line: failure evidence, full reasons, worker logs and the receipt artifact live in a collapsed accordion drawer per run (chevron on the run number), linked to the raw \`/session/<publicId>\` transcript. Covered by an E2E that seeds a run with a timestamped name (unique per run to avoid residue from failed runs) and asserts chips and rows.",
 - [tinykv demo project (project id 5)](pages/entities/tinykv-demo-project-project-id-5.md) — \`E:\\projects\\tinykv\` — tiny JSON key-value store CLI (set/get/delete, export, history). Registered via the real monster.work API as project id 5, intent-only sc
 - [TODO-e5e971ce: 10-step DX gauntlet plan](pages/entities/todo-e5e971ce-10-step-dx-gauntlet-plan.md) — Todo tracker carrying the full 10-step plan across sessions for the DX gauntlet arc, with per-session progress recorded. Steps include synthesizing research int
 - [ui/Accordion.svelte](pages/entities/ui-accordion-svelte.md) — New design-system accordion component with a \`.ui-accordion\` recipe in app.css, built at the compact card's 12px padding (48px collapsed row height). Replaced a
@@ -975,10 +1080,10 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Compile window picker into a standalone .exe](decisions/compile-window-picker-into-a-standalone-exe.md) — Rather than invoking a PowerShell script with \`Add-Type\` on every click (10s window), compile the picker once into a small (~7 KB) native .exe and spawn that di
 - [Dev servers run until explicitly stopped](decisions/dev-servers-run-until-explicitly-stopped.md) — User decision: a dev server started from the preview chip persists across tab close, mode switch, and app-server restart (pid recorded in DB so Stop always work
 - [Direct | managed work-session modes with managed as default](decisions/direct-managed-work-session-modes.md) — The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools (run observation, steering, preview chips — 14 custom tools total); mid-run user messages land as steering notes applied at the next run. **Direct** is a real pi coding agent in the project folder, armed explicitly per project.
-- [Direct | managed work sessions: the main chat becomes a two-brain workbench](decisions/direct-managed-work-sessions.md) — **Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted by one global setting. Direct sessions are named, per project, full read/edit/bash in the project folder, recorded into the ledger.
+- [Direct | managed work sessions: the main chat becomes a two-brain workbench](decisions/direct-managed-work-sessions.md) — **Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted by one global setting. Direct sessions are named, per project, full read/edit/bash in the project folder, recorded into the ledger, stored in pi's native shared session store, and steered with pi's native slash commands.
 - [Direct/managed work sessions spec locked in](decisions/direct-managed-work-sessions-spec-locked-in.md) — Spec at \`docs/specs/2026-12-08-direct-managed-work-sessions.md\` defines direct work sessions with full project folder access (read/edit/bash from message one, a
 - [E2E testing strategy: boot real adapter-node server in isolation](decisions/e2e-testing-strategy-boot-real-adapter-node.md) — Adopted the \`e2e-testing-patterns\` skill as the project's standing E2E method. Tests build the real adapter-node output (\`build/index.js\`) and boot it directly
-- [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](decisions/folder-picker-ifiledialog-fos-pickfolders.md) — Projects → New project → Browse… uses the modern Windows Explorer-style picker: \`IFileDialog\` with \`FOS_PICKFOLDERS\` (address bar, nav pane, search, "New folder
+- [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](decisions/folder-picker-ifiledialog-fos-pickfolders.md) — "Projects → New project → Browse… uses the modern Windows Explorer-style picker: IFileOpenDialog (the IFileDialog family) with FOS_PICKFOLDERS — rfd's exact option set, no custom title or button label (Windows says Select Folder), owned by the foreground browser window. The compiled FolderPicker.exe makes only modern calls; the legacy tree dialog survives only in the PowerShell last-resort script.",
 - [Folder picker uses a native compiled FolderPicker.exe, with PowerShell only as a last resort](decisions/folder-picker-native-folderpicker-exe.md) — The New-project **Browse…** button calls \`/api/projects/pick\`. That endpoint launches a small native program built from \`app/native/FolderPicker.cs\`. The progra
 - [Gauntlet bar: named comparable harness, blind critic judgment](decisions/gauntlet-bar-blind-critic-judgment.md) — The 9/10 DX gauntlet exit criterion is not round counts: an equivalent feature is driven through a top-tier harness (Claude Code / Codex CLI) and judged blind s
 - [Idle watchdog in the processor tick settles silent runs from their own evidence](decisions/idle-watchdog-settles-silent-runs.md) — Added an idle watchdog (commit \`b1209db\`) rather than relying on process exit alone: it tracks last activity per run from stdout chunks, and after 5 minutes of 
@@ -991,6 +1096,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Pairing gate replaces window.prompt — the hosted SPA renders no ledger until its server accepts it](decisions/pairing-gate-replaces-window-prompt.md) — **Decision (gauntlet r4, J5 — accepted).** The hosted SPA (adapter-static) no longer prompts for the pairing token with \`window.prompt\` inside \`request()\`. \`req
 - [Planned Railway wiring: Doorway at apex, App at app.monster.work](decisions/planned-railway-wiring-doorway-at-apex.md) — Domain plan: \`monster.work\` apex → Doorway (site service), \`app.monster.work\` → App service. Note the App surface will deploy as a page that loads but cannot re
 - [Run observability: per-run tokens, log tail, receipt artifact](decisions/run-observability-per-run-tokens-logs-artifact.md) — The DX-bar observability round: three read-only modules (run-telemetry, run-logs, run-artifact) serve a run's real token/cost spend, its worker log tail and its zsresult receipt artifact from zeroshot's own records — never spawning the CLI; the /runs ledger gains a Tokens column and failed runs render their full evidence.
+- [Share pi's native session store between monster.work and terminal clients](decisions/share-pi-s-native-session-store-between-monster.md) — Decision to stop parking direct sessions in \`~/.monster.work/direct-sessions\` and instead write them via \`SessionManager.create(projectPath)\` into pi's native p
 - [System-check endpoint GET /api/capabilities](decisions/system-check-endpoint-get-api-capabilities.md) — The local server answers GET /api/capabilities with ten timeboxed pass/fail probes — node, platform, git, zeroshot CLI, pi credentials, pi CLI, ledger DB, APP_ORIGIN (the one expected false locally), pairing token, port — rendered verdict-first on /settings → Checks and as one muted line in the inbox header.
 - [The Chief: the conductor's UI persona name](decisions/the-chief-conductor-persona-name.md) — **Decision (2026-12-08/09, chat-restyle round).** The managed-mode conductor is named **the Chief** in the UI — chat role pill \`chief\` (with live status), aria-labels \`Chief\`, the rail accordion kicker \`The Chief\`, and the lucide \`tent\` icon as its mark. This is monster.work's own persona, distinct from the old chief app in E:\\\\plugins.monster\\\\chief.
 - [UI offers only engine-wired delivery levels (pr/ship stay stubbed out of the picker)](decisions/ui-offers-only-wired-delivery-levels.md) — **Decision (UX honesty pass, 2026-12-04 — accepted).** The delivery picker and gate copy may never promise what the engine cannot do. \`delivery.ts\` has \`STUB_LE
@@ -1005,12 +1111,14 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [App layout rules: shared page grid, content-sized intake, regrouped Rail](rules/app-layout-rules-shared-page-grid-content-sized.md) — All pages must sit on the shared page grid — the settings island was found centered ~310px off it and was re-anchored. The intake Spec textarea must be content-
 - [Avoid time-sensitive claims in skills](rules/avoid-time-sensitive-claims-in-skills.md) — When writing skills, reference *files/contracts* to check for (e.g. \`updates.ts\`, \`/api/update/*\`) instead of stating current status ("the updater is WIP") so t
 - [Browser-integration tests need spawn-aware timeouts](rules/browser-integration-tests-spawn-aware-timeouts.md) — Vitest's 5s default is too tight for tests that spawn real processes. \`probeVersion\` was flaky because it did four real spawns; giving it a 20s budget (assertio
+- [Chips are filters, tabs are navigation](rules/chips-are-filters-tabs-are-navigation.md) — When restyling tab bars, keep \`.run-chip\` status pills (e.g. runs ledger \`all / running / …\`) in their pill shape — a status filter is a chip, not a tab. Only t
 - [CTA links are plain hrefs, not monster:// handlers](rules/cta-links-are-plain-hrefs-not-monster-handlers.md) — The 'Launch the app' button is a plain link to app.monster.work (carrying the pairing handoff). Do not reintroduce a monster:// custom-protocol handler — it was
 - [Dashboard rail rows must mirror .home-top geometry](rules/dashboard-rail-rows-must-mirror-home-top-geometry.md) — In the dashboard, secondary rows (close/open toggle buttons, board card) must always align with the primary row they sit beside (Managed/Direct switch, greeting
 - [Default picker folder resolution order](rules/default-picker-folder-resolution-order.md) — \`defaultPickerDir()\` resolves the initial folder as: \`$MONSTER_WORKSPACE_ROOT\` if set → \`E:\\data.monster\` if that folder exists → user home directory. Apply thi
 - [Design-consistency rule: reuse patterns across pages, not per-page styles](rules/design-consistency-reuse-patterns-across-pages.md) — Repeated user directive: the same patterns, components, spacing rhythm (24px header rhythm), tabs, and elements must appear on every page and surface. When chan
 - [Design-loop briefs carry pixel targets, and the builder proves them with a DOM measurement](rules/design-loop-briefs-pixel-targets-and-proof.md) — When briefing a builder in a design gauntlet, every spacing/hierarchy fix carries **measured numbers** (before → target), not adjectives.
 - [Field rhythm must come from gap containers, not per-element margins](rules/field-rhythm-from-gap-containers.md) — Stacked \`.ui-field\` labels can sit flush against the input above and buttons can crowd siblings. Spacing between stacked fields must come from gap on the container (\`.form-col\`, \`.stack\`, \`.ui-card-content\`) rather than margins on individual elements, so rhythm is guaranteed and never doubles up.
+- [File pills use mono font and lucide icons, not emoji](rules/file-pills-use-mono-font-and-lucide-icons.md) — In PreviewStrip file pills, filenames render with \`var(--font-mono)\` (a filename reads as code) and icons come from the inline lucide convention in \`ui/Icon.sve
 - [Format only touched files, not the repo](rules/format-only-touched-files-not-the-repo.md) — When running the gate, apply prettier/eslint fixes only to files modified in the current turn. The repo has ~25 pre-existing prettier-drift files and ~6 old esl
 - [Gate every new run-spawn path on the shared run-limits predicate](rules/gate-every-run-spawn-path-on-run-limits.md) — When adding anything that can start a run (route, cron, queue worker, script), call the shared \`run-limits\` check rather than inventing local slot logic — enforcement drifts when the rule lives in only one caller.
 - [Gauntlet fidelity bar: ≥90% per surface, no zero-score law](rules/gauntlet-fidelity-bar-90-no-zero-score-law.md) — When running the Gestalt gauntlet on GUI redesigns, the completion criterion is every captured surface at or above 90% fidelity and no single law scoring zero.
@@ -1022,12 +1130,15 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Never rebuild under a live adapter-node server — stop, build, start](rules/never-rebuild-under-live-adapter-node-server.md) — SvelteKit hashes every chunk with a per-build seed; the server lazy-imports route chunks from build/ and Node's ESM loader caches failed resolutions — building under a live server leaves unvisited routes 500-ing (ERR_MODULE_NOT_FOUND) even after the files come back.
 - [Never write CSS via heredoc — use the edit tool](rules/never-write-css-via-heredoc-use-the-edit-tool.md) — In this project, heredoc-based shell writes of CSS blocks silently vanish or fail on nesting (large bodies never land, nested probes trip). Verified several tim
 - [Node adapter last](rules/node-adapter-last.md) — When running multiple adapter builds, always run the **node adapter build last**, then restart the local server by PID only, so the served \`app/build/\` matches
-- [One shared Tabs recipe drives every surface](rules/one-shared-tabs-recipe-drives-every-surface.md) — The shared \`Tabs\` recipe is unified to the runs-ledger chip style (32px bordered pills, ink-active). Inbox tabs, Settings tabs, and Runs chips all consume the s
+- [One shared Tabs recipe drives every surface](rules/one-shared-tabs-recipe-drives-every-surface.md) — The shared \`Tabs\` recipe is the bits-ui/shadcn **segmented** pattern (2026-12-10): one muted container owns the background, the active tab lifts onto the page background with a soft shadow. Inbox tabs, Settings tabs, and the New-item tab bar all consume the same component — never create a page-local tab strip; restyle the shared recipe instead so all surfaces stay identical.
 - [One update toast per version, dismiss remembered](rules/one-update-toast-per-version-dismiss-remembered.md) — Adopted from data.monster's pattern: a 'What's new' toast is shown once per version; once dismissed it stays quiet until a newer commit ships. Applies to the lo
+- [One-writer rule for shared session JSONL files](rules/one-writer-rule-for-shared-session-jsonl-files.md) — Session files are append-only JSONL trees; a terminal and an in-process app session appending to the same file concurrently will branch/garble each other. Appli
 - [Perception audits need a different loop than visual-language audits](rules/perception-audits-differ-from-visual-language.md) — A visual-language loop (e.g., judging against Midday tokens) makes the *tokens* right but cannot see *perception* problems — grouping, focus, and contradiction
 - [Give progress feedback for any blocking native dialog launch](rules/progress-feedback-for-blocking-dialogs.md) — Whenever a UI action hands off to a blocking OS-native dialog (folder picker, file picker, print), immediately switch the trigger to a busy state and add a stat
 - [Railway app service serves static SPA only, never the API](rules/railway-app-service-serves-static-spa-only.md) — The Host-header gate in the API server intentionally 421s any non-loopback Host (fail-closed local server). Therefore any public deploy (e.g. Railway \`app\` serv
 - [Repeat nginx security headers in every location that sets add_header](rules/repeat-nginx-security-headers-in-every-location.md) — nginx inherits the server block's \`add_header\` directives into a location **only when that location declares no \`add_header\` of its own**. A location that sets
+- [Restart the local server before live browser verification](rules/restart-the-local-server-before-live-browser.md) — Applies to any release with server-side changes: when testing in the browser, first confirm the local server on 47190 is running the new build (restart it after
+- [Run clean end-to-end tests when DOM state looks polluted](rules/run-clean-end-to-end-tests-when-dom-state-looks.md) — When a live browser test shows inexplicable UI state (e.g., a grep for the app source hits unrelated code like pi's TUI), don't debug the polluted page — run a
 - [Set badge:tr on annotate step marks](rules/set-badge-tr-on-annotate-step-marks.md) — For all /annotate specs, set \`"badge": "tr"\` on every step mark — user wants numbered dots at section top-right with automatic fallback. Documented in skills/an
 - [Shared zod-issue formatter: import describeZodIssues from $lib/server/validation, never re-implement](rules/shared-zod-issue-formatter-describezodissues.md) — 400 error strings from zod safeParse failures must come from describeZodIssues in $lib/server/validation — never a local copy of the formatter.
 - [Skill vs sub-agent vs plugin decision rule](rules/skill-vs-sub-agent-vs-plugin-decision-rule.md) — When deciding where pi-extension knowledge belongs: **skill** (\`~/.pi/agent/skills/\` or \`~/.agents/skills/\`) when the main agent should *know* a workflow/proced
@@ -1057,9 +1168,12 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [app.css corruption silently disables Geist](learnings/app-css-corruption-silently-disables-geist.md) — The known recurring byte-corruption in \`app.css\` (header + first @font-face) had a hidden consequence: the broken @font-face meant Geist never loaded at all — e
 - [Badge placement planner semantics](learnings/badge-placement-planner-semantics.md) — Per-mark \`"badge"\` values (\`tl tr bl br l r t b none\`) are honored via a +25 scoring head start for the requested corner; if that spot would overlap content, th
 - [Bar ≥17/18 with no zero laws gates builder rounds](learnings/bar-17-18-with-no-zero-laws-gates-builder-rounds.md) — The quality loop's acceptance bar for each UI surface is ≥17/18 critic score with no zero-score laws. Surfaces below the bar after a critic round get one more b
-- [Bubbling long markdown is an anti-pattern](learnings/bubbling-long-markdown-is-an-anti-pattern.md) — Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm: user turns belong in compact right-aligned tinted bubbles, but Chief replies should stay full-wid
+- [Batched edits can silently fail — re-verify applied state](learnings/batched-edits-can-silently-fail-re-verify-applied.md) — During test writing, a batched edit to the labels test silently failed: the file kept old dirs even though the tool reported the batch applied. The failure only
+- [Boot-time schema migrations move direct sessions into pi's native store](learnings/boot-time-schema-migrations-move-direct-sessions.md) — Two boot mechanisms, not one: schema migrations (SCHEMA_VERSION, pure DDL — v10 added work_items.handoffSessionFile) and a one-time session migration gated by the direct_session_migration settings key, which fork-copies legacy direct-sessions files into pi's native per-cwd store (copy, never move).
+- [Bubbling long markdown is an anti-pattern](learnings/bubbling-long-markdown-is-an-anti-pattern.md) — Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm Chief replies should stay full-width unboxed prose; long markdown in boxed turns is a documented readability anti-pattern. Implemented as the person's full-width strip with right-aligned content (app.css, 2026-12-09).
 - [Build breaks when client code imports server modules](learnings/build-breaks-client-imports-server-modules.md) — The build silently failed because a page's universal load imported a server module. Server-only code must stay out of files imported by client/universal loads —
 - [Cancel-rule can swallow real gate failures](learnings/cancel-rule-can-swallow-real-gate-failures.md) — A 'cancel rule' that suppresses failures indiscriminately hid real test failures during the gate run. Fix: distinguish by exit code so genuine failures surface 
+- [Canvas replay reads the ledger, not the session file](learnings/canvas-replay-reads-the-ledger-not-the-session.md) — The 0.6.4 fix for a stale canvas after \`/new\`: the session FILE is the transcript — a cold session replays readSessionTranscript (full fidelity, same as /resume), and a /new'ed row (no session file) replays ledger turns cut at the last 'session'-kind boundary marker. Before the fix the replay read the whole row ledger and resurfaced the previous conversation.
 - [CapabilityReport/CapabilitiesInfo type-name drift](learnings/capabilityreport-capabilitiesinfo-type-name-drift.md) — Found 2026-12-03 while syncing the wiki to the capabilities feature: \`app/src/lib/types.ts\` exports the system-check payload type as \`CapabilitiesInfo\`, but eve
 - [Changelog can come from git log, no release feed needed](learnings/changelog-from-git-log-no-release-feed.md) — The checkout itself serves as the release history: \`git log --oneline <running>..origin/main\` gives the commits in a pending update, so no maintained notes feed
 - [Chat surfaces share one class set](learnings/chat-surfaces-share-one-class-set.md) — The home conductor, work-item panel, and direct sessions chat views all share a single set of chat transcript classes, so a style change there propagates consis
@@ -1071,11 +1185,14 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Chief SPA build provenance has no natural source in the monorepo](learnings/chief-spa-build-provenance-has-no-natural-source.md) — Chief (E:/plugins.monster/chief) is not on GitHub, but the monorepo's \`apps/app\` must serve its adapter-static SPA build. Three options exist: (a) manual sync r
 - [Chief vs zeroshot domain gap](learnings/chief-vs-zeroshot-domain-gap.md) — Zeroshot natively provides JSON graph profiles, per-run records, verdicts, human approvals, and Active Memory, but has no counterpart to chief's archetypes, ver
 - [Chrome reports a refused local-server connection as a CORS failure](learnings/chrome-reports-a-refused-local-server-connection.md) — When the local server (127.0.0.1:5190) is down during a restart, the hosted SPA's preflight gets connection-refused, and Chrome surfaces it as 'No Access-Contro
+- [Cold replay reads the session file, not the ledger](learnings/cold-replay-reads-the-session-file-not-the-ledger.md) — Since 0.6.4, cold-session canvas replay reads the session file itself (full fidelity, so \`/resume\` shows real transcripts), and \`/new\` writes a \`session\` bounda
 - [Collapsible sidebar padding/border leaves a sliver unless zeroed in closed state](learnings/collapsible-sidebar-padding-sliver.md) — The right sidebar's width transition alone couldn't reach true 0px: its own padding + border-width kept a ~25px sliver visible when "closed". The fix was to als
+- [Command palette is direct-mode only by design](learnings/command-palette-is-direct-mode-only-by-design.md) — The \`/\` composer palette exists only in direct mode; the managed conductor has no server-side command table, so exposing the palette there would advertise comma
 - [Compact card header padding is 12px](learnings/compact-card-header-padding-is-12px.md) — The design-system compact card's header carries 12px padding, making a header-only card 48px tall. The one-off RailFold accordion rows used 24px/0 padding — a m
 - [Composer scrollbar root cause: bare-textarea overflow-y auto](learnings/composer-scrollbar-bare-textarea-overflow.md) — The empty message composer showed a scrollbar because the raw textarea's \`overflow-y: auto\` marks it scroll-ready even with no overflow — the layout itself was 
 - [Conductor writes bare ids in parens, not markdown links](learnings/conductor-writes-bare-ids-in-parens.md) — The conductor emits work references as \`**Title** (/work/<id>)\` — a bare id in parentheses, not a markdown link. The renderer's bare-reference pass resolves thi
 - [CORS preflight must whitelist DELETE for unlink](learnings/cors-preflight-must-whitelist-delete-for-unlink.md) — The hosted SPA calls the local API cross-origin, so non-simple methods (DELETE) trigger a preflight. The CORS layer only allowed GET/POST/PUT, so \`DELETE /api/p
+- [Deployed-site probes vs local edits on the Doorway/ego workbench](learnings/deployed-site-probes-vs-local-edits-on-the-doorway.md) — Browser probes of the live site measure the **deployed** CSS, not local edits — during the 0.6.5 row-layout fix, an injected-row probe on the running site repor
 - [Dev/prod port split and background processor rule](learnings/dev-prod-port-split-and-background-processor-rule.md) — Prod owns port 47190 with \`strictPort\`; dev was moved to 47090 (e2e reserved 47290). Two gotchas: SvelteKit's dev server does not propagate vite's port into \`pr
 - [Port map: dev 47090, prod 47190, e2e 47290 — strictPort, no dev processor](learnings/dev-server-strictport-no-drift.md) — \`npm run dev\` in \`app/\` runs Vite at 127.0.0.1:47090 with strictPort (prod keeps 47190, e2e runs 47290) so dev and the always-up production server run side by side. Dev also sets MONSTER_NO_PROCESSOR=1 — dev never starts its own background processor; the production server owns the queue.
 - [Developer-journey UX lens for workflow tests](learnings/developer-journey-ux-lens-for-workflow-tests.md) — Tests are now expected to cover not just correctness of workflow execution but the developer experience: shipping features, fixing bugs, understanding implement
@@ -1085,6 +1202,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [E2E server needs MONSTER_FAKE_CHAT explicitly and Git Bash mangles flags](learnings/e2e-server-needs-monster-fake-chat-explicitly.md) — The fake-chat seam in env.ts must be passed to the server process at launch — setting it only for the client script does nothing. Also Git Bash mangles the flag
 - [Edit targets: code to __init__.py, version to pyproject.toml](learnings/edit-targets-code-to-init-py-version-to-pyproject.md) — In this package, code edits go to \`__init__.py\` while the version bump goes to \`pyproject.toml\` — easy to write the version change into the wrong file on the fi
 - [ego-browser notes for monster.work E2E](learnings/ego-browser-notes-for-monster-work-e2e.md) — Working notes for driving monster.work E2E through ego-browser (Stage D, 2026-12-03):
+- [Ego workbench demo sessions can be fresh/empty](learnings/ego-workbench-demo-sessions-can-be-fresh-empty.md) — The ego profile's demo session may have no transcript, so visual verification needs an injected row or switching to an existing session (e.g. "Counter bug walkt
 - [Engine runs cap at 20 minutes](learnings/engine-runs-cap-at-20-minutes.md) — Real dogfood run building a 5-page marketing site hit the engine's 20-minute cap (\`timed out after 20 min\`) with the site ~90% built on disk — validator didn't finish inside the cap. Retry with files already present should finish faster; long builds now get a bigger rope via the work-types timeout control.
 - [Exact-PID server restart fails if $PID is empty across shell calls](learnings/exact-pid-server-restart-fails-if-pid-is-empty.md) — The local server restart procedure (kill by exact verified PID) silently failed when run in a new shell where \`$PID\` was empty — the guard kept the old server r
 - [FACTS lookup in work-type-graphs selected an unaliased column](learnings/facts-lookup-in-work-type-graphs-selected-an.md) — The \`FACTS\` query in \`work-type-graphs.ts\` selected \`version\` without an \`AS v\` alias but the code read the row's \`.v\` property, so it always returned undefined
@@ -1096,6 +1214,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [GitHub push blocked: identities outside monstrous-dev org](learnings/github-push-blocked-identities-outside-monstrous.md) — Both signed-in GitHub identities (\`creatuluw\`, \`hoipippeloi\`) are outside the \`monstrous-dev\` org with read-only access to \`monstrous-dev/monster.work\`, and the
 - [GoDaddy parking auto-restores the apex A record](learnings/godaddy-parking-auto-restores-the-apex-a-record.md) — When preparing the monster.work apex for Railway, clearing the parked \`A @\` record wasn't enough — GoDaddy automatically restored its parking \`A @\` record. The
 - [Grill session settled six chief ADRs (0017–0022)](learnings/grill-session-settled-six-chief-adrs-0017-0022.md) — The grill-with-docs session produced settled ADRs 0017–0022 covering: pairing token auth, fresh rebuild as monorepo, zeroshot core, in-process pi, thin manager,
+- [Handoff/fork-on-done is idempotent and never fails approval](learnings/handoff-fork-on-done-is-idempotent-and-never.md) — Fork-on-done at the three done-paths (approve gate, leave-local in setDeliveryLevel, leave-local in finishRun) writes \`work_items.handoffSessionFile\` (schema v1
 - [Hidden slide-out rail needs delayed visibility toggle](learnings/hidden-slide-out-rail-delayed-visibility.md) — When the sidebar rail slides out (closed), the closed state measures correctly (~1px rail), but the rail's internal button remains in the accessibility tree and
 - [Home empty-state layout mechanics](learnings/home-empty-state-layout-mechanics.md) — The home empty state vertically centers the 'What's on your mind?' ask via \`margin-block: auto\`; removing it lets the element sit directly under the preceding c
 - [home-tools hit the app's singleton DB by design](learnings/home-tools-hit-the-app-s-singleton-db-by-design.md) — Tests for pi tools (\`home-tools.ts\`) can't use \`freshDb()\` — the tools operate on the real app's singleton DB, so test them against the real temp home, not an i
@@ -1112,9 +1231,12 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Item detail enriches against the whole board](learnings/item-detail-enriches-against-the-whole-board.md) — \`getWorkItemDetail\` in \`app/src/lib/server/workitems.ts\` must enrich the item against the whole live board (\`enrichBoard(readItems(database))\`), never against a
 - [Killing FolderPicker looked like a crash and triggered a ghost PowerShell dialog](learnings/killing-folderpicker-triggers-ghost-dialog.md) — The server used to fall back to the PowerShell picker whenever the native picker exited abnormally. During testing, force-stopping the FolderPicker process coun
 - [Left rail is organized into 3 Gestalt modules](learnings/left-rail-is-organized-into-3-gestalt-modules.md) — The sidebar was restructured from 6 bordered boxes into 3 true modules: **Board** (live facts card where zero counts dim with their whole row), **Reference** (\`
+- [Lite list rows flow inline, no pinned columns](learnings/lite-list-rows-flow-inline-no-pinned-columns.md) — The lite list rows (transcript bullet items with a mono marker, e.g. file lists and step lists) are a **flowing line**, not a grid: \`[28px mono marker][title][c
 - [Live deploy verification via chunk name](learnings/live-deploy-verification-via-chunk-name.md) — To verify a Railway deploy without browser access: find the built JS chunk locally for the changed route (local build came from the same commit, so chunk names 
 - [Local app server 302-redirects to hosted UI](learnings/local-app-server-302-redirects-to-hosted-ui.md) — The local app server on 47190 serves no UI; \`/settings\` returns a 302 to \`https://app.monster.work/settings\`. Pairing token lives in the browser's localStorage 
 - [Local prod restart order matters](learnings/local-prod-restart-order-matters.md) — Restarting the local production server during a rebuild caused stale-chunk regressions. Correct order: kill the server BEFORE running the rebuild, then restart;
+- [Local server dies with its shell](learnings/local-server-dies-with-its-shell.md) — The local dev/prod server on \`127.0.0.1:47190\` gets killed when its parent shell exits, causing \`ERR_CONNECTION_REFUSED\` failures that surface in the UI as "Fai
+- [Local server on 47190 is the brain; hosted SPA is a thin client](learnings/local-server-on-47190-is-the-brain-hosted-spa.md) — The hosted SPA only renders; all command execution (\`/new\`, etc.) happens on the local server on port 47190. After building/deploying a new version, that server
 - [Loopback requests without Origin bypass the API gate](learnings/loopback-requests-without-origin-bypass-api-gate.md) — Requests from loopback with no \`Origin\` header pass the auth gate (that's how \`curl\` reads \`/api/settings\`). The launcher exploits this by fetching the token it
 - [Machine-only push output yields empty feed text](learnings/machine-only-push-output-yields-empty-feed-text.md) — When a push's output is entirely machine text (paths + hashes), the prose cleaner strips it and the feed row falls back to the generic "A note — open the item t
 - [Manual /run route bypassed the processor's slot check](learnings/manual-run-route-bypassed-slot-check.md) — The background processor enforced a single-slot rule, but \`POST /api/items/:id/run\` spawned runs directly and ignored it — that hole is how five clusters launched onto one working tree.
@@ -1123,6 +1245,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Measuring hidden elements picks the wrong target in closed-state layouts](learnings/measuring-hidden-elements-wrong-target.md) — When verifying geometry of the minimized sidebar, the element grab picked the hidden toggle instead of the reopen handle, yielding bogus coordinates. Measure th
 - [Midday gauntlet, 20 rounds to 9/9/9: what actually converged it](learnings/midday-gauntlet-20-rounds-to-9-9-9-what-actually.md) — The Midday gauntlet loop ran **20 rounds** (2026-12-03 → 12-04) and took monster.work from **Light 6 / Dark 7 / Doorway 8** to **9 / 9 / 9**. What made it conve
 - [Midday gauntlet: the fetchable bar and the round-1 verdict](learnings/midday-gauntlet-the-fetchable-bar-and-the-round-1.md) — Gauntlet loop on the Midday restyle (2026-12-03). **Bar (fetchable):** Midday's live marketing site at 1440×900 (\`C:/Users/PTW/ego/midday-bar/site-hero.png\` — n
+- [Migration uses SessionManager.forkFrom, not dir-copying](learnings/migration-uses-sessionmanager-forkfrom-not-dir.md) — The legacy direct-session migration forks via pi's public \`SessionManager.forkFrom\` API rather than copying files into the unexported default-dir helper. Same r
 - [monster.work API gotchas from dogfooding](learnings/monster-work-api-gotchas-from-dogfooding.md) — Two dogfood API gotchas (targetProject needed the path; resume_run split multi-word prompts) are FIXED 2026-12-10; the Chief's run_logs tool remains a live SSE stream with no history endpoint — read it with an SSE client.
 - [monster.work intake auto-runs a zeroshot cluster on the filing session's own tree](learnings/monster-work-intake-auto-runs-a-zeroshot-cluster.md) — Filing a work item at \`POST http://127.0.0.1:47190/api/intake\` (the chief-first gate) is not just tracking: monster.work's background processor classifies the new item and auto-runs a zeroshot cluster against the target project — on the filing session's own working tree.
 - [monster.work repo & Railway project are empty shells; domain parked at GoDaddy](learnings/monster-work-repo-railway-project-are-empty.md) — \`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.work\` is owned and pa
@@ -1131,13 +1254,16 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [node-adapter build tail can show stale/interleaved output](learnings/node-adapter-build-tail-can-show-stale.md) — Tailing a long build can catch interleaved or stale lines that look like crashes; the adapter-node build actually passes clean (\`✓ built in 4.58s\`, \`✔ done\`). T
 - [npm ci fails if lockfile changes aren't committed](learnings/npm-ci-fails-if-lockfile-changes-aren-t-committed.md) — Adding a dependency (e.g. \`@playwright/test\`) with npm locally updates \`package-lock.json\`; if that lockfile change isn't committed, Docker's \`npm ci\` step fail
 - [Old local server must be killed by exact PID tree before relaunch](learnings/old-local-server-must-be-killed-by-exact-pid-tree.md) — The local server persists across restarts; identify the old process (e.g. PID running \`node app\\scripts\\start.mjs\`) and kill that exact tree before relaunching
+- [One-writer detection for pi native session files](learnings/one-writer-detection-for-pi-native-session-files.md) — Direct sessions now live in pi's native \`~/.pi/agent/sessions/--<encoded project>--/\` store, shared with any pi terminal. When a terminal writes a session file
 - [Origin header breaks CSRF check on same-origin POSTs](learnings/origin-header-breaks-csrf-check.md) — Browsers send an \`Origin\` header even on same-origin POSTs, so the app's CSRF/origin check was rejecting every local form submit with 403. The check must allow
 - [Pairing token seam for local vs hosted build](learnings/pairing-token-seam-for-local-vs-hosted-build.md) — The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build without redesign. Deploy
 - [Pairing token survives server restarts via localStorage](learnings/pairing-token-survives-server-restarts.md) — The hosted SPA tab holds its pairing token in localStorage, so restarting the local server does not force re-pairing; an untokened request gets a readable 401 a
 - [.pi/ is gitignored — skills are local-only](learnings/pi-is-gitignored-skills-are-local-only.md) — \`.pi/\` is gitignored in monster.work, so project skills (ship-monster-work, write-a-skill, e2e-testing-patterns) live only on the local machine and are never pu
+- [pi /resume discovery is just SessionManager.list(cwd)](learnings/pi-resume-discovery-is-just-sessionmanager-list.md) — The \`/resume\` picker reads \`SessionManager.list(cwd)\`, which scans \`~/.pi/agent/sessions/--<encoded-cwd>--/\`. Any JSONL whose header carries the matching \`cwd\`
 - [pi scans multiple skill locations](learnings/pi-scans-multiple-skill-locations.md) — Besides \`~/.pi/agent/skills/\`, pi also scans the cross-client standard path \`~/.agents/skills/\` (where most of this user's skills actually live: \`roblox-*\`, \`th
 - [pi SDK 1.8.0 deltas vs the Hydra pattern (1.6.1) that shaped monster.work's bridge](learnings/pi-sdk-1-8-0-deltas-vs-the-hydra-pattern-1-6-1.md) — Pinned \`@earendil-works/pi-coding-agent\` 1.8.0 for monster.work (\`app/src/lib/server/pi.ts\` + \`chat.ts\`). What differs from the 1.6.1 pattern and what it forced
 - [pi SDK custom tools: noTools 'builtin' not 'all', defineTool generics, tool events](learnings/pi-sdk-custom-tools-notools-builtin-not-all.md) — Empirically confirmed on pi-coding-agent 1.8.0 while building the monster.work conductor (2026-12-03):
+- [pi SDK session discovery + command surface (what /resume reads, SDK equivalents of TUI commands)](learnings/pi-sdk-session-discovery-command-surface-what.md) — Researched in pi 1.8.0 (\`dist/core/session-manager.{js,d.ts}\`, \`dist/modes/interactive/interactive-mode.js\`) while speccing the shared session store (docs/specs
 - [Playwright reuseExistingServer serves a stale build — rebuild + kill port before visual audits](learnings/playwright-reuseexistingserver-stale-build.md) — **Discovery (2026-12-08 gauntlet):** \`app/playwright.config.ts\` uses \`reuseExistingServer: !process.env.CI\` with \`webServer.command: 'node build/index.js'\` on p
 - [Plugins can't ship slash-prompts; templates live in ~/.pi/agent/prompts/](learnings/plugins-can-t-ship-slash-prompts-templates-live.md) — pi plugins cannot natively provide slash-command prompt templates — the plugin \`commands\` block only runs CLIs. To ship a \`/annotate\`-style entry point, install
 - [Popovers need a positioned anchor element](learnings/popovers-need-a-positioned-anchor-element.md) — Popover/absolute positioning in this UI falls back to the nearest positioned ancestor. \`.switch-anchor\` (home) has \`position: relative\`, but \`.project-pick\` (th
@@ -1152,11 +1278,13 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Railway deploys must be manually re-run after local builds land](learnings/railway-deploys-manual-rerun-after-local-builds.md) — app.monster.work was serving a pre-restyle build because the Railway deploy was never re-run after the Midday restyle — committing does not deploy. Deploy with
 - [Railway deploys need an explicit target port on custom domains](learnings/railway-deploys-need-an-explicit-target-port.md) — After a successful Railway deployment, custom domains 502'd because the router showed "Target port: -". Railways does not infer the listening port from the Dock
 - [Railway rootDirectory precedence: ServiceInstance overrides trigger](learnings/railway-rootdirectory-instance-overrides.md) — When Railway GitHub triggers failed to build a monorepo, the \`rootDirectory\` set on the trigger didn't take effect because the **ServiceInstance-level** \`rootDi
+- [rawText already applies apiUrl — never pre-wrap paths](learnings/rawtext-already-applies-apiurl-never-pre-wrap.md) — \`rawText(apiUrl(...))\` double-prefixes the origin, producing \`origin + origin + /api/...\` on hosted builds. This broke \`readProjectDoc\` preview tabs. Rule of th
 - [Reaped job outputs lose full bodies, only tails persist](learnings/reaped-job-outputs-keep-only-tails.md) — Once background jobs are reaped, their full outputs are no longer retrievable — only the trailing tail survives. Any critique or build output that matters must
 - [Rebuilding under a running adapter-node server breaks lazy chunks — 500s that look like CORS failures](learnings/rebuild-under-running-server-breaks-chunks.md) — **Symptom (2026-12-08):** the hosted SPA at app.monster.work suddenly failed every cross-origin call with "blocked by CORS policy: No 'Access-Control-Allow-Orig
 - [Registration API used for real](learnings/registration-api-used-for-real.md) — Project registration goes through the machine's real API; tinykv came back as project id 5. Dogfooding registration rather than seeding data directly validates
 - [Renderer flushed lists on every blank line, resetting counters](learnings/renderer-flushed-lists-on-blank-lines.md) — The conductor writes numbered items separated by blank lines; the transcript renderer flushed the list on each blank line, so 14 items rendered as 14 one-item \`
 - [Reopen modal for runs orphaned at shutdown](learnings/reopen-modal-for-runs-orphaned-at-shutdown.md) — Closing the app while a cluster runs triggers a one-time prompt on next boot: Stop all / per-run Stop / Keep them running. It wraps the same graceful \`zeroshot 
+- [resource frontmatter anchoring for fidelity](learnings/resource-frontmatter-anchoring-for-fidelity.md) — How to fill \`resource:\` during fidelity passes (docs/wiki/ concepts missing source frontmatter):
 - [Restarting the prod server kills live runs — and labels them honestly](learnings/restart-kills-live-runs-labeled-honestly.md) — Runs 33/34 died from a deploy restart and recorded an 'interrupted by a restart' failure instead of vanishing silently — honest failure reporting that surfaced the self-inflicted kill.
 - [Right rail divider uses sticky 100vh trick](learnings/right-rail-divider-uses-sticky-100vh-trick.md) — The right sidebar hairline (\`.rail-col\`) is made full-height by \`position: sticky; height: 100vh\` with a negative top margin pulling it over main's padding — a 
 - [monster.work only settles a run when the CLI process exits](learnings/run-settles-only-when-cli-process-exits.md) — A run's status is not derived from the cluster's own ledger — the processor waits for the child CLI process to exit and for a result file to be written. If the
@@ -1168,7 +1296,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [SDK tools allowlist controls file access](learnings/sdk-tools-allowlist-controls-file-access.md) — The pi SDK supports a \`tools\` allowlist on sessions; restricting \`files\` access is simply \`tools: ['read','edit','write']\` — cleaner than hand-rolling access ga
 - [Seeding the delivery gate in E2E: run done + item review, bare-remote scratch repos, feed prose cleaning](learnings/seeding-the-delivery-gate-in-e2e.md) — Three facts from driving the full workflow in E2E (\`app/e2e/workflow.spec.ts\`, 2026-12-04):
 - [Self-hosted Geist fonts across app and doorway](learnings/self-hosted-geist-fonts-across-app-and-doorway.md) — app.monster.work serves Geist and Geist Mono via \`@fontsource-variable\` woff2 files emitted as hashed static assets by the SvelteKit build (adapter-static). No
-- [Settings page: six chip tabs, one Gestalt skeleton](learnings/settings-page-six-chip-tabs-one-gestalt-skeleton.md) — Settings tabs are now Connection | Pairing | Checks | Runtime | Advanced | Storage (the two disclosure expanders became pills in the tab row). Every tab renders
+- [Settings page: eight tabs, one Gestalt skeleton](learnings/settings-page-six-chip-tabs-one-gestalt-skeleton.md) — Settings tabs are now Connection | Pairing | Checks | Runtime | Advanced | Storage | Demo | Changelog (SETTINGS_TABS in settings-url.ts is the single list), rendered in the segmented tab pattern. Every tab renders the same skeleton: section kicker → rows → one primary. Tests reference this tab set — update accordingly when tabs change.
 - [Settle contract quirk marks successful runs as failed](learnings/settle-contract-marks-success-runs-failed.md) — The harness requires a closing \`VALIDATION_RESULT\` block to settle a run. Workers that complete the work (29 tests green, tsc clean) but omit that block get ret
 - [Sidebar minimized-state geometry pitfalls](learnings/sidebar-minimized-state-geometry-pitfalls.md) — Implementing the minimized right-panel gutter required three corrections: an 'open sidebar' handle placed outside the aside sits ~28px off the viewport edge and
 - [Spawns run node + the resolved entry — never cmd.exe](learnings/spawn-node-shell-false-never-cmd-exe.md) — Every zeroshot spawn resolves the npm shim to the CLI's real JS entry and runs \`node <entry> ...args\` with shell:false. cmd.exe + quoteForCmd split a multi-word prompt into multiple argv elements — the 2026-12-09 resume bug. Shell metacharacters in prompts are inert text now.
@@ -1184,13 +1312,15 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Storage demo row FAIL was an unlabeled toggle](learnings/storage-demo-row-fail-was-an-unlabeled-toggle.md) — In the storage surface demo, the toggle lacked a \`Visibility\` label and legible state words; this was its only FAIL in the 15/18 score and was fixed in builder
 - [SvelteKit resolve typing; pass base path instead](learnings/sveltekit-resolve-typing-pass-base-path-instead.md) — SvelteKit's \`resolve\` is a generic function that TS won't unify with \`(p: string) => string\`; cleanest fix is to design APIs to take the plain \`base\` string fro
 - [SvelteKit SPA boot gotchas: replaceState throws during first mount and the router blurs focus on every commit](learnings/sveltekit-spa-boot-gotchas-replacestate.md) — Found in monster.work while wiring the one-click pairing handoff (gauntlet r5, \`app/src/routes/+layout.svelte\`, \`app/src/lib/client/pair.ts\`).
+- [Tab styling lives in app.css, no overrides](learnings/tab-styling-lives-in-app-css-no-overrides.md) — The shared Tabs recipe is defined directly in \`app.css\` with no theme overrides to dodge, so restyling all tab bars is a single-file change. A stale comment cla
+- [Tabs are URL-driven with proper ARIA](learnings/tabs-are-url-driven-with-proper-aria.md) — The app's Tabs component already implements \`role="tablist"\`/\`role="tab"\`, \`aria-selected\`, ring focus, and URL-driven \`?tab=\` value-based navigation mirroring
 - [Telemetry gaps: zero tokens counted, receipts truncated](learnings/telemetry-gaps-zero-tokens-no-fallback.md) — Run telemetry showed 4631 messages but zero tokens/cost counted — now fixed: run-telemetry.ts aggregates the run ledger's pi event stream into real per-run totals stamped into the receipt, and failed runs render their full evidence with artifact/log endpoints.
 - [Test fixture transaction wrapping for slow DB inserts](learnings/test-fixture-tx-wrapping-slow-db-inserts.md) — Full-suite runs can push per-test DB fixture setup (e.g. 810 row-inserts on disk) past the 5s default test timeout, even when the test passes alone — a timeout
 - [Tiny boxes can't hold a full-size disc](learnings/tiny-boxes-can-t-hold-a-full-size-disc.md) — A 54px-wide rail cannot hold a 44px disc without covering its icons, so the busyness fallback is not just for text — narrow sections (like icon rails) will legi
 - [Tooltip stacking: .ui-tip needs z-50 on hover/focus](learnings/tooltip-stacking-ui-tip-needs-z-50-on-hover-focus.md) — Tooltips could be covered by cards/chips. Fix: \`.ui-tip\` lifts to z-50 while hovered/focused. Any new overlay-ish element must account for this stacking order.
 - [Typography system: Geist + Geist Mono split](learnings/typography-system-geist-geist-mono-split.md) — The app uses two self-hosted variable fonts via \`@fontsource-variable/geist\` and \`@fontsource-variable/geist-mono\` (OFL-1.1, latin/latin-ext, no CDN), wired to
 - [UI scale mismatches measured, not eyeballed](learnings/ui-scale-mismatches-measured-not-eyeballed.md) — The visual-hierarchy complaints were quantified in the live DOM: home transcript uses uniform 8px block gaps with headings at body size/weight (13.5px/400), so 
-- [Unregister unlinks but does not delete project data](learnings/unregister-unlinks-does-not-delete-data.md) — Unregistering a project removes only the \`projects\` registry row. Work items, runs, chats, recaps and receipts stay in the ledger but become invisible because a
+- [Unregister flags the row — nothing is ever deleted](learnings/unregister-unlinks-does-not-delete-data.md) — Unregistering sets projects.unregisteredAt (schema v11) instead of deleting the row: v8 foreign keys made hard DELETE throw for any project with sessions/events, and re-registering re-arms the SAME row so children keep their parent and every view restores.
 - [uv tool caches stale local wheels unless version bumped](learnings/uv-tool-caches-stale-local-wheels-unless-version.md) — \`uv tool install --with <local-dir>\` reused the cached \`0.1.0\` wheel after \`monsterlook\` source changes, so renders silently used old code. Always bump the pack
 - [Verify deployed bundle by content, not chunk names](learnings/verify-deployed-bundle-by-content-not-chunk-names.md) — Adapters hash chunk filenames differently between builds, so confirming a deploy landed requires comparing the served bundle's *content* (walk the entry manifes
 - [Vision reads depend on the same provider as chat, so a provider stall blinds screenshots](learnings/vision-reads-follow-chat-provider.md) — The vision agent routes go through the same provider as normal chat (\`zai/glm-5.3-flash\`). When that provider stalls, image routes return nothing — there is no
@@ -1230,7 +1360,7 @@ title: 640px max-width belongs to register form, not chat
 description: "A \`max-width: 640px\` rule in the CSS belongs to \`.register\` (the project register form, from the 2026-12-06 grouping audit), not the chat transcript. Don't mist"
 tags: [css, chat, style]
 resource: app/src/app.css
-timestamp: "2026-12-09T17:26:42.733Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # 640px max-width belongs to register form, not chat
@@ -1298,7 +1428,8 @@ type: Learning
 title: ADR numbering for chief/new-project chain
 description: FINAL mapping for the monster.work chain: ADR-0019 zeroshot core, ADR-0020 in-process pi embed, ADR-0021 zeroshot-native thin manager + named profiles
 tags: [adr, numbering, adr-0019, adr-0020, adr-0021]
-timestamp: "2026-12-03T13:24:37.257Z"
+resource: docs/wiki/decisions/index.md
+timestamp: "2026-12-15T09:23:20.061Z"
 ---
 
 # ADR numbering for chief/new-project chain
@@ -1317,7 +1448,7 @@ title: AgentSession hides its session manager
 description: \`AgentSession\` does not expose its session manager, so code that needs to record files must obtain it from the factory at creation time and return it alongside 
 tags: [pi-sdk, sessions]
 resource: app/src/lib/server/pi.ts
-timestamp: "2026-12-10T11:12:41.705Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # AgentSession hides its session manager
@@ -1404,7 +1535,8 @@ type: Learning
 title: Annotate plugin spec requires measured pixel rects and read-back verification
 description: The \`annotate\` skill (AInotate CLI 0.1.9, monsterlook style) hard-caps at 6 marks per image; above that the mark plan must be played back for user approval befo
 tags: [annotate, ainotate, ui-audit]
-timestamp: "2026-12-06T13:06:35.785Z"
+resource: E:/plugins.monster/annotate/skills/annotate/SKILL.md
+timestamp: "2026-12-15T09:23:20.061Z"
 ---
 
 # Annotate plugin spec requires measured pixel rects and read-back verification
@@ -1434,7 +1566,7 @@ title: app.css byte corruption recurs — recover from a pre-7a937a2 commit
 description: "\`app/src/app.css\` is vulnerable to silent byte-level corruption (periods/semicolons morphing into random letters, comment openers lost). It recurred on 2026-12-09 and this time the corrupted bytes were committed: every commit from \`7a937a2\` onward carries them, including a broken \`@font-face\` block. Recover from \`daf4b55\` (last clean) or earlier — NOT from HEAD."
 tags: [css, recovery, git, corruption]
 resource: app/src/app.css
-timestamp: "2026-12-10T07:27:26.134Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # app.css byte corruption recurs — recover from a pre-7a937a2 commit
@@ -1489,7 +1621,7 @@ title: app.css corruption silently disables Geist
 description: "The known recurring byte-corruption in \`app.css\` (header + first @font-face) had a hidden consequence: the broken @font-face meant Geist never loaded at all — e"
 tags: [app.css, fonts]
 resource: app/src/app.css
-timestamp: "2026-12-10T07:27:26.134Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # app.css corruption silently disables Geist
@@ -1523,7 +1655,7 @@ timestamp: "2026-12-08T23:57:14.173Z"
 
 The quality loop's acceptance bar for each UI surface is ≥17/18 critic score with no zero-score laws. Surfaces below the bar after a critic round get one more builder round before final aggregation and deploy.
 `,
-  "learnings/batched-edits-can-silently-fail-re-verify-applied-state.md": `---
+  "learnings/batched-edits-can-silently-fail-re-verify-applied.md": `---
 type: Learning
 title: Batched edits can silently fail — re-verify applied state
 description: "During test writing, a batched edit to the labels test silently failed: the file kept old dirs even though the tool reported the batch applied. The failure only"
@@ -1535,17 +1667,45 @@ timestamp: "2026-12-10T12:48:54.334Z"
 
 During test writing, a batched edit to the labels test silently failed: the file kept old dirs even though the tool reported the batch applied. The failure only surfaced later as confusing assertion mismatches.
 `,
+  "learnings/boot-time-schema-migrations-move-direct-sessions.md": `---
+type: Learning
+title: Boot-time schema migrations move direct sessions into pi's native store
+description: "Two boot mechanisms, not one: schema migrations (SCHEMA_VERSION, pure DDL — v10 added work_items.handoffSessionFile) and a one-time session migration gated by the direct_session_migration settings key, which fork-copies legacy direct-sessions files into pi's native per-cwd store (copy, never move)."
+tags: [migrations, sessions]
+resource: app/src/lib/server/direct.ts
+timestamp: "2026-12-14T13:21:45.078Z"
+---
+
+# Boot-time schema migrations move direct sessions into pi's native store
+
+On server start, pending migrations fire automatically — two distinct mechanisms, don't conflate
+them (corrected 2026-12-14):
+
+- **Schema migrations** (\`MIGRATIONS\` in db.ts, gated by \`SCHEMA_VERSION\`) are pure DDL — v10
+  added \`work_items.handoffSessionFile\` (the run→terminal hand-off marker). No data movement.
+- **The one-time session migration** is NOT a schema migration: \`migrateDirectSessionFiles\`
+  (direct.ts) runs on boot and is gated by a \`direct_session_migration\` settings key, not the
+  schema version. It copies every legacy \`~/.monster.work/direct-sessions\` file into pi's native
+  per-cwd store via \`SessionManager.forkFrom\`, renames the fork \`monster.work — <title>\`, and
+  re-points the row — **copy, never move** (the legacy dir stays for cheap rollback); a project
+  that no longer resolves is skipped and its file stays put.
+
+First boot ran it for 2 session files, after which \`/resume\` in pi shows them.
+`,
   "learnings/bubbling-long-markdown-is-an-anti-pattern.md": `---
 type: Learning
 title: Bubbling long markdown is an anti-pattern
-description: "Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm: user turns belong in compact right-aligned tinted bubbles, but Chief replies should stay full-wid"
+description: "Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm Chief replies should stay full-width unboxed prose; long markdown in boxed turns is a documented readability anti-pattern. Implemented as the person's full-width strip with right-aligned content (app.css, 2026-12-09)."
 tags: [ux, frontend]
-timestamp: "2026-12-09T04:52:36.457Z"
+resource: app/src/app.css
+timestamp: "2026-12-15T09:23:20.061Z"
 ---
 
 # Bubbling long markdown is an anti-pattern
 
-Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm: user turns belong in compact right-aligned tinted bubbles, but Chief replies should stay full-width unboxed prose. Long markdown content in bubbles is a documented readability anti-pattern. None of 6 standalone AI chats use avatars.
+Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm Chief replies should stay full-width unboxed prose, and long markdown content inside a boxed turn is a documented readability anti-pattern. None of 6 standalone AI chats use avatars.
+
+**Refreshed 2026-12-15 against app.css** (the person's call, same day): the compact right-aligned tinted bubble evolved into a **full-width strip with right-aligned content** (\`align-self: stretch\`, \`max-width: none\`) — the full-width band is the authorship cue, the right edge the side cue; only the person's turn carries a surface. The anti-pattern conclusion stands: Chief replies remain unboxed, no long markdown gets boxed in.
 `,
   "learnings/build-breaks-client-imports-server-modules.md": `---
 type: Learning
@@ -1571,13 +1731,34 @@ timestamp: "2026-12-05T13:13:05.741Z"
 
 A 'cancel rule' that suppresses failures indiscriminately hid real test failures during the gate run. Fix: distinguish by exit code so genuine failures surface while only intended cancellations are filtered. Heuristic: any swallow-noise rule in test gating must key on exit codes, not blanket matching.
 `,
+  "learnings/canvas-replay-reads-the-ledger-not-the-session.md": `---
+type: Learning
+title: Canvas replay reads the ledger, not the session file
+description: The 0.6.4 fix for a stale canvas after \`/new\`: the session FILE is the transcript — a cold session replays readSessionTranscript (full fidelity, same as /resume), and a /new'ed row (no session file) replays ledger turns cut at the last 'session'-kind boundary marker. Before the fix the replay read the whole row ledger and resurfaced the previous conversation.
+tags: [canvas, replay, direct, bugfix]
+timestamp: "2026-12-11T10:55:22.504Z"
+---
+
+# Canvas replay reads the ledger, not the session file
+
+**The bug (found 0.6.2 era, fixed in 0.6.4):** after \`/new\` swapped the row's session file, the
+cold replay read the row's WHOLE \`project_events\` ledger and resurfaced the previous
+conversation on the fresh canvas.
+
+**The shipped fix (0.6.4):** the session file IS the transcript — a cold session replays
+\`readSessionTranscript\` (\`session-store.ts\`) for full fidelity, exactly what a \`/resume\` pick or
+restart shows. A row WITHOUT a session file (brand-new or \`/new\`'ed) replays its ledger turns
+**cut at the last \`session\`-kind event** — \`/new\` writes that boundary marker before the first
+turn of the fresh conversation, and the replay stops there (the marker was an unused event kind
+before).
+`,
   "learnings/capabilityreport-capabilitiesinfo-type-name-drift.md": `---
 type: Learning
 title: CapabilityReport/CapabilitiesInfo type-name drift
 description: "Found 2026-12-03 while syncing the wiki to the capabilities feature: \`app/src/lib/types.ts\` exports the system-check payload type as \`CapabilitiesInfo\`, but eve"
 tags: [type-drift, capabilities, svelte-check, gotcha]
 resource: app/src/lib/types.ts
-timestamp: "2026-12-10T11:12:41.705Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # CapabilityReport/CapabilitiesInfo type-name drift
@@ -1738,6 +1919,18 @@ timestamp: "2026-12-06T11:20:18.333Z"
 
 When the local server (127.0.0.1:5190) is down during a restart, the hosted SPA's preflight gets connection-refused, and Chrome surfaces it as 'No Access-Control-Allow-Origin header' — a misleading signature. Check for a restart gap before chasing CORS bugs. The CORS gate itself is fine: OPTIONS returns 204 with correct headers for https://app.monster.work.
 `,
+  "learnings/cold-replay-reads-the-session-file-not-the-ledger.md": `---
+type: Learning
+title: Cold replay reads the session file, not the ledger
+description: Since 0.6.4, cold-session canvas replay reads the session file itself (full fidelity, so \`/resume\` shows real transcripts), and \`/new\` writes a \`session\` bounda
+tags: [replay, sessions]
+timestamp: "2026-12-10T14:05:19.655Z"
+---
+
+# Cold replay reads the session file, not the ledger
+
+Since 0.6.4, cold-session canvas replay reads the session file itself (full fidelity, so \`/resume\` shows real transcripts), and \`/new\` writes a \`session\` boundary marker into the ledger that the replay cuts at. Bug it fixed: replay read the row's whole ledger and resurfaced the previous conversation after \`/new\`.
+`,
   "learnings/collapsible-sidebar-padding-sliver.md": `---
 type: Learning
 title: Collapsible sidebar padding/border leaves a sliver unless zeroed in closed state
@@ -1757,12 +1950,16 @@ type: Learning
 title: Command palette is direct-mode only by design
 description: The \`/\` composer palette exists only in direct mode; the managed conductor has no server-side command table, so exposing the palette there would advertise comma
 tags: [direct-workbench, palette]
-timestamp: "2026-12-10T13:19:03.301Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # Command palette is direct-mode only by design
 
 The \`/\` composer palette exists only in direct mode; the managed conductor has no server-side command table, so exposing the palette there would advertise commands that don't exist. Managed-side commands would need backend support first.
+
+Key behavior (0.6.3, 2026-12-10): picking a command with **Enter runs it at once** — \`/new\` +
+Enter gives the fresh session instantly, no second keystroke. **Tab** still completes into the
+composer, for commands that take arguments (\`/resume <id>\`, \`/rename <name>\`, \`/model <query>\`).
 `,
   "learnings/compact-card-header-padding-is-12px.md": `---
 type: Learning
@@ -1791,6 +1988,18 @@ The empty message composer showed a scrollbar because the raw textarea's \`overf
 
 Pattern for auto-growing textareas: \`overflow: hidden\` at rest, grow by rows, switch to scroll only past a row cap (here 10 rows).
 `,
+  "learnings/composition-is-a-flat-typed-graph.md": `---
+type: Learning
+title: Composition is a flat typed graph
+description: The composition (map of surfaces/features/entities) was decided to be modeled as a typed graph rather than a tree. Recorded in \`docs/adr/0001-composition-is-a-f
+tags: [design, adr]
+timestamp: "2026-12-15T09:47:18.539Z"
+---
+
+# Composition is a flat typed graph
+
+The composition (map of surfaces/features/entities) was decided to be modeled as a typed graph rather than a tree. Recorded in \`docs/adr/0001-composition-is-a-flat-typed-graph.md\`; glossary lives in \`CONTEXT.md\`.
+`,
   "learnings/conductor-writes-bare-ids-in-parens.md": `---
 type: Learning
 title: Conductor writes bare ids in parens, not markdown links
@@ -1816,6 +2025,18 @@ timestamp: "2026-12-10T11:17:14.517Z"
 # CORS preflight must whitelist DELETE for unlink
 
 The hosted SPA calls the local API cross-origin, so non-simple methods (DELETE) trigger a preflight. The CORS layer only allowed GET/POST/PUT, so \`DELETE /api/projects/:id\` failed silently from the browser even though the route existed. Preflight now returns 204 with DELETE in \`Access-Control-Allow-Methods\`.
+`,
+  "learnings/deployed-site-probes-vs-local-edits-on-the-doorway.md": `---
+type: Learning
+title: Deployed-site probes vs local edits on the Doorway/ego workbench
+description: Browser probes of the live site measure the **deployed** CSS, not local edits — during the 0.6.5 row-layout fix, an injected-row probe on the running site repor
+tags: [deploy, css, verification]
+timestamp: "2026-12-10T14:28:38.753Z"
+---
+
+# Deployed-site probes vs local edits on the Doorway/ego workbench
+
+Browser probes of the live site measure the **deployed** CSS, not local edits — during the 0.6.5 row-layout fix, an injected-row probe on the running site reported old styles because the fix was local-only. To verify local CSS changes visually, ship first (Railway deploy) or probe a locally served copy.
 `,
   "learnings/dev-prod-port-split-and-background-processor-rule.md": `---
 type: Learning
@@ -1969,6 +2190,18 @@ Working notes for driving monster.work E2E through ego-browser (Stage D, 2026-12
 - **Board rows are clickable divs, not links** — click the row element itself; don't look for an \`<a>\` href to navigate.
 - **Mailbox semantics**: \`GET /api/items/:id\` **is** the view that marks the item read. Never GET an item before asserting its unread dot — the assertion will see "read" and pass/fail wrongly. Assert unread state first, then navigate.
 `,
+  "learnings/ego-workbench-demo-sessions-can-be-fresh-empty.md": `---
+type: Learning
+title: Ego workbench demo sessions can be fresh/empty
+description: The ego profile's demo session may have no transcript, so visual verification needs an injected row or switching to an existing session (e.g. "Counter bug walkt
+tags: [ego, testing]
+timestamp: "2026-12-10T14:28:38.796Z"
+---
+
+# Ego workbench demo sessions can be fresh/empty
+
+The ego profile's demo session may have no transcript, so visual verification needs an injected row or switching to an existing session (e.g. "Counter bug walkthrough"). Sessions also persist — the workbench opened a new "Session 3" and required navigating back.
+`,
   "learnings/engine-runs-cap-at-20-minutes.md": `---
 type: Learning
 title: Engine runs cap at 20 minutes
@@ -2119,7 +2352,7 @@ timestamp: "2026-12-03T13:31:43.491Z"
 
 The grill-with-docs session produced settled ADRs 0017–0022 covering: pairing token auth, fresh rebuild as monorepo, zeroshot core, in-process pi, thin manager, and always-up auto-start. These are the canonical decisions backing the MVP build.
 `,
-  "learnings/handoff-fork-on-done-is-idempotent-and-never-fails-approval.md": `---
+  "learnings/handoff-fork-on-done-is-idempotent-and-never.md": `---
 type: Learning
 title: Handoff/fork-on-done is idempotent and never fails approval
 description: Fork-on-done at the three done-paths (approve gate, leave-local in setDeliveryLevel, leave-local in finishRun) writes \`work_items.handoffSessionFile\` (schema v1
@@ -2370,7 +2603,7 @@ Refresh 2026-12-04: the empty Urgent tab no longer dead-ends. When \`tab === 'ur
 - [Live deploy verification via chunk name](./live-deploy-verification-via-chunk-name.md) - To verify a Railway deploy without browser access: find the built JS chunk locally for the changed route (local build came from the same commit, so chunk names
 - [Home empty-state layout mechanics](./home-empty-state-layout-mechanics.md) - The home empty state vertically centers the 'What's on your mind?' ask via \`margin-block: auto\`; removing it lets the element sit directly under the preceding c
 - [Tooltip stacking: .ui-tip needs z-50 on hover/focus](./tooltip-stacking-ui-tip-needs-z-50-on-hover-focus.md) - Tooltips could be covered by cards/chips. Fix: \`.ui-tip\` lifts to z-50 while hovered/focused. Any new overlay-ish element must account for this stacking order.
-- [Settings page: six chip tabs, one Gestalt skeleton](./settings-page-six-chip-tabs-one-gestalt-skeleton.md) - Settings tabs are now Connection | Pairing | Checks | Runtime | Advanced | Storage (the two disclosure expanders became pills in the tab row). Every tab renders
+- [Settings page: eight tabs, one Gestalt skeleton](./settings-page-six-chip-tabs-one-gestalt-skeleton.md) - Settings tabs are now Connection | Pairing | Checks | Runtime | Advanced | Storage | Demo | Changelog (SETTINGS_TABS in settings-url.ts is the single list), rendered in the segmented tab pattern. Every tab renders
 - [Compact card header padding is 12px](./compact-card-header-padding-is-12px.md) - The design-system compact card's header carries 12px padding, making a header-only card 48px tall. The one-off RailFold accordion rows used 24px/0 padding — a m
 - [Ideate tab card styling conventions](./ideate-tab-card-styling-conventions.md) - The Ideate tab was the one surface that broke the app's card conventions: it stretched edge-to-edge instead of using the form column's 640px max-width, lacked a
 - [Project hide flag must cover every read surface](./project-hide-flag-must-cover-every-read-surface.md) - Making the Demo project hideable revealed that 'hide a project' touches every listing/query path: board reads, backlog queries, the project registry, the picker
@@ -2434,14 +2667,26 @@ Refresh 2026-12-04: the empty Urgent tab no longer dead-ends. When \`tab === 'ur
 - [Local server dies with its shell](./local-server-dies-with-its-shell.md) - The local dev/prod server on \`127.0.0.1:47190\` gets killed when its parent shell exits, causing \`ERR_CONNECTION_REFUSED\` failures that surface in the UI as "Fai
 - [Tab styling lives in app.css, no overrides](./tab-styling-lives-in-app-css-no-overrides.md) - The shared Tabs recipe is defined directly in \`app.css\` with no theme overrides to dodge, so restyling all tab bars is a single-file change. A stale comment cla
 - [Tabs are URL-driven with proper ARIA](./tabs-are-url-driven-with-proper-aria.md) - The app's Tabs component already implements \`role="tablist"\`/\`role="tab"\`, \`aria-selected\`, ring focus, and URL-driven \`?tab=\` value-based navigation mirroring
-- [pi /resume discovery is just SessionManager.list(cwd)](./pi-resume-discovery-is-just-sessionmanager-list-cwd.md) - The \`/resume\` picker reads \`SessionManager.list(cwd)\`, which scans \`~/.pi/agent/sessions/--<encoded-cwd>--/\`. Any JSONL whose header carries the matching \`cwd\`
-- [pi SDK session discovery + command surface (what /resume reads, SDK equivalents of TUI commands)](./pi-sdk-session-discovery-command-surface-what-resume-reads-s.md) - Researched in pi 1.8.0 (\`dist/core/session-manager.{js,d.ts}\`, \`dist/modes/interactive/interactive-mode.js\`) while speccing the shared session store (docs/specs
-- [Batched edits can silently fail — re-verify applied state](./batched-edits-can-silently-fail-re-verify-applied-state.md) - During test writing, a batched edit to the labels test silently failed: the file kept old dirs even though the tool reported the batch applied. The failure only
+- [pi /resume discovery is just SessionManager.list(cwd)](./pi-resume-discovery-is-just-sessionmanager-list.md) - The \`/resume\` picker reads \`SessionManager.list(cwd)\`, which scans \`~/.pi/agent/sessions/--<encoded-cwd>--/\`. Any JSONL whose header carries the matching \`cwd\`
+- [pi SDK session discovery + command surface (what /resume reads, SDK equivalents of TUI commands)](./pi-sdk-session-discovery-command-surface-what.md) - Researched in pi 1.8.0 (\`dist/core/session-manager.{js,d.ts}\`, \`dist/modes/interactive/interactive-mode.js\`) while speccing the shared session store (docs/specs
+- [Batched edits can silently fail — re-verify applied state](./batched-edits-can-silently-fail-re-verify-applied.md) - During test writing, a batched edit to the labels test silently failed: the file kept old dirs even though the tool reported the batch applied. The failure only
 - [One-writer detection for pi native session files](./one-writer-detection-for-pi-native-session-files.md) - Direct sessions now live in pi's native \`~/.pi/agent/sessions/--<encoded project>--/\` store, shared with any pi terminal. When a terminal writes a session file
-- [Migration uses SessionManager.forkFrom, not dir-copying](./migration-uses-sessionmanager-forkfrom-not-dir-copying.md) - The legacy direct-session migration forks via pi's public \`SessionManager.forkFrom\` API rather than copying files into the unexported default-dir helper. Same r
-- [Handoff/fork-on-done is idempotent and never fails approval](./handoff-fork-on-done-is-idempotent-and-never-fails-approval.md) - Fork-on-done at the three done-paths (approve gate, leave-local in setDeliveryLevel, leave-local in finishRun) writes \`work_items.handoffSessionFile\` (schema v1
-- [rawText already applies apiUrl — never pre-wrap paths](./rawtext-already-applies-apiurl-never-pre-wrap-paths.md) - \`rawText(apiUrl(...))\` double-prefixes the origin, producing \`origin + origin + /api/...\` on hosted builds. This broke \`readProjectDoc\` preview tabs. Rule of th
+- [Migration uses SessionManager.forkFrom, not dir-copying](./migration-uses-sessionmanager-forkfrom-not-dir.md) - The legacy direct-session migration forks via pi's public \`SessionManager.forkFrom\` API rather than copying files into the unexported default-dir helper. Same r
+- [Handoff/fork-on-done is idempotent and never fails approval](./handoff-fork-on-done-is-idempotent-and-never.md) - Fork-on-done at the three done-paths (approve gate, leave-local in setDeliveryLevel, leave-local in finishRun) writes \`work_items.handoffSessionFile\` (schema v1
+- [rawText already applies apiUrl — never pre-wrap paths](./rawtext-already-applies-apiurl-never-pre-wrap.md) - \`rawText(apiUrl(...))\` double-prefixes the origin, producing \`origin + origin + /api/...\` on hosted builds. This broke \`readProjectDoc\` preview tabs. Rule of th
 - [Command palette is direct-mode only by design](./command-palette-is-direct-mode-only-by-design.md) - The \`/\` composer palette exists only in direct mode; the managed conductor has no server-side command table, so exposing the palette there would advertise comma
+- [Boot-time schema migrations move direct sessions into pi's native store](./boot-time-schema-migrations-move-direct-sessions.md) - On server start, if a pending schema migration exists it fires automatically. The schema 10 migration on boot moved 2 direct session files into pi's native sess
+- [Canvas replay reads the ledger, not the session file](./canvas-replay-reads-the-ledger-not-the-session.md) - The 0.6.4 fix for a stale canvas after \`/new\`: the session FILE is the transcript — a cold session replays readSessionTranscript (full fidelity, same as /resume), and a /new'ed row (no session file) replays ledger turns cut at the last 'session'-kind boundary marker. Before the fix the replay read the whole row ledger and resurfaced the previous conversation.
+- [Local server on 47190 is the brain; hosted SPA is a thin client](./local-server-on-47190-is-the-brain-hosted-spa.md) - The hosted SPA only renders; all command execution (\`/new\`, etc.) happens on the local server on port 47190. After building/deploying a new version, that server
+- [Cold replay reads the session file, not the ledger](./cold-replay-reads-the-session-file-not-the-ledger.md) - Since 0.6.4, cold-session canvas replay reads the session file itself (full fidelity, so \`/resume\` shows real transcripts), and \`/new\` writes a \`session\` bounda
+- [Deployed-site probes vs local edits on the Doorway/ego workbench](./deployed-site-probes-vs-local-edits-on-the-doorway.md) - Browser probes of the live site measure the **deployed** CSS, not local edits — during the 0.6.5 row-layout fix, an injected-row probe on the running site repor
+- [Ego workbench demo sessions can be fresh/empty](./ego-workbench-demo-sessions-can-be-fresh-empty.md) - The ego profile's demo session may have no transcript, so visual verification needs an injected row or switching to an existing session (e.g. "Counter bug walkt
+- [Lite list rows flow inline, no pinned columns](./lite-list-rows-flow-inline-no-pinned-columns.md) - The lite list rows (transcript bullet items with a mono marker, e.g. file lists and step lists) are a **flowing line**, not a grid: \`[28px mono marker][title][c
+- [resource frontmatter anchoring for fidelity](./resource-frontmatter-anchoring-for-fidelity.md) - How to fill \`resource:\` during fidelity passes (docs/wiki/ concepts missing source frontmatter):
+- [monster.work work-tracking project: no CONTEXT.md yet, design grilling started](./monster-work-work-tracking-project-no-context-md-yet-design-.md) - The user's problem: no unified oversight of projects, their entities/surfaces/core features, and pending work. The grill-docs session proposed **Option C — a fl
+- [Composition is a flat typed graph](./composition-is-a-flat-typed-graph.md) - The composition (map of surfaces/features/entities) was decided to be modeled as a typed graph rather than a tree. Recorded in \`docs/adr/0001-composition-is-a-f
+- [Run status lies about shipped work — attribute growth from composition deltas](./run-status-lies-about-shipped-work-attribute-growth-from-com.md) - In the monster.work ledger, work items W45–W49 all have runs ending \`failed\`, yet their capabilities shipped in v0.3.0. Any graph that derives project growth fr
+- [Serialized queue makes 'next' well-defined](./serialized-queue-makes-next-well-defined.md) - monster.work's run queue is strictly serialized (default one run at a time), so "what is next" always has a single concrete answer: the head of the queue. This 
 `,
   "learnings/intake-resolves-target-by-name-or-path.md": `---
 type: Learning
@@ -2449,7 +2694,7 @@ title: "Intake resolves targetProject by name or path"
 description: "findRegisteredProject (projects.ts) matches an intake target against the registry by separator-normalized NOCASE path first, then by exact NOCASE name; the registry's path is stored either way, so board scoping and a run's cwd see the same string."
 tags: [intake, projects, registry, gotcha]
 resource: app/src/lib/server/projects.ts
-timestamp: "2026-12-10T11:12:41.705Z"
+timestamp: "2026-12-14T13:21:45.078Z"
 ---
 
 # Intake resolves targetProject by name or path
@@ -2464,6 +2709,11 @@ The stored \`targetProject\` is always **the registry's own path**, whichever wa
 — the board's scoping and a run's cwd see one string. \`isRegisteredProject\` is now a thin boolean
 wrapper over \`findRegisteredProject\`.
 
+Since schema v11 (2026-12-14) resolution sees **registered rows only** — a dormant
+(\`unregisteredAt\`) row's name or path resolves to \`null\`, so naming an unregistered folder is
+just the ordinary "register it first" refusal; re-registering re-arms the dormant row and the
+same name/path resolves again.
+
 Why: dogfooding showed callers (people and the Chief) naturally say \`tinykv\`, not
 \`E:/tinykv.work\` — the old gate accepted only the path form.
 `,
@@ -2473,7 +2723,7 @@ title: Item detail enriches against the whole board
 description: \`getWorkItemDetail\` in \`app/src/lib/server/workitems.ts\` must enrich the item against the whole live board (\`enrichBoard(readItems(database))\`), never against a
 tags: [workitems, enrichment, blocked, gotcha]
 resource: app/src/lib/server/workitems.ts
-timestamp: "2026-12-10T11:12:41.705Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # Item detail enriches against the whole board
@@ -2511,6 +2761,20 @@ timestamp: "2026-12-08T20:21:55.857Z"
 The sidebar was restructured from 6 bordered boxes into 3 true modules: **Board** (live facts card where zero counts dim with their whole row), **Reference** (\`.rail-ref\` — Chief/Shortcuts/Composer accordions merged into one card with hairline separators), and **Live** (Runs + Recent merged into one card with internal sections).
 
 Key heuristic: zeros should recede whole-row (label + number dim together) so only live/error counts hold figure-ground contrast. Slide-minimize must zero the module padding+border too.
+`,
+  "learnings/lite-list-rows-flow-inline-no-pinned-columns.md": `---
+type: Learning
+title: Lite list rows flow inline, no pinned columns
+description: "The lite list rows (transcript bullet items with a mono marker, e.g. file lists and step lists) are a **flowing line**, not a grid: \`[28px mono marker][title][c"
+tags: [css, layout, transcript, lists]
+timestamp: "2026-12-11T10:58:17.371Z"
+---
+
+# Lite list rows flow inline, no pinned columns
+
+The lite list rows (transcript bullet items with a mono marker, e.g. file lists and step lists) are a **flowing line**, not a grid: \`[28px mono marker][title][chip][description]\` left-to-right with a normal gap, wrapping like prose (0.6.5, 2026-12-10).
+
+The rejected 3-column grid (\`28px / minmax(0,1fr) / 200px\`) pinned descriptions into a fixed 200px column at the far edge of the card — a short title dragged its description across the whole transcript. Do not reintroduce pinned description columns in list rows; let the description follow its title inline. Rows with a status keep their hairline; plain bullets stay bare.
 `,
   "learnings/live-deploy-verification-via-chunk-name.md": `---
 type: Learning
@@ -2559,6 +2823,18 @@ timestamp: "2026-12-10T11:19:52.434Z"
 # Local server dies with its shell
 
 The local dev/prod server on \`127.0.0.1:47190\` gets killed when its parent shell exits, causing \`ERR_CONNECTION_REFUSED\` failures that surface in the UI as "Failed to fetch" on buttons. Always check/restart the server before debugging such fetch errors.
+`,
+  "learnings/local-server-on-47190-is-the-brain-hosted-spa.md": `---
+type: Learning
+title: Local server on 47190 is the brain; hosted SPA is a thin client
+description: The hosted SPA only renders; all command execution (\`/new\`, etc.) happens on the local server on port 47190. After building/deploying a new version, that server
+tags: [architecture, testing]
+timestamp: "2026-12-10T14:05:19.583Z"
+---
+
+# Local server on 47190 is the brain; hosted SPA is a thin client
+
+The hosted SPA only renders; all command execution (\`/new\`, etc.) happens on the local server on port 47190. After building/deploying a new version, that server must be manually restarted or live browser tests will silently exercise stale code (it was still on 0.6.2 while 0.6.3/0.6.4 shipped).
 `,
   "learnings/loopback-requests-without-origin-bypass-api-gate.md": `---
 type: Learning
@@ -2673,7 +2949,7 @@ Gauntlet loop on the Midday restyle (2026-12-03). **Bar (fetchable):** Midday's 
 
 **Method that worked:** capture OUR screens in both modes + the reference, hand both sets to the \`vision-agent\` with a strict output format (per-screen verdict, two scores with three grounded reasons each, biggest gap, next two ranked, every visible defect, hard-requirements PASS/FAIL). It found a real bug (toggle label disagreeing with the mode across screens) that code review had missed. Loop: builder closes ranked gaps → fresh critic on fresh screenshots → repeat until ≥9/10 both modes.
 `,
-  "learnings/migration-uses-sessionmanager-forkfrom-not-dir-copying.md": `---
+  "learnings/migration-uses-sessionmanager-forkfrom-not-dir.md": `---
 type: Learning
 title: Migration uses SessionManager.forkFrom, not dir-copying
 description: The legacy direct-session migration forks via pi's public \`SessionManager.forkFrom\` API rather than copying files into the unexported default-dir helper. Same r
@@ -2746,6 +3022,20 @@ timestamp: "2026-12-03T13:03:13.010Z"
 # monster.work repo & Railway project are empty shells; domain parked at GoDaddy
 
 \`monstrous-dev/monster.work\` on GitHub and the existing \`monster.work\` Railway project both exist but contain nothing. The domain \`monster.work\` is owned and parked (GoDaddy NS / domaincontrol, parking IPs) — unused, so apex and \`app.monster.work\` subdomain are free to wire to Railway services via the GoDaddy→Railway skill.
+`,
+  "learnings/monster-work-work-tracking-project-no-context-md-yet-design-.md": `---
+type: Learning
+title: "monster.work work-tracking project: no CONTEXT.md yet, design grilling started"
+description: "The user's problem: no unified oversight of projects, their entities/surfaces/core features, and pending work. The grill-docs session proposed **Option C — a fl"
+tags: [design, data-model, grill-docs]
+timestamp: "2026-12-15T09:43:44.546Z"
+---
+
+# monster.work work-tracking project: no CONTEXT.md yet, design grilling started
+
+The user's problem: no unified oversight of projects, their entities/surfaces/core features, and pending work. The grill-docs session proposed **Option C — a flat typed graph** (Project owns Surfaces, Core Features, and Entities as peers, connected by typed links like *spans*/*builds on*/*exposes*) over feature-first or surface-first hierarchies, because features cut across surfaces and entities are shared, so any single-parent spine forces a fake hierarchy.
+
+Key constraint introduced: a work item attaches to exactly one composition node (or the project itself for structural work). CONTEXT.md is being created incrementally as terms crystallise; final deliverable is a self-contained editorial HTML dossier.
 `,
   "learnings/monsterlook-ctx-rects-placement-busyness-fallback.md": `---
 type: Learning
@@ -2827,7 +3117,7 @@ title: Origin header breaks CSRF check on same-origin POSTs
 description: Browsers send an \`Origin\` header even on same-origin POSTs, so the app's CSRF/origin check was rejecting every local form submit with 403. The check must allow 
 tags: [security, sveltekit]
 resource: app/src/hooks.server.ts
-timestamp: "2026-12-04T12:07:08.000Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # Origin header breaks CSRF check on same-origin POSTs
@@ -2870,7 +3160,7 @@ timestamp: "2026-12-10T10:33:11.491Z"
 
 \`.pi/\` is gitignored in monster.work, so project skills (ship-monster-work, write-a-skill, e2e-testing-patterns) live only on the local machine and are never pushed. Don't attempt to commit them.
 `,
-  "learnings/pi-resume-discovery-is-just-sessionmanager-list-cwd.md": `---
+  "learnings/pi-resume-discovery-is-just-sessionmanager-list.md": `---
 type: Learning
 title: pi /resume discovery is just SessionManager.list(cwd)
 description: The \`/resume\` picker reads \`SessionManager.list(cwd)\`, which scans \`~/.pi/agent/sessions/--<encoded-cwd>--/\`. Any JSONL whose header carries the matching \`cwd\` 
@@ -2933,7 +3223,7 @@ Empirically confirmed on pi-coding-agent 1.8.0 while building the monster.work c
 5. **\`vi.mock\` of the SDK must include \`defineTool\`** if any module imported by the code under test calls it at module load (home-tools.ts does) — otherwise the test file fails to load, not just an assertion.
 6. **A page with an SSE stream + polling never reaches \`networkidle\`** — in ego-browser use \`waitForSelector\` on a concrete element instead of \`waitUntil: 'networkidle'\`. Also, a screenshot mid-turn can catch the reply between the last delta and the \`assistant\`/\`done\` frames; re-read the DOM after it settles before calling it a truncation bug.
 `,
-  "learnings/pi-sdk-session-discovery-command-surface-what-resume-reads-s.md": `---
+  "learnings/pi-sdk-session-discovery-command-surface-what.md": `---
 type: Learning
 title: pi SDK session discovery + command surface (what /resume reads, SDK equivalents of TUI commands)
 description: Researched in pi 1.8.0 (\`dist/core/session-manager.{js,d.ts}\`, \`dist/modes/interactive/interactive-mode.js\`) while speccing the shared session store (docs/specs
@@ -3129,7 +3419,7 @@ timestamp: "2026-12-05T11:39:12.771Z"
 
 When Railway GitHub triggers failed to build a monorepo, the \`rootDirectory\` set on the trigger didn't take effect because the **ServiceInstance-level** \`rootDirectory\` (the dashboard's Root Directory setting) wins. Both instances had \`rootDirectory: null\`, causing Railpack to analyze the repo root instead of \`site/\` and \`app/\`.
 `,
-  "learnings/rawtext-already-applies-apiurl-never-pre-wrap-paths.md": `---
+  "learnings/rawtext-already-applies-apiurl-never-pre-wrap.md": `---
 type: Learning
 title: rawText already applies apiUrl — never pre-wrap paths
 description: \`rawText(apiUrl(...))\` double-prefixes the origin, producing \`origin + origin + /api/...\` on hosted builds. This broke \`readProjectDoc\` preview tabs. Rule of th
@@ -3209,6 +3499,23 @@ timestamp: "2026-12-10T11:00:10.934Z"
 
 Closing the app while a cluster runs triggers a one-time prompt on next boot: Stop all / per-run Stop / Keep them running. It wraps the same graceful \`zeroshot stop\` path the Chief uses.
 `,
+  "learnings/resource-frontmatter-anchoring-for-fidelity.md": `---
+type: Learning
+title: resource frontmatter anchoring for fidelity
+description: "How to fill \`resource:\` during fidelity passes (docs/wiki/ concepts missing source frontmatter):"
+tags: [wiki, okf, fidelity, resource, curation]
+timestamp: "2026-12-15T09:24:19.360Z"
+---
+
+# resource frontmatter anchoring for fidelity
+
+How to fill \`resource:\` during fidelity passes (docs/wiki/ concepts missing source frontmatter):
+
+- Resolution is \`resolve(cwd, res)\` in the wiki-context extension, so repo-relative paths (e.g. \`app/src/lib/server/pi.ts\`) are the norm; an absolute \`E:/...\` path also resolves and falls back to file mtime when git can't see it.
+- Broad/multi-file decisions anchor to their ONE primary implementation file, matching existing precedent: direct-managed-sessions → direct.ts, adopt-midday → app.css, ADR-0020 → pi.ts, archetype-stack → work-type-graphs.ts.
+- Genuinely sourceless concepts stay as they are: pure process/scope decisions (gauntlet bar, chief-parity bar), structural records with no single file (monorepo split, Railway wiring across 2 Dockerfiles + 2 nginx.confs + dashboard), decisions whose implementation was deleted (in-app folder browser), cross-file copy/vocabulary rules, external-tool learnings (AInotate CLI internals, pi harness behavior), and whole-tree artifacts (architecture/file-tree — hand-maintained, no generator).
+- Adding \`resource:\` enables immediate drift comparison (concept timestamp vs resource commit/mtime), so spot-verify the claims against the source in the same pass, refresh any drifted claims, and bump the timestamp — otherwise the next session flags them stale despite a fresh verification.
+`,
   "learnings/restart-kills-live-runs-labeled-honestly.md": `---
 type: Learning
 title: Restarting the prod server kills live runs — and labels them honestly
@@ -3248,6 +3555,20 @@ timestamp: "2026-12-10T08:54:55.965Z"
 A run's status is not derived from the cluster's own ledger — the processor waits for the child CLI process to exit and for a result file to be written. If the CLI hangs after the cluster already finished, the run row stays \`running\` indefinitely even though the work is done.
 
 Observed in run 35 (\`binary-wave-97\`): cluster logged \`TASK_COMPLETED\` + \`VALIDATION_RESULT\` at 07:47:19, but the run stayed \`running\` for another ~49 minutes of total silence — 93% of wall clock was dead waiting, not work.
+`,
+  "learnings/run-status-lies-about-shipped-work-attribute-growth-from-com.md": `---
+type: Learning
+title: Run status lies about shipped work — attribute growth from composition deltas
+description: In the monster.work ledger, work items W45–W49 all have runs ending \`failed\`, yet their capabilities shipped in v0.3.0. Any graph that derives project growth fr
+tags: [ledger, composition, graph, gotcha]
+timestamp: "2026-12-15T09:57:51.411Z"
+---
+
+# Run status lies about shipped work — attribute growth from composition deltas
+
+In the monster.work ledger, work items W45–W49 all have runs ending \`failed\`, yet their capabilities shipped in v0.3.0. Any graph that derives project growth from run outcome will misreport history, so growth edges must be built from **confirmed composition deltas + the release version**; keep run outcome only as a non-structural badge on the work node.
+
+A second gotcha in the same data: W46 was filed against Entity \`Receipt & telemetry\` but also reshaped Surface \`Runs ledger\`. Attachment (work → one node) and growth (work ⇒ what actually changed) are therefore two distinct edge types, not one.
 `,
   "learnings/run-timeline-lives-in-zeroshot-cluster-db.md": `---
 type: Learning
@@ -3358,17 +3679,34 @@ timestamp: "2026-12-08T22:46:20.907Z"
 
 app.monster.work serves Geist and Geist Mono via \`@fontsource-variable\` woff2 files emitted as hashed static assets by the SvelteKit build (adapter-static). No Google Fonts or CDN requests; the browser downloads fonts from the app origin itself. The marketing doorway at monster.work separately self-hosts Geist behind nginx, keeping brand typography consistent with zero third-party font requests across the product.
 `,
-  "learnings/settings-page-six-chip-tabs-one-gestalt-skeleton.md": `---
+  "learnings/serialized-queue-makes-next-well-defined.md": `---
 type: Learning
-title: "Settings page: six chip tabs, one Gestalt skeleton"
-description: Settings tabs are now Connection | Pairing | Checks | Runtime | Advanced | Storage (the two disclosure expanders became pills in the tab row). Every tab renders
-tags: [settings, gestalt, tests]
-timestamp: "2026-12-08T14:42:28.245Z"
+title: Serialized queue makes 'next' well-defined
+description: "monster.work's run queue is strictly serialized (default one run at a time), so "what is next" always has a single concrete answer: the head of the queue. This "
+tags: [queue, ux]
+timestamp: "2026-12-15T10:03:41.233Z"
 ---
 
-# Settings page: six chip tabs, one Gestalt skeleton
+# Serialized queue makes 'next' well-defined
 
-Settings tabs are now Connection | Pairing | Checks | Runtime | Advanced | Storage (the two disclosure expanders became pills in the tab row). Every tab renders the same skeleton: section kicker → rows → one primary. Tests reference this six-tab set — update accordingly when tabs change.
+monster.work's run queue is strictly serialized (default one run at a time), so "what is next" always has a single concrete answer: the head of the queue. This makes a one-marker "next-up" visual grammar (option C) viable without ambiguity.
+`,
+  "learnings/settings-page-six-chip-tabs-one-gestalt-skeleton.md": `---
+type: Learning
+title: "Settings page: eight tabs, one Gestalt skeleton"
+description: Settings tabs are now Connection | Pairing | Checks | Runtime | Advanced | Storage | Demo | Changelog (SETTINGS_TABS in settings-url.ts is the single list), rendered in the segmented tab pattern. Every tab renders the same skeleton: section kicker → rows → one primary. Tests reference this tab set — update accordingly when tabs change.
+tags: [settings, gestalt, tests]
+timestamp: "2026-12-11T10:55:22.504Z"
+---
+
+# Settings page: eight tabs, one Gestalt skeleton
+
+Settings tabs are now **Connection | Pairing | Checks | Runtime | Advanced | Storage | Demo |
+Changelog** (0.6.0 added Changelog, parsed at build time from \`app/CHANGELOG.md\`; the list lives
+in \`SETTINGS_TABS\`, \`settings-url.ts\` — one place to extend). The tab row renders the shared
+segmented pattern, not the old chip pills (the original six-tab chip row is retired — see
+[[one-shared-tabs-recipe-drives-every-surface]]). Every tab renders the same skeleton: section
+kicker → rows → one primary. Tests reference this tab set — update accordingly when tabs change.
 `,
   "learnings/settle-contract-marks-success-runs-failed.md": `---
 type: Learning
@@ -3426,7 +3764,7 @@ title: "Spawns run node + the resolved entry — never cmd.exe"
 description: "Every zeroshot spawn resolves the npm shim to the CLI's real JS entry and runs \`node <entry> ...args\` with shell:false. cmd.exe + quoteForCmd split a multi-word prompt into multiple argv elements — the 2026-12-09 resume bug. Shell metacharacters in prompts are inert text now."
 tags: [spawn, windows, zeroshot, gotcha, argv]
 resource: app/src/lib/server/zeroshot.ts
-timestamp: "2026-12-10T07:27:26.134Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # Spawns run node + the resolved entry — never cmd.exe
@@ -3484,7 +3822,7 @@ title: SSE stream tests need explicit lifecycle cleanup
 description: Test helpers like \`collect()\` that read a live SSE generator must always \`return()\`/close, or a module-level \`listeners\` Set leaks across tests and detached tur
 tags: [testing, sse]
 resource: app/src/lib/server/home.test.ts
-timestamp: "2026-12-06T09:02:33.455Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # SSE stream tests need explicit lifecycle cleanup
@@ -3581,7 +3919,7 @@ title: SvelteKit resolve typing; pass base path instead
 description: "SvelteKit's \`resolve\` is a generic function that TS won't unify with \`(p: string) => string\`; cleanest fix is to design APIs to take the plain \`base\` string fro"
 tags: [sveltekit, typescript]
 resource: app/src/lib/client/api.ts
-timestamp: "2026-12-06T09:02:33.455Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # SvelteKit resolve typing; pass base path instead
@@ -3722,17 +4060,34 @@ The visual-hierarchy complaints were quantified in the live DOM: home transcript
 `,
   "learnings/unregister-unlinks-does-not-delete-data.md": `---
 type: Learning
-title: Unregister unlinks but does not delete project data
-description: Unregistering a project removes only the \`projects\` registry row. Work items, runs, chats, recaps and receipts stay in the ledger but become invisible because a
-tags: [projects, unregister]
-timestamp: "2026-12-10T11:07:49.792Z"
+title: Unregister flags the row — nothing is ever deleted
+description: "Unregistering sets projects.unregisteredAt (schema v11) instead of deleting the row: v8 foreign keys made hard DELETE throw for any project with sessions/events, and re-registering re-arms the SAME row so children keep their parent and every view restores."
+tags: [projects, unregister, schema, gotcha]
+resource: app/src/lib/server/projects.ts
+resource: app/src/lib/server/projects.ts
+timestamp: "2026-12-14T13:22:11.502Z"
 ---
 
-# Unregister unlinks but does not delete project data
+# Unregister flags the row — nothing is ever deleted
 
-Unregistering a project removes only the \`projects\` registry row. Work items, runs, chats, recaps and receipts stay in the ledger but become invisible because all app views filter to registered target folders. Re-registering the same path restores the full history.
+Unregistering a project **flags the registry row, it never deletes anything** (schema v11,
+2026-12-14): \`deleteProject\` sets \`projects.unregisteredAt\`, and the row stays put with a stable
+id — so \`direct_sessions\`, \`project_events\` and \`dev_servers\` (v8, foreign keys ON) keep their
+parent. Re-registering the folder **re-arms the same row** (\`registerProject\` does a full-table
+path match with \`includeUnregistered\`; dormant = unregistered or hidden demo → UPDATE
+name/unregisteredAt/hidden), so work items, runs, chats, recaps and receipts reappear in every
+view — the confirm dialog's "re-registering brings them all back" is literally true.
 
-Guards/nuances: a 409 is returned if a run is still live on the project (must stop it first), but a dev server started from the preview chip is NOT stopped by unregistering. Nothing on disk is touched (\`~/.monster.work/items/\`, \`~/.zeroshot/<runId>.db\`).
+Why not DELETE: a hard DELETE threw \`FOREIGN KEY constraint failed\` for any project with a
+workbench session or event history (the 0.6.6 bug), and even without the constraint, a fresh row
+on re-register would orphan the children under a new id.
+
+Guards/nuances: a 409 is returned only while a **run is live** on the folder (stop it first);
+captured/queued work is fine — it just hides until the project is back. A dev server started from
+the preview chip is NOT stopped by unregistering. Nothing on disk is touched
+(\`~/.monster.work/items/\`, \`~/.zeroshot/<runId>.db\`). Unregistered rows drop out of every read
+surface at once: \`registeredScopeSQL\`, \`listProjects\`, the inbox project list, work-type item
+counts and direct-session lists — see [[registry-read-scope-hides-never-deletes]].
 `,
   "learnings/uv-tool-caches-stale-local-wheels-unless-version.md": `---
 type: Learning
@@ -3892,29 +4247,34 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13:19:03.341Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T10:08:39.639Z.
 
 ## Recent Decisions
 
-- [Share pi's native session store between monster.work and terminal clients](decisions/share-pi-s-native-session-store-between-monster-work-and-ter.md) — Decision to stop parking direct sessions in \`~/.monster.work/direct-sessions\` and instead write them via \`SessionManager.create(projectPath)… (2026-12-10)
-- [Direct/managed work sessions spec locked in](decisions/direct-managed-work-sessions-spec-locked-in.md) — Spec at \`docs/specs/2026-12-08-direct-managed-work-sessions.md\` defines direct work sessions with full project folder access (read/edit/bash… (2026-12-10)
-- [monster.work app core: zeroshot execution + in-process pi runtime, fresh start](decisions/monster-work-app-core-zeroshot-execution.md) — ADR-0019 — Refined during the grill-docs session (2026-12-03): the \`app/\` rebuild is a **fresh app with no history** — no migration of \`~/.c… (2026-12-10)
-- [Planned Railway wiring: Doorway at apex, App at app.monster.work](decisions/planned-railway-wiring-doorway-at-apex.md) — Domain plan: \`monster.work\` apex → Doorway (site service), \`app.monster.work\` → App service. Note the App surface will deploy as a page that… (2026-12-10)
-- [Update UX is split: toast for the hosted SPA, opt-in update flow for the local server](decisions/update-ux-split-toast-and-opt-in-flow.md) — Two deployment targets, two answers (shipped 2026-12-10, 0.6.0): the hosted SPA toasts a stale page against the server's build commit; the l… (2026-12-10)
-- [Zeroshot-native thin manager for monster.work webapp](decisions/zeroshot-native-thin-manager-for-monster-work.md) — ADR-0021 — Recommended (a): the webapp keeps intake → work item → linked zeroshot run id and launches runs via named zeroshot profiles; feed… (2026-12-10)
-- [Archetype profiles ship as standalone zeroshot cluster configs](decisions/archetype-profiles-standalone-zeroshot-configs.md) — app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies of zeroshot 7.0.1's base templates (single-worker / worker-validator / de… (2026-12-10)
-- [Chat-first homepage: pi conductor with six ledger tools and action chips](decisions/chat-first-homepage-pi-conductor-action-chips.md) — Built 2026-12-03: the monster.work homepage (\`/\`) is now a **chat-first conductor** — a persistent pi session embedded in-process (ADR-0020 … (2026-12-10)
-- [Dev servers run until explicitly stopped](decisions/dev-servers-run-until-explicitly-stopped.md) — User decision: a dev server started from the preview chip persists across tab close, mode switch, and app-server restart (pid recorded in DB… (2026-12-10)
-- [Direct | managed work-session modes with managed as default](decisions/direct-managed-work-session-modes.md) — The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools (ru… (2026-12-10)
-- [Direct | managed work sessions: the main chat becomes a two-brain workbench](decisions/direct-managed-work-sessions.md) — **Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted… (2026-12-10)
-- [E2E testing strategy: boot real adapter-node server in isolation](decisions/e2e-testing-strategy-boot-real-adapter-node.md) — Adopted the \`e2e-testing-patterns\` skill as the project's standing E2E method. Tests build the real adapter-node output (\`build/index.js\`) a… (2026-12-10)
-- [In-process pi embed (Jantje pattern) for backend intelligence](decisions/in-process-pi-embed-jantje-pattern.md) — ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.de… (2026-12-10)
-- [Launch-from-web via monster:// protocol handler](decisions/launch-from-web-via-monster-protocol-handler.md) — The monster:// URL protocol (one-time \`npm run install-launcher\`) lets the Doorway's Launch button start the local app and always open the h… (2026-12-10)
-- [In-app folder browser over OS dialog](decisions/in-app-folder-browser-over-os-dialog.md) — SUPERSEDED same day (2026-12-10): an in-app HTML folder browser replaced the 10 s OS dialog for a few hours, then lost to the native FolderP… (2026-12-10)
+- [Homepage becomes the work board; the Chief moves to /chief](decisions/homepage-becomes-the-work-board-the-chief-moves-to-chief.md) — **Decision (accepted, 2026-12-15).** The homepage \`/\` is now the **work board** — every ticket in any status except closed (dropped), groupe… (2026-12-15)
+- [Composition standing: work-first framing of project composition](decisions/composition-standing-work-first-framing-of-project-compositi.md) — Direction for project composition overview: restart from the **work side** rather than the structure side. Every work item is filed against … (2026-12-15)
+- [Oversight UI primary screen: portfolio-first with drill-down](decisions/oversight-ui-primary-screen-portfolio-first-with-drill-down.md) — For the oversight UI's primary screen, option A (portfolio-first with drill-down) is the recommended direction over a single global mega-map… (2026-12-15)
+- [Chief's archetype stack ported onto work types (versioned graphs + process chat + pele diagrams)](decisions/chief-s-archetype-stack-ported-onto-work-types.md) — **Decision (accepted, 2026-12-06).** \`/work-types\` now carries chief's full archetype stack, ported from E:\\plugins.monster\\chief (src/lib/s… (2026-12-15)
+- [Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)](decisions/chief-sessions-and-project-registry.md) — **Decision (accepted, 2026-12-05).** Three connected changes to the conductor surface: (2026-12-15)
+- [The Chief: the conductor's UI persona name](decisions/the-chief-conductor-persona-name.md) — **Decision (2026-12-08/09, chat-restyle round).** The managed-mode conductor is named **the Chief** in the UI — chat role pill \`chief\` (with… (2026-12-15)
+- [Archetype controls become 'Work types' feature](decisions/archetype-controls-become-work-types-feature.md) — Ported chief's archetype controls into monster.work as **work types** (user explicitly rejected the 'archetype' name): \`/work-types\` overvie… (2026-12-14)
+- [Direct | managed work-session modes with managed as default](decisions/direct-managed-work-session-modes.md) — The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools (ru… (2026-12-14)
+- [Direct | managed work sessions: the main chat becomes a two-brain workbench](decisions/direct-managed-work-sessions.md) — **Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted… (2026-12-14)
+- [Compile window picker into a standalone .exe](decisions/compile-window-picker-into-a-standalone-exe.md) — Rather than invoking a PowerShell script with \`Add-Type\` on every click (10s window), compile the picker once into a small (~7 KB) native .e… (2026-12-11)
+- [In-process pi embed (Jantje pattern) for backend intelligence](decisions/in-process-pi-embed-jantje-pattern.md) — ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.de… (2026-12-11)
+- [UI offers only engine-wired delivery levels (pr/ship stay stubbed out of the picker)](decisions/ui-offers-only-wired-delivery-levels.md) — **Decision (UX honesty pass, 2026-12-04 — accepted).** The delivery picker and gate copy may never promise what the engine cannot do. \`deliv… (2026-12-11)
+- [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary \`#18181b\`, muted/border \`#e… (2026-12-11)
+- [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](decisions/folder-picker-ifiledialog-fos-pickfolders.md) — "Projects → New project → Browse… uses the modern Windows Explorer-style picker: IFileOpenDialog (the IFileDialog family) with FOS_PICKFOLDE… (2026-12-11)
+- [Share pi's native session store between monster.work and terminal clients](decisions/share-pi-s-native-session-store-between-monster.md) — Decision to stop parking direct sessions in \`~/.monster.work/direct-sessions\` and instead write them via \`SessionManager.create(projectPath)… (2026-12-11)
 
 ## Active Rules
 
-- [File pills use mono font and lucide icons, not emoji](rules/file-pills-use-mono-font-and-lucide-icons-not-emoji.md) — In PreviewStrip file pills, filenames render with \`var(--font-mono)\` (a filename reads as code) and icons come from the inline lucide conven… (2026-12-10)
+- [Node standing precedence: active > to do > delivered > untouched](rules/node-standing-precedence-active-to-do-delivered-untouched.md) — When collapsing the work attached to a composition node into a single standing state, use the precedence **active > to do > delivered > unto… (2026-12-15)
+- [Chief-authored graph, human-confirmed deltas](rules/chief-authored-graph-human-confirmed-deltas.md) — Keep the composition current via the Chief proposing deltas at moments it is already active (registration, grill, post-run), with the user c… (2026-12-15)
+- [One shared Tabs recipe drives every surface](rules/one-shared-tabs-recipe-drives-every-surface.md) — The shared \`Tabs\` recipe is the bits-ui/shadcn **segmented** pattern (2026-12-10): one muted container owns the background, the active tab l… (2026-12-11)
+- [Run clean end-to-end tests when DOM state looks polluted](rules/run-clean-end-to-end-tests-when-dom-state-looks.md) — When a live browser test shows inexplicable UI state (e.g., a grep for the app source hits unrelated code like pi's TUI), don't debug the po… (2026-12-10)
+- [Restart the local server before live browser verification](rules/restart-the-local-server-before-live-browser.md) — Applies to any release with server-side changes: when testing in the browser, first confirm the local server on 47190 is running the new bui… (2026-12-10)
+- [File pills use mono font and lucide icons, not emoji](rules/file-pills-use-mono-font-and-lucide-icons.md) — In PreviewStrip file pills, filenames render with \`var(--font-mono)\` (a filename reads as code) and icons come from the inline lucide conven… (2026-12-10)
 - [One-writer rule for shared session JSONL files](rules/one-writer-rule-for-shared-session-jsonl-files.md) — Session files are append-only JSONL trees; a terminal and an in-process app session appending to the same file concurrently will branch/garb… (2026-12-10)
 - [Chips are filters, tabs are navigation](rules/chips-are-filters-tabs-are-navigation.md) — When restyling tab bars, keep \`.run-chip\` status pills (e.g. runs ledger \`all / running / …\`) in their pill shape — a status filter is a chi… (2026-12-10)
 - [Never rebuild under a live adapter-node server — stop, build, start](rules/never-rebuild-under-live-adapter-node-server.md) — SvelteKit hashes every chunk with a per-build seed; the server lazy-imports route chunks from build/ and Node's ESM loader caches failed res… (2026-12-10)
@@ -3932,16 +4292,12 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13
 - [All icons must use official Lucide data](rules/all-icons-must-use-official-lucide-data.md) — As of the 2025 icon sweep (commit 22146fc), every icon in monster.work is exact official Lucide path data — inline SVGs were replaced agains… (2026-12-08)
 - [Gauntlet fidelity bar: ≥90% per surface, no zero-score law](rules/gauntlet-fidelity-bar-90-no-zero-score-law.md) — When running the Gestalt gauntlet on GUI redesigns, the completion criterion is every captured surface at or above 90% fidelity and no singl… (2026-12-08)
 - [Design-consistency rule: reuse patterns across pages, not per-page styles](rules/design-consistency-reuse-patterns-across-pages.md) — Repeated user directive: the same patterns, components, spacing rhythm (24px header rhythm), tabs, and elements must appear on every page an… (2026-12-08)
-- [One shared Tabs recipe drives every surface](rules/one-shared-tabs-recipe-drives-every-surface.md) — The shared \`Tabs\` recipe is unified to the runs-ledger chip style (32px bordered pills, ink-active). Inbox tabs, Settings tabs, and Runs chi… (2026-12-08)
 - [Honesty rules for steering and process kills](rules/honesty-rules-for-steering-and-process-kills.md) — Steering during a live managed run must always say "applies at the next run" — never "sent to the running agents". Only pids recorded in the… (2026-12-08)
 - [App layout rules: shared page grid, content-sized intake, regrouped Rail](rules/app-layout-rules-shared-page-grid-content-sized.md) — All pages must sit on the shared page grid — the settings island was found centered ~310px off it and was re-anchored. The intake Spec texta… (2026-12-06)
-- [Kill only the exact PID during e2e restarts](rules/kill-only-the-exact-pid-during-e2e-restarts.md) — When restarting the dev/e2e server, kill only this run's exact PID (house rule) rather than pkill by name — avoids nuking unrelated processe… (2026-12-06)
-- [Never annotate an already-annotated image](rules/never-annotate-an-already-annotated-image.md) — When a user pastes a rendered PNG that already bears marks, treat it as a *reference* for style fixes and re-render from clean sources. Runn… (2026-12-06)
-- [Set badge:tr on annotate step marks](rules/set-badge-tr-on-annotate-step-marks.md) — For all /annotate specs, set \`"badge": "tr"\` on every step mark — user wants numbered dots at section top-right with automatic fallback. Doc… (2026-12-06)
-- [Annotate page sections in splits of ≤6 marks per image](rules/annotate-page-sections-in-splits-of-6-marks.md) — AInotate recommends max 6 marks per image. When annotating many sections of one page (e.g. 8 sections), split into two specs/images with con… (2026-12-06)
 
 ## Preferences & Conventions
 
+- [Persistent-context multipanel UX](preferences/persistent-context-multipanel-ux.md) — User wants drill-down UIs that never lose the whole: persistent left sidebar of project cards (stats/status/activity) feeding filters, a per… (2026-12-15)
 - [User wants the exact native OS folder dialog, matching data.monster](preferences/user-wants-exact-native-os-folder-dialog.md) — The user strongly rejects look-alike or custom pickers (an in-app browser, a PowerShell dialog with custom text). They want exactly the same… (2026-12-10)
 - [LLM referred to as "Chief"](preferences/llm-referred-to-as-chief.md) — All user-facing chat naming for the LLM should read "Chief" — role pills, busy states, aria labels, footers. Role pill for the user is "YOU"… (2026-12-08)
 - [Specs for handoff must be explicit enough for a weaker model](preferences/specs-for-handoff-explicit-enough.md) — The user sometimes asks for a spec only, with no code changes, written so a less capable LLM can carry it out. Such a spec should include: (2026-12-08)
@@ -3955,26 +4311,26 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13
 
 ## Recent Learnings — development patterns
 
-- [Command palette is direct-mode only by design](learnings/command-palette-is-direct-mode-only-by-design.md) — The \`/\` composer palette exists only in direct mode; the managed conductor has no server-side command table, so exposing the palette there w… (2026-12-10)
-- [rawText already applies apiUrl — never pre-wrap paths](learnings/rawtext-already-applies-apiurl-never-pre-wrap-paths.md) — \`rawText(apiUrl(...))\` double-prefixes the origin, producing \`origin + origin + /api/...\` on hosted builds. This broke \`readProjectDoc\` prev… (2026-12-10)
-- [Handoff/fork-on-done is idempotent and never fails approval](learnings/handoff-fork-on-done-is-idempotent-and-never-fails-approval.md) — Fork-on-done at the three done-paths (approve gate, leave-local in setDeliveryLevel, leave-local in finishRun) writes \`work_items.handoffSes… (2026-12-10)
-- [Migration uses SessionManager.forkFrom, not dir-copying](learnings/migration-uses-sessionmanager-forkfrom-not-dir-copying.md) — The legacy direct-session migration forks via pi's public \`SessionManager.forkFrom\` API rather than copying files into the unexported defaul… (2026-12-10)
-- [One-writer detection for pi native session files](learnings/one-writer-detection-for-pi-native-session-files.md) — Direct sessions now live in pi's native \`~/.pi/agent/sessions/--<encoded project>--/\` store, shared with any pi terminal. When a terminal wr… (2026-12-10)
-- [Batched edits can silently fail — re-verify applied state](learnings/batched-edits-can-silently-fail-re-verify-applied-state.md) — During test writing, a batched edit to the labels test silently failed: the file kept old dirs even though the tool reported the batch appli… (2026-12-10)
-- [pi SDK session discovery + command surface (what /resume reads, SDK equivalents of TUI commands)](learnings/pi-sdk-session-discovery-command-surface-what-resume-reads-s.md) — Researched in pi 1.8.0 (\`dist/core/session-manager.{js,d.ts}\`, \`dist/modes/interactive/interactive-mode.js\`) while speccing the shared sessi… (2026-12-10)
-- [pi /resume discovery is just SessionManager.list(cwd)](learnings/pi-resume-discovery-is-just-sessionmanager-list-cwd.md) — The \`/resume\` picker reads \`SessionManager.list(cwd)\`, which scans \`~/.pi/agent/sessions/--<encoded-cwd>--/\`. Any JSONL whose header carries… (2026-12-10)
-- [Tabs are URL-driven with proper ARIA](learnings/tabs-are-url-driven-with-proper-aria.md) — The app's Tabs component already implements \`role="tablist"\`/\`role="tab"\`, \`aria-selected\`, ring focus, and URL-driven \`?tab=\` value-based n… (2026-12-10)
-- [Tab styling lives in app.css, no overrides](learnings/tab-styling-lives-in-app-css-no-overrides.md) — The shared Tabs recipe is defined directly in \`app.css\` with no theme overrides to dodge, so restyling all tab bars is a single-file change.… (2026-12-10)
-- [Local server dies with its shell](learnings/local-server-dies-with-its-shell.md) — The local dev/prod server on \`127.0.0.1:47190\` gets killed when its parent shell exits, causing \`ERR_CONNECTION_REFUSED\` failures that surfa… (2026-12-10)
-- [API origin is baked into SPA chunks, not the entry](learnings/api-origin-is-baked-into-spa-chunks-not-the-entry.md) — To verify which API base the deployed SPA uses, grep the built chunks (e.g. \`nodes/0\` and the api chunk), not the entry HTML. The apex site … (2026-12-10)
-- [Engine runs cap at 20 minutes](learnings/engine-runs-cap-at-20-minutes.md) — Real dogfood run building a 5-page marketing site hit the engine's 20-minute cap (\`timed out after 20 min\`) with the site ~90% built on disk… (2026-12-10)
-- [CORS preflight must whitelist DELETE for unlink](learnings/cors-preflight-must-whitelist-delete-for-unlink.md) — The hosted SPA calls the local API cross-origin, so non-simple methods (DELETE) trigger a preflight. The CORS layer only allowed GET/POST/PU… (2026-12-10)
-- [ADR-0022 parked the protocol handler, now un-parked](learnings/adr-0022-parked-the-protocol-handler-now-un-parked.md) — ADR-0022 previously parked the custom protocol handler decision; it was un-parked to record the \`monster://\` launcher approach. Check ADR-00… (2026-12-10)
-- [AgentSession hides its session manager](learnings/agentsession-hides-its-session-manager.md) — \`AgentSession\` does not expose its session manager, so code that needs to record files must obtain it from the factory at creation time and … (2026-12-10)
-- [CapabilityReport/CapabilitiesInfo type-name drift](learnings/capabilityreport-capabilitiesinfo-type-name-drift.md) — Found 2026-12-03 while syncing the wiki to the capabilities feature: \`app/src/lib/types.ts\` exports the system-check payload type as \`Capabi… (2026-12-10)
-- [Port map: dev 47090, prod 47190, e2e 47290 — strictPort, no dev processor](learnings/dev-server-strictport-no-drift.md) — \`npm run dev\` in \`app/\` runs Vite at 127.0.0.1:47090 with strictPort (prod keeps 47190, e2e runs 47290) so dev and the always-up production … (2026-12-10)
-- [home-tools hit the app's singleton DB by design](learnings/home-tools-hit-the-app-s-singleton-db-by-design.md) — Tests for pi tools (\`home-tools.ts\`) can't use \`freshDb()\` — the tools operate on the real app's singleton DB, so test them against the real… (2026-12-10)
-- [Intake resolves targetProject by name or path](learnings/intake-resolves-target-by-name-or-path.md) — findRegisteredProject (projects.ts) matches an intake target against the registry by separator-normalized NOCASE path first, then by exact N… (2026-12-10)
+- [Serialized queue makes 'next' well-defined](learnings/serialized-queue-makes-next-well-defined.md) — monster.work's run queue is strictly serialized (default one run at a time), so "what is next" always has a single concrete answer: the head… (2026-12-15)
+- [Run status lies about shipped work — attribute growth from composition deltas](learnings/run-status-lies-about-shipped-work-attribute-growth-from-com.md) — In the monster.work ledger, work items W45–W49 all have runs ending \`failed\`, yet their capabilities shipped in v0.3.0. Any graph that deriv… (2026-12-15)
+- [Composition is a flat typed graph](learnings/composition-is-a-flat-typed-graph.md) — The composition (map of surfaces/features/entities) was decided to be modeled as a typed graph rather than a tree. Recorded in \`docs/adr/000… (2026-12-15)
+- [monster.work work-tracking project: no CONTEXT.md yet, design grilling started](learnings/monster-work-work-tracking-project-no-context-md-yet-design-.md) — The user's problem: no unified oversight of projects, their entities/surfaces/core features, and pending work. The grill-docs session propos… (2026-12-15)
+- [resource frontmatter anchoring for fidelity](learnings/resource-frontmatter-anchoring-for-fidelity.md) — How to fill \`resource:\` during fidelity passes (docs/wiki/ concepts missing source frontmatter): (2026-12-15)
+- [ADR numbering for chief/new-project chain](learnings/adr-numbering-for-chief-new-project-chain.md) — FINAL mapping for the monster.work chain: ADR-0019 zeroshot core, ADR-0020 in-process pi embed, ADR-0021 zeroshot-native thin manager + name… (2026-12-15)
+- [Annotate plugin spec requires measured pixel rects and read-back verification](learnings/annotate-plugin-spec-requires-measured-pixel-rects.md) — The \`annotate\` skill (AInotate CLI 0.1.9, monsterlook style) hard-caps at 6 marks per image; above that the mark plan must be played back fo… (2026-12-15)
+- [Bubbling long markdown is an anti-pattern](learnings/bubbling-long-markdown-is-an-anti-pattern.md) — Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm Chief replies should stay full-width unboxed prose; long markdown in boxed tur… (2026-12-15)
+- [Unregister flags the row — nothing is ever deleted](learnings/unregister-unlinks-does-not-delete-data.md) — Unregistering sets projects.unregisteredAt (schema v11) instead of deleting the row: v8 foreign keys made hard DELETE throw for any project … (2026-12-14)
+- [Boot-time schema migrations move direct sessions into pi's native store](learnings/boot-time-schema-migrations-move-direct-sessions.md) — Two boot mechanisms, not one: schema migrations (SCHEMA_VERSION, pure DDL — v10 added work_items.handoffSessionFile) and a one-time session … (2026-12-14)
+- [Intake resolves targetProject by name or path](learnings/intake-resolves-target-by-name-or-path.md) — findRegisteredProject (projects.ts) matches an intake target against the registry by separator-normalized NOCASE path first, then by exact N… (2026-12-14)
+- [Lite list rows flow inline, no pinned columns](learnings/lite-list-rows-flow-inline-no-pinned-columns.md) — The lite list rows (transcript bullet items with a mono marker, e.g. file lists and step lists) are a **flowing line**, not a grid: \`[28px m… (2026-12-11)
+- [640px max-width belongs to register form, not chat](learnings/640px-max-width-belongs-to-register-form-not-chat.md) — A \`max-width: 640px\` rule in the CSS belongs to \`.register\` (the project register form, from the 2026-12-06 grouping audit), not the chat tr… (2026-12-11)
+- [AgentSession hides its session manager](learnings/agentsession-hides-its-session-manager.md) — \`AgentSession\` does not expose its session manager, so code that needs to record files must obtain it from the factory at creation time and … (2026-12-11)
+- [app.css byte corruption recurs — recover from a pre-7a937a2 commit](learnings/app-css-byte-corruption-git-recovery.md) — \`app/src/app.css\` is vulnerable to silent byte-level corruption (periods/semicolons morphing into random letters, comment openers lost). It … (2026-12-11)
+- [app.css corruption silently disables Geist](learnings/app-css-corruption-silently-disables-geist.md) — The known recurring byte-corruption in \`app.css\` (header + first @font-face) had a hidden consequence: the broken @font-face meant Geist nev… (2026-12-11)
+- [Canvas replay reads the ledger, not the session file](learnings/canvas-replay-reads-the-ledger-not-the-session.md) — The 0.6.4 fix for a stale canvas after \`/new\`: the session FILE is the transcript — a cold session replays readSessionTranscript (full fidel… (2026-12-11)
+- [CapabilityReport/CapabilitiesInfo type-name drift](learnings/capabilityreport-capabilitiesinfo-type-name-drift.md) — Found 2026-12-03 while syncing the wiki to the capabilities feature: \`app/src/lib/types.ts\` exports the system-check payload type as \`Capabi… (2026-12-11)
+- [Command palette is direct-mode only by design](learnings/command-palette-is-direct-mode-only-by-design.md) — The \`/\` composer palette exists only in direct mode; the managed conductor has no server-side command table, so exposing the palette there w… (2026-12-11)
+- [Item detail enriches against the whole board](learnings/item-detail-enriches-against-the-whole-board.md) — \`getWorkItemDetail\` in \`app/src/lib/server/workitems.ts\` must enrich the item against the whole live board (\`enrichBoard(readItems(database)… (2026-12-11)
 
 ## Architecture
 
@@ -3982,6 +4338,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-10T13
 
 ## Global Patterns
 
+- [Week → composition work feed](pages/concepts/week-composition-work-feed.md) — Proposed design: a single flowchart with two linked panels. The **left panel** is a week's work at user-story granularity — dated stories (M… (2026-12-15)
+- [Work-to-project growth graph (pele.run model, proposed)](pages/concepts/work-to-project-growth-graph-pele-run-model-proposed.md) — Brainstormed model for mapping how a project grew from work. Node kinds: Project (boundary), Surface (stadium, user-facing area), Core Featu… (2026-12-15)
 - [session-store.ts — shared session reader](pages/concepts/session-store-ts-shared-session-reader.md) — Planned small module wrapping \`SessionManager.list(projectPath)\` returning \`SessionInfo[]\` (id, name, timestamps, messageCount, firstMessage… (2026-12-10)
 - [Gestalt Gauntlet Loop](pages/concepts/gestalt-gauntlet-loop.md) — A scoring loop where N surfaces (16 in the first run: home both modes, inbox, 3 backlog tabs, work item, projects, 7 settings tabs, runs) ge… (2026-12-08)
 - [Grill this idea flow](pages/concepts/grill-this-idea-flow.md) — On the Ideate tab, a rough idea can be 'grilled' — pi asks the questions whose answers change the work. Short answers plus the idea are move… (2026-12-08)
@@ -4028,10 +4386,18 @@ splits into three top-level pieces:
   lucide tent mark; 14 tools incl. \`resume_run\`/\`stop_run\`/
   \`run_status\`/\`run_logs\`/\`add_steering\`/\`serve_project\`/\`stop_project_server\`), steering notes
   apply at the next run (zeroshot takes no stdin); direct arms a pi coding agent in the project
-  folder (access knob: full/files/off); a per-project dev-server chip starts/stops the project's
+  folder (access knob: full/files/off) whose sessions live in **pi's native per-cwd session
+  store**, deliberately shared with terminal pi clients (one-time boot migration from
+  \`~/.monster.work/direct-sessions\`; the app labels each session app/handoff/terminal), and the
+  workbench chat answers **pi's native slash commands** (\`/new /resume /fork /rename /model
+  /compact /thinking /help\`; unknown \`/word\`s fall through with the project's \`.pi\` prompt
+  templates expanding, and a one-writer heartbeat warns when a terminal wrote the file);
+  a per-project dev-server chip starts/stops the project's
   dev command (servers run until explicitly stopped). The \`/projects\` registry gates intake
   (register-before-work) and its New-project **Browse…** opens the native Windows folder dialog
-  via a compiled \`FolderPicker.exe\`. Execution ships one bundled zeroshot
+  via a compiled \`FolderPicker.exe\`; unregistering a project **flags the row, never deletes**
+  (\`unregisteredAt\`, v11 — re-registering the folder re-arms the same id and the whole history
+  returns), and the Unregister button speaks through the app's own confirm dialog. Execution ships one bundled zeroshot
   cluster config per work type
   (\`app/src/lib/server/profiles/{bugfix,feature,chore}.json\`) so classifier choices actually run;
   \`app/scripts/install-launcher.mjs\` + \`launch.mjs\` register the \`monster://\` protocol so the
@@ -4065,6 +4431,18 @@ rules/railway-app-service-serves-static-spa-only).
 The workspace is driven by the **pi** coding agent harness (\`.pi/todos/\` is
 its per-project session state). \`.wiki_ignore\` excludes wiki internals and
 conventional build/cache dirs from staleness detection.
+`,
+  "pages/artifacts/adr-0001-composition-is-a-flat-typed-graph.md": `---
+type: Artifact
+title: "ADR 0001: composition is a flat typed graph"
+description: First architecture decision record at \`docs/adr/0001-composition-is-a-flat-typed-graph.md\`, capturing the graph-not-tree data model decision.
+tags: [docs, adr]
+timestamp: "2026-12-15T09:47:18.716Z"
+---
+
+# ADR 0001: composition is a flat typed graph
+
+First architecture decision record at \`docs/adr/0001-composition-is-a-flat-typed-graph.md\`, capturing the graph-not-tree data model decision.
 `,
   "pages/artifacts/annotate-plugin-ainotate-wrapper.md": `---
 type: Artifact
@@ -4125,6 +4503,18 @@ timestamp: "2026-12-10T11:17:14.541Z"
 # ConfirmDialog
 
 Reusable dialog shell extracted from the modal patterns used by RegisterProjectModal and the reopen modal. Replaces the native \`confirm()\` for destructive actions like project unlink; project-unlink confirmation now runs through it.
+`,
+  "pages/artifacts/context-md.md": `---
+type: Artifact
+title: CONTEXT.md
+description: Project glossary file started at repo root as \`CONTEXT.md\`; intended to hold shared terminology for the composition model.
+tags: [docs]
+timestamp: "2026-12-15T09:47:18.645Z"
+---
+
+# CONTEXT.md
+
+Project glossary file started at repo root as \`CONTEXT.md\`; intended to hold shared terminology for the composition model.
 `,
   "pages/artifacts/cross-platform-os-folder-picker.md": `---
 type: Artifact
@@ -4242,7 +4632,10 @@ _Documents, diagrams, and deliverables will be listed here._
 - [ship-monster-work skill](./ship-monster-work-skill.md) - New project skill at \`.pi/skills/ship-monster-work/SKILL.md\` (~86 lines), authored per the \`write-a-skill\` template and review checklist.
 - [Settings Changelog tab](./settings-changelog-tab.md) - Settings page gained an eighth tab (\`?tab=changelog\`) rendering every shipped version (0.1.0 → current) with Added/Changed/Fixed notes, Major/Minor/Patch badges
 - [ConfirmDialog](./confirmdialog.md) - Reusable dialog shell extracted from the modal patterns used by RegisterProjectModal and the reopen modal. Replaces the native \`confirm()\` for destructive actio
-- [Spec: shared pi session store + native slash commands in direct mode](./spec-shared-pi-session-store-native-slash-commands-in-direct.md) - \`docs/specs/2026-12-10-shared-pi-session-store.md\` covers two parts. **Part 1:** \`createDirectSession\` stops passing a custom dir so sessions land in pi's nativ
+- [Spec: shared pi session store + native slash commands in direct mode](./spec-shared-pi-session-store-native-slash-commands.md) - \`docs/specs/2026-12-10-shared-pi-session-store.md\` covers two parts. **Part 1:** \`createDirectSession\` stops passing a custom dir so sessions land in pi's nativ
+- [v0.6.2 release](./v0-6-2-release.md) - Shipped to both doors (local 47190 and Railway). Gate: 675/675 tests, build done. Commit \`6f85cc2\` on main. Deployed bundle content-verified for the new feature
+- [CONTEXT.md](./context-md.md) - Project glossary file started at repo root as \`CONTEXT.md\`; intended to hold shared terminology for the composition model.
+- [ADR 0001: composition is a flat typed graph](./adr-0001-composition-is-a-flat-typed-graph.md) - First architecture decision record at \`docs/adr/0001-composition-is-a-flat-typed-graph.md\`, capturing the graph-not-tree data model decision.
 `,
   "pages/artifacts/llm-devex-bar-spec.md": `---
 type: Artifact
@@ -4382,7 +4775,7 @@ Pure module composing the filing form's structured fields — **Goal / Requireme
 
 Demo backlog items are authored in the same shape, and an empty title falls back to the goal's first words. Unit-tested in isolation from the UI.
 `,
-  "pages/artifacts/spec-shared-pi-session-store-native-slash-commands-in-direct.md": `---
+  "pages/artifacts/spec-shared-pi-session-store-native-slash-commands.md": `---
 type: Artifact
 title: "Spec: shared pi session store + native slash commands in direct mode"
 description: "\`docs/specs/2026-12-10-shared-pi-session-store.md\` covers two parts. **Part 1:** \`createDirectSession\` stops passing a custom dir so sessions land in pi's nativ"
@@ -4405,6 +4798,18 @@ timestamp: "2026-12-08T15:38:50.930Z"
 # The Gestalt Hydra document
 
 Reference design document at \`C:\\Users\\PTW\\Desktop\\The Gestalt Hydra — nine perception laws, 72 interface patterns.html\` containing nine perception laws and 72 interface patterns. It is the canonical source for gauntlet audit gates and fidelity scoring.
+`,
+  "pages/artifacts/v0-6-2-release.md": `---
+type: Artifact
+title: v0.6.2 release
+description: "Shipped to both doors (local 47190 and Railway). Gate: 675/675 tests, build done. Commit \`6f85cc2\` on main. Deployed bundle content-verified for the new feature"
+tags: [release]
+timestamp: "2026-12-10T13:28:03.677Z"
+---
+
+# v0.6.2 release
+
+Shipped to both doors (local 47190 and Railway). Gate: 675/675 tests, build done. Commit \`6f85cc2\` on main. Deployed bundle content-verified for the new features (shared pi session store, pi native slash commands, doubled-origin).
 `,
   "pages/concepts/agent-ecosystem-map.md": `---
 type: Concept
@@ -4470,6 +4875,8 @@ _Abstract ideas and definitions will be listed here._
 - [Grill this idea flow](./grill-this-idea-flow.md) - On the Ideate tab, a rough idea can be 'grilled' — pi asks the questions whose answers change the work. Short answers plus the idea are moved into the New tab a
 - [Gestalt Gauntlet Loop](./gestalt-gauntlet-loop.md) - A scoring loop where N surfaces (16 in the first run: home both modes, inbox, 3 backlog tabs, work item, projects, 7 settings tabs, runs) get full-page screensh
 - [session-store.ts — shared session reader](./session-store-ts-shared-session-reader.md) - Planned small module wrapping \`SessionManager.list(projectPath)\` returning \`SessionInfo[]\` (id, name, timestamps, messageCount, firstMessage). App-created sessi
+- [Work-to-project growth graph (pele.run model, proposed)](./work-to-project-growth-graph-pele-run-model-proposed.md) - Brainstormed model for mapping how a project grew from work. Node kinds: Project (boundary), Surface (stadium, user-facing area), Core Feature (capability spann
+- [Week → composition work feed](./week-composition-work-feed.md) - Proposed design: a single flowchart with two linked panels. The **left panel** is a week's work at user-story granularity — dated stories (Mon → Sun) each with 
 `,
   "pages/concepts/registry-read-scope-hides-never-deletes.md": `---
 type: Concept
@@ -4483,7 +4890,7 @@ timestamp: "2026-12-05T13:13:05.715Z"
 
 The project registry is the read-scope for ALL mailbox data: every read path (inbox tabs, counts, feed, rail board, Chief's tools, project select) only surfaces items with no target or a registered target, funneled through the \`readItems\` choke point.
 
-Disconnecting a project hides its items but never deletes them; re-registering restores everything. Disconnect only refuses while a run is actively executing on that folder (previously it always refused). The processor never auto-runs disconnected items and manual runs refuse them too.
+Disconnecting a project **flags the row** (\`projects.unregisteredAt\`, schema v11) — it hides its items but deletes nothing, not even the registry row; re-registering re-arms the same row and everything comes back. Every read path filters on \`unregisteredAt IS NULL\`: the \`registeredScopeSQL\` choke point, \`listProjects\`, the inbox project list, work-type item counts and direct-session lists. Disconnect only refuses while a run is actively executing on that folder (previously it always refused). The processor never auto-runs disconnected items and manual runs refuse them too.
 `,
   "pages/concepts/session-store-ts-shared-session-reader.md": `---
 type: Concept
@@ -4510,6 +4917,37 @@ timestamp: "2026-12-04T10:33:33.941Z"
 The conductor app's UX bar is defined as five concrete dev jobs derived from the codebase's own surface (five surfaces, light + dark, plus the hosted SPA's unpaired state for J5). Every audit round scores against these jobs plus the nine Gestalt laws (18 scored pairs).
 
 Jobs include triaging a 'needs your pick' gating decision (J3) and pairing the hosted SPA (J5).
+`,
+  "pages/concepts/week-composition-work-feed.md": `---
+type: Concept
+title: Week → composition work feed
+description: "Proposed design: a single flowchart with two linked panels. The **left panel** is a week's work at user-story granularity — dated stories (Mon → Sun) each with "
+timestamp: "2026-12-15T10:07:46.075Z"
+---
+
+# Week → composition work feed
+
+Proposed design: a single flowchart with two linked panels. The **left panel** is a week's work at user-story granularity — dated stories (Mon → Sun) each with a state chip (\`done\` / \`to do\`). The **right panel** is the project's composition — Surfaces, Core Features, Entities with structural links (\`spans\`, \`builds on\`, \`exposes\`) plus ghost nodes for pending work.
+
+Connectors run story → composition node with growth verbs (\`added\`, \`extended\`, \`changed\`), plus a dotted secondary "touched" edge. Interaction: selecting a story highlights its connectors/nodes and dims the rest; clicking a node does a reverse lookup of every story in the week (or history) that contributed to it. The right panel stays the standing map (delivered / active / to do / untouched / proposed) with the week's contribution lines layered on top.
+
+Modeling note: no new entity is needed — a user story *is* the work item (title, state, date, release), the attachment picks the composition node, and a contribution is an applied composition delta. Open questions from the turn: story prose vs. title-only granularity, day-header grouping vs. flat dated list, keeping the three growth verbs vs. a single "contributed" edge, and whether to save the \`.mmd\` sources under \`docs/design/\`.
+`,
+  "pages/concepts/work-to-project-growth-graph-pele-run-model-proposed.md": `---
+type: Concept
+title: Work-to-project growth graph (pele.run model, proposed)
+description: "Brainstormed model for mapping how a project grew from work. Node kinds: Project (boundary), Surface (stadium, user-facing area), Core Feature (capability spann"
+tags: [design, pele.run, draft]
+timestamp: "2026-12-15T09:57:51.443Z"
+---
+
+# Work-to-project growth graph (pele.run model, proposed)
+
+Brainstormed model for mapping how a project grew from work. Node kinds: Project (boundary), Surface (stadium, user-facing area), Core Feature (capability spanning surfaces), Entity (model/store/domain concept), Work item (dashed box, filed against exactly one node, Project as fallback for structural work). Edges: solid structure (\`Feature --spans--> Surface\`, \`Feature --builds on--> Entity\`, \`Surface --exposes--> Entity\`), dotted attachment, bold labelled growth (\`Work ==>|added/extended/changed · vX.Y.Z| Node\`).
+
+Two views: **Growth map** (current composition inside the project boundary; answers "what did this work change?") and **Growth by chapter** (same data grouped by release/era with born-in-chapter shading; answers "how did this project get here?"). Strict trees remain rejected per ADR-0001 because features cut across surfaces and entities are shared.
+
+Status: proposed, not yet adopted — pending user choice between keeping both views, dropping the chapter strip, or adding focus-mode as product spec.
 `,
   "pages/entities/app-monster-work.md": `---
 type: Entity
@@ -4576,24 +5014,44 @@ Client-safe command definitions live in \`types.ts\` and are the single source f
   "pages/entities/direct-managed-workbench-server-modules.md": `---
 type: Entity
 title: Direct | managed workbench — server modules
-description: The four modules behind the workbench (spec docs/specs/2026-12-08-direct-managed-work-sessions.md) — direct.ts (named pi sessions per project + project_events ledger), steering.ts (notes applied at the next run), devserver.ts (one dev server per project, pid in DB), access.ts (the direct-mode knob).
+description: The six modules behind the workbench — direct.ts (named pi sessions per project + project_events ledger), direct-commands.ts (pi's /command table), session-store.ts (read side of the shared pi store), steering.ts (notes applied at the next run), devserver.ts (one dev server per project, pid in DB), access.ts (the direct-mode knob).
 tags: [workbench, direct-sessions, steering, devserver, access]
-timestamp: "2026-12-08T12:44:14.392Z"
+timestamp: "2026-12-10T14:40:00.000Z"
 ---
 
 # Direct | managed workbench — server modules
 
 The direct | managed workbench (decisions: [[direct-managed-work-session-modes]],
-[[dev-servers-run-until-explicitly-stopped]]) added four server modules, spec
-\`docs/specs/2026-12-08-direct-managed-work-sessions.md\`:
+[[dev-servers-run-until-explicitly-stopped]]) grew to **six** server modules (originally four,
+spec \`docs/specs/2026-12-08-direct-managed-work-sessions.md\`; the shared-store spec
+\`docs/specs/2026-12-10-shared-pi-session-store.md\` added the last two):
 
 - **\`app/src/lib/server/direct.ts\`** — named pi coding-agent sessions per project
   (\`direct_sessions\` table, session key, armedAt). Same three-part split as home.ts with three
-  differences: fan-out is per session key; **every turn and tool call lands in \`project_events\`**
-  (kinds: turn | tool | server | session, the person's answer to "should direct activity be in
-  the ledger" was yes); a LIVE session's transcript comes from pi itself, a cold one replays
-  recorded turn rows (marked partial). Arm is explicit (create = armed); sessions dispose on
-  server shutdown (\`disposeDirectSessions\`, hooks).
+  differences: fan-out is per session key; **every turn, tool call and command lands in
+  \`project_events\`** (kinds: turn | tool | server | session | command, the person's answer to
+  "should direct activity be in the ledger" was yes); a LIVE session's transcript comes from pi
+  itself, and a COLD one replays the session FILE via \`readSessionTranscript\` (full fidelity —
+  the same turns \`/resume\` shows); a row without a session file (brand-new or \`/new\`'ed) replays
+  ledger turns **cut at the last \`session\`-kind boundary marker** so a fresh conversation starts
+  instantly empty. Arm is explicit (create = armed); sessions dispose on server shutdown
+  (\`disposeDirectSessions\`, hooks). Extra duties since the shared-store decision:
+  \`migrateDirectSessionFiles\` (one-time boot migration, copy-not-move via \`forkFrom\`), the
+  **one-writer heartbeat** (\`lastKnownWrite\` mtimes — an external write from a pi terminal inside
+  the recent window publishes "reopened — the session file changed on disk" instead of silently
+  branching), \`deleteDirectSessionRow\` removes the transcript file with the row, and the \`/\`
+  dispatch: a leading slash is routed to the command table BEFORE the auth gate (control ops work
+  even when pi has no credentials); an unknown \`/word\` falls through to a normal turn with
+  prompt-template expansion on.
+- **\`app/src/lib/server/direct-commands.ts\`** — pi's native slash commands, mapped onto the SDK
+  (\`/new /resume /fork /rename /model /compact /thinking /help\`); each entry calls the SDK call
+  pi's TUI would. pi has first claim on a \`/name\` only when this table knows it.
+  [[direct-command-defs-command-registry]] holds the client-safe defs in \`types.ts\`.
+- **\`app/src/lib/server/session-store.ts\`** — the READ side of pi's native per-cwd store:
+  \`readSessionTranscript\` (the file IS the transcript), \`listProjectSessions\` (the exact listing
+  a terminal \`/resume\` shows) and \`listForApp\` (sessions labeled app / handoff / terminal, joined
+  with \`direct_sessions\` + \`work_items.handoffSessionFile\`). Read-only by design — the store can
+  never be corrupted from here; writing stays in pi.ts/direct.ts.
 - **\`app/src/lib/server/steering.ts\`** — a note captured while a run is live (or after a
   failure) that the NEXT run's input carries under \`STEERING_SECTION_TITLE\`
   ("## Steering notes (from the person…)"). The honesty rule: a message NEVER reaches a running
@@ -4711,10 +5169,10 @@ Installed via \`uv tool install "ainotate[all]" --force --with "...\\bin\\monste
   "pages/entities/pi-in-process-runtime-src-lib-server-pi-ts.md": `---
 type: Entity
 title: pi in-process runtime (src/lib/server/pi.ts)
-description: "Jantje pattern: createAgentSession, app-owned agentDir at ~/.monster.work/pi-agent, ModelRuntime via files not env vars, sessions per work item with idle disposal, subscribe-before-prompt bridged to SSE. Also builds the workbench's direct sessions (tools allowlist, project cwd)."
+description: "Jantje pattern: createAgentSession, app-owned agentDir at ~/.monster.work/pi-agent, ModelRuntime via files not env vars, sessions per work item with idle disposal, subscribe-before-prompt bridged to SSE. Also builds the workbench's direct sessions (native per-cwd store, tools allowlist, project cwd, prompt templates) and the done-gate hand-off fork."
 tags: [pi, runtime, sse, direct-sessions]
 resource: app/src/lib/server/pi.ts
-timestamp: "2026-12-08T12:44:14.392Z"
+timestamp: "2026-12-11T10:53:25.252Z"
 ---
 
 # pi in-process runtime (src/lib/server/pi.ts)
@@ -4725,14 +5183,39 @@ Follows the Jantje pattern doc: \`createAgentSession\`, app-owned \`agentDir\` a
 
 - **\`tools\` allowlist** — \`buildSession\` takes an explicit \`tools: string[]\` that wins over
   \`noTools\` (the SDK applies it directly); [[sdk-tools-allowlist-controls-file-access]].
-- **Direct sessions** — \`createDirectSession(projectPath, access)\`: a coding agent IN the
-  project folder (cwd = the project), builtins named by \`DIRECT_TOOLS\` (\`full\` = read/edit/
-  write/bash, \`files\` = bash stripped) per the direct-mode access knob in \`access.ts\`, persona from \`directPrompt(projectPath)\` — "not the manager: never file work items or start runs".
+- **Direct sessions** — \`createDirectSession(projectPath, sessionFile, access)\`: a coding agent
+  IN the project folder (cwd = the project), builtins named by \`DIRECT_TOOLS\` (\`full\` = read/edit/
+  write/bash, \`files\` = bash stripped) per the direct-mode access knob in \`access.ts\`, persona from \`directPrompt(projectPath)\` — "not the manager: never file work items or start runs". Since the
+  2026-12-10 shared-store decision ([[share-pi-native-session-store]]) it passes **no custom
+  session dir** — sessions land in pi's native per-cwd store, deliberately shared with terminal
+  clients (this narrows ADR-0020's isolation; auth/models stay app-owned under \`pi-agent/\`) —
+  and builds with \`promptTemplates: true\`, so the project's own \`.pi\` prompt templates answer to
+  \`/name\` in direct mode (every other session type keeps \`noPromptTemplates\`).
 - **The manager's prompt** — \`homePrompt()\` now names **fourteen** tools: the original seven
   (\`ledger_summary\`, \`list_items\`, \`list_projects\`, \`get_item\`, \`file_work\`, \`set_delivery\`,
   \`run_item\`) plus the workbench steering/serving set (\`resume_run\`, \`stop_run\`, \`run_status\`,
   \`run_logs\`, \`add_steering\`, \`serve_project\`, \`stop_project_server\`) — see
   [[direct-managed-work-session-modes]].
+- **The done-gate hand-off** (2026-12-10, schema v10) — \`itemSessionFile(publicId)\` finds the
+  newest \`.jsonl\` under \`pi-sessions/<publicId>/\` (null when the item was never chatted with) and
+  \`forkItemSessionToProject(publicId, title, projectPath)\` forks that conversation into the
+  project's native store via \`SessionManager.forkFrom\`, named for the terminal picker. A fork,
+  not a move: the item's own file stays the app's source of truth. Used by
+  [[handoff-fork-on-done]].
+
+## The shared-store additions (2026-12-10)
+
+- **Native per-cwd session store** — \`createDirectSession\` no longer passes a custom
+  \`sessionDir\`: \`SessionManager.create(projectPath)\` / \`open(sessionFile)\` write and read
+  pi's own store (\`~/.pi/agent/sessions/--<encoded project>--\`), deliberately shared with
+  terminal clients ([[share-pi-s-native-session-store-between-monster]]).
+  \`session-store.ts\` is the app's read side (list + source labels); writing stays here.
+- **Prompt templates on in direct mode** — \`buildSession\` takes \`promptTemplates?: boolean\`;
+  direct sessions pass \`true\` so the project's own \`.pi\` templates answer unknown \`/word\`s.
+- **Hand-off fork** — \`itemSessionFile(publicId)\` finds the item chat's newest session file;
+  \`forkItemSessionToProject(...)\` forks it into the project's store, named
+  \`monster.work — <title>\`, never throwing (an approval must not fail on a gift). Wired via
+  \`setSessionHandoffWriter\` in hooks.server.ts — workitems.ts never imports the pi runtime.
 `,
   "pages/entities/railfold-accordion-sidebar-rail.md": `---
 type: Entity
@@ -4776,10 +5259,10 @@ Exposed via \`GET/PUT /api/settings/concurrency\` and a "Runs at once" row in Se
   "pages/entities/runs-ledger.md": `---
 type: Entity
 title: /runs ledger
-description: "Cross-item run overview at \`/runs\`, a generalization of the existing \`recentRuns\` join pattern. Covered by an E2E that seeds a run with a timestamped name (unique per run to avoid residue from failed runs) and asserts chips and rows.",
+description: "Cross-item run overview at \`/runs\` — since 0.6.0 every row is ONE line: failure evidence, full reasons, worker logs and the receipt artifact live in a collapsed accordion drawer per run (chevron on the run number), linked to the raw \`/session/<publicId>\` transcript. Covered by an E2E that seeds a run with a timestamped name (unique per run to avoid residue from failed runs) and asserts chips and rows.",
 tags: [routes, runs, e2e]
 resource: app/src/routes/runs/+page.svelte
-timestamp: "2026-12-08T10:38:34.942Z"
+timestamp: "2026-12-10T14:40:00.000Z"
 ---
 
 # /runs ledger
@@ -4787,6 +5270,10 @@ timestamp: "2026-12-08T10:38:34.942Z"
 Cross-item run overview at \`/runs\`, a generalization of the existing \`recentRuns\` join pattern. Covered by an E2E that seeds a run with a timestamped name (unique per run to avoid residue from failed runs) and asserts chips and rows.
 
 2026-12-06 audit refinements (resource re-verified): the work-type column header reads **Type** (the rejected 'archetype' name is gone), a finished run is **passed** in both the row chips and the filter chips — one word per verdict — and the Reason cell shows a humanized line (first line of the receipt error, leading \`Error: \` stripped, capped ~90 chars) with the raw string kept in the \`title\` attribute and on the item's page (progressive disclosure).
+
+0.6.0 tidying (2026-12-10): every row stays one line, always — the drawer (an accordion opened by the chevron on the run number) holds the failure evidence in full, the plain reason, the worker-log tail, the zsresult receipt artifact (served read-only from zeroshot's own records) and the **Raw session** link to \`/session/<publicId>?run=<id>\`, the run's messages from zeroshot's message ledger rendered as a chat window. The status filter pills (\`.run-chip\`) keep their shape — a filter is a chip, not a tab ([[chips-are-filters-tabs-are-navigation]]).
+
+0.6.0 tidied ledger (2026-12-10, resource re-verified): every row is **one line, always** — failure evidence, the full reason, the worker-log tail (\`GET /api/runs/<id>/logs?tail=N\`, lazily fetched) and the zsresult receipt artifact moved into a **collapsed accordion drawer per run** (chevron on the run number). The drawer links the run's raw session transcript at \`/session/<publicId>\` (see [[raw-session-page-session-publicid]]), which renders the run's messages from zeroshot's own ledger as a chat window — worker text and tool calls in order, stream noise skipped.
 `,
   "pages/entities/tinykv-demo-project-project-id-5.md": `---
 type: Entity
@@ -4830,7 +5317,7 @@ title: /work-types pages
 description: \`/work-types\` lists all work types; \`/work-types/<slug>\` controls per-type delivery default, auto-run, auto-confirm, timeout minutes (5–120), and cluster-config override. Backed by a se
 tags: [routes, work-types]
 resource: app/src/lib/server/work-types.ts
-timestamp: "2026-12-06T09:08:54.323Z"
+timestamp: "2026-12-14T13:21:45.078Z"
 ---
 
 # /work-types pages
@@ -5014,8 +5501,13 @@ Knowledge graph: concepts, entities, and artifacts that make up this project.
 - [Raw session page (/session/<publicId>)](./entities/raw-session-page-session-publicid.md) — \`/session/<publicId>\` renders the raw transcript as a chat window directly from zeroshot's message ledger: worker text + tool calls in order, stream noise skipp
 - [ConfirmDialog](./artifacts/confirmdialog.md) — Reusable dialog shell extracted from the modal patterns used by RegisterProjectModal and the reopen modal. Replaces the native \`confirm()\` for destructive actio
 - [session-store.ts — shared session reader](./concepts/session-store-ts-shared-session-reader.md) — Planned small module wrapping \`SessionManager.list(projectPath)\` returning \`SessionInfo[]\` (id, name, timestamps, messageCount, firstMessage). App-created sessi
-- [Spec: shared pi session store + native slash commands in direct mode](./artifacts/spec-shared-pi-session-store-native-slash-commands-in-direct.md) — \`docs/specs/2026-12-10-shared-pi-session-store.md\` covers two parts. **Part 1:** \`createDirectSession\` stops passing a custom dir so sessions land in pi's nativ
+- [Spec: shared pi session store + native slash commands in direct mode](./artifacts/spec-shared-pi-session-store-native-slash-commands.md) — \`docs/specs/2026-12-10-shared-pi-session-store.md\` covers two parts. **Part 1:** \`createDirectSession\` stops passing a custom dir so sessions land in pi's nativ
 - [DIRECT_COMMAND_DEFS command registry](./entities/direct-command-defs-command-registry.md) — Client-safe command definitions live in \`types.ts\` and are the single source for both the \`/\` command palette in the DirectWorkbench composer and the server-sid
+- [v0.6.2 release](./artifacts/v0-6-2-release.md) — Shipped to both doors (local 47190 and Railway). Gate: 675/675 tests, build done. Commit \`6f85cc2\` on main. Deployed bundle content-verified for the new feature
+- [CONTEXT.md](./artifacts/context-md.md) — Project glossary file started at repo root as \`CONTEXT.md\`; intended to hold shared terminology for the composition model.
+- [ADR 0001: composition is a flat typed graph](./artifacts/adr-0001-composition-is-a-flat-typed-graph.md) — First architecture decision record at \`docs/adr/0001-composition-is-a-flat-typed-graph.md\`, capturing the graph-not-tree data model decision.
+- [Work-to-project growth graph (pele.run model, proposed)](./concepts/work-to-project-growth-graph-pele-run-model-proposed.md) — Brainstormed model for mapping how a project grew from work. Node kinds: Project (boundary), Surface (stadium, user-facing area), Core Feature (capability spann
+- [Week → composition work feed](./concepts/week-composition-work-feed.md) — Proposed design: a single flowchart with two linked panels. The **left panel** is a week's work at user-story granularity — dated stories (Mon → Sun) each with 
 `,
   "pages/TEMPLATES.md": `---
 type: Concept
@@ -5165,6 +5657,7 @@ User sets gauntlet-loop completion bars explicitly (this redesign: done only at 
 - [Specs for handoff must be explicit enough for a weaker model](./specs-for-handoff-explicit-enough.md) - The user sometimes asks for a spec only, with no code changes, written so a less capable LLM can carry it out. Such a spec should include:
 - [LLM referred to as "Chief"](./llm-referred-to-as-chief.md) - All user-facing chat naming for the LLM should read "Chief" — role pills, busy states, aria labels, footers. Role pill for the user is "YOU".
 - [User wants the exact native OS folder dialog, matching data.monster](./user-wants-exact-native-os-folder-dialog.md) - The user strongly rejects look-alike or custom pickers (an in-app browser, a PowerShell dialog with custom text). They want exactly the same Windows dialog data
+- [Persistent-context multipanel UX](./persistent-context-multipanel-ux.md) - User wants drill-down UIs that never lose the whole: persistent left sidebar of project cards (stats/status/activity) feeding filters, a permanent whole-of-work
 `,
   "preferences/llm-referred-to-as-chief.md": `---
 type: Preference
@@ -5189,6 +5682,18 @@ timestamp: "2026-12-08T10:35:54.086Z"
 # No local frontend; web UI served via app.monster.work
 
 User explicitly does not want any frontend running on the local machine. When the app isn't running locally, app.monster.work should offer a start button in the view, install instructions, and an install wizard instead of spawning a local UI (e.g. nothing served on 127.0.0.1:5190).
+`,
+  "preferences/persistent-context-multipanel-ux.md": `---
+type: Preference
+title: Persistent-context multipanel UX
+description: "User wants drill-down UIs that never lose the whole: persistent left sidebar of project cards (stats/status/activity) feeding filters, a permanent whole-of-work"
+tags: [layout, ux]
+timestamp: "2026-12-15T10:03:41.259Z"
+---
+
+# Persistent-context multipanel UX
+
+User wants drill-down UIs that never lose the whole: persistent left sidebar of project cards (stats/status/activity) feeding filters, a permanent whole-of-work graph in the middle, panels for drill-down, drawers for deeper levels — with drill-down items keeping visible edges back to the graph.
 `,
   "preferences/rename-site-cta-to-launch-the-app.md": `---
 type: Preference
@@ -5308,6 +5813,18 @@ timestamp: "2026-12-04T15:09:46.887Z"
 
 Vitest's 5s default is too tight for tests that spawn real processes. \`probeVersion\` was flaky because it did four real spawns; giving it a 20s budget (assertions unchanged) fixed it. Apply when a unit test touches child_process/spawn — raise the timeout rather than mocking, if the spawn is the behaviour under test.
 `,
+  "rules/chief-authored-graph-human-confirmed-deltas.md": `---
+type: Rule
+title: Chief-authored graph, human-confirmed deltas
+description: Keep the composition current via the Chief proposing deltas at moments it is already active (registration, grill, post-run), with the user confirming in one cli
+tags: [design, authorship]
+timestamp: "2026-12-15T09:47:18.592Z"
+---
+
+# Chief-authored graph, human-confirmed deltas
+
+Keep the composition current via the Chief proposing deltas at moments it is already active (registration, grill, post-run), with the user confirming in one click; manual editing only for corrections. Rationale: full parsing (C) cannot capture intent, manual-only (A) won't stay current, and user reported oversight effort as the core pain.
+`,
   "rules/chips-are-filters-tabs-are-navigation.md": `---
 type: Rule
 title: Chips are filters, tabs are navigation
@@ -5405,7 +5922,7 @@ Stacked \`.ui-field\` labels can sit flush against the input above and buttons c
 
 Rule: when a new container adds a gap of its own, add it to the reset list — never space fields with per-element margins.
 `,
-  "rules/file-pills-use-mono-font-and-lucide-icons-not-emoji.md": `---
+  "rules/file-pills-use-mono-font-and-lucide-icons.md": `---
 type: Rule
 title: File pills use mono font and lucide icons, not emoji
 description: In PreviewStrip file pills, filenames render with \`var(--font-mono)\` (a filename reads as code) and icons come from the inline lucide convention in \`ui/Icon.sve
@@ -5491,7 +6008,7 @@ Steering during a live managed run must always say "applies at the next run" —
 - [Kill only the exact PID during e2e restarts](./kill-only-the-exact-pid-during-e2e-restarts.md) - When restarting the dev/e2e server, kill only this run's exact PID (house rule) rather than pkill by name — avoids nuking unrelated processes during iterative e
 - [App layout rules: shared page grid, content-sized intake, regrouped Rail](./app-layout-rules-shared-page-grid-content-sized.md) - All pages must sit on the shared page grid — the settings island was found centered ~310px off it and was re-anchored. The intake Spec textarea must be content-
 - [Honesty rules for steering and process kills](./honesty-rules-for-steering-and-process-kills.md) - Steering during a live managed run must always say "applies at the next run" — never "sent to the running agents". Only pids recorded in the database may ever b
-- [One shared Tabs recipe drives every surface](./one-shared-tabs-recipe-drives-every-surface.md) - The shared \`Tabs\` recipe is unified to the runs-ledger chip style (32px bordered pills, ink-active). Inbox tabs, Settings tabs, and Runs chips all consume the s
+- [One shared Tabs recipe drives every surface](./one-shared-tabs-recipe-drives-every-surface.md) - The shared \`Tabs\` recipe is the bits-ui/shadcn **segmented** pattern (2026-12-10): one muted container owns the background, the active tab lifts onto the page background with a soft shadow. Inbox tabs, Settings tabs, and the New-item tab bar all consume the s
 - [Design-consistency rule: reuse patterns across pages, not per-page styles](./design-consistency-reuse-patterns-across-pages.md) - Repeated user directive: the same patterns, components, spacing rhythm (24px header rhythm), tabs, and elements must appear on every page and surface. When chan
 - [Gauntlet fidelity bar: ≥90% per surface, no zero-score law](./gauntlet-fidelity-bar-90-no-zero-score-law.md) - When running the Gestalt gauntlet on GUI redesigns, the completion criterion is every captured surface at or above 90% fidelity and no single law scoring zero.
 - [All icons must use official Lucide data](./all-icons-must-use-official-lucide-data.md) - As of the 2025 icon sweep (commit 22146fc), every icon in monster.work is exact official Lucide path data — inline SVGs were replaced against lucide-static 0.54
@@ -5508,7 +6025,11 @@ Steering during a live managed run must always say "applies at the next run" —
 - [Avoid time-sensitive claims in skills](./avoid-time-sensitive-claims-in-skills.md) - When writing skills, reference *files/contracts* to check for (e.g. \`updates.ts\`, \`/api/update/*\`) instead of stating current status ("the updater is WIP") so t
 - [Chips are filters, tabs are navigation](./chips-are-filters-tabs-are-navigation.md) - When restyling tab bars, keep \`.run-chip\` status pills (e.g. runs ledger \`all / running / …\`) in their pill shape — a status filter is a chip, not a tab. Only t
 - [One-writer rule for shared session JSONL files](./one-writer-rule-for-shared-session-jsonl-files.md) - Session files are append-only JSONL trees; a terminal and an in-process app session appending to the same file concurrently will branch/garble each other. Appli
-- [File pills use mono font and lucide icons, not emoji](./file-pills-use-mono-font-and-lucide-icons-not-emoji.md) - In PreviewStrip file pills, filenames render with \`var(--font-mono)\` (a filename reads as code) and icons come from the inline lucide convention in \`ui/Icon.sve
+- [File pills use mono font and lucide icons, not emoji](./file-pills-use-mono-font-and-lucide-icons.md) - In PreviewStrip file pills, filenames render with \`var(--font-mono)\` (a filename reads as code) and icons come from the inline lucide convention in \`ui/Icon.sve
+- [Restart the local server before live browser verification](./restart-the-local-server-before-live-browser.md) - Applies to any release with server-side changes: when testing in the browser, first confirm the local server on 47190 is running the new build (restart it after
+- [Run clean end-to-end tests when DOM state looks polluted](./run-clean-end-to-end-tests-when-dom-state-looks.md) - When a live browser test shows inexplicable UI state (e.g., a grep for the app source hits unrelated code like pi's TUI), don't debug the polluted page — run a
+- [Chief-authored graph, human-confirmed deltas](./chief-authored-graph-human-confirmed-deltas.md) - Keep the composition current via the Chief proposing deltas at moments it is already active (registration, grill, post-run), with the user confirming in one cli
+- [Node standing precedence: active > to do > delivered > untouched](./node-standing-precedence-active-to-do-delivered-untouched.md) - When collapsing the work attached to a composition node into a single standing state, use the precedence **active > to do > delivered > untouched**, with \`propo
 `,
   "rules/kill-only-the-exact-pid-during-e2e-restarts.md": `---
 type: Rule
@@ -5636,17 +6157,37 @@ timestamp: "2026-12-04T13:19:29.905Z"
 
 When running multiple adapter builds, always run the **node adapter build last**, then restart the local server by PID only, so the served \`app/build/\` matches the node adapter.
 `,
+  "rules/node-standing-precedence-active-to-do-delivered-untouched.md": `---
+type: Rule
+title: "Node standing precedence: active > to do > delivered > untouched"
+description: When collapsing the work attached to a composition node into a single standing state, use the precedence **active > to do > delivered > untouched**, with \`propo
+tags: [composition, standing, heuristic]
+timestamp: "2026-12-15T10:03:53.421Z"
+---
+
+# Node standing precedence: active > to do > delivered > untouched
+
+When collapsing the work attached to a composition node into a single standing state, use the precedence **active > to do > delivered > untouched**, with \`proposed\` reserved for ghost nodes created by a pending composition delta.
+
+Rationale: the single shade needs to answer "is anything moving right now", so running/queued work dominates open work, which dominates completed work, which dominates never-attached. The nuance is not lost because node labels carry the per-state counts (e.g. partial delivery plus active work still reads as \`active\` but shows the done count alongside). Applies anywhere node standing is derived or rendered — map shading, rollups, filters.
+`,
   "rules/one-shared-tabs-recipe-drives-every-surface.md": `---
 type: Rule
 title: One shared Tabs recipe drives every surface
-description: The shared \`Tabs\` recipe is unified to the runs-ledger chip style (32px bordered pills, ink-active). Inbox tabs, Settings tabs, and Runs chips all consume the s
+description: The shared \`Tabs\` recipe is the bits-ui/shadcn **segmented** pattern (2026-12-10): one muted container owns the background, the active tab lifts onto the page background with a soft shadow. Inbox tabs, Settings tabs, and the New-item tab bar all consume the same component — never create a page-local tab strip; restyle the shared recipe instead so all surfaces stay identical.
 tags: [frontend, design, tabs]
-timestamp: "2026-12-08T14:42:28.139Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # One shared Tabs recipe drives every surface
 
-The shared \`Tabs\` recipe is unified to the runs-ledger chip style (32px bordered pills, ink-active). Inbox tabs, Settings tabs, and Runs chips all consume the same component — never create a page-local tab strip; restyle the shared recipe instead so all surfaces stay identical.
+The shared \`Tabs\` recipe is the **segmented** pattern (bits-ui/shadcn, 2026-12-10): one muted
+container owns the background, the active tab lifts onto the page background with a soft shadow
+(\`.ui-tab\` in \`app.css\` — 30px, transparent, \`background\`+\`box-shadow\` on \`.ui-tab-active\`).
+Inbox tabs, Settings tabs, and the New-item tab bar all consume the same component — never
+create a page-local tab strip; restyle the shared recipe instead so all surfaces stay identical.
+Status filters are NOT tabs — the runs ledger's \`.run-chip\` pills keep the old chip recipe
+([[chips-are-filters-tabs-are-navigation]]).
 `,
   "rules/one-update-toast-per-version-dismiss-remembered.md": `---
 type: Rule
@@ -5731,6 +6272,30 @@ In every \`location\` that has an \`add_header\`, re-declare all the security he
 Both \`app/nginx.conf\` and \`site/nginx.conf\` had this defect until 2026-12-03: \`curl -I https://monster.work/\` and \`https://app.monster.work/\` returned only \`Cache-Control: no-cache\`. Fixed in commit \`da3f3b4\` by repeating the three headers inside the \`\\.html$\`, \`/_app/\` and \`/fonts/\` locations; confirmed live afterwards. \`nginx -t\` cannot catch this — it is a semantics trap, not a syntax error — so the \`curl -I\` check on the deployed document is the gate.
 
 The same applies to any future nginx config in the monorepo (a \`return\`-only location such as \`/healthz\` is fine: it inherits).
+`,
+  "rules/restart-the-local-server-before-live-browser.md": `---
+type: Rule
+title: Restart the local server before live browser verification
+description: "Applies to any release with server-side changes: when testing in the browser, first confirm the local server on 47190 is running the new build (restart it after"
+tags: [testing, releases]
+timestamp: "2026-12-10T14:05:19.622Z"
+---
+
+# Restart the local server before live browser verification
+
+Applies to any release with server-side changes: when testing in the browser, first confirm the local server on 47190 is running the new build (restart it after building). Evidence: the 0.6.4 \`/new\` fix appeared broken in-browser until restart revealed the server was still on 0.6.2.
+`,
+  "rules/run-clean-end-to-end-tests-when-dom-state-looks.md": `---
+type: Rule
+title: Run clean end-to-end tests when DOM state looks polluted
+description: When a live browser test shows inexplicable UI state (e.g., a grep for the app source hits unrelated code like pi's TUI), don't debug the polluted page — run a 
+tags: [testing]
+timestamp: "2026-12-10T14:05:19.677Z"
+---
+
+# Run clean end-to-end tests when DOM state looks polluted
+
+When a live browser test shows inexplicable UI state (e.g., a grep for the app source hits unrelated code like pi's TUI), don't debug the polluted page — run a clean end-to-end test: fresh session row, one real message, then the action under test. Evidence: three test generations on one row made \`/new\` look broken after the server fix was already correct.
 `,
   "rules/set-badge-tr-on-annotate-step-marks.md": `---
 type: Rule
@@ -5875,6 +6440,7 @@ var WIKI_PAGES = [
   { path: "decisions/chief-sessions-and-project-registry.md", label: "Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)", group: "Decisions" },
   { path: "decisions/chief-s-archetype-stack-ported-onto-work-types.md", label: "Chief's archetype stack ported onto work types (versioned graphs + process chat + pele diagrams)", group: "Decisions" },
   { path: "decisions/compile-window-picker-into-a-standalone-exe.md", label: "Compile window picker into a standalone .exe", group: "Decisions" },
+  { path: "decisions/composition-standing-work-first-framing-of-project-compositi.md", label: "Composition standing: work-first framing of project composition", group: "Decisions" },
   { path: "decisions/index.md", label: "Decisions", group: "Decisions" },
   { path: "decisions/dev-servers-run-until-explicitly-stopped.md", label: "Dev servers run until explicitly stopped", group: "Decisions" },
   { path: "decisions/direct-managed-work-sessions.md", label: "Direct | managed work sessions: the main chat becomes a two-brain workbench", group: "Decisions" },
@@ -5884,6 +6450,7 @@ var WIKI_PAGES = [
   { path: "decisions/folder-picker-native-folderpicker-exe.md", label: "Folder picker uses a native compiled FolderPicker.exe, with PowerShell only as a last resort", group: "Decisions" },
   { path: "decisions/folder-picker-ifiledialog-fos-pickfolders.md", label: "Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog", group: "Decisions" },
   { path: "decisions/gauntlet-bar-blind-critic-judgment.md", label: "Gauntlet bar: named comparable harness, blind critic judgment", group: "Decisions" },
+  { path: "decisions/homepage-becomes-the-work-board-the-chief-moves-to-chief.md", label: "Homepage becomes the work board; the Chief moves to /chief", group: "Decisions" },
   { path: "decisions/idle-watchdog-settles-silent-runs.md", label: "Idle watchdog in the processor tick settles silent runs from their own evidence", group: "Decisions" },
   { path: "decisions/in-app-folder-browser-over-os-dialog.md", label: "In-app folder browser over OS dialog", group: "Decisions" },
   { path: "decisions/in-process-pi-embed-jantje-pattern.md", label: "In-process pi embed (Jantje pattern) for backend intelligence", group: "Decisions" },
@@ -5891,10 +6458,11 @@ var WIKI_PAGES = [
   { path: "decisions/monorepo-monster-work-site-app.md", label: "Monorepo hosts monster.work as the product home (site/ + app/)", group: "Decisions" },
   { path: "decisions/monster-work-app-core-zeroshot-execution.md", label: "monster.work app core: zeroshot execution + in-process pi runtime, fresh start", group: "Decisions" },
   { path: "decisions/monster-work-port-47190-no-local-ui.md", label: "monster.work moves to port 47190 and serves no local UI", group: "Decisions" },
+  { path: "decisions/oversight-ui-primary-screen-portfolio-first-with-drill-down.md", label: "Oversight UI primary screen: portfolio-first with drill-down", group: "Decisions" },
   { path: "decisions/pairing-gate-replaces-window-prompt.md", label: "Pairing gate replaces window.prompt — the hosted SPA renders no ledger until its server accepts it", group: "Decisions" },
   { path: "decisions/planned-railway-wiring-doorway-at-apex.md", label: "Planned Railway wiring: Doorway at apex, App at app.monster.work", group: "Decisions" },
   { path: "decisions/run-observability-per-run-tokens-logs-artifact.md", label: "Run observability: per-run tokens, log tail, receipt artifact", group: "Decisions" },
-  { path: "decisions/share-pi-s-native-session-store-between-monster-work-and-ter.md", label: "Share pi's native session store between monster.work and terminal clients", group: "Decisions" },
+  { path: "decisions/share-pi-s-native-session-store-between-monster.md", label: "Share pi's native session store between monster.work and terminal clients", group: "Decisions" },
   { path: "decisions/system-check-endpoint-get-api-capabilities.md", label: "System-check endpoint GET /api/capabilities", group: "Decisions" },
   { path: "decisions/the-chief-conductor-persona-name.md", label: "The Chief: the conductor's UI persona name", group: "Decisions" },
   { path: "decisions/ui-offers-only-wired-delivery-levels.md", label: "UI offers only engine-wired delivery levels (pr/ship stay stubbed out of the picker)", group: "Decisions" },
@@ -5921,10 +6489,12 @@ var WIKI_PAGES = [
   { path: "learnings/app-css-corruption-silently-disables-geist.md", label: "app.css corruption silently disables Geist", group: "Learnings" },
   { path: "learnings/badge-placement-planner-semantics.md", label: "Badge placement planner semantics", group: "Learnings" },
   { path: "learnings/bar-17-18-with-no-zero-laws-gates-builder-rounds.md", label: "Bar ≥17/18 with no zero laws gates builder rounds", group: "Learnings" },
-  { path: "learnings/batched-edits-can-silently-fail-re-verify-applied-state.md", label: "Batched edits can silently fail — re-verify applied state", group: "Learnings" },
+  { path: "learnings/batched-edits-can-silently-fail-re-verify-applied.md", label: "Batched edits can silently fail — re-verify applied state", group: "Learnings" },
+  { path: "learnings/boot-time-schema-migrations-move-direct-sessions.md", label: "Boot-time schema migrations move direct sessions into pi's native store", group: "Learnings" },
   { path: "learnings/bubbling-long-markdown-is-an-anti-pattern.md", label: "Bubbling long markdown is an anti-pattern", group: "Learnings" },
   { path: "learnings/build-breaks-client-imports-server-modules.md", label: "Build breaks when client code imports server modules", group: "Learnings" },
   { path: "learnings/cancel-rule-can-swallow-real-gate-failures.md", label: "Cancel-rule can swallow real gate failures", group: "Learnings" },
+  { path: "learnings/canvas-replay-reads-the-ledger-not-the-session.md", label: "Canvas replay reads the ledger, not the session file", group: "Learnings" },
   { path: "learnings/capabilityreport-capabilitiesinfo-type-name-drift.md", label: "CapabilityReport/CapabilitiesInfo type-name drift", group: "Learnings" },
   { path: "learnings/changelog-from-git-log-no-release-feed.md", label: "Changelog can come from git log, no release feed needed", group: "Learnings" },
   { path: "learnings/chat-surfaces-share-one-class-set.md", label: "Chat surfaces share one class set", group: "Learnings" },
@@ -5936,12 +6506,15 @@ var WIKI_PAGES = [
   { path: "learnings/chief-vs-zeroshot-domain-gap.md", label: "Chief vs zeroshot domain gap", group: "Learnings" },
   { path: "learnings/chief-check-resurrects-chief-re-runs-stale-items.md", label: "chief_check resurrects chief, re-runs stale items", group: "Learnings" },
   { path: "learnings/chrome-reports-a-refused-local-server-connection.md", label: "Chrome reports a refused local-server connection as a CORS failure", group: "Learnings" },
+  { path: "learnings/cold-replay-reads-the-session-file-not-the-ledger.md", label: "Cold replay reads the session file, not the ledger", group: "Learnings" },
   { path: "learnings/collapsible-sidebar-padding-sliver.md", label: "Collapsible sidebar padding/border leaves a sliver unless zeroed in closed state", group: "Learnings" },
   { path: "learnings/command-palette-is-direct-mode-only-by-design.md", label: "Command palette is direct-mode only by design", group: "Learnings" },
   { path: "learnings/compact-card-header-padding-is-12px.md", label: "Compact card header padding is 12px", group: "Learnings" },
   { path: "learnings/composer-scrollbar-bare-textarea-overflow.md", label: "Composer scrollbar root cause: bare-textarea overflow-y auto", group: "Learnings" },
+  { path: "learnings/composition-is-a-flat-typed-graph.md", label: "Composition is a flat typed graph", group: "Learnings" },
   { path: "learnings/conductor-writes-bare-ids-in-parens.md", label: "Conductor writes bare ids in parens, not markdown links", group: "Learnings" },
   { path: "learnings/cors-preflight-must-whitelist-delete-for-unlink.md", label: "CORS preflight must whitelist DELETE for unlink", group: "Learnings" },
+  { path: "learnings/deployed-site-probes-vs-local-edits-on-the-doorway.md", label: "Deployed-site probes vs local edits on the Doorway/ego workbench", group: "Learnings" },
   { path: "learnings/dev-prod-port-split-and-background-processor-rule.md", label: "Dev/prod port split and background processor rule", group: "Learnings" },
   { path: "learnings/developer-journey-ux-lens-for-workflow-tests.md", label: "Developer-journey UX lens for workflow tests", group: "Learnings" },
   { path: "learnings/dotenv-pinned-to-app-root.md", label: "dotenv pinned to the app root via DOTENV_CONFIG_PATH", group: "Learnings" },
@@ -5950,6 +6523,7 @@ var WIKI_PAGES = [
   { path: "learnings/e2e-server-needs-monster-fake-chat-explicitly.md", label: "E2E server needs MONSTER_FAKE_CHAT explicitly and Git Bash mangles flags", group: "Learnings" },
   { path: "learnings/run-timeline-lives-in-zeroshot-cluster-db.md", label: "Each run's real timeline lives in its zeroshot cluster DB", group: "Learnings" },
   { path: "learnings/edit-targets-code-to-init-py-version-to-pyproject.md", label: "Edit targets: code to __init__.py, version to pyproject.toml", group: "Learnings" },
+  { path: "learnings/ego-workbench-demo-sessions-can-be-fresh-empty.md", label: "Ego workbench demo sessions can be fresh/empty", group: "Learnings" },
   { path: "learnings/ego-browser-notes-for-monster-work-e2e.md", label: "ego-browser notes for monster.work E2E", group: "Learnings" },
   { path: "learnings/engine-runs-cap-at-20-minutes.md", label: "Engine runs cap at 20 minutes", group: "Learnings" },
   { path: "learnings/exact-pid-server-restart-fails-if-pid-is-empty.md", label: "Exact-PID server restart fails if $PID is empty across shell calls", group: "Learnings" },
@@ -5960,7 +6534,7 @@ var WIKI_PAGES = [
   { path: "learnings/github-push-blocked-identities-outside-monstrous.md", label: "GitHub push blocked: identities outside monstrous-dev org", group: "Learnings" },
   { path: "learnings/godaddy-parking-auto-restores-the-apex-a-record.md", label: "GoDaddy parking auto-restores the apex A record", group: "Learnings" },
   { path: "learnings/grill-session-settled-six-chief-adrs-0017-0022.md", label: "Grill session settled six chief ADRs (0017–0022)", group: "Learnings" },
-  { path: "learnings/handoff-fork-on-done-is-idempotent-and-never-fails-approval.md", label: "Handoff/fork-on-done is idempotent and never fails approval", group: "Learnings" },
+  { path: "learnings/handoff-fork-on-done-is-idempotent-and-never.md", label: "Handoff/fork-on-done is idempotent and never fails approval", group: "Learnings" },
   { path: "learnings/hidden-slide-out-rail-delayed-visibility.md", label: "Hidden slide-out rail needs delayed visibility toggle", group: "Learnings" },
   { path: "learnings/home-empty-state-layout-mechanics.md", label: "Home empty-state layout mechanics", group: "Learnings" },
   { path: "learnings/home-tools-hit-the-app-s-singleton-db-by-design.md", label: "home-tools hit the app's singleton DB by design", group: "Learnings" },
@@ -5978,10 +6552,12 @@ var WIKI_PAGES = [
   { path: "learnings/killing-folderpicker-triggers-ghost-dialog.md", label: "Killing FolderPicker looked like a crash and triggered a ghost PowerShell dialog", group: "Learnings" },
   { path: "learnings/index.md", label: "Learnings", group: "Learnings" },
   { path: "learnings/left-rail-is-organized-into-3-gestalt-modules.md", label: "Left rail is organized into 3 Gestalt modules", group: "Learnings" },
+  { path: "learnings/lite-list-rows-flow-inline-no-pinned-columns.md", label: "Lite list rows flow inline, no pinned columns", group: "Learnings" },
   { path: "learnings/live-deploy-verification-via-chunk-name.md", label: "Live deploy verification via chunk name", group: "Learnings" },
   { path: "learnings/local-app-server-302-redirects-to-hosted-ui.md", label: "Local app server 302-redirects to hosted UI", group: "Learnings" },
   { path: "learnings/local-prod-restart-order-matters.md", label: "Local prod restart order matters", group: "Learnings" },
   { path: "learnings/local-server-dies-with-its-shell.md", label: "Local server dies with its shell", group: "Learnings" },
+  { path: "learnings/local-server-on-47190-is-the-brain-hosted-spa.md", label: "Local server on 47190 is the brain; hosted SPA is a thin client", group: "Learnings" },
   { path: "learnings/loopback-requests-without-origin-bypass-api-gate.md", label: "Loopback requests without Origin bypass the API gate", group: "Learnings" },
   { path: "learnings/machine-only-push-output-yields-empty-feed-text.md", label: "Machine-only push output yields empty feed text", group: "Learnings" },
   { path: "learnings/manual-run-route-bypassed-slot-check.md", label: "Manual /run route bypassed the processor's slot check", group: "Learnings" },
@@ -5990,11 +6566,12 @@ var WIKI_PAGES = [
   { path: "learnings/measuring-hidden-elements-wrong-target.md", label: "Measuring hidden elements picks the wrong target in closed-state layouts", group: "Learnings" },
   { path: "learnings/midday-gauntlet-20-rounds-to-9-9-9-what-actually.md", label: "Midday gauntlet, 20 rounds to 9/9/9: what actually converged it", group: "Learnings" },
   { path: "learnings/midday-gauntlet-the-fetchable-bar-and-the-round-1.md", label: "Midday gauntlet: the fetchable bar and the round-1 verdict", group: "Learnings" },
-  { path: "learnings/migration-uses-sessionmanager-forkfrom-not-dir-copying.md", label: "Migration uses SessionManager.forkFrom, not dir-copying", group: "Learnings" },
+  { path: "learnings/migration-uses-sessionmanager-forkfrom-not-dir.md", label: "Migration uses SessionManager.forkFrom, not dir-copying", group: "Learnings" },
   { path: "learnings/monster-work-api-gotchas-from-dogfooding.md", label: "monster.work API gotchas from dogfooding", group: "Learnings" },
   { path: "learnings/monster-work-intake-auto-runs-a-zeroshot-cluster.md", label: "monster.work intake auto-runs a zeroshot cluster on the filing session's own tree", group: "Learnings" },
   { path: "learnings/run-settles-only-when-cli-process-exits.md", label: "monster.work only settles a run when the CLI process exits", group: "Learnings" },
   { path: "learnings/monster-work-repo-railway-project-are-empty.md", label: "monster.work repo & Railway project are empty shells; domain parked at GoDaddy", group: "Learnings" },
+  { path: "learnings/monster-work-work-tracking-project-no-context-md-yet-design-.md", label: "monster.work work-tracking project: no CONTEXT.md yet, design grilling started", group: "Learnings" },
   { path: "learnings/monsterlook-ctx-rects-placement-busyness-fallback.md", label: "monsterlook ctx.rects placement + busyness fallback", group: "Learnings" },
   { path: "learnings/native-dialog-picker-cost-10s-in-app-listing-150ms.md", label: "Native-dialog picker cost ~10s, in-app listing ~150ms", group: "Learnings" },
   { path: "learnings/node-adapter-build-tail-can-show-stale.md", label: "node-adapter build tail can show stale/interleaved output", group: "Learnings" },
@@ -6004,11 +6581,11 @@ var WIKI_PAGES = [
   { path: "learnings/origin-header-breaks-csrf-check.md", label: "Origin header breaks CSRF check on same-origin POSTs", group: "Learnings" },
   { path: "learnings/pairing-token-seam-for-local-vs-hosted-build.md", label: "Pairing token seam for local vs hosted build", group: "Learnings" },
   { path: "learnings/pairing-token-survives-server-restarts.md", label: "Pairing token survives server restarts via localStorage", group: "Learnings" },
-  { path: "learnings/pi-resume-discovery-is-just-sessionmanager-list-cwd.md", label: "pi /resume discovery is just SessionManager.list(cwd)", group: "Learnings" },
+  { path: "learnings/pi-resume-discovery-is-just-sessionmanager-list.md", label: "pi /resume discovery is just SessionManager.list(cwd)", group: "Learnings" },
   { path: "learnings/pi-scans-multiple-skill-locations.md", label: "pi scans multiple skill locations", group: "Learnings" },
   { path: "learnings/pi-sdk-1-8-0-deltas-vs-the-hydra-pattern-1-6-1.md", label: "pi SDK 1.8.0 deltas vs the Hydra pattern (1.6.1) that shaped monster.work's bridge", group: "Learnings" },
   { path: "learnings/pi-sdk-custom-tools-notools-builtin-not-all.md", label: "pi SDK custom tools: noTools 'builtin' not 'all', defineTool generics, tool events", group: "Learnings" },
-  { path: "learnings/pi-sdk-session-discovery-command-surface-what-resume-reads-s.md", label: "pi SDK session discovery + command surface (what /resume reads, SDK equivalents of TUI commands)", group: "Learnings" },
+  { path: "learnings/pi-sdk-session-discovery-command-surface-what.md", label: "pi SDK session discovery + command surface (what /resume reads, SDK equivalents of TUI commands)", group: "Learnings" },
   { path: "learnings/playwright-reuseexistingserver-stale-build.md", label: "Playwright reuseExistingServer serves a stale build — rebuild + kill port before visual audits", group: "Learnings" },
   { path: "learnings/plugins-can-t-ship-slash-prompts-templates-live.md", label: "Plugins can't ship slash-prompts; templates live in ~/.pi/agent/prompts/", group: "Learnings" },
   { path: "learnings/popovers-need-a-positioned-anchor-element.md", label: "Popovers need a positioned anchor element", group: "Learnings" },
@@ -6024,21 +6601,24 @@ var WIKI_PAGES = [
   { path: "learnings/railway-deploys-need-an-explicit-target-port.md", label: "Railway deploys need an explicit target port on custom domains", group: "Learnings" },
   { path: "learnings/railway-rootdirectory-instance-overrides.md", label: "Railway rootDirectory precedence: ServiceInstance overrides trigger", group: "Learnings" },
   { path: "learnings/railway-cli-deployed-not-github.md", label: "Railway services were CLI-deployed, not GitHub-connected", group: "Learnings" },
-  { path: "learnings/rawtext-already-applies-apiurl-never-pre-wrap-paths.md", label: "rawText already applies apiUrl — never pre-wrap paths", group: "Learnings" },
+  { path: "learnings/rawtext-already-applies-apiurl-never-pre-wrap.md", label: "rawText already applies apiUrl — never pre-wrap paths", group: "Learnings" },
   { path: "learnings/reaped-job-outputs-keep-only-tails.md", label: "Reaped job outputs lose full bodies, only tails persist", group: "Learnings" },
   { path: "learnings/rebuild-under-running-server-breaks-chunks.md", label: "Rebuilding under a running adapter-node server breaks lazy chunks — 500s that look like CORS failures", group: "Learnings" },
   { path: "learnings/registration-api-used-for-real.md", label: "Registration API used for real", group: "Learnings" },
   { path: "learnings/renderer-flushed-lists-on-blank-lines.md", label: "Renderer flushed lists on every blank line, resetting counters", group: "Learnings" },
   { path: "learnings/reopen-modal-for-runs-orphaned-at-shutdown.md", label: "Reopen modal for runs orphaned at shutdown", group: "Learnings" },
+  { path: "learnings/resource-frontmatter-anchoring-for-fidelity.md", label: "resource frontmatter anchoring for fidelity", group: "Learnings" },
   { path: "learnings/restart-kills-live-runs-labeled-honestly.md", label: "Restarting the prod server kills live runs — and labels them honestly", group: "Learnings" },
   { path: "learnings/right-rail-divider-uses-sticky-100vh-trick.md", label: "Right rail divider uses sticky 100vh trick", group: "Learnings" },
+  { path: "learnings/run-status-lies-about-shipped-work-attribute-growth-from-com.md", label: "Run status lies about shipped work — attribute growth from composition deltas", group: "Learnings" },
   { path: "learnings/safe-markdown-lite-placeholder-collision.md", label: "Safe markdown-lite renderer: placeholder collision gotcha", group: "Learnings" },
   { path: "learnings/scoped-styles-can-t-see-content-injected-via-html.md", label: "Scoped styles can't see content injected via {@html}", group: "Learnings" },
   { path: "learnings/screenshot-deliverables-convention-pictures.md", label: "Screenshot deliverables convention: Pictures/AInotate plus project .monster/annotate copy", group: "Learnings" },
   { path: "learnings/sdk-tools-allowlist-controls-file-access.md", label: "SDK tools allowlist controls file access", group: "Learnings" },
   { path: "learnings/seeding-the-delivery-gate-in-e2e.md", label: "Seeding the delivery gate in E2E: run done + item review, bare-remote scratch repos, feed prose cleaning", group: "Learnings" },
   { path: "learnings/self-hosted-geist-fonts-across-app-and-doorway.md", label: "Self-hosted Geist fonts across app and doorway", group: "Learnings" },
-  { path: "learnings/settings-page-six-chip-tabs-one-gestalt-skeleton.md", label: "Settings page: six chip tabs, one Gestalt skeleton", group: "Learnings" },
+  { path: "learnings/serialized-queue-makes-next-well-defined.md", label: "Serialized queue makes 'next' well-defined", group: "Learnings" },
+  { path: "learnings/settings-page-six-chip-tabs-one-gestalt-skeleton.md", label: "Settings page: eight tabs, one Gestalt skeleton", group: "Learnings" },
   { path: "learnings/settle-contract-marks-success-runs-failed.md", label: "Settle contract quirk marks successful runs as failed", group: "Learnings" },
   { path: "learnings/sidebar-minimized-state-geometry-pitfalls.md", label: "Sidebar minimized-state geometry pitfalls", group: "Learnings" },
   { path: "learnings/spawn-node-shell-false-never-cmd-exe.md", label: "Spawns run node + the resolved entry — never cmd.exe", group: "Learnings" },
@@ -6062,7 +6642,7 @@ var WIKI_PAGES = [
   { path: "learnings/tooltip-stacking-ui-tip-needs-z-50-on-hover-focus.md", label: "Tooltip stacking: .ui-tip needs z-50 on hover/focus", group: "Learnings" },
   { path: "learnings/typography-system-geist-geist-mono-split.md", label: "Typography system: Geist + Geist Mono split", group: "Learnings" },
   { path: "learnings/ui-scale-mismatches-measured-not-eyeballed.md", label: "UI scale mismatches measured, not eyeballed", group: "Learnings" },
-  { path: "learnings/unregister-unlinks-does-not-delete-data.md", label: "Unregister unlinks but does not delete project data", group: "Learnings" },
+  { path: "learnings/unregister-unlinks-does-not-delete-data.md", label: "Unregister flags the row — nothing is ever deleted", group: "Learnings" },
   { path: "learnings/uv-tool-caches-stale-local-wheels-unless-version.md", label: "uv tool caches stale local wheels unless version bumped", group: "Learnings" },
   { path: "learnings/verify-deployed-bundle-by-content-not-chunk-names.md", label: "Verify deployed bundle by content, not chunk names", group: "Learnings" },
   { path: "learnings/vision-reads-follow-chat-provider.md", label: "Vision reads depend on the same provider as chat, so a provider stall blinds screenshots", group: "Learnings" },
@@ -6077,12 +6657,14 @@ var WIKI_PAGES = [
   { path: "learnings/zeroshot-no-stdin-no-steering.md", label: "zeroshot clusters take no stdin — no mid-run steering", group: "Learnings" },
   { path: "pages/TEMPLATES.md", label: "Page Templates", group: "Pages" },
   { path: "pages/index.md", label: "Pages", group: "Pages" },
+  { path: "pages/artifacts/adr-0001-composition-is-a-flat-typed-graph.md", label: "ADR 0001: composition is a flat typed graph", group: "Pages / Artifacts" },
   { path: "pages/artifacts/annotate-plugin-ainotate-wrapper.md", label: "annotate plugin (AInotate wrapper)", group: "Pages / Artifacts" },
   { path: "pages/artifacts/index.md", label: "Artifacts", group: "Pages / Artifacts" },
   { path: "pages/artifacts/chat-readability-research-2026-12-09.md", label: "Chat readability research (2026-12-09)", group: "Pages / Artifacts" },
   { path: "pages/artifacts/chat-readability-research-synthesis-suggestions-md.md", label: "Chat readability research synthesis (suggestions.md)", group: "Pages / Artifacts" },
   { path: "pages/artifacts/chief-online-surface-handoff-spec-option-a.md", label: "Chief online surface handoff spec (option A)", group: "Pages / Artifacts" },
   { path: "pages/artifacts/confirmdialog.md", label: "ConfirmDialog", group: "Pages / Artifacts" },
+  { path: "pages/artifacts/context-md.md", label: "CONTEXT.md", group: "Pages / Artifacts" },
   { path: "pages/artifacts/cross-platform-os-folder-picker.md", label: "Cross-platform OS folder picker", group: "Pages / Artifacts" },
   { path: "pages/artifacts/direct-managed-work-sessions-spec.md", label: "Direct managed work sessions spec", group: "Pages / Artifacts" },
   { path: "pages/artifacts/direct-managed-work-session-ux-analysis-doc.md", label: "Direct/managed work-session UX analysis doc", group: "Pages / Artifacts" },
@@ -6099,8 +6681,9 @@ var WIKI_PAGES = [
   { path: "pages/artifacts/settings-changelog-tab.md", label: "Settings Changelog tab", group: "Pages / Artifacts" },
   { path: "pages/artifacts/ship-monster-work-skill.md", label: "ship-monster-work skill", group: "Pages / Artifacts" },
   { path: "pages/artifacts/spec-fields-ts-composer.md", label: "spec-fields.ts composer", group: "Pages / Artifacts" },
-  { path: "pages/artifacts/spec-shared-pi-session-store-native-slash-commands-in-direct.md", label: "Spec: shared pi session store + native slash commands in direct mode", group: "Pages / Artifacts" },
+  { path: "pages/artifacts/spec-shared-pi-session-store-native-slash-commands.md", label: "Spec: shared pi session store + native slash commands in direct mode", group: "Pages / Artifacts" },
   { path: "pages/artifacts/the-gestalt-hydra-document.md", label: "The Gestalt Hydra document", group: "Pages / Artifacts" },
+  { path: "pages/artifacts/v0-6-2-release.md", label: "v0.6.2 release", group: "Pages / Artifacts" },
   { path: "pages/concepts/agent-ecosystem-map.md", label: "Agent ecosystem map: skills vs plugins vs sub-agents", group: "Pages / Concepts" },
   { path: "pages/concepts/index.md", label: "Concepts", group: "Pages / Concepts" },
   { path: "pages/concepts/gestalt-gauntlet-loop.md", label: "Gestalt Gauntlet Loop", group: "Pages / Concepts" },
@@ -6109,6 +6692,8 @@ var WIKI_PAGES = [
   { path: "pages/concepts/registry-read-scope-hides-never-deletes.md", label: "Registry as read-scope (disconnect hides, never deletes)", group: "Pages / Concepts" },
   { path: "pages/concepts/session-store-ts-shared-session-reader.md", label: "session-store.ts — shared session reader", group: "Pages / Concepts" },
   { path: "pages/concepts/the-dev-s-five-jobs-to-be-done-j1-j5.md", label: "The dev's five jobs-to-be-done (J1–J5)", group: "Pages / Concepts" },
+  { path: "pages/concepts/week-composition-work-feed.md", label: "Week → composition work feed", group: "Pages / Concepts" },
+  { path: "pages/concepts/work-to-project-growth-graph-pele-run-model-proposed.md", label: "Work-to-project growth graph (pele.run model, proposed)", group: "Pages / Concepts" },
   { path: "pages/entities/runs-ledger.md", label: "/runs ledger", group: "Pages / Entities" },
   { path: "pages/entities/work-types-pages.md", label: "/work-types pages", group: "Pages / Entities" },
   { path: "pages/entities/app-monster-work.md", label: "app.monster.work", group: "Pages / Entities" },
@@ -6138,6 +6723,7 @@ var WIKI_PAGES = [
   { path: "preferences/gauntlet-acceptance-9-10-with-light-mode-default.md", label: "Gauntlet acceptance: ≥9/10 with light mode default", group: "Preferences" },
   { path: "preferences/llm-referred-to-as-chief.md", label: "LLM referred to as \"Chief", group: "Preferences" },
   { path: "preferences/no-local-frontend-web-ui-served-via-app-monster.md", label: "No local frontend; web UI served via app.monster.work", group: "Preferences" },
+  { path: "preferences/persistent-context-multipanel-ux.md", label: "Persistent-context multipanel UX", group: "Preferences" },
   { path: "preferences/index.md", label: "Preferences", group: "Preferences" },
   { path: "preferences/rename-site-cta-to-launch-the-app.md", label: "Rename site CTA to \"Launch the app\" pointing at app.monster.work", group: "Preferences" },
   { path: "preferences/specs-for-handoff-explicit-enough.md", label: "Specs for handoff must be explicit enough for a weaker model", group: "Preferences" },
@@ -6149,6 +6735,7 @@ var WIKI_PAGES = [
   { path: "rules/avoid-time-sensitive-claims-in-skills.md", label: "Avoid time-sensitive claims in skills", group: "Rules" },
   { path: "rules/measure-wall-clock-before-optimizing.md", label: "Before optimizing wall-clock time, verify how much of it is dead waiting", group: "Rules" },
   { path: "rules/browser-integration-tests-spawn-aware-timeouts.md", label: "Browser-integration tests need spawn-aware timeouts", group: "Rules" },
+  { path: "rules/chief-authored-graph-human-confirmed-deltas.md", label: "Chief-authored graph, human-confirmed deltas", group: "Rules" },
   { path: "rules/chips-are-filters-tabs-are-navigation.md", label: "Chips are filters, tabs are navigation", group: "Rules" },
   { path: "rules/cta-links-are-plain-hrefs-not-monster-handlers.md", label: "CTA links are plain hrefs, not monster:// handlers", group: "Rules" },
   { path: "rules/dashboard-rail-rows-must-mirror-home-top-geometry.md", label: "Dashboard rail rows must mirror .home-top geometry", group: "Rules" },
@@ -6156,7 +6743,7 @@ var WIKI_PAGES = [
   { path: "rules/design-consistency-reuse-patterns-across-pages.md", label: "Design-consistency rule: reuse patterns across pages, not per-page styles", group: "Rules" },
   { path: "rules/design-loop-briefs-pixel-targets-and-proof.md", label: "Design-loop briefs carry pixel targets, and the builder proves them with a DOM measurement", group: "Rules" },
   { path: "rules/field-rhythm-from-gap-containers.md", label: "Field rhythm must come from gap containers, not per-element margins", group: "Rules" },
-  { path: "rules/file-pills-use-mono-font-and-lucide-icons-not-emoji.md", label: "File pills use mono font and lucide icons, not emoji", group: "Rules" },
+  { path: "rules/file-pills-use-mono-font-and-lucide-icons.md", label: "File pills use mono font and lucide icons, not emoji", group: "Rules" },
   { path: "rules/format-only-touched-files-not-the-repo.md", label: "Format only touched files, not the repo", group: "Rules" },
   { path: "rules/gate-every-run-spawn-path-on-run-limits.md", label: "Gate every new run-spawn path on the shared run-limits predicate", group: "Rules" },
   { path: "rules/gauntlet-fidelity-bar-90-no-zero-score-law.md", label: "Gauntlet fidelity bar: ≥90% per surface, no zero-score law", group: "Rules" },
@@ -6168,13 +6755,16 @@ var WIKI_PAGES = [
   { path: "rules/never-rebuild-under-live-adapter-node-server.md", label: "Never rebuild under a live adapter-node server — stop, build, start", group: "Rules" },
   { path: "rules/never-write-css-via-heredoc-use-the-edit-tool.md", label: "Never write CSS via heredoc — use the edit tool", group: "Rules" },
   { path: "rules/node-adapter-last.md", label: "Node adapter last", group: "Rules" },
+  { path: "rules/node-standing-precedence-active-to-do-delivered-untouched.md", label: "Node standing precedence: active > to do > delivered > untouched", group: "Rules" },
   { path: "rules/one-shared-tabs-recipe-drives-every-surface.md", label: "One shared Tabs recipe drives every surface", group: "Rules" },
   { path: "rules/one-update-toast-per-version-dismiss-remembered.md", label: "One update toast per version, dismiss remembered", group: "Rules" },
   { path: "rules/one-writer-rule-for-shared-session-jsonl-files.md", label: "One-writer rule for shared session JSONL files", group: "Rules" },
   { path: "rules/perception-audits-differ-from-visual-language.md", label: "Perception audits need a different loop than visual-language audits", group: "Rules" },
   { path: "rules/railway-app-service-serves-static-spa-only.md", label: "Railway app service serves static SPA only, never the API", group: "Rules" },
   { path: "rules/repeat-nginx-security-headers-in-every-location.md", label: "Repeat nginx security headers in every location that sets add_header", group: "Rules" },
+  { path: "rules/restart-the-local-server-before-live-browser.md", label: "Restart the local server before live browser verification", group: "Rules" },
   { path: "rules/index.md", label: "Rules", group: "Rules" },
+  { path: "rules/run-clean-end-to-end-tests-when-dom-state-looks.md", label: "Run clean end-to-end tests when DOM state looks polluted", group: "Rules" },
   { path: "rules/set-badge-tr-on-annotate-step-marks.md", label: "Set badge:tr on annotate step marks", group: "Rules" },
   { path: "rules/shared-zod-issue-formatter-describezodissues.md", label: "Shared zod-issue formatter: import describeZodIssues from $lib/server/validation, never re-implement", group: "Rules" },
   { path: "rules/skill-vs-sub-agent-vs-plugin-decision-rule.md", label: "Skill vs sub-agent vs plugin decision rule", group: "Rules" },

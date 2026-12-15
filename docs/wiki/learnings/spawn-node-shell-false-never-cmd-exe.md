@@ -4,7 +4,7 @@ title: "Spawns run node + the resolved entry — never cmd.exe"
 description: "Every zeroshot spawn resolves the npm shim to the CLI's real JS entry and runs `node <entry> ...args` with shell:false. cmd.exe + quoteForCmd split a multi-word prompt into multiple argv elements — the 2026-12-09 resume bug. Shell metacharacters in prompts are inert text now."
 tags: [spawn, windows, zeroshot, gotcha, argv]
 resource: app/src/lib/server/zeroshot.ts
-timestamp: "2026-12-10T07:27:26.134Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # Spawns run node + the resolved entry — never cmd.exe

@@ -6,7 +6,7 @@ tags: [ux, delivery, honesty, gates]
 resource: app/src/lib/server/delivery.ts
 status: accepted
 supersedes: "[]"
-timestamp: "2026-12-06T09:07:47.824Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # UI offers only engine-wired delivery levels (pr/ship stay stubbed out of the picker)

@@ -4,7 +4,7 @@ title: Archetype controls become 'Work types' feature
 description: "Ported chief's archetype controls into monster.work as **work types** (user explicitly rejected the 'archetype' name): `/work-types` overview plus `/work-types/<slug>` detail with delivery default (only wired/honest levels allowed), auto-run, auto-confirm, timeout minutes, and editable cluster-config override. Added `/runs` cross-item run ledger modeled on chief's runs ledger."
 tags: [feature, work-types, runs]
 resource: app/src/lib/server/work-types.ts
-timestamp: "2026-12-06T09:07:47.824Z"
+timestamp: "2026-12-14T13:21:45.078Z"
 ---
 
 # Archetype controls become 'Work types' feature

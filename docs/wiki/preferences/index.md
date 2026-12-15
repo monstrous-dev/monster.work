@@ -10,3 +10,4 @@
 - [Specs for handoff must be explicit enough for a weaker model](./specs-for-handoff-explicit-enough.md) - The user sometimes asks for a spec only, with no code changes, written so a less capable LLM can carry it out. Such a spec should include:
 - [LLM referred to as "Chief"](./llm-referred-to-as-chief.md) - All user-facing chat naming for the LLM should read "Chief" — role pills, busy states, aria labels, footers. Role pill for the user is "YOU".
 - [User wants the exact native OS folder dialog, matching data.monster](./user-wants-exact-native-os-folder-dialog.md) - The user strongly rejects look-alike or custom pickers (an in-app browser, a PowerShell dialog with custom text). They want exactly the same Windows dialog data
+- [Persistent-context multipanel UX](./persistent-context-multipanel-ux.md) - User wants drill-down UIs that never lose the whole: persistent left sidebar of project cards (stats/status/activity) feeding filters, a permanent whole-of-work

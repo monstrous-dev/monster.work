@@ -33,11 +33,19 @@ test('every view renders its content', async ({ page, request }) => {
 	});
 	const item = (await filed.json()) as { publicId: string };
 	await request.post(`/api/items/${item.publicId}/note`, { data: { text: 'seeded operator note' } });
-	const second = await request.post('/api/intake', { data: { title: 'Dropped demo', spec: 'Seeded, then closed for the Closed tab.' } });
+	const second = await request.post('/api/intake', {
+		data: { title: 'Dropped demo', spec: 'Seeded, then closed for the Closed tab.' }
+	});
 	await request.post(`/api/items/${((await second.json()) as { publicId: string }).publicId}/drop`);
 
-	// 1 — Chief (blank start: greeting, composer, Sessions button)
+	// 0 — Work board (the homepage): the filed item shows in a group, the dropped one does not
 	await page.goto('/');
+	await expect(page.getByRole('heading', { name: 'Board' })).toBeVisible();
+	await expect(page.locator('[data-id]').filter({ hasText: VISUAL_TITLE })).toBeVisible();
+	await shot(page, '00-work-board');
+
+	// 1 — Chief (blank start: greeting, composer, Sessions button)
+	await page.goto('/chief');
 	await expect(page.getByRole('heading', { name: 'What is on your mind?' })).toBeVisible();
 	await shot(page, '01-chief-blank');
 
@@ -57,9 +65,10 @@ test('every view renders its content', async ({ page, request }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(VISUAL_TITLE);
 	await shot(page, '04-item');
 
-	// 5 — Intake form
-	await page.goto('/inbox/new');
-	await expect(page.getByRole('heading', { name: 'File a work item' })).toBeVisible();
+	// 5 — Intake form (the structured form lives on the New tab)
+	await page.goto('/inbox/new?tab=new');
+	await expect(page.getByRole('heading', { name: 'Backlog' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: /^Goal/ })).toBeVisible();
 	await shot(page, '05-intake');
 
 	// 6 — Sessions page

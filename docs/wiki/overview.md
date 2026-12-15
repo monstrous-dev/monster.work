@@ -34,10 +34,18 @@ splits into three top-level pieces:
   lucide tent mark; 14 tools incl. `resume_run`/`stop_run`/
   `run_status`/`run_logs`/`add_steering`/`serve_project`/`stop_project_server`), steering notes
   apply at the next run (zeroshot takes no stdin); direct arms a pi coding agent in the project
-  folder (access knob: full/files/off); a per-project dev-server chip starts/stops the project's
+  folder (access knob: full/files/off) whose sessions live in **pi's native per-cwd session
+  store**, deliberately shared with terminal pi clients (one-time boot migration from
+  `~/.monster.work/direct-sessions`; the app labels each session app/handoff/terminal), and the
+  workbench chat answers **pi's native slash commands** (`/new /resume /fork /rename /model
+  /compact /thinking /help`; unknown `/word`s fall through with the project's `.pi` prompt
+  templates expanding, and a one-writer heartbeat warns when a terminal wrote the file);
+  a per-project dev-server chip starts/stops the project's
   dev command (servers run until explicitly stopped). The `/projects` registry gates intake
   (register-before-work) and its New-project **Browse…** opens the native Windows folder dialog
-  via a compiled `FolderPicker.exe`. Execution ships one bundled zeroshot
+  via a compiled `FolderPicker.exe`; unregistering a project **flags the row, never deletes**
+  (`unregisteredAt`, v11 — re-registering the folder re-arms the same id and the whole history
+  returns), and the Unregister button speaks through the app's own confirm dialog. Execution ships one bundled zeroshot
   cluster config per work type
   (`app/src/lib/server/profiles/{bugfix,feature,chore}.json`) so classifier choices actually run;
   `app/scripts/install-launcher.mjs` + `launch.mjs` register the `monster://` protocol so the

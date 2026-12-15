@@ -3,7 +3,8 @@ type: Decision
 title: Share pi's native session store between monster.work and terminal clients
 description: Decision to stop parking direct sessions in `~/.monster.work/direct-sessions` and instead write them via `SessionManager.create(projectPath)` into pi's native p
 tags: [sessions, adr-0020, pi]
-timestamp: "2026-12-10T11:49:06.542Z"
+resource: app/src/lib/server/session-store.ts
+timestamp: "2026-12-11T10:53:25.252Z"
 ---
 
 # Share pi's native session store between monster.work and terminal clients

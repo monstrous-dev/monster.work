@@ -4,7 +4,7 @@ title: app.css corruption silently disables Geist
 description: "The known recurring byte-corruption in `app.css` (header + first @font-face) had a hidden consequence: the broken @font-face meant Geist never loaded at all — e"
 tags: [app.css, fonts]
 resource: app/src/app.css
-timestamp: "2026-12-10T07:27:26.134Z"
+timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # app.css corruption silently disables Geist

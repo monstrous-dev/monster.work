@@ -3,7 +3,8 @@ type: Learning
 title: Annotate plugin spec requires measured pixel rects and read-back verification
 description: The `annotate` skill (AInotate CLI 0.1.9, monsterlook style) hard-caps at 6 marks per image; above that the mark plan must be played back for user approval befo
 tags: [annotate, ainotate, ui-audit]
-timestamp: "2026-12-06T13:06:35.785Z"
+resource: E:/plugins.monster/annotate/skills/annotate/SKILL.md
+timestamp: "2026-12-15T09:23:20.061Z"
 ---
 
 # Annotate plugin spec requires measured pixel rects and read-back verification

@@ -15,7 +15,9 @@ async function shot(page: import('@playwright/test').Page, name: string) {
 	await page.screenshot({ fullPage: true, path: path.join(SHOTS, `${name}.png`) });
 }
 
-async function seed(page: import('@playwright/test').Page): Promise<{ projectPath: string; itemName: string; publicId: string }> {
+async function seed(
+	page: import('@playwright/test').Page
+): Promise<{ projectPath: string; itemName: string; publicId: string }> {
 	const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-gauntlet-'));
 	const projectName = `Gauntlet Demo ${Date.now()}`;
 	const reg = await page.request.post('/api/projects', { data: { name: projectName, path: repo } });
@@ -50,12 +52,18 @@ test('capture every audited surface', async ({ page }) => {
 	const state = await seed(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
 
-	// home (managed)
+	// chief (managed) — the workbench chat lives at /chief; the homepage is the work board
+	await page.goto('/chief');
+	await page.waitForTimeout(600);
+	await shot(page, '01-chief-managed');
+
+	// the work board (the homepage)
 	await page.goto('/');
 	await page.waitForTimeout(600);
-	await shot(page, '01-home-managed');
+	await shot(page, '01b-work-board');
 
-	// home (direct): switch, no project chosen yet in this session state -> picker open
+	// chief (direct): switch, no project chosen yet in this session state -> picker open
+	await page.goto('/chief');
 	await page.getByRole('tab', { name: 'Direct' }).click();
 	await page.waitForTimeout(500);
 	await shot(page, '02-home-direct-picker');

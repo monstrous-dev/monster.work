@@ -1,11 +1,11 @@
 ---
 type: Decision
 title: "Direct | managed work sessions: the main chat becomes a two-brain workbench"
-description: "**Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted by one global setting. Direct sessions are named, per project, full read/edit/bash in the project folder, recorded into the ledger."
+description: "**Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted by one global setting. Direct sessions are named, per project, full read/edit/bash in the project folder, recorded into the ledger, stored in pi's native shared session store, and steered with pi's native slash commands."
 tags: [workbench, direct-mode, managed, steering, preview, adr]
 status: accepted
 resource: app/src/lib/server/direct.ts
-timestamp: "2026-12-10T11:12:41.705Z"
+timestamp: "2026-12-14T13:21:45.078Z"
 ---
 
 # Direct | managed work sessions: the main chat becomes a two-brain workbench
@@ -35,5 +35,23 @@ session's results: document tabs render in-app (auto-pinned `latest` + files the
 and the project's dev server runs **until stopped** (recorded pid, URL parsed from stdout, opened
 in a real new browser tab — an https page cannot iframe loopback http).
 
+**Refreshed 2026-12-10 (0.6.2–0.6.4):** direct sessions moved from `~/.monster.work/direct-sessions`
+into **pi's native per-cwd store** shared with terminal clients
+([[share-pi-s-native-session-store-between-monster]] — one-time boot migration, copy
+not move), the chat answers **pi's native slash commands** (`/new /resume /fork /rename /model
+/compact /thinking /help`, mapped onto the SDK calls the TUI would make; unknown `/word`s fall
+through to a normal turn with the project's `.pi` prompt templates expanding), and a **one-writer
+heartbeat** catches external writes: a pi terminal resuming the same file makes the app reopen
+fresh with a visible note instead of silently branching. The cold replay reads **the session file
+itself** (full fidelity — what a `/resume` pick or restart shows), not the ledger's turn summaries;
+a row without a session file replays its ledger turns up to the `/new` boundary marker.
+
 Spec: `docs/specs/2026-12-08-direct-managed-work-sessions.md` · design:
-`docs/design/2026-12-08-direct-managed-work-session-ux.md`.
+`docs/design/2026-12-08-direct-managed-work-session-ux.md` · shared store:
+`docs/specs/2026-12-10-shared-pi-session-store.md`.
+
+**Ledger/file semantics (0.6.2–0.6.6):** every dispatched slash command lands in `project_events`
+as a new **`command`** kind (next to turn/tool/server/session), and commands never write the
+session file — they are control operations on it. Deleting a direct session deletes its
+transcript file with the row (the file is monster.work's own now), and a `/new`'d row clears its
+`sessionFile` so the next send materializes a fresh one in the native store.

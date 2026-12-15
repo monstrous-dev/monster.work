@@ -1,11 +1,14 @@
 ---
 type: Learning
 title: Bubbling long markdown is an anti-pattern
-description: "Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm: user turns belong in compact right-aligned tinted bubbles, but Chief replies should stay full-wid"
+description: "Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm Chief replies should stay full-width unboxed prose; long markdown in boxed turns is a documented readability anti-pattern. Implemented as the person's full-width strip with right-aligned content (app.css, 2026-12-09)."
 tags: [ux, frontend]
-timestamp: "2026-12-09T04:52:36.457Z"
+resource: app/src/app.css
+timestamp: "2026-12-15T09:23:20.061Z"
 ---
 
 # Bubbling long markdown is an anti-pattern
 
-Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm: user turns belong in compact right-aligned tinted bubbles, but Chief replies should stay full-width unboxed prose. Long markdown content in bubbles is a documented readability anti-pattern. None of 6 standalone AI chats use avatars.
+Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm Chief replies should stay full-width unboxed prose, and long markdown content inside a boxed turn is a documented readability anti-pattern. None of 6 standalone AI chats use avatars.
+
+**Refreshed 2026-12-15 against app.css** (the person's call, same day): the compact right-aligned tinted bubble evolved into a **full-width strip with right-aligned content** (`align-self: stretch`, `max-width: none`) — the full-width band is the authorship cue, the right edge the side cue; only the person's turn carries a surface. The anti-pattern conclusion stands: Chief replies remain unboxed, no long markdown gets boxed in.
