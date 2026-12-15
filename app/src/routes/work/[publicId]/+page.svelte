@@ -177,6 +177,7 @@
 	<title>{item.title} · monster.work</title>
 </svelte:head>
 
+<div class="page">
 <header class="page-head">
 	<a class="crumb" href={resolve('/inbox')}>
 		<svg
@@ -417,4 +418,5 @@
 			</Card>
 		{/if}
 	</aside>
+</div>
 </div>

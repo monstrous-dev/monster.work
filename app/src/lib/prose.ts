@@ -137,12 +137,36 @@ export function recapSentence(raw: string | null | undefined, max = SENTENCE_MAX
 }
 
 /** The one sentence a run's row shows: its error if it failed, else its summary, else its receipt's — in plain words either way. */
+/**
+ * The validator's verdict inside a run's raw output: the cluster log carries lines like
+ * `validator |   "approved": true,` or `Validation: approved`. Null when no verdict is in there.
+ */
+export function validatorVerdict(
+	raw: string | null | undefined
+): 'approved' | 'rejected' | null {
+	if (!raw) return null;
+	if (/validator[^\n]*"approved"\s*:\s*true|Validation:\s*approved\b/i.test(raw)) return 'approved';
+	if (/validator[^\n]*"approved"\s*:\s*false|Validation:\s*rejected\b/i.test(raw)) return 'rejected';
+	return null;
+}
+
 export function runSentence(run: {
 	status?: string;
 	summary: string | null;
 	error: string | null;
 	receipt: ZeroshotReceipt | null;
 }): string {
+	// The settlement mismatch, said out loud (2026-12-15): a run whose validator approved the work
+	// can still settle as failed (the worker never emitted the closing JSON block, or the stall
+	// rope fired) — and the ledger then reads "failed" next to an Updates feed that says "passed".
+	// When the raw output carries the verdict, the row says so instead of a log crumb.
+	const verdict = validatorVerdict([run.error, run.summary, run.receipt?.summary, run.receipt?.result].filter(Boolean).join('\n'));
+	if (verdict === 'approved' && run.status === 'failed') {
+		return 'Validator approved the work — the run settled as failed, so the delivery went out as a pass-with-warning.';
+	}
+	if (verdict === 'rejected' && run.status === 'failed') {
+		return 'Validator rejected the work — the run failed and nothing was delivered.';
+	}
 	const own = run.error ? cleanProse(run.error) : cleanProse(run.summary);
 	if (own) return own;
 	const fromReceipt = receiptSentence(run.receipt);

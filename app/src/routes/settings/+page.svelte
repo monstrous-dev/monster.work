@@ -219,6 +219,7 @@
 	<title>{SETTINGS_TAB_LABEL[tab]} · Settings · monster.work</title>
 </svelte:head>
 
+<div class="page">
 <div class="settings" data-tab={tab}>
 	<!-- the eyebrow, the H1 that names the tab, and the tab bar 6px under it — no subtitle -->
 	<header class="settings-head">
@@ -695,6 +696,7 @@
 	</div>
 </div>
 
+</div>
 <style>
 	/* The Changelog tab: version rows read as a quiet ledger — mono version, tag badge, date on the
 	   muted side, then the Keep-a-Changelog groups as labelled lists. Scoped here because every

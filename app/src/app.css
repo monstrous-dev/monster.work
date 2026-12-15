@@ -1740,6 +1740,16 @@ main {
 	min-height: 0;
 }
 
+/* The chief gutter, everywhere (2026-12-15): the workbench's transcript column reads 30px deeper
+   than main's own padding (14px log gutter + 16px greeting card), so every .page keeps that same
+   left inset on desktop and the content column starts on one line across surfaces. Narrow
+   screens keep the compact gutter. */
+@media (min-width: 861px) {
+	.page {
+		padding-left: 30px; /* chief: 14px turn-bar gutter + 16px greeting-card padding */
+	}
+}
+
 /* the page header is three short bands: the eyebrow (11px mono, 2px above the title), the title
    (18px/500 on a 24px line — one size everywhere), the subtitle 4px under it (S2) */
 .page-head {
@@ -1778,17 +1788,66 @@ main {
 	color: inherit;
 }
 
-/* the work page's session actions, top left under the badges: the same run in two surfaces —
-   the in-app chat window (/session) and a real terminal resuming the worker's pi session */
-.page-actions {
-	display: flex;
-	align-items: center;
-	gap: var(--sp-2);
-	margin-top: var(--sp-3);
+/* the work page's session panel, top right: one bordered group — Terminal forks nothing and
+   resumes the worker session in wt/cmd; Chat forks it into an app-owned chat with the full
+   transcript. Grid on the head keeps the text column and the panel side by side, wrapping on
+   narrow screens (the panel then sits after the SFE line, full width). */
+.page-head:has(.session-panel) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	column-gap: 16px;
 }
 
-.page-actions .page-actions-hint {
-	font-size: 12px;
+.page-head:has(.session-panel) > :not(.session-panel) {
+	grid-column: 1;
+}
+
+.session-panel {
+	grid-column: 2;
+	grid-row: 1 / span 4;
+	align-self: start;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 6px;
+	padding: 8px 10px;
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius);
+	background: hsl(var(--card));
+}
+
+.session-panel-label {
+	font: 500 10.5px/1 var(--font-mono);
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: hsl(var(--muted-foreground));
+}
+
+.session-panel-actions {
+	display: flex;
+	gap: 6px;
+}
+
+.session-panel-hint {
+	font-size: 11px;
+	max-width: 240px;
+	text-align: right;
+}
+
+@media (max-width: 860px) {
+	.page-head:has(.session-panel) {
+		display: block;
+	}
+
+	.session-panel {
+		margin-top: 12px;
+		align-items: flex-start;
+	}
+
+	.session-panel-hint {
+		text-align: left;
+		max-width: none;
+	}
 }
 
 /* ——— surfaces ——— */
@@ -4001,7 +4060,7 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	.workspace > .page-head,
 	.workspace > .list-bar,
 	.list-col,
-	.board-col,
+	.workspace > .board-col,
 	.workspace > .rail-col {
 		grid-column: 1;
 		grid-row: auto;

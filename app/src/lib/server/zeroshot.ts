@@ -840,5 +840,129 @@ export function settleStalledRuns(
 			/* the ledger refused — leave it to the next tick */
 		}
 	}
+	// Recover the ledger mapping for every settled run whose row never learned its cluster id —
+	// branch (3) above closes them as plain failures, but the cluster ledger exists and the whole
+	// read side (/session, /logs, the terminal, the chat seed) keys off runs.runId. Early-outs on
+	// the first query when nothing is orphaned, so a healthy board pays one SELECT per tick.
+	try {
+		mapOrphanRunLedgers(database, opts.zeroshotDir ? { zeroshotDir: opts.zeroshotDir } : {});
+	} catch {
+		/* a mapping miss must never break the settle */
+	}
 	return settled;
+}
+
+// ——— Orphaned ledger mapping (2026-12-15) ———
+// A run that settles with no terminal evidence (the stall watchdog's branch 3) closes with
+// `runId: null` — and then its cluster ledger, which DOES exist and holds the whole transcript,
+// is unreachable: /session, /logs, the terminal and the chat seed all key off `runs.runId`.
+// The mapping is recoverable: every cluster ledger's first system message names the item title,
+// and its timestamps sit in a tight window around the run's start. This sweep claims each
+// unclaimed ledger for the orphan whose title matches and whose start is nearest — the same
+// rule a person would apply by hand.
+
+interface LedgerHead {
+	id: string;
+	firstTs: number;
+	lastTs: number;
+	head: string;
+}
+
+/** Head text (first rows) + first/last timestamps of one cluster ledger, or null when unreadable/empty. */
+function ledgerHead(dbPath: string): LedgerHead | null {
+	try {
+		const ledger = new DatabaseSync(dbPath, { readOnly: true });
+		try {
+			const span = ledger.prepare('SELECT MIN(timestamp) AS first, MAX(timestamp) AS last FROM messages').get() as
+				| { first: number | null; last: number | null }
+				| undefined;
+			if (!span || span.first === null || span.first === undefined) return null;
+			const rows = ledger
+				.prepare('SELECT content_text, content_data FROM messages ORDER BY timestamp, rowid LIMIT 15')
+				.all() as Array<{ content_text: unknown; content_data: unknown }>;
+			let head = '';
+			for (const row of rows) {
+				if (typeof row.content_text === 'string') head += ` ${row.content_text}`;
+				else if (typeof row.content_data === 'string') {
+					try {
+						const outer = JSON.parse(row.content_data) as { line?: unknown };
+						if (typeof outer?.line === 'string' && outer.line.includes('"text"')) {
+							const parsed = JSON.parse(outer.line) as { message?: { content?: Array<{ type: string; text?: string }> } };
+							for (const part of parsed.message?.content ?? []) {
+								if (part.type === 'text') head += ` ${part.text}`;
+							}
+						}
+					} catch {
+						/* unreadable rows are skipped; the title lives in more than one row */
+					}
+				}
+			}
+			return { id: dbPath.slice(dbPath.lastIndexOf(path.sep) + 1, -3), firstTs: Number(span.first), lastTs: Number(span.last ?? span.first), head: head.slice(0, 4000) };
+		} finally {
+			ledger.close();
+		}
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Claim one unclaimed cluster ledger per settled run row whose `runId` is still null — matched
+ * by the item title in the ledger's head and the tightest start-time window (start −60 s to
+ * +15 min). Never claims a ledger another run row already holds. Returns how many rows mapped.
+ */
+export function mapOrphanRunLedgers(
+	database: DatabaseSync = db(),
+	opts: { zeroshotDir?: string } = {}
+): number {
+	const orphans = database
+		.prepare(
+			`SELECT r.id AS id, r.startedAt AS startedAt, w.title AS title, w.spec AS spec
+			 FROM runs r JOIN work_items w ON w.id = r.workItemId
+			 WHERE r.runId IS NULL AND r.status != 'running' AND r.startedAt IS NOT NULL
+			 ORDER BY r.startedAt ASC`
+		)
+		.all() as Array<{ id: number; startedAt: string; title: string; spec: string }>;
+	if (orphans.length === 0) return 0;
+
+	const dir = opts.zeroshotDir ?? path.join(os.homedir(), '.zeroshot');
+	const claimed = new Set<string>(
+		(database.prepare('SELECT DISTINCT runId FROM runs WHERE runId IS NOT NULL').all() as Array<{ runId: unknown }>)
+			.map((r) => String(r.runId))
+	);
+
+	const heads: LedgerHead[] = [];
+	try {
+		for (const f of fs.readdirSync(dir)) {
+			if (!f.endsWith('.db') || f.includes('-shm') || f.includes('-wal')) continue;
+			const id = f.slice(0, -3);
+			if (claimed.has(id)) continue;
+			const head = ledgerHead(path.join(dir, f));
+			if (head) heads.push(head);
+		}
+	} catch {
+		return 0;
+	}
+
+	let mapped = 0;
+	for (const orphan of orphans) {
+		const startedMs = Date.parse(orphan.startedAt);
+		if (!Number.isFinite(startedMs)) continue;
+		const titleNeedle = orphan.title.slice(0, 60).toLowerCase();
+		const specNeedle = orphan.spec.slice(0, 60).toLowerCase();
+		let best: { id: string; delta: number } | null = null;
+		for (const h of heads) {
+			if (claimed.has(h.id)) continue;
+			const delta = h.firstTs - startedMs;
+			if (delta < -60_000 || delta > 15 * 60_000) continue;
+			const head = h.head.toLowerCase();
+			if (!head.includes(titleNeedle) && !head.includes(specNeedle)) continue;
+			if (!best || delta < best.delta) best = { id: h.id, delta };
+		}
+		if (!best) continue;
+		database.prepare('UPDATE runs SET runId = ? WHERE id = ? AND runId IS NULL').run(best.id, orphan.id);
+		claimed.add(best.id);
+		mapped++;
+	}
+	return mapped;
 }

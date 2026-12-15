@@ -216,10 +216,19 @@ export function runTerminalResponse(
 	const cwd = target !== null && fs.existsSync(target) ? target : os.homedir();
 
 	const sessionFile = findSessionFile(ref.id, opts.piAgentDir ? { piAgentDir: opts.piAgentDir } : {});
+	// zeroshot launches pi workers with `--no-session` (its adapter's contract), so the ledger's
+	// session id is ephemeral — pi's store has no file for it and `pi --session <id>` cannot resume
+	// a run that no longer exists. Say so, and point at the chat surface that seeds from the ledger.
+	if (!sessionFile) {
+		return {
+			status: 409,
+			body: { error: 'zeroshot launches pi workers with --no-session — this run has no session file to resume. Use Chat to continue the work with the run\u2019s context.' }
+		};
+	}
 	const spawnFn = opts.spawnTerminalFn ?? spawnTerminal;
 	let launcher: string;
 	try {
-		launcher = spawnFn(cwd, sessionFile ?? ref.id);
+		launcher = spawnFn(cwd, sessionFile as string);
 	} catch (e) {
 		return { status: 400, body: { error: e instanceof Error ? e.message : String(e) } };
 	}

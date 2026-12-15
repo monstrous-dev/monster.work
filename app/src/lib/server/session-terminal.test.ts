@@ -168,9 +168,9 @@ describe('runTerminalResponse', () => {
 		fs.rmSync(piAgentDir, { recursive: true, force: true });
 	});
 
-	it('seeds its own ledger, item and run through the default db and answers 200 with the file', () => {
-		const zeroshotDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zs-db-'));
-		const piAgentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-db-'));
+	it('answers 409 when the worker session file is not on disk (zeroshot runs --no-session)', () => {
+		const zeroshotDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zs-nofile-'));
+		const piAgentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-nofile-'));
 		const database = db();
 		addRunRow(database, 901, 'term-item-901', 'engine-run-901', null);
 		const d = new DatabaseSync(path.join(zeroshotDir, 'engine-run-901.db'));
@@ -178,21 +178,9 @@ describe('runTerminalResponse', () => {
 		insertRaw(d, 'worker', JSON.stringify({ type: 'session', version: 3, id: SESSION_A }), T0);
 		d.close();
 
-		const spawned: Array<{ cwd: string; ref: string }> = [];
-		const out = runTerminalResponse(901, database, {
-			zeroshotDir,
-			piAgentDir,
-			spawnTerminalFn: (cwd, ref) => {
-				spawned.push({ cwd, ref });
-				return 'wt';
-			}
-		});
-		expect(out.status).toBe(200);
-		if (out.status === 200) {
-			expect(out.body.sessionFile).toBeNull(); // no store fixture: pi gets the bare id
-			expect(spawned[0].ref).toBe(SESSION_A);
-			expect(spawned[0].cwd).toBe(os.homedir()); // no targetProject: home is the honest cwd
-		}
+		const out = runTerminalResponse(901, database, { zeroshotDir, piAgentDir });
+		expect(out.status).toBe(409);
+		if (out.status === 409) expect(out.body.error).toContain('--no-session');
 		database.prepare('DELETE FROM runs WHERE id = 901').run();
 		database.prepare('DELETE FROM work_items WHERE id = 901').run();
 		fs.rmSync(zeroshotDir, { recursive: true, force: true });
@@ -218,8 +206,13 @@ describe('runTerminalResponse', () => {
 		createMessagesTable(d);
 		insertRaw(d, 'worker', JSON.stringify({ type: 'session', version: 3, id: SESSION_A }), T0);
 		d.close();
+		const piAgentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-fail-'));
+		const folder = path.join(piAgentDir, 'sessions', '--fixture--');
+		fs.mkdirSync(folder, { recursive: true });
+		fs.writeFileSync(path.join(folder, `2026-12-15T00-00-00-000Z_${SESSION_A}.jsonl`), '');
 		const out = runTerminalResponse(903, database, {
 			zeroshotDir,
+			piAgentDir,
 			spawnTerminalFn: () => {
 				throw new Error('no terminal launcher found');
 			}
@@ -229,5 +222,6 @@ describe('runTerminalResponse', () => {
 		database.prepare('DELETE FROM runs WHERE id = 903').run();
 		database.prepare('DELETE FROM work_items WHERE id = 903').run();
 		fs.rmSync(zeroshotDir, { recursive: true, force: true });
+		fs.rmSync(piAgentDir, { recursive: true, force: true });
 	});
 });

@@ -4,6 +4,22 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.9.6] - 2026-12-15
+
+### Fixed
+
+- **Every settled run keeps its ledger reachable** — a run closed by the stall watchdog with no
+verdict (runId null) used to orphan its cluster ledger: /session, /logs, the terminal and the
+chat seed could never find it again. The settle pass now sweeps settled rows without a run id
+and claims the matching cluster ledger by item title + start-time window (nearest start wins,
+claims are exclusive, live runs untouched) — historical orphans repair on the first boot tick.
+
+### Changed
+
+- **The chief gutter, everywhere** — the workbench transcript column reads 30px deeper than
+main's padding; every page now keeps that same left inset on desktop, so the content column
+starts on one line across all surfaces (item, settings and intake wrap in the shared .page).
+
 ## [0.9.5] - 2026-12-15
 
 ### Added
