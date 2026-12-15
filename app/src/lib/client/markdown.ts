@@ -108,10 +108,10 @@ export function headingBlock(rawTitle: string, base: PathBase, titleOf?: (id: st
 	const title = rawTitle.trim().replace(/:\s*$/, '');
 	const count = /\((\d+)\)/.exec(title);
 	const quiet = QUIET_SECTION.test(title);
-	const html = `<h5 class="lite-h"><span class="lite-h-title">${renderInline(title, base, 'item', titleOf).replace(
+	const html = `<h2 class="lite-h"><span class="lite-h-title">${renderInline(title, base, 'item', titleOf).replace(
 		/\((\d+)\)/g,
 		'<span class="lite-h-count">($1)</span>'
-	)}</span></h5>`;
+	)}</span></h2>`;
 	return { html, quiet, count: count ? Number(count[1]) : null };
 }
 

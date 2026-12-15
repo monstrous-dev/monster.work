@@ -284,5 +284,6 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
+		min-height: 24px; /* WCAG 2.5.8 minimum target */
 	}
 </style>

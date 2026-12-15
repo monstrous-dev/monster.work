@@ -221,8 +221,9 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		padding: 2px 4px;
-		margin: -2px -4px;
+		min-height: 24px; /* WCAG 2.5.8 minimum target */
+		padding: 3px 6px;
+		margin: -3px -6px;
 		border: 0;
 		background: none;
 		color: hsl(var(--foreground));

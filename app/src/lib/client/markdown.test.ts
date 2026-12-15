@@ -36,7 +36,7 @@ describe('renderLite — the grammar', () => {
 
 	it('renders lists and headings', () => {
 		const out = renderLite('## Title\n\n- one\n- two');
-		expect(out).toContain('<h5 class="lite-h"><span class="lite-h-title">Title</span></h5>');
+		expect(out).toContain('<h2 class="lite-h"><span class="lite-h-title">Title</span></h2>');
 		expect(out).toContain('<ul>');
 		expect(out.match(/<li /g)).toHaveLength(2);
 	});
@@ -62,17 +62,17 @@ describe('renderLite — the heading recipe (R1)', () => {
 	it('a strong-only paragraph is a heading block, with the count in muted mono and the colon dropped', () => {
 		const out = renderLite('Intro.\n\n**Needs your decision (3):**\n\n1. **First** — failed');
 		expect(out).toContain(
-			'<h5 class="lite-h"><span class="lite-h-title">Needs your decision <span class="lite-h-count">(3)</span></span></h5>'
+			'<h2 class="lite-h"><span class="lite-h-title">Needs your decision <span class="lite-h-count">(3)</span></span></h2>'
 		);
 		expect(out).not.toContain('<p><strong>Needs your decision');
 	});
 
 	it('a ## or ### line is the same heading block', () => {
 		expect(renderLite('### No action needed')).toContain(
-			'<h5 class="lite-h"><span class="lite-h-title">No action needed</span></h5>'
+			'<h2 class="lite-h"><span class="lite-h-title">No action needed</span></h2>'
 		);
 		expect(renderLite('## Where we are\nbody')).toContain(
-			'<h5 class="lite-h"><span class="lite-h-title">Where we are</span></h5><p>body</p>'
+			'<h2 class="lite-h"><span class="lite-h-title">Where we are</span></h2><p>body</p>'
 		);
 	});
 

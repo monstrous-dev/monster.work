@@ -119,7 +119,7 @@ html[data-theme='system'] {
 	/* the greys Midday uses inline: card descriptions, table heads, tag chips */
 	--desc: #606060;
 	--th: #666666;
-	--tag: #878787;
+	--tag: #666666; /* 5.09:1 on --tag-bg — small 11px tag chips pass AA (was #878787, 3.18:1) */
 	--tag-bg: #f2f1ef;
 
 	/* the two marks that carry a warning — small and desaturated, never traffic lights */
@@ -389,6 +389,7 @@ pre code {
 
 .ui-btn-link {
 	height: auto;
+	min-height: 24px; /* WCAG 2.5.8 minimum target */
 	padding: 0;
 	border-color: transparent;
 	background: transparent;
@@ -1868,7 +1869,8 @@ main {
 
 .row-title {
 	font-weight: 500;
-	min-width: 0;
+	flex: 0 1 auto;
+	min-width: 6.5em; /* the title always keeps readable room - the recap is the one that gives way */
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -3016,6 +3018,7 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	padding: 5px 8px;
 	font-size: 12.5px;
 	color: hsl(var(--foreground));
+	max-width: 100%; /* narrow screens: the option text never pushes the row wider than the panel */
 }
 
 /* the item page's steering chip: the pending note that the next run's input carries */
@@ -3063,6 +3066,7 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	background: transparent;
 	border-radius: 999px;
 	padding: 5px 14px;
+	min-height: 24px; /* WCAG 2.5.8: the segment toggle's two sides are real targets */
 	font: 500 12.5px/1 var(--font-sans);
 	color: hsl(var(--muted-foreground));
 	white-space: nowrap;
@@ -5355,6 +5359,10 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 8px;
+	/* nested sections sit in a flex-start column: without a width they size to max-content and
+	   a wide table inside pokes past the panel (390px runtime tab, 2026-12-15) */
+	width: 100%;
+	max-width: 100%;
 }
 
 .settings-section > .kicker {

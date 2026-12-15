@@ -114,6 +114,28 @@ export function summarizeReceipt(r: ZeroshotReceipt | null): string {
 	return receiptSentence(r) ?? 'Run finished with no summary.';
 }
 
+/**
+ * One line from a run recap (the hamster-notes markdown, ADR-0014) — for rows where the whole
+ * recap would be noise. The recap's "## Source prompt" section is the spec echoed back — never
+ * news, and it crowds out the title on the board's done rows — so it is skipped first; the first
+ * prose line of any other section ("Where we are", the Shorthand bullets, "Next step") is the
+ * sentence. Null when the recap is headings only — the caller says so in its own words.
+ */
+export function recapSentence(raw: string | null | undefined, max = SENTENCE_MAX): string | null {
+	if (!raw) return null;
+	const chunks = raw.split(/^#{1,6}\s+/m); // before every "## Heading" — heading text stays as the chunk's first line
+	for (const chunk of chunks) {
+		const lines = chunk.split(/\r?\n/);
+		const heading = (lines.shift() ?? '').trim(); // the chunk's first line IS the heading text
+		if (!heading || /^Source prompt\b/i.test(heading)) continue; // the spec echo: never news
+		for (const line of lines) {
+			const s = cleanProse(line.replace(/^[-*]\s*/, '').replace(/\*\*|__/g, ''), max); // a bullet is a sentence too; emphasis stripped
+			if (s) return s;
+		}
+	}
+	return null;
+}
+
 /** The one sentence a run's row shows: its error if it failed, else its summary, else its receipt's — in plain words either way. */
 export function runSentence(run: {
 	status?: string;

@@ -490,7 +490,7 @@
 		gap: 4px;
 	}
 	.tab {
-		height: 20px;
+		height: 24px; /* WCAG 2.5.8 minimum target */
 		padding: 0 9px;
 		border: 1px solid hsl(var(--border));
 		border-radius: var(--radius-sm);

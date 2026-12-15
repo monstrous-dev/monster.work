@@ -11,6 +11,7 @@
 	import Rail from '$lib/components/Rail.svelte';
 	import { DELIVERY_LABEL, errorLine, profileLabel, statusLabel, timeAgo, urgentLine } from '$lib/client/format';
 	import { statusBadge } from '$lib/components/ui/tones';
+	import { recapSentence } from '$lib/prose';
 	import { recency } from '$lib/tabs';
 	import type { BoardCounts, BoardItem } from '$lib/types';
 
@@ -159,6 +160,8 @@
 			document.removeEventListener('visibilitychange', refresh);
 		};
 	});
+	/** The done rows one-line recap: the recap first real sentence, never raw markdown. */
+	const recapOf = (recap: string | null): string | null => recapSentence(recap);
 </script>
 
 <svelte:head>
@@ -206,7 +209,7 @@
 							<header class="board-group-head">
 								{#if g.tone}<Mark tone={g.tone} />{/if}
 								<span class="board-group-label">{g.label}</span>
-								<span class="board-group-hint muted">{g.hint}</span>
+								<span class="board-group-hint muted" title={g.hint}>{g.hint}</span>
 								<span class="board-group-count mono ui-num">{g.items.length}</span>
 							</header>
 							{#if g.items.length === 0}
@@ -282,7 +285,7 @@
 								>
 									{#if item.unread}<span class="unread-dot ui-tip" data-tip="unread" aria-label="unread"></span>{/if}
 									<span class="row-title">{item.title}</span>
-									{#if item.recap}<span class="board-done-recap muted">{item.recap}</span>{/if}
+									{#if recapOf(item.recap)}<span class="board-done-recap muted">{recapOf(item.recap)}</span>{/if}
 									<span class="mono ui-num">{timeAgo(item.latestRun?.finishedAt ?? item.updatedAt)}</span>
 								</a>
 							{/each}

@@ -4,6 +4,28 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.9.4] - 2026-12-15
+
+### Fixed
+
+- **Board's Recently done rows read like rows again, not markdown dumps** — the recap's raw text
+("## Source prompt …") used to render straight into the row and squeeze the item title to
+"Ad…". Each done row now shows the title plus one clean recap sentence (the first real line
+from "Where we are"/the shorthand bullets; the echoed Source prompt is skipped) and the title
+keeps a readable minimum width. New `recapSentence` in prose.ts, unit-tested.
+- **Mobile settings overflow** — a nested settings section sized to its content (flex-start
+column), so a wide table inside poked past the panel at 390px; sections now stretch to the panel,
+and the Runs-at-once select is capped to its row.
+- **Contrast** — the muted tag chip color `--tag` was 3.18:1 on its chip background at 11px;
+now #666666 (5.09:1, matching table heads).
+- **Heading hierarchy** — markdown section headings rendered as h5 under an h1 (a 1→5 jump);
+now h2 — the same styling, a valid outline.
+
+### Changed
+
+- **Target sizes** — the runs table's expand chevrons, work-type version tabs, the segment
+toggle, link buttons and the chat composer's Send all meet the 24px minimum target.
+
 ## [0.9.3] - 2026-12-15
 
 ### Added

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanProse, feedHeadline, isProse } from '$lib/prose';
+import { cleanProse, feedHeadline, isProse, recapSentence } from '$lib/prose';
 
 // The render-time safety net for the feed (gauntlet r4, C5): the strings below are the ones the
 // round-3 critic read off the feed, verbatim.
@@ -41,5 +41,25 @@ describe('feedHeadline — a feed row never prints a payload', () => {
 		expect(isProse('C:\\Users\\PTW\\monster.work')).toBe(false);
 		expect(isProse('{"type":"text"}')).toBe(false);
 		expect(cleanProse('{"content":[{"type":"text","text":"Error: ENOENT: no such file, open C:\\\\x\\\\y"}]}')).toBeNull();
+	});
+});
+
+describe('recapSentence — the board done rows one-line recap', () => {
+	it('skips the echoed Source prompt section and takes the first real sentence of Where we are', () => {
+		const recap =
+			'## Source prompt\nAdd a favicon to the remote-analytics-site matching the header brand mark.\n\n## Where we are\nRun #37 is marked failed, even though the validator approved the completed favicon work.\n\n## Next step\nRe-run the item.';
+		expect(recapSentence(recap)).toBe('Run #37 is marked failed, even though the validator approved the completed favicon work.');
+	});
+
+	it('accepts a bullet from the Shorthand section as the sentence', () => {
+		const recap = '## Source prompt\nblah blah\n\n## Shorthand update\n- **What was done:** favicon.svg created and linked from all five pages.';
+		expect(recapSentence(recap)).toBe('What was done: favicon.svg created and linked from all five pages.');
+	});
+
+	it('answers null for headings-only or markup-only recaps, and never returns a heading', () => {
+		expect(recapSentence('## Source prompt\nsome spec line')).toBeNull();
+		expect(recapSentence('## Source prompt\n## Where we are\n')).toBeNull();
+		expect(recapSentence(null)).toBeNull();
+		expect(recapSentence('')).toBeNull();
 	});
 });
