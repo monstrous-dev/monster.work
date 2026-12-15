@@ -241,6 +241,8 @@ pre {
 /* a value in running text is a bordered square chip, never a bare word in a tinted box */
 code {
 	display: inline-block;
+	max-width: 100%;
+	overflow-wrap: anywhere; /* a long command or path wraps inside its chip instead of poking out (390px) */
 	padding: 1px 6px;
 	border: 1px solid hsl(var(--border));
 	border-radius: var(--radius-sm);

@@ -20,6 +20,8 @@ and the Runs-at-once select is capped to its row.
 now #666666 (5.09:1, matching table heads).
 - **Heading hierarchy** — markdown section headings rendered as h5 under an h1 (a 1→5 jump);
 now h2 — the same styling, a valid outline.
+- **Long inline code wraps** — a command or path in a `code` chip (e.g. the copy setup line in
+Settings → Runtime) overflowed its container at 390px; chips now cap to their line and wrap.
 
 ### Changed
 
