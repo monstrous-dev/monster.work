@@ -1648,33 +1648,12 @@ main {
 	gap: var(--sp-6);
 }
 
+/* THE rail never changes shape: the 56px icon column is the full-height sidebar at every width —
+   a narrow window gets a narrower canvas, never a top bar. Only its content may vary (the
+   hover tooltip is suppressed on small/touch screens, where hover does not exist). */
 @media (max-width: 860px) {
-	.shell {
-		grid-template-columns: 1fr;
-	}
-
-	.rail-shell {
-		position: sticky;
-		top: 0;
-		height: auto;
-		flex-direction: row;
-		justify-content: space-between;
-		padding: 6px 10px;
-		border-right: 0;
-		border-bottom: 1px solid hsl(var(--border));
-		z-index: 10;
-	}
-
-	.rail-nav {
-		flex-direction: row;
-	}
-
 	.rail-item[data-tip]::after {
 		display: none;
-	}
-
-	.rail-foot {
-		margin-top: 0;
 	}
 
 	main {

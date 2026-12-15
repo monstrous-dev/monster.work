@@ -4,6 +4,16 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.7.1] - 2026-12-15
+
+### Changed
+
+- **The app sidebar never changes shape**: the 56px icon rail is the full-height sidebar at every
+  viewport width. It used to collapse into a horizontal top bar below 860px — that morph is gone;
+  a narrow window now gets a narrower canvas beside the same rail (logo top, icons, theme toggle
+  at the foot). Only the rail's content may vary — the hover tooltip stays suppressed on
+  small/touch screens, where hover does not exist.
+
 ## [0.7.0] - 2026-12-15
 
 ### Added
