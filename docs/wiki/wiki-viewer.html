@@ -817,7 +817,8 @@ sessions stay app-owned; a done item gets a forked hand-off into the project sto
 - [Oversight UI primary screen: portfolio-first with drill-down](./oversight-ui-portfolio-first.md) - For the oversight UI's primary screen, option A (portfolio-first with drill-down) is the recommended direction over a single global mega-map (B) or a ledger-fir
 - [Composition standing: work-first framing of project composition](./composition-standing-work-first.md) - Direction for project composition overview: restart from the **work side** rather than the structure side. Every work item is filed against exactly one composit
 - [Homepage becomes the work board; the Chief moves to /chief](./homepage-work-board-chief-moves.md) - **Decision (accepted, 2026-12-15).** The homepage \`/\` is now the **work board** — every ticket in any status except closed (dropped), grouped by what it asks of
-- [SFE composition tool: CLI-derived map, auto-assigns when switched on](./sfe-composition-tool-cli-derived-map-auto-assigns-when-switc.md) - **Decision (accepted, 2026-12-15).** Project composition (Surfaces · Core Features · Entities) is mapped by a real CLI, the **SFE composition CLI**, controlled 
+- [SFE composition tool: CLI-derived map, auto-assigns when switched on](./sfe-composition-tool-cli-derived-map-auto-assigns-when-switc.md) - **Decision (accepted, 2026-12-15).** Project composition (Surfaces · Core Features · Entities) is mapped by a real CLI, the **SFE composition CLI**, controlled
+- [SFE scans run in the background; sidebar notifications + Projects SFE controls](./sfe-scans-run-in-the-background-sidebar-notifications-projec.md) - **Decision (accepted, 2026-12-15).** SFE maps are kept fresh by a background job system instead of blocking requests or requiring the person to click Scan.
 `,
   "decisions/launch-from-web-via-monster-protocol-handler.md": `---
 type: Decision
@@ -1041,6 +1042,24 @@ timestamp: "2026-12-15T12:42:52.814Z"
 
 Alternatives rejected: LLM-based assignment (not deterministic, can fail to assign) and parsing routes/types for the graph without a user switch (ADR-0002's concern). The switch keeps both worlds: automatic when trusted, conversational when not.
 `,
+  "decisions/sfe-scans-run-in-the-background-sidebar-notifications-projec.md": `---
+type: Decision
+title: SFE scans run in the background; sidebar notifications + Projects SFE controls
+description: **Decision (accepted, 2026-12-15).** SFE maps are kept fresh by a background job system instead of blocking requests or requiring the person to click Scan.
+tags: [sfe, background-jobs, notifications, projects-ui, cors]
+status: accepted
+timestamp: "2026-12-15T13:20:16.125Z"
+---
+
+# SFE scans run in the background; sidebar notifications + Projects SFE controls
+
+**Decision (accepted, 2026-12-15).** SFE maps are kept fresh by a background job system instead of blocking requests or requiring the person to click Scan.
+
+- **Runner** (\`src/lib/server/sfe-jobs.ts\`): queues the real CLI (\`scripts/sfe.mjs\`) as a child process, one at a time, deduped per project path (\`enqueueSfeScan\`); a 30 s timeout kills only the spawned child. Trigger points: switching the SFE tool on (all registered projects), project registration while on, completed runs (\`run-done\`), a periodic stale-map sweep (5 min, when the tool is on), grilling requests with a missing/stale map, and manual triggers. Stale-map assignment uses the existing snapshot immediately and queues a quiet refresh; only a project with no map at all scans synchronously (the "always assign" guarantee).
+- **Notifications** (schema v13 \`notifications\` table, \`GET /api/notifications\`, \`POST /api/notifications/read\`): a finished job records \`sfe-scan\` or \`sfe-scan-failed\`; quiet \`auto\`/\`stale-refresh\` scans notify only when the map's node/link signature changed, so periodic refreshes don't spam. The sidebar (\`SidebarNotifications.svelte\`) polls every 3 s, shows a toast card next to the rail for a new notification, a bell with unread badge + tray, running-job rows, and calls \`invalidateAll()\` on new notifications so the current page's map counts refresh unseen.
+- **Projects page**: when the SFE tool is on, each row shows **Run SFE** (queues a background scan and polls \`GET /api/projects/:id/sfe\` until done/failed); once \`.monster/sfe.json\` exists, **View document** opens \`SfeMapDialog\` (readable Surfaces/Core Features/Entities + evidence, links count, raw JSON disclosure). \`GET /api/projects/:id/sfe\` now returns \`job\` (current/last scan); \`POST\` returns 202 with the queued job instead of scanning synchronously.
+- **CORS incident**: the hosted app's \`/api/projects\` preflight failed because the running local adapter-node server had a stale build manifest (rebuilt under the live server → lazy API chunk 500 with no CORS headers). Operational fix: clean build → stop → start; never rebuild under the running server.
+`,
   "decisions/share-pi-s-native-session-store-between-monster.md": `---
 type: Decision
 title: Share pi's native session store between monster.work and terminal clients
@@ -1229,7 +1248,7 @@ okf_version: "0.2"
 <!-- wiki-nav:start -->
 ## Navigation map
 
-Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 373 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-15T12:14:02.424Z.
+Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 375 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-15T12:42:54.726Z.
 
 Each entry: [title](concept-id.md) — description. Links are clickable in /wiki; pass the concept-id (link target minus .md) to wiki_get.
 
@@ -1342,6 +1361,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Pairing gate replaces window.prompt — the hosted SPA renders no ledger until its server accepts it](decisions/pairing-gate-replaces-window-prompt.md) — **Decision (gauntlet r4, J5 — accepted).** The hosted SPA (adapter-static) no longer prompts for the pairing token with \`window.prompt\` inside \`request()\`. \`req
 - [Planned Railway wiring: Doorway at apex, App at app.monster.work](decisions/planned-railway-wiring-doorway-at-apex.md) — Domain plan: \`monster.work\` apex → Doorway (site service), \`app.monster.work\` → App service. Note the App surface will deploy as a page that loads but cannot re
 - [Run observability: per-run tokens, log tail, receipt artifact](decisions/run-observability-per-run-tokens-logs-artifact.md) — The DX-bar observability round: three read-only modules (run-telemetry, run-logs, run-artifact) serve a run's real token/cost spend, its worker log tail and its zsresult receipt artifact from zeroshot's own records — never spawning the CLI; the /runs ledger gains a Tokens column and failed runs render their full evidence.
+- [SFE composition tool: CLI-derived map, auto-assigns when switched on](decisions/sfe-composition-tool-cli-derived-map-auto-assigns-when-switc.md) — **Decision (accepted, 2026-12-15).** Project composition (Surfaces · Core Features · Entities) is mapped by a real CLI, the **SFE composition CLI**, controlled
 - [Share pi's native session store between monster.work and terminal clients](decisions/share-pi-s-native-session-store-between-monster.md) — Decision to stop parking direct sessions in \`~/.monster.work/direct-sessions\` and instead write them via \`SessionManager.create(projectPath)\` into pi's native p
 - [System-check endpoint GET /api/capabilities](decisions/system-check-endpoint-get-api-capabilities.md) — The local server answers GET /api/capabilities with ten timeboxed pass/fail probes — node, platform, git, zeroshot CLI, pi credentials, pi CLI, ledger DB, APP_ORIGIN (the one expected false locally), pairing token, port — rendered verdict-first on /settings → Checks and as one muted line in the inbox header.
 - [The Chief: the conductor's UI persona name](decisions/the-chief-conductor-persona-name.md) — **Decision (2026-12-08/09, chat-restyle round).** The managed-mode conductor is named **the Chief** in the UI — chat role pill \`chief\` (with live status), aria-labels \`Chief\`, the rail accordion kicker \`The Chief\`, and the lucide \`tent\` icon as its mark. This is monster.work's own persona, distinct from the old chief app in E:\\\\plugins.monster\\\\chief.
@@ -1576,6 +1596,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Serialized queue makes 'next' well-defined](learnings/serialized-queue-makes-next-well-defined.md) — monster.work's run queue is strictly serialized (default one run at a time), so "what is next" always has a single concrete answer: the head of the queue. This 
 - [Settings page: eight tabs, one Gestalt skeleton](learnings/settings-page-six-chip-tabs-one-gestalt-skeleton.md) — Settings tabs are now Connection | Pairing | Checks | Runtime | Advanced | Storage | Demo | Changelog (SETTINGS_TABS in settings-url.ts is the single list), rendered in the segmented tab pattern. Every tab renders the same skeleton: section kicker → rows → one primary. Tests reference this tab set — update accordingly when tabs change.
 - [Settle contract quirk marks successful runs as failed](learnings/settle-contract-marks-success-runs-failed.md) — The harness requires a closing \`VALIDATION_RESULT\` block to settle a run. Workers that complete the work (29 tests green, tsc clean) but omit that block get ret
+- [SFE scanner: shared ESM engine, .monster/sfe.json, works fast enough for intake](learnings/sfe-scanner-shared-esm-engine-monster-sfe-json-works-fast-en.md) — The SFE composition scanner is plain ESM at \`app/src/lib/sfe/scan.mjs\` (types in \`scan.d.mts\`) so both the Node CLI (\`app/scripts/sfe.mjs\`, \`npm run sfe\`) and t
 - [Sidebar minimized-state geometry pitfalls](learnings/sidebar-minimized-state-geometry-pitfalls.md) — Implementing the minimized right-panel gutter required three corrections: an 'open sidebar' handle placed outside the aside sits ~28px off the viewport edge and
 - [Spawns run node + the resolved entry — never cmd.exe](learnings/spawn-node-shell-false-never-cmd-exe.md) — Every zeroshot spawn resolves the npm shim to the CLI's real JS entry and runs \`node <entry> ...args\` with shell:false. cmd.exe + quoteForCmd split a multi-word prompt into multiple argv elements — the 2026-12-09 resume bug. Shell metacharacters in prompts are inert text now.
 - [Spies can't intercept ESM imports — inject side effects instead](learnings/spies-cant-intercept-esm-inject-instead.md) — A test spy (e.g. \`vi.spyOn\`) cannot intercept a function imported from an ESM module; the import binding is fixed at module load. When a module calls \`process.k
@@ -1914,6 +1935,22 @@ timestamp: "2026-12-15T12:10:19.942Z"
 The known recurring byte-corruption in \`app.css\` (header + first @font-face) had a hidden consequence: the broken @font-face meant Geist never loaded at all — every chat surface was rendering the system fallback. Repairing the corruption restored the intended font stack, not just file hygiene. The file is repaired as of 2026-12-10 (see learnings/app-css-byte-corruption-git-recovery); the lesson stands for the next recurrence. Re-verified 2026-12-15: all five \`@font-face\` blocks still parse clean after the 0.7.1–0.7.3 layout rounds.
 
 When inspecting corruption, check which runtime behavior it's masking, not just the byte damage.
+`,
+  "learnings/background-sfe-jobs-spawn-cli-per-project-coalesce-notify-on.md": `---
+type: Learning
+title: "Background SFE jobs: spawn CLI per project, coalesce, notify on map change"
+description: "\`sfe-jobs.ts\` runs \`scripts/sfe.mjs <project>\` via \`spawn(process.execPath, [script, projectPath], { cwd: dirname(script), windowsHide: true })\`; \`findCliScript"
+tags: [sfe, background-jobs, notifications, cors]
+timestamp: "2026-12-15T13:20:16.201Z"
+---
+
+# Background SFE jobs: spawn CLI per project, coalesce, notify on map change
+
+\`sfe-jobs.ts\` runs \`scripts/sfe.mjs <project>\` via \`spawn(process.execPath, [script, projectPath], { cwd: dirname(script), windowsHide: true })\`; \`findCliScript()\` resolves \`process.cwd()/scripts/sfe.mjs\` or \`../../../scripts/sfe.mjs\` relative to \`import.meta.url\` (works for both \`src/lib/server\` and \`build/server/chunks\` — three levels up is \`app/\` in both). Jobs are keyed by normalized path (forward slashes, lowercased); a queued/running job for the same project is coalesced. Tests inject \`{ database }\` into \`enqueueSfeScan\`, which the worker carries into \`notify\`, so freshDb tests see their own notification rows; \`waitForSfeJob\` polls at 20 ms. \`resetSfeJobsForTests()\` clears the in-memory map/queue.
+
+Notification policy: manual/registration/tool-enabled/run-done/grill always notify on success (and failure); \`auto\`/\`stale-refresh\` notify only if the map's SHA1 signature (nodes+links) changed — otherwise periodic 5-minute sweeps would spam the tray. \`SidebarNotifications.svelte\` treats the first poll as baseline (no toast for old unread items), then any higher id triggers a toast + \`invalidateAll()\`; opening the tray marks all read.
+
+Gotcha (CORS): if \`/api/*\` preflight from the hosted SPA returns 500 without CORS headers, check the local prod log for \`ERR_MODULE_NOT_FOUND build/server/chunks/_server.ts-*.js\` — that's a stale manifest from building while the adapter-node server was live, not a gate/APP_ORIGIN bug. Rebuild cleanly, then stop+start the server.
 `,
   "learnings/badge-placement-planner-semantics.md": `---
 type: Learning
@@ -3045,6 +3082,9 @@ Refresh 2026-12-04: the empty Urgent tab no longer dead-ends. When \`tab === 'ur
 - [Pele diagram inter-column gap is a page-only constant, not in the .mmd source](./pele-diagram-inter-column-gap.md) - The Pele block diagram page keeps the \`.mmd\` source at \`columns 3\` so pasting it into pele.run reproduces the original tight layout; all spacing tuning lives in
 - [data.monster repo location and uncommitted docs policy](./data-monster-repo-location.md) - The working copy lives at \`E:\\data.monster\`, with generated session documents collected under \`docs/maps/\`.
 - [SFE scanner: shared ESM engine, .monster/sfe.json, works fast enough for intake](./sfe-scanner-shared-esm-engine-monster-sfe-json-works-fast-en.md) - The SFE composition scanner is plain ESM at \`app/src/lib/sfe/scan.mjs\` (types in \`scan.d.mts\`) so both the Node CLI (\`app/scripts/sfe.mjs\`, \`npm run sfe\`) and t
+- [Three Playwright specs fail pre-existing (projects, runs, work-types)](./three-playwright-specs-fail-pre-existing-projects-runs-work-.md) - The full Playwright suite is not green: \`e2e/projects.spec.ts\` clicks \`Browse…\` on \`/projects\` without opening the New project modal first (modal is closed by d
+- [SFE tool ships off by default](./sfe-tool-ships-off-by-default.md) - The SFE (auto-assignment / map refreshing) tool is gated behind a toggle in the **Tools** page and defaults to **off** even after the 0.8.0 deploy. Shipping the
+- [Background SFE jobs: spawn CLI per project, coalesce, notify on map change](./background-sfe-jobs-spawn-cli-per-project-coalesce-notify-on.md) - \`sfe-jobs.ts\` runs \`scripts/sfe.mjs <project>\` via \`spawn(process.execPath, [script, projectPath], { cwd: dirname(script), windowsHide: true })\`; \`findCliScript
 `,
   "learnings/intake-resolves-target-by-name-or-path.md": `---
 type: Learning
@@ -4311,6 +4351,18 @@ Layout facts worth knowing:
 
 Gotcha: tests importing the scanner must use \`$lib/sfe/scan.mjs\`; Vite resolves it, and the CLI runs directly with Node.
 `,
+  "learnings/sfe-tool-ships-off-by-default.md": `---
+type: Learning
+title: SFE tool ships off by default
+description: The SFE (auto-assignment / map refreshing) tool is gated behind a toggle in the **Tools** page and defaults to **off** even after the 0.8.0 deploy. Shipping the
+tags: [sfe, tools, defaults]
+timestamp: "2026-12-15T12:59:23.885Z"
+---
+
+# SFE tool ships off by default
+
+The SFE (auto-assignment / map refreshing) tool is gated behind a toggle in the **Tools** page and defaults to **off** even after the 0.8.0 deploy. Shipping the code does not activate the behavior — a user must switch it on in Tools before auto-assignment and map refreshing run.
+`,
   "learnings/sidebar-minimized-state-geometry-pitfalls.md": `---
 type: Learning
 title: Sidebar minimized-state geometry pitfalls
@@ -4573,6 +4625,20 @@ timestamp: "2026-12-10T10:59:48.869Z"
 
 Full-suite runs can push per-test DB fixture setup (e.g. 810 row-inserts on disk) past the 5s default test timeout, even when the test passes alone — a timeout under load, not a logic failure. Fix: wrap fixture seeding in a single transaction and bump the test's timeout headroom.
 `,
+  "learnings/three-playwright-specs-fail-pre-existing-projects-runs-work-.md": `---
+type: Learning
+title: Three Playwright specs fail pre-existing (projects, runs, work-types)
+description: "The full Playwright suite is not green: \`e2e/projects.spec.ts\` clicks \`Browse…\` on \`/projects\` without opening the New project modal first (modal is closed by d"
+tags: [testing, playwright, e2e]
+timestamp: "2026-12-15T12:54:38.700Z"
+---
+
+# Three Playwright specs fail pre-existing (projects, runs, work-types)
+
+The full Playwright suite is not green: \`e2e/projects.spec.ts\` clicks \`Browse…\` on \`/projects\` without opening the New project modal first (modal is closed by default), \`e2e/runs.spec.ts\` fails a chips-filter assertion, and \`e2e/work-types.spec.ts\` expects a \`Saved\` status element. All three touch surfaces unrelated to the SFE/tools feature.
+
+These are long-standing, not regressions — matching failure artifacts were already tracked in the repo before the tools work. Treat 16 passed / 3 failed as the current baseline for the full suite, and don't chase those three while verifying an unrelated change.
+`,
   "learnings/tiny-boxes-can-t-hold-a-full-size-disc.md": `---
 type: Learning
 title: Tiny boxes can't hold a full-size disc
@@ -4812,10 +4878,11 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T12:42:52.869Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T13:20:16.294Z.
 
 ## Recent Decisions
 
+- [SFE scans run in the background; sidebar notifications + Projects SFE controls](decisions/sfe-scans-run-in-the-background-sidebar-notifications-projec.md) — **Decision (accepted, 2026-12-15).** SFE maps are kept fresh by a background job system instead of blocking requests or requiring the person… (2026-12-15)
 - [SFE composition tool: CLI-derived map, auto-assigns when switched on](decisions/sfe-composition-tool-cli-derived-map-auto-assigns-when-switc.md) — **Decision (accepted, 2026-12-15).** Project composition (Surfaces · Core Features · Entities) is mapped by a real CLI, the **SFE compositio… (2026-12-15)
 - [Homepage becomes the work board; the Chief moves to /chief](decisions/homepage-work-board-chief-moves.md) — **Decision (accepted, 2026-12-15).** The homepage \`/\` is now the **work board** — every ticket in any status except closed (dropped), groupe… (2026-12-15)
 - [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary \`#18181b\`, muted/border \`#e… (2026-12-15)
@@ -4830,10 +4897,14 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T12
 - [Compile window picker into a standalone .exe](decisions/compile-window-picker-into-a-standalone-exe.md) — Rather than invoking a PowerShell script with \`Add-Type\` on every click (10s window), compile the picker once into a small (~7 KB) native .e… (2026-12-11)
 - [In-process pi embed (Jantje pattern) for backend intelligence](decisions/in-process-pi-embed-jantje-pattern.md) — ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\\.de… (2026-12-11)
 - [UI offers only engine-wired delivery levels (pr/ship stay stubbed out of the picker)](decisions/ui-offers-only-wired-delivery-levels.md) — **Decision (UX honesty pass, 2026-12-04 — accepted).** The delivery picker and gate copy may never promise what the engine cannot do. \`deliv… (2026-12-11)
-- [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](decisions/folder-picker-ifiledialog-fos-pickfolders.md) — "Projects → New project → Browse… uses the modern Windows Explorer-style picker: IFileOpenDialog (the IFileDialog family) with FOS_PICKFOLDE… (2026-12-11)
 
 ## Active Rules
 
+- ["Shipped" means verifying all three doors](rules/shipped-means-verifying-all-three-doors.md) — When asked whether a release shipped, confirm three surfaces rather than just the push: (1) \`origin/main\` contains the feature + wiki-sync c… (2026-12-15)
+- [Restore test artifacts so the tree carries only intended changes](rules/restore-test-artifacts-so-the-tree-carries-only-intended-cha.md) — After a test pass, \`test-results/\` and screenshot output are regenerated noise. Restore them (checkout/discard) so the working tree contains… (2026-12-15)
+- [Run state-mutating e2e specs on a fresh ledger](rules/run-state-mutating-e2e-specs-on-a-fresh-ledger.md) — Feature e2e specs that write under \`.monster/\` (e.g. \`tools.spec.ts\` scans and writes \`.monster/sfe.json\`, then asserts the resulting intake… (2026-12-15)
+- [Keep per-project context artifacts fresh on every lifecycle event and inject them everywhere](rules/keep-per-project-context-artifacts-fresh-on-every-lifecycle-.md) — A generated project artifact like \`.monster/sfe.json\` is only useful if it stays current and reaches every prompt path. Refresh it on regist… (2026-12-15)
+- [Gated features must make the off-branch a real path, not a dead end](rules/gated-features-must-make-the-off-branch-a-real-path-not-a-de.md) — When a tool/flag is user-switchable, implement the disabled branch as an explicit, first-class workflow rather than leaving the caller stuck… (2026-12-15)
 - [Diagram map deliverable convention in docs/maps](rules/diagram-map-deliverable-convention-in-docs-maps.md) — Every map shipped to \`docs/maps/\` is a **self-contained HTML** file: inline SVG of the diagram plus a \`<details>\` block holding the raw Merm… (2026-12-15)
 - [Style-change requests: preserve the original design, change only the requested knob](rules/style-change-requests-preserve-original.md) — When asked for a small visual adjustment, change only the named dimension and leave structure, labels and interactions untouched. In this tu… (2026-12-15)
 - [Three-band composition: goals → cores → entities, layers as kinds not parents](rules/three-band-composition.md) — When mapping a project's goals/cores/entities, containment bands represent *kinds*, not parent-child ownership; relationships are drawn as t… (2026-12-15)
@@ -4854,11 +4925,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T12
 - [One update toast per version, dismiss remembered](rules/one-update-toast-per-version-dismiss-remembered.md) — Adopted from data.monster's pattern: a 'What's new' toast is shown once per version; once dismissed it stays quiet until a newer commit ship… (2026-12-10)
 - [This frontend has no icon or ui-barrel imports](rules/this-frontend-has-no-icon-or-ui-barrel-imports.md) — When adding components to monster.work, do not import \`lucide\` icons or a \`$lib/ui\` barrel — neither exists. Icons are **inline SVG** writte… (2026-12-10)
 - [Default picker folder resolution order](rules/default-picker-folder-resolution-order.md) — \`defaultPickerDir()\` resolves the initial folder as: \`$MONSTER_WORKSPACE_ROOT\` if set → \`E:\\data.monster\` if that folder exists → user home … (2026-12-10)
-- [Give progress feedback for any blocking native dialog launch](rules/progress-feedback-for-blocking-dialogs.md) — Whenever a UI action hands off to a blocking OS-native dialog (folder picker, file picker, print), immediately switch the trigger to a busy … (2026-12-10)
-- [Before optimizing wall-clock time, verify how much of it is dead waiting](rules/measure-wall-clock-before-optimizing.md) — Runs that "take an hour" may have finished their work in minutes. Always compare the run's wall clock against the cluster ledger's first/las… (2026-12-10)
-- [Gate every new run-spawn path on the shared run-limits predicate](rules/gate-every-run-spawn-path-on-run-limits.md) — When adding anything that can start a run (route, cron, queue worker, script), call the shared \`run-limits\` check rather than inventing loca… (2026-12-10)
-- [Tag a restore point before risky restyle rounds](rules/tag-a-restore-point-before-risky-restyle-rounds.md) — For risky UI/CSS rounds: commit pending dirty work, push a tag like \`restore/<round-name>\` to GitHub, then branch (e.g. \`chat-readability\`) … (2026-12-09)
-- [Smoke-test chat rendering with a real conversation, not the fake seam](rules/smoke-test-chat-rendering-real-conversation.md) — Visual verification of conductor/chat UI can't use \`MONSTER_FAKE_CHAT\` (it seeds work-type process chat, not the home conductor) and the hom… (2026-12-09)
 
 ## Preferences & Conventions
 
@@ -4878,6 +4944,9 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T12
 
 ## Recent Learnings — development patterns
 
+- [Background SFE jobs: spawn CLI per project, coalesce, notify on map change](learnings/background-sfe-jobs-spawn-cli-per-project-coalesce-notify-on.md) — \`sfe-jobs.ts\` runs \`scripts/sfe.mjs <project>\` via \`spawn(process.execPath, [script, projectPath], { cwd: dirname(script), windowsHide: true… (2026-12-15)
+- [SFE tool ships off by default](learnings/sfe-tool-ships-off-by-default.md) — The SFE (auto-assignment / map refreshing) tool is gated behind a toggle in the **Tools** page and defaults to **off** even after the 0.8.0 … (2026-12-15)
+- [Three Playwright specs fail pre-existing (projects, runs, work-types)](learnings/three-playwright-specs-fail-pre-existing-projects-runs-work-.md) — The full Playwright suite is not green: \`e2e/projects.spec.ts\` clicks \`Browse…\` on \`/projects\` without opening the New project modal first (… (2026-12-15)
 - [SFE scanner: shared ESM engine, .monster/sfe.json, works fast enough for intake](learnings/sfe-scanner-shared-esm-engine-monster-sfe-json-works-fast-en.md) — The SFE composition scanner is plain ESM at \`app/src/lib/sfe/scan.mjs\` (types in \`scan.d.mts\`) so both the Node CLI (\`app/scripts/sfe.mjs\`, … (2026-12-15)
 - [Canvas replay reads the ledger, not the session file](learnings/canvas-replay-reads-the-ledger-not-the-session.md) — The 0.6.4 fix for a stale canvas after \`/new\`: the session FILE is the transcript — a cold session replays readSessionTranscript (full fidel… (2026-12-15)
 - [640px max-width belongs to register form, not chat](learnings/640px-max-width-belongs-to-register-form-not-chat.md) — A \`max-width: 640px\` rule in the CSS belongs to \`.register\` (the project register form, from the 2026-12-06 grouping audit), not the chat tr… (2026-12-15)
@@ -4895,9 +4964,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T12
 - [Overflow fix: scroll wrappers need max-width:100% inside content-sized parents](learnings/overflow-fix-scroll-wrappers.md) — A \`.ui-table-scroll\` wrapper only constrains its child if it is itself constrained. In parents that size to content — e.g. a column flex wit… (2026-12-15)
 - [Rail-audit probe pattern and the three horizontal-overflow gotchas](learnings/rail-audit-probe-pattern.md) — Auditing "the rail never changes shape" across the whole app: boot the built server (\`PORT=47290 HOST=127.0.0.1 MONSTER_LOCAL_UI=1 MONSTER_N… (2026-12-15)
 - [Map aggregation scheme: 9 surfaces / 17 features / 12 entities](learnings/map-aggregation-scheme.md) — The detailed map (46 features, 31 entities) collapses honestly into 9 surfaces, 17 core features, and 12 entity groups by merging related ro… (2026-12-15)
-- [Docs drift: /query renamed to /studio, Data hub Ingest tab gone](learnings/docs-drift-query-renamed-studio.md) — Code is the source of truth for data.monster's surface map: the root README is stale — \`/query\` is now \`/studio\`. The project wiki overview … (2026-12-15)
-- [The rail's shape broke only at the 860px breakpoint — desktop was already invariant](learnings/rail-shape-broke-only-at-860px.md) — The pre-0.7.1 CSS had a \`@media (max-width: 860px)\` block that rebuilt \`.rail-shell\` as a horizontal sticky top bar (row direction, height a… (2026-12-15)
-- [Pele block diagram supports edges](learnings/pele-block-diagram-supports-edges.md) — Pele's **\`block\`** diagram type accepts edges (\`A -- "builds on" --> B\`), so structural links can be drawn directly on territory-style maps,… (2026-12-15)
 
 ## Architecture
 
@@ -6737,6 +6803,20 @@ When adding anything that can start a run (route, cron, queue worker, script), c
 
 Also: default the cap to 1 because a run owns the working tree — two runs on the same tree can overwrite each other and fail together.
 `,
+  "rules/gated-features-must-make-the-off-branch-a-real-path-not-a-de.md": `---
+type: Rule
+title: Gated features must make the off-branch a real path, not a dead end
+description: "When a tool/flag is user-switchable, implement the disabled branch as an explicit, first-class workflow rather than leaving the caller stuck. Evidence: the SFE "
+tags: [conventions, feature-flags, grilling]
+timestamp: "2026-12-15T12:45:22.467Z"
+---
+
+# Gated features must make the off-branch a real path, not a dead end
+
+When a tool/flag is user-switchable, implement the disabled branch as an explicit, first-class workflow rather than leaving the caller stuck. Evidence: the SFE CLI defaults to **off**, so the \`Grill it first\` flow prompts the user for Surface / Core Feature / Entity directly — and when a project map exists it seeds those prompts with the map's actual names, prefilling fields when grill answers match. Turning the switch on replaces elicitation with deterministic auto-assignment.
+
+Applies to any future toggle that changes automated behavior: pair the enabled behavior with the manual/elicitation fallback, and let existing data (the map) improve the manual path too.
+`,
   "rules/gauntlet-fidelity-bar-90-no-zero-score-law.md": `---
 type: Rule
 title: "Gauntlet fidelity bar: ≥90% per surface, no zero-score law"
@@ -6814,6 +6894,25 @@ Steering during a live managed run must always say "applies at the next run" —
 - [Three-band composition: goals → cores → entities, layers as kinds not parents](./three-band-composition.md) - When mapping a project's goals/cores/entities, containment bands represent *kinds*, not parent-child ownership; relationships are drawn as typed edges between b
 - [Style-change requests: preserve the original design, change only the requested knob](./style-change-requests-preserve-original.md) - When asked for a small visual adjustment, change only the named dimension and leave structure, labels and interactions untouched. In this turn, rebuilding the d
 - [Diagram map deliverable convention in docs/maps](./diagram-map-deliverable-convention-in-docs-maps.md) - Every map shipped to \`docs/maps/\` is a **self-contained HTML** file: inline SVG of the diagram plus a \`<details>\` block holding the raw Mermaid source, so the m
+- [Gated features must make the off-branch a real path, not a dead end](./gated-features-must-make-the-off-branch-a-real-path-not-a-de.md) - When a tool/flag is user-switchable, implement the disabled branch as an explicit, first-class workflow rather than leaving the caller stuck. Evidence: the SFE
+- [Keep per-project context artifacts fresh on every lifecycle event and inject them everywhere](./keep-per-project-context-artifacts-fresh-on-every-lifecycle-.md) - A generated project artifact like \`.monster/sfe.json\` is only useful if it stays current and reaches every prompt path. Refresh it on registration, intake, and
+- [Run state-mutating e2e specs on a fresh ledger](./run-state-mutating-e2e-specs-on-a-fresh-ledger.md) - Feature e2e specs that write under \`.monster/\` (e.g. \`tools.spec.ts\` scans and writes \`.monster/sfe.json\`, then asserts the resulting intake work item) depend o
+- [Restore test artifacts so the tree carries only intended changes](./restore-test-artifacts-so-the-tree-carries-only-intended-cha.md) - After a test pass, \`test-results/\` and screenshot output are regenerated noise. Restore them (checkout/discard) so the working tree contains only the real chang
+- ["Shipped" means verifying all three doors](./shipped-means-verifying-all-three-doors.md) - When asked whether a release shipped, confirm three surfaces rather than just the push: (1) \`origin/main\` contains the feature + wiki-sync commits, (2) the Rail
+`,
+  "rules/keep-per-project-context-artifacts-fresh-on-every-lifecycle-.md": `---
+type: Rule
+title: Keep per-project context artifacts fresh on every lifecycle event and inject them everywhere
+description: A generated project artifact like \`.monster/sfe.json\` is only useful if it stays current and reaches every prompt path. Refresh it on registration, intake, and 
+tags: [conventions, context, projects]
+timestamp: "2026-12-15T12:45:22.496Z"
+---
+
+# Keep per-project context artifacts fresh on every lifecycle event and inject them everywhere
+
+A generated project artifact like \`.monster/sfe.json\` is only useful if it stays current and reaches every prompt path. Refresh it on registration, intake, and completed runs, then surface it in \`list_projects\`, grilling/classification context, item chats, direct-session prompts, and run specs — plus show its derived counts in the Projects table.
+
+Use this checklist for any future per-project context file: (1) a deterministic writer/CLI, (2) refresh hooks at lifecycle boundaries, (3) injection into all context builders, (4) a UI-visible summary so staleness is noticeable.
 `,
   "rules/kill-only-the-exact-pid-during-e2e-restarts.md": `---
 type: Rule
@@ -7081,6 +7180,20 @@ timestamp: "2026-12-10T14:05:19.622Z"
 
 Applies to any release with server-side changes: when testing in the browser, first confirm the local server on 47190 is running the new build (restart it after building). Evidence: the 0.6.4 \`/new\` fix appeared broken in-browser until restart revealed the server was still on 0.6.2.
 `,
+  "rules/restore-test-artifacts-so-the-tree-carries-only-intended-cha.md": `---
+type: Rule
+title: Restore test artifacts so the tree carries only intended changes
+description: After a test pass, \`test-results/\` and screenshot output are regenerated noise. Restore them (checkout/discard) so the working tree contains only the real chang
+tags: [testing, convention, git]
+timestamp: "2026-12-15T12:54:38.787Z"
+---
+
+# Restore test artifacts so the tree carries only intended changes
+
+After a test pass, \`test-results/\` and screenshot output are regenerated noise. Restore them (checkout/discard) so the working tree contains only the real change set — in this case the wiki-recap docs.
+
+Evidence: this verification turn ended with artifacts restored and only wiki-recap changes remaining.
+`,
   "rules/run-clean-end-to-end-tests-when-dom-state-looks.md": `---
 type: Rule
 title: Run clean end-to-end tests when DOM state looks polluted
@@ -7092,6 +7205,20 @@ timestamp: "2026-12-10T14:05:19.677Z"
 # Run clean end-to-end tests when DOM state looks polluted
 
 When a live browser test shows inexplicable UI state (e.g., a grep for the app source hits unrelated code like pi's TUI), don't debug the polluted page — run a clean end-to-end test: fresh session row, one real message, then the action under test. Evidence: three test generations on one row made \`/new\` look broken after the server fix was already correct.
+`,
+  "rules/run-state-mutating-e2e-specs-on-a-fresh-ledger.md": `---
+type: Rule
+title: Run state-mutating e2e specs on a fresh ledger
+description: Feature e2e specs that write under \`.monster/\` (e.g. \`tools.spec.ts\` scans and writes \`.monster/sfe.json\`, then asserts the resulting intake work item) depend o
+tags: [testing, e2e, ledger]
+timestamp: "2026-12-15T12:54:38.757Z"
+---
+
+# Run state-mutating e2e specs on a fresh ledger
+
+Feature e2e specs that write under \`.monster/\` (e.g. \`tools.spec.ts\` scans and writes \`.monster/sfe.json\`, then asserts the resulting intake work item) depend on clean ledger state. Run them against a fresh ledger, not one already used by the full suite, or the intake/discovery assertions can drift.
+
+Evidence: \`tools.spec.ts\`, \`intake.spec.ts\`, and \`visual.spec.ts\` all passed once re-run on a fresh ledger after the full-suite run.
 `,
   "rules/set-badge-tr-on-annotate-step-marks.md": `---
 type: Rule
@@ -7127,6 +7254,20 @@ Every \`$lib/server/*\` module or route that parses request bodies with zod. Cur
 ## Rationale
 
 Phase 2 originally copy-pasted a byte-identical \`describe(issues: ZodIssue[]): string\` into 3 server modules (validator-code rejection, run #43 iteration 3). Deduplicated into \`validation.ts\` (format: \`path.segments: message\`, joined with \`'; '\`), covered by \`validation.test.ts\` (5 tests). One 400 message format = consistent API surface, single place to change.
+`,
+  "rules/shipped-means-verifying-all-three-doors.md": `---
+type: Rule
+title: "Shipped" means verifying all three doors
+description: "When asked whether a release shipped, confirm three surfaces rather than just the push: (1) \`origin/main\` contains the feature + wiki-sync commits, (2) the Rail"
+tags: [release, deploy, verification]
+timestamp: "2026-12-15T12:59:23.913Z"
+---
+
+# "Shipped" means verifying all three doors
+
+When asked whether a release shipped, confirm three surfaces rather than just the push: (1) \`origin/main\` contains the feature + wiki-sync commits, (2) the Railway deployment is \`SUCCESS\` and \`https://app.monster.work/tools\` returns 200 with the new code present in the served bundle, (3) the local server on port 47190 was restarted and \`/healthz\` reports the expected schema version (schema 12 for 0.8.0).
+
+Evidence: the 0.8.0 closeout checked \`c7443fe\` + \`1b293b2\`, Railway deployment \`336bda42\`, and local \`{"status":"ok","schema":12}\`.
 `,
   "rules/skill-vs-sub-agent-vs-plugin-decision-rule.md": `---
 type: Rule
@@ -7283,6 +7424,7 @@ var WIKI_PAGES = [
     { path: "decisions/planned-railway-wiring-doorway-at-apex.md", label: "Planned Railway wiring: Doorway at apex, App at app.monster.work", group: "Decisions" },
     { path: "decisions/run-observability-per-run-tokens-logs-artifact.md", label: "Run observability: per-run tokens, log tail, receipt artifact", group: "Decisions" },
     { path: "decisions/sfe-composition-tool-cli-derived-map-auto-assigns-when-switc.md", label: "SFE composition tool: CLI-derived map, auto-assigns when switched on", group: "Decisions" },
+    { path: "decisions/sfe-scans-run-in-the-background-sidebar-notifications-projec.md", label: "SFE scans run in the background; sidebar notifications + Projects SFE controls", group: "Decisions" },
     { path: "decisions/share-pi-s-native-session-store-between-monster.md", label: "Share pi's native session store between monster.work and terminal clients", group: "Decisions" },
     { path: "decisions/system-check-endpoint-get-api-capabilities.md", label: "System-check endpoint GET /api/capabilities", group: "Decisions" },
     { path: "decisions/the-chief-conductor-persona-name.md", label: "The Chief: the conductor's UI persona name", group: "Decisions" },
@@ -7309,6 +7451,7 @@ var WIKI_PAGES = [
     { path: "learnings/api-origin-is-baked-into-spa-chunks-not-the-entry.md", label: "API origin is baked into SPA chunks, not the entry", group: "Learnings" },
     { path: "learnings/app-css-byte-corruption-git-recovery.md", label: "app.css byte corruption recurs — recover from a pre-7a937a2 commit", group: "Learnings" },
     { path: "learnings/app-css-corruption-silently-disables-geist.md", label: "app.css corruption silently disables Geist", group: "Learnings" },
+    { path: "learnings/background-sfe-jobs-spawn-cli-per-project-coalesce-notify-on.md", label: "Background SFE jobs: spawn CLI per project, coalesce, notify on map change", group: "Learnings" },
     { path: "learnings/badge-placement-planner-semantics.md", label: "Badge placement planner semantics", group: "Learnings" },
     { path: "learnings/bar-17-18-with-no-zero-laws-gates-builder-rounds.md", label: "Bar ≥17/18 with no zero laws gates builder rounds", group: "Learnings" },
     { path: "learnings/batched-edits-can-silently-fail-re-verify-applied.md", label: "Batched edits can silently fail — re-verify applied state", group: "Learnings" },
@@ -7460,6 +7603,7 @@ var WIKI_PAGES = [
     { path: "learnings/settings-page-six-chip-tabs-one-gestalt-skeleton.md", label: "Settings page: eight tabs, one Gestalt skeleton", group: "Learnings" },
     { path: "learnings/settle-contract-marks-success-runs-failed.md", label: "Settle contract quirk marks successful runs as failed", group: "Learnings" },
     { path: "learnings/sfe-scanner-shared-esm-engine-monster-sfe-json-works-fast-en.md", label: "SFE scanner: shared ESM engine, .monster/sfe.json, works fast enough for intake", group: "Learnings" },
+    { path: "learnings/sfe-tool-ships-off-by-default.md", label: "SFE tool ships off by default", group: "Learnings" },
     { path: "learnings/sidebar-minimized-state-geometry-pitfalls.md", label: "Sidebar minimized-state geometry pitfalls", group: "Learnings" },
     { path: "learnings/spawn-node-shell-false-never-cmd-exe.md", label: "Spawns run node + the resolved entry — never cmd.exe", group: "Learnings" },
     { path: "learnings/spies-cant-intercept-esm-inject-instead.md", label: "Spies can't intercept ESM imports — inject side effects instead", group: "Learnings" },
@@ -7479,6 +7623,7 @@ var WIKI_PAGES = [
     { path: "learnings/telemetry-gaps-zero-tokens-no-fallback.md", label: "Telemetry gaps: zero tokens counted, receipts truncated", group: "Learnings" },
     { path: "learnings/test-fixture-tx-wrapping-slow-db-inserts.md", label: "Test fixture transaction wrapping for slow DB inserts", group: "Learnings" },
     { path: "learnings/rail-shape-broke-only-at-860px.md", label: "The rail's shape broke only at the 860px breakpoint — desktop was already invariant", group: "Learnings" },
+    { path: "learnings/three-playwright-specs-fail-pre-existing-projects-runs-work-.md", label: "Three Playwright specs fail pre-existing (projects, runs, work-types)", group: "Learnings" },
     { path: "learnings/tiny-boxes-can-t-hold-a-full-size-disc.md", label: "Tiny boxes can't hold a full-size disc", group: "Learnings" },
     { path: "learnings/tooltip-stacking-ui-tip-needs-z-50-on-hover-focus.md", label: "Tooltip stacking: .ui-tip needs z-50 on hover/focus", group: "Learnings" },
     { path: "learnings/typography-system-geist-geist-mono-split.md", label: "Typography system: Geist + Geist Mono split", group: "Learnings" },
@@ -7601,9 +7746,11 @@ var WIKI_PAGES = [
     { path: "rules/file-pills-use-mono-font-and-lucide-icons.md", label: "File pills use mono font and lucide icons, not emoji", group: "Rules" },
     { path: "rules/format-only-touched-files-not-the-repo.md", label: "Format only touched files, not the repo", group: "Rules" },
     { path: "rules/gate-every-run-spawn-path-on-run-limits.md", label: "Gate every new run-spawn path on the shared run-limits predicate", group: "Rules" },
+    { path: "rules/gated-features-must-make-the-off-branch-a-real-path-not-a-de.md", label: "Gated features must make the off-branch a real path, not a dead end", group: "Rules" },
     { path: "rules/gauntlet-fidelity-bar-90-no-zero-score-law.md", label: "Gauntlet fidelity bar: ≥90% per surface, no zero-score law", group: "Rules" },
     { path: "rules/progress-feedback-for-blocking-dialogs.md", label: "Give progress feedback for any blocking native dialog launch", group: "Rules" },
     { path: "rules/honesty-rules-for-steering-and-process-kills.md", label: "Honesty rules for steering and process kills", group: "Rules" },
+    { path: "rules/keep-per-project-context-artifacts-fresh-on-every-lifecycle-.md", label: "Keep per-project context artifacts fresh on every lifecycle event and inject them everywhere", group: "Rules" },
     { path: "rules/kill-only-the-exact-pid-during-e2e-restarts.md", label: "Kill only the exact PID during e2e restarts", group: "Rules" },
     { path: "rules/never-annotate-an-already-annotated-image.md", label: "Never annotate an already-annotated image", group: "Rules" },
     { path: "rules/never-import-types-from-transitive-deps.md", label: "Never import types from transitive deps; use SDK re-exports", group: "Rules" },
@@ -7619,10 +7766,13 @@ var WIKI_PAGES = [
     { path: "rules/railway-app-service-serves-static-spa-only.md", label: "Railway app service serves static SPA only, never the API", group: "Rules" },
     { path: "rules/repeat-nginx-security-headers-in-every-location.md", label: "Repeat nginx security headers in every location that sets add_header", group: "Rules" },
     { path: "rules/restart-the-local-server-before-live-browser.md", label: "Restart the local server before live browser verification", group: "Rules" },
+    { path: "rules/restore-test-artifacts-so-the-tree-carries-only-intended-cha.md", label: "Restore test artifacts so the tree carries only intended changes", group: "Rules" },
     { path: "rules/index.md", label: "Rules", group: "Rules" },
     { path: "rules/run-clean-end-to-end-tests-when-dom-state-looks.md", label: "Run clean end-to-end tests when DOM state looks polluted", group: "Rules" },
+    { path: "rules/run-state-mutating-e2e-specs-on-a-fresh-ledger.md", label: "Run state-mutating e2e specs on a fresh ledger", group: "Rules" },
     { path: "rules/set-badge-tr-on-annotate-step-marks.md", label: "Set badge:tr on annotate step marks", group: "Rules" },
     { path: "rules/shared-zod-issue-formatter-describezodissues.md", label: "Shared zod-issue formatter: import describeZodIssues from $lib/server/validation, never re-implement", group: "Rules" },
+    { path: "rules/shipped-means-verifying-all-three-doors.md", label: "Shipped\" means verifying all three doors", group: "Rules" },
     { path: "rules/skill-vs-sub-agent-vs-plugin-decision-rule.md", label: "Skill vs sub-agent vs plugin decision rule", group: "Rules" },
     { path: "rules/smoke-test-chat-rendering-real-conversation.md", label: "Smoke-test chat rendering with a real conversation, not the fake seam", group: "Rules" },
     { path: "rules/stop-endpoint-required-to-kill-runaway-pi-turns.md", label: "Stop endpoint required to kill runaway pi turns", group: "Rules" },

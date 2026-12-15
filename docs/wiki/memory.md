@@ -8,10 +8,11 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T12:42:54.790Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T13:20:18.859Z.
 
 ## Recent Decisions
 
+- [SFE scans run in the background; sidebar notifications + Projects SFE controls](decisions/sfe-scans-run-in-the-background-sidebar-notifications-projec.md) — **Decision (accepted, 2026-12-15).** SFE maps are kept fresh by a background job system instead of blocking requests or requiring the person… (2026-12-15)
 - [SFE composition tool: CLI-derived map, auto-assigns when switched on](decisions/sfe-composition-tool-cli-derived-map-auto-assigns-when-switc.md) — **Decision (accepted, 2026-12-15).** Project composition (Surfaces · Core Features · Entities) is mapped by a real CLI, the **SFE compositio… (2026-12-15)
 - [Homepage becomes the work board; the Chief moves to /chief](decisions/homepage-work-board-chief-moves.md) — **Decision (accepted, 2026-12-15).** The homepage `/` is now the **work board** — every ticket in any status except closed (dropped), groupe… (2026-12-15)
 - [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary `#18181b`, muted/border `#e… (2026-12-15)
@@ -26,10 +27,14 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T12
 - [Compile window picker into a standalone .exe](decisions/compile-window-picker-into-a-standalone-exe.md) — Rather than invoking a PowerShell script with `Add-Type` on every click (10s window), compile the picker once into a small (~7 KB) native .e… (2026-12-11)
 - [In-process pi embed (Jantje pattern) for backend intelligence](decisions/in-process-pi-embed-jantje-pattern.md) — ADR-0020 — Per user directive, the backend embeds pi in-process rather than as an external service, following the Jantje pattern from E:\.de… (2026-12-11)
 - [UI offers only engine-wired delivery levels (pr/ship stay stubbed out of the picker)](decisions/ui-offers-only-wired-delivery-levels.md) — **Decision (UX honesty pass, 2026-12-04 — accepted).** The delivery picker and gate copy may never promise what the engine cannot do. `deliv… (2026-12-11)
-- [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](decisions/folder-picker-ifiledialog-fos-pickfolders.md) — "Projects → New project → Browse… uses the modern Windows Explorer-style picker: IFileOpenDialog (the IFileDialog family) with FOS_PICKFOLDE… (2026-12-11)
 
 ## Active Rules
 
+- ["Shipped" means verifying all three doors](rules/shipped-means-verifying-all-three-doors.md) — When asked whether a release shipped, confirm three surfaces rather than just the push: (1) `origin/main` contains the feature + wiki-sync c… (2026-12-15)
+- [Restore test artifacts so the tree carries only intended changes](rules/restore-test-artifacts-so-the-tree-carries-only-intended-cha.md) — After a test pass, `test-results/` and screenshot output are regenerated noise. Restore them (checkout/discard) so the working tree contains… (2026-12-15)
+- [Run state-mutating e2e specs on a fresh ledger](rules/run-state-mutating-e2e-specs-on-a-fresh-ledger.md) — Feature e2e specs that write under `.monster/` (e.g. `tools.spec.ts` scans and writes `.monster/sfe.json`, then asserts the resulting intake… (2026-12-15)
+- [Keep per-project context artifacts fresh on every lifecycle event and inject them everywhere](rules/keep-per-project-context-artifacts-fresh-on-every-lifecycle-.md) — A generated project artifact like `.monster/sfe.json` is only useful if it stays current and reaches every prompt path. Refresh it on regist… (2026-12-15)
+- [Gated features must make the off-branch a real path, not a dead end](rules/gated-features-must-make-the-off-branch-a-real-path-not-a-de.md) — When a tool/flag is user-switchable, implement the disabled branch as an explicit, first-class workflow rather than leaving the caller stuck… (2026-12-15)
 - [Diagram map deliverable convention in docs/maps](rules/diagram-map-deliverable-convention-in-docs-maps.md) — Every map shipped to `docs/maps/` is a **self-contained HTML** file: inline SVG of the diagram plus a `<details>` block holding the raw Merm… (2026-12-15)
 - [Style-change requests: preserve the original design, change only the requested knob](rules/style-change-requests-preserve-original.md) — When asked for a small visual adjustment, change only the named dimension and leave structure, labels and interactions untouched. In this tu… (2026-12-15)
 - [Three-band composition: goals → cores → entities, layers as kinds not parents](rules/three-band-composition.md) — When mapping a project's goals/cores/entities, containment bands represent *kinds*, not parent-child ownership; relationships are drawn as t… (2026-12-15)
@@ -50,11 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T12
 - [One update toast per version, dismiss remembered](rules/one-update-toast-per-version-dismiss-remembered.md) — Adopted from data.monster's pattern: a 'What's new' toast is shown once per version; once dismissed it stays quiet until a newer commit ship… (2026-12-10)
 - [This frontend has no icon or ui-barrel imports](rules/this-frontend-has-no-icon-or-ui-barrel-imports.md) — When adding components to monster.work, do not import `lucide` icons or a `$lib/ui` barrel — neither exists. Icons are **inline SVG** writte… (2026-12-10)
 - [Default picker folder resolution order](rules/default-picker-folder-resolution-order.md) — `defaultPickerDir()` resolves the initial folder as: `$MONSTER_WORKSPACE_ROOT` if set → `E:\data.monster` if that folder exists → user home … (2026-12-10)
-- [Give progress feedback for any blocking native dialog launch](rules/progress-feedback-for-blocking-dialogs.md) — Whenever a UI action hands off to a blocking OS-native dialog (folder picker, file picker, print), immediately switch the trigger to a busy … (2026-12-10)
-- [Before optimizing wall-clock time, verify how much of it is dead waiting](rules/measure-wall-clock-before-optimizing.md) — Runs that "take an hour" may have finished their work in minutes. Always compare the run's wall clock against the cluster ledger's first/las… (2026-12-10)
-- [Gate every new run-spawn path on the shared run-limits predicate](rules/gate-every-run-spawn-path-on-run-limits.md) — When adding anything that can start a run (route, cron, queue worker, script), call the shared `run-limits` check rather than inventing loca… (2026-12-10)
-- [Tag a restore point before risky restyle rounds](rules/tag-a-restore-point-before-risky-restyle-rounds.md) — For risky UI/CSS rounds: commit pending dirty work, push a tag like `restore/<round-name>` to GitHub, then branch (e.g. `chat-readability`) … (2026-12-09)
-- [Smoke-test chat rendering with a real conversation, not the fake seam](rules/smoke-test-chat-rendering-real-conversation.md) — Visual verification of conductor/chat UI can't use `MONSTER_FAKE_CHAT` (it seeds work-type process chat, not the home conductor) and the hom… (2026-12-09)
 
 ## Preferences & Conventions
 
@@ -74,6 +74,9 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T12
 
 ## Recent Learnings — development patterns
 
+- [Background SFE jobs: spawn CLI per project, coalesce, notify on map change](learnings/background-sfe-jobs-spawn-cli-per-project-coalesce-notify-on.md) — `sfe-jobs.ts` runs `scripts/sfe.mjs <project>` via `spawn(process.execPath, [script, projectPath], { cwd: dirname(script), windowsHide: true… (2026-12-15)
+- [SFE tool ships off by default](learnings/sfe-tool-ships-off-by-default.md) — The SFE (auto-assignment / map refreshing) tool is gated behind a toggle in the **Tools** page and defaults to **off** even after the 0.8.0 … (2026-12-15)
+- [Three Playwright specs fail pre-existing (projects, runs, work-types)](learnings/three-playwright-specs-fail-pre-existing-projects-runs-work-.md) — The full Playwright suite is not green: `e2e/projects.spec.ts` clicks `Browse…` on `/projects` without opening the New project modal first (… (2026-12-15)
 - [SFE scanner: shared ESM engine, .monster/sfe.json, works fast enough for intake](learnings/sfe-scanner-shared-esm-engine-monster-sfe-json-works-fast-en.md) — The SFE composition scanner is plain ESM at `app/src/lib/sfe/scan.mjs` (types in `scan.d.mts`) so both the Node CLI (`app/scripts/sfe.mjs`, … (2026-12-15)
 - [Canvas replay reads the ledger, not the session file](learnings/canvas-replay-reads-the-ledger-not-the-session.md) — The 0.6.4 fix for a stale canvas after `/new`: the session FILE is the transcript — a cold session replays readSessionTranscript (full fidel… (2026-12-15)
 - [640px max-width belongs to register form, not chat](learnings/640px-max-width-belongs-to-register-form-not-chat.md) — A `max-width: 640px` rule in the CSS belongs to `.register` (the project register form, from the 2026-12-06 grouping audit), not the chat tr… (2026-12-15)
@@ -91,9 +94,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T12
 - [Overflow fix: scroll wrappers need max-width:100% inside content-sized parents](learnings/overflow-fix-scroll-wrappers.md) — A `.ui-table-scroll` wrapper only constrains its child if it is itself constrained. In parents that size to content — e.g. a column flex wit… (2026-12-15)
 - [Rail-audit probe pattern and the three horizontal-overflow gotchas](learnings/rail-audit-probe-pattern.md) — Auditing "the rail never changes shape" across the whole app: boot the built server (`PORT=47290 HOST=127.0.0.1 MONSTER_LOCAL_UI=1 MONSTER_N… (2026-12-15)
 - [Map aggregation scheme: 9 surfaces / 17 features / 12 entities](learnings/map-aggregation-scheme.md) — The detailed map (46 features, 31 entities) collapses honestly into 9 surfaces, 17 core features, and 12 entity groups by merging related ro… (2026-12-15)
-- [Docs drift: /query renamed to /studio, Data hub Ingest tab gone](learnings/docs-drift-query-renamed-studio.md) — Code is the source of truth for data.monster's surface map: the root README is stale — `/query` is now `/studio`. The project wiki overview … (2026-12-15)
-- [The rail's shape broke only at the 860px breakpoint — desktop was already invariant](learnings/rail-shape-broke-only-at-860px.md) — The pre-0.7.1 CSS had a `@media (max-width: 860px)` block that rebuilt `.rail-shell` as a horizontal sticky top bar (row direction, height a… (2026-12-15)
-- [Pele block diagram supports edges](learnings/pele-block-diagram-supports-edges.md) — Pele's **`block`** diagram type accepts edges (`A -- "builds on" --> B`), so structural links can be drawn directly on territory-style maps,… (2026-12-15)
 
 ## Architecture
 
