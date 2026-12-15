@@ -4,6 +4,20 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.9.3] - 2026-12-15
+
+### Added
+
+- **Settings → Runtime: raise the parallel-runs ceiling to 8, and make it safe** — the cap now
+means how many DIFFERENT projects may run in parallel: one cluster per working tree, whatever
+the number says. The processor skips (never refuses) queued items whose project already has a
+live run, the manual run route answers 409 with the same sentence, and both read one predicate
+(`hasLiveRunOnProject`). The default stays **1 — one run owns the working tree**.
+
+### Fixed
+
+- The changelog parser test now pins `0.9.2` and `0.9.3`.
+
 ## [0.9.2] - 2026-12-15
 
 ### Added

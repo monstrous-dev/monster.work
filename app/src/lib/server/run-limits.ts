@@ -15,9 +15,9 @@ import { db } from '$lib/server/db';
 /** The setting key, shared with the settings API and the UI. */
 export const MAX_CONCURRENT_KEY = 'maxConcurrentRuns';
 
-/** What the setting may be: one serial slot, or up to four for genuinely disjoint work. */
+/** What the setting may be: one serial slot, or up to eight for genuinely disjoint work. */
 export const MAX_CONCURRENT_MIN = 1;
-export const MAX_CONCURRENT_MAX = 4;
+export const MAX_CONCURRENT_MAX = 8;
 
 /** The default: one run at a time — every run owns the working tree, and the tree is shared. */
 export const MAX_CONCURRENT_DEFAULT = 1;
@@ -66,6 +66,28 @@ export function runningRunCount(database: DatabaseSync = db()): number {
 /** True when one more run may start. The one predicate both the processor and the manual route ask. */
 export function canStartAnotherRun(database: DatabaseSync = db()): boolean {
 	return runningRunCount(database) < getMaxConcurrentRuns(database);
+}
+
+/**
+ * A live run on this project's tree? One cluster per working tree, whatever the cap allows:
+ * runs on DIFFERENT projects may go in parallel up to the cap, runs on the SAME project
+ * always queue behind each other (2026-12-09: five clusters on one tree interleaved their edits).
+ * A null target (no project) never blocks — it owns no tree.
+ */
+export function hasLiveRunOnProject(targetProject: string | null, database: DatabaseSync = db()): boolean {
+	if (!targetProject) return false;
+	try {
+		const row = database
+			.prepare(
+				`SELECT COUNT(*) AS n FROM runs r JOIN work_items w ON w.id = r.workItemId
+				 WHERE r.status = 'running'
+				   AND REPLACE(w.targetProject, CHAR(92), '/') COLLATE NOCASE = REPLACE(?, CHAR(92), '/')`
+			)
+			.get(targetProject) as { n?: unknown } | undefined;
+		return Number(row?.n ?? 0) > 0;
+	} catch {
+		return false;
+	}
 }
 
 /** The sentence a refusal shows — the cap, the reason, and where to change it. */

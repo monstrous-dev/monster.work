@@ -509,18 +509,24 @@
 										}}
 										aria-label="How many runs may work at once"
 									>
-										<option value="1">1 — one run owns the working tree</option>
-										<option value="2">2 — two runs, only for disjoint work</option>
-										<option value="3">3 — three runs</option>
-										<option value="4">4 — four runs</option>
+										<option value="1">1 — one run owns the working tree (default)</option>
+										<option value="2">2 — 2 projects in parallel</option>
+										<option value="3">3 — 3 projects in parallel</option>
+										<option value="4">4 — 4 projects in parallel</option>
+										<option value="5">5 — 5 projects in parallel</option>
+										<option value="6">6 — 6 projects in parallel</option>
+										<option value="7">7 — 7 projects in parallel</option>
+										<option value="8">8 — 8 projects in parallel</option>
 									</select>
 									{#if runningRuns > 0}
 										<span class="muted">{runningRuns} running now</span>
 									{/if}
 								</div>
 								<p class="kv-help">
-									A run edits the project's working tree, so two runs on the same project can overwrite each other's
-									work and fail together. Keep 1 unless the queued items touch different projects or different files.
+									How many runs may work at once — default 1. A run edits its project's working tree, so runs on the
+									SAME project always queue behind each other (one cluster per tree) no matter what this says; the
+									number is how many DIFFERENT projects may run in parallel. Each run is a full agent cluster — keep
+									it modest unless the machine keeps up.
 								</p>
 								{#if concurrencyError}<p class="kv-help is-bad">{concurrencyError}</p>{/if}
 							</dd>

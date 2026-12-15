@@ -7,6 +7,7 @@ import {
 	MAX_CONCURRENT_MAX,
 	MAX_CONCURRENT_MIN,
 	canStartAnotherRun,
+	hasLiveRunOnProject,
 	capRefusalMessage,
 	getMaxConcurrentRuns,
 	parseMaxConcurrent,
@@ -103,5 +104,37 @@ describe('runningRunCount / canStartAnotherRun', () => {
 		expect(canStartAnotherRun(d)).toBe(false);
 		d.prepare("UPDATE runs SET status = 'done'").run();
 		expect(canStartAnotherRun(d)).toBe(true);
+	});
+});
+
+describe('the ceiling is eight — the default stays one', () => {
+	it('accepts 8, refuses 9', () => {
+		expect(MAX_CONCURRENT_MAX).toBe(8);
+		expect(parseMaxConcurrent(8)).toBe(8);
+		expect(parseMaxConcurrent(9)).toBeNull();
+	});
+
+	it('the default is still 1 — one run owns the working tree', () => {
+		expect(MAX_CONCURRENT_DEFAULT).toBe(1);
+	});
+});
+
+describe('hasLiveRunOnProject — one cluster per working tree', () => {
+	it('false with no target, no runs, or only finished runs on the project', () => {
+		const d = freshDb();
+		expect(hasLiveRunOnProject(null, d)).toBe(false);
+		const a = createWorkItem({ title: 'One', spec: SPEC, targetProject: 'E:/repo' }, d);
+		startRun(a.id, d);
+		d.prepare("UPDATE runs SET status = 'done'").run();
+		expect(hasLiveRunOnProject('E:/repo', d)).toBe(false);
+	});
+
+	it('true while a run is live on the project — separators normalized on both sides', () => {
+		const d = freshDb();
+		const a = createWorkItem({ title: 'One', spec: SPEC, targetProject: 'E:/repo' }, d);
+		startRun(a.id, d);
+		expect(hasLiveRunOnProject('E:/repo', d)).toBe(true);
+		expect(hasLiveRunOnProject('E:\\repo', d)).toBe(true);
+		expect(hasLiveRunOnProject('E:/other', d)).toBe(false);
 	});
 });

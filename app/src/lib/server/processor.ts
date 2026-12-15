@@ -14,7 +14,7 @@ import {
 import { confirmClassification, readItems, refuseRun, setItemStatus } from '$lib/server/workitems';
 import { getWorkTypeSettings } from '$lib/server/work-types';
 import { probeZeroshot, resolveCwd, settleStalledRuns, startZeroshotRun } from '$lib/server/zeroshot';
-import { getMaxConcurrentRuns, runningRunCount } from '$lib/server/run-limits';
+import { getMaxConcurrentRuns, hasLiveRunOnProject, runningRunCount } from '$lib/server/run-limits';
 import type { ClassificationProposal, ProcessorState, WorkItem, ZeroshotProfile } from '$lib/types';
 
 // ——— The background processor (ADR-0010) ———
@@ -302,6 +302,9 @@ export class InboxProcessor {
 		const start = items.filter((i) => {
 			if (i.status !== 'queued' || i.lastRunNote !== null || i.latestRun !== null) return false;
 			if (!i.blockedBy.every((p) => FINISHED.has(statusOf.get(p) ?? 'dropped'))) return false;
+			// one cluster per working tree: a queued item whose project already has a live run simply
+			// waits for the next tick (NOT a refusal — nothing is written on the item)
+			if (hasLiveRunOnProject(i.targetProject, this.database)) return false;
 			// the work type owns this choice too: autoRun off leaves queued work for the person
 			const profile = (i.profile ?? 'default') as Parameters<typeof getWorkTypeSettings>[0];
 			return getWorkTypeSettings(profile, this.database).autoRun;

@@ -16,6 +16,7 @@ import {
 	setLastRunNote,
 	startRun
 } from '$lib/server/workitems';
+import { setMaxConcurrentRuns } from '$lib/server/run-limits';
 import { freshDb } from '$lib/server/testing';
 import type { ClassificationProposal, WorkItemWithRun } from '$lib/types';
 
@@ -475,5 +476,58 @@ describe('InboxProcessor', () => {
 		expect(kicks).toEqual([1]);
 		expect(processor.getState().ticks).toBe(1);
 		expect(statusOf(db, 1)).toBe('queued');
+	});
+});
+
+describe('one cluster per working tree', () => {
+	/** A queued item pinned to a registered project folder. */
+	function queuedOn(db: DatabaseSync, title: string, project: string, createdAt = at(0)): WorkItemWithRun {
+		registerProject({ name: `p-${title}`, path: project }, db);
+		const w = createWorkItem({ title, spec: `Spec for ${title}: ${SPEC}` }, db);
+		confirmClassification(w.publicId, 'feature', project, db);
+		stamp(db, w.id, createdAt);
+		return getWorkItemByPublicId(w.publicId, db)!;
+	}
+
+	it('a queued item on a busy project waits (skipped, NOT refused) until that run settles', async () => {
+		const fs = await import('node:fs');
+		const projA = fs.realpathSync(fs.mkdtempSync('p-a-')).replace(/\\/g, '/');
+		const { db, processor, started } = harness();
+		const olderA = queuedOn(db, 'Older on A', projA, at(0));
+		const newerA = queuedOn(db, 'Newer on A', projA, at(2_000));
+
+		await processor.tick(); // the cap is 1: the newest on A starts
+		expect(started).toEqual([newerA.id]);
+		expect(statusOf(db, newerA.id)).toBe('running');
+
+		await processor.tick(); // the older on A shares the tree — it waits, nothing is written on it
+		expect(started).toEqual([newerA.id]);
+		expect(statusOf(db, olderA.id)).toBe('queued');
+		expect(olderA.lastRunNote === null || getWorkItemByPublicId(olderA.publicId, db)!.lastRunNote === null).toBe(true);
+
+		const runId = liveRunId(db, newerA.id);
+		settle(db, runId, 'done'); // the tree frees up
+		await processor.tick();
+		expect(started).toEqual([newerA.id, olderA.id]);
+		fs.rmSync(projA, { recursive: true, force: true });
+	});
+
+	it('different projects run in parallel once the cap allows them', async () => {
+		const fs = await import('node:fs');
+		const projA = fs.realpathSync(fs.mkdtempSync('p-a2-')).replace(/\\/g, '/');
+		const projB = fs.realpathSync(fs.mkdtempSync('p-b-')).replace(/\\/g, '/');
+		const { db, processor, started } = harness();
+		setMaxConcurrentRuns(2, db); // two slots: two different trees may work at once
+		const a = queuedOn(db, 'On A', projA, at(0));
+		const b = queuedOn(db, 'On B', projB, at(2_000));
+
+		await processor.tick();
+		expect(started).toEqual([b.id]); // newest first
+		await processor.tick();
+		expect(started).toEqual([b.id, a.id]); // a different tree — not blocked by A's live run
+		expect(statusOf(db, b.id)).toBe('running');
+		expect(statusOf(db, a.id)).toBe('running');
+		fs.rmSync(projA, { recursive: true, force: true });
+		fs.rmSync(projB, { recursive: true, force: true });
 	});
 });
