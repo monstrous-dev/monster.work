@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T13:20:18.859Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T13:59:13.934Z.
 
 ## Recent Decisions
 
@@ -30,6 +30,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T13
 
 ## Active Rules
 
+- [Never rebuild the frontend under a running local server](rules/never-rebuild-the-frontend-under-a-running-local-server.md) — When testing against a locally running server, always order it **build → stop → start**. Rebuilding the bundle while the server process is a… (2026-12-15)
 - ["Shipped" means verifying all three doors](rules/shipped-means-verifying-all-three-doors.md) — When asked whether a release shipped, confirm three surfaces rather than just the push: (1) `origin/main` contains the feature + wiki-sync c… (2026-12-15)
 - [Restore test artifacts so the tree carries only intended changes](rules/restore-test-artifacts-so-the-tree-carries-only-intended-cha.md) — After a test pass, `test-results/` and screenshot output are regenerated noise. Restore them (checkout/discard) so the working tree contains… (2026-12-15)
 - [Run state-mutating e2e specs on a fresh ledger](rules/run-state-mutating-e2e-specs-on-a-fresh-ledger.md) — Feature e2e specs that write under `.monster/` (e.g. `tools.spec.ts` scans and writes `.monster/sfe.json`, then asserts the resulting intake… (2026-12-15)
@@ -54,7 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T13
 - [Avoid time-sensitive claims in skills](rules/avoid-time-sensitive-claims-in-skills.md) — When writing skills, reference *files/contracts* to check for (e.g. `updates.ts`, `/api/update/*`) instead of stating current status ("the u… (2026-12-10)
 - [One update toast per version, dismiss remembered](rules/one-update-toast-per-version-dismiss-remembered.md) — Adopted from data.monster's pattern: a 'What's new' toast is shown once per version; once dismissed it stays quiet until a newer commit ship… (2026-12-10)
 - [This frontend has no icon or ui-barrel imports](rules/this-frontend-has-no-icon-or-ui-barrel-imports.md) — When adding components to monster.work, do not import `lucide` icons or a `$lib/ui` barrel — neither exists. Icons are **inline SVG** writte… (2026-12-10)
-- [Default picker folder resolution order](rules/default-picker-folder-resolution-order.md) — `defaultPickerDir()` resolves the initial folder as: `$MONSTER_WORKSPACE_ROOT` if set → `E:\data.monster` if that folder exists → user home … (2026-12-10)
 
 ## Preferences & Conventions
 
@@ -74,6 +74,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T13
 
 ## Recent Learnings — development patterns
 
+- [FolderPicker winexe crash: Console.OutputEncoding throws without a console — write UTF-8 to the pipe](learnings/folderpicker-winexe-crash-console-outputencoding-throws-with.md) — `FolderPicker.exe` is compiled `-target:winexe` and the server spawns it with piped stdio + `windowsHide` — a GUI-subsystem process has NO c… (2026-12-15)
+- [E2E baseline has 3 pre-existing failures](learnings/e2e-baseline-has-3-pre-existing-failures.md) — The full e2e suite does not run clean on `main`: `projects`, `runs`, and `work-types` fail (16 passed / 3 failed at 0.9.0, with the targeted… (2026-12-15)
 - [Background SFE jobs: spawn CLI per project, coalesce, notify on map change](learnings/background-sfe-jobs-spawn-cli-per-project-coalesce-notify-on.md) — `sfe-jobs.ts` runs `scripts/sfe.mjs <project>` via `spawn(process.execPath, [script, projectPath], { cwd: dirname(script), windowsHide: true… (2026-12-15)
 - [SFE tool ships off by default](learnings/sfe-tool-ships-off-by-default.md) — The SFE (auto-assignment / map refreshing) tool is gated behind a toggle in the **Tools** page and defaults to **off** even after the 0.8.0 … (2026-12-15)
 - [Three Playwright specs fail pre-existing (projects, runs, work-types)](learnings/three-playwright-specs-fail-pre-existing-projects-runs-work-.md) — The full Playwright suite is not green: `e2e/projects.spec.ts` clicks `Browse…` on `/projects` without opening the New project modal first (… (2026-12-15)
@@ -92,8 +94,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-15T13
 - [Mermaid block diagrams don't support linkStyle](learnings/mermaid-block-diagrams-don-t-support-linkstyle.md) — When producing `.mmd` files meant to be pasted into pele.run, note that Mermaid's `block-beta` diagram type has no `linkStyle` support, so e… (2026-12-15)
 - [Pele block diagrams lack linkStyle; edge weights need page CSS](learnings/pele-block-diagrams-linkstyle.md) — Pele's block-diagram (mmd) renderer has no `linkStyle` support, so differentiated edge weights (thick/thin/dashed for typed relationships li… (2026-12-15)
 - [Overflow fix: scroll wrappers need max-width:100% inside content-sized parents](learnings/overflow-fix-scroll-wrappers.md) — A `.ui-table-scroll` wrapper only constrains its child if it is itself constrained. In parents that size to content — e.g. a column flex wit… (2026-12-15)
-- [Rail-audit probe pattern and the three horizontal-overflow gotchas](learnings/rail-audit-probe-pattern.md) — Auditing "the rail never changes shape" across the whole app: boot the built server (`PORT=47290 HOST=127.0.0.1 MONSTER_LOCAL_UI=1 MONSTER_N… (2026-12-15)
-- [Map aggregation scheme: 9 surfaces / 17 features / 12 entities](learnings/map-aggregation-scheme.md) — The detailed map (46 features, 31 entities) collapses honestly into 9 surfaces, 17 core features, and 12 entity groups by merging related ro… (2026-12-15)
 
 ## Architecture
 
