@@ -4,7 +4,8 @@ import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { z } from 'zod';
 import { db } from '$lib/server/db';
 import { describeZodIssues } from '$lib/server/validation';
-import type { RegisteredProject } from '$lib/types';
+import { sfeSummary } from '$lib/server/sfe';
+import type { ProjectWithInsights, RegisteredProject } from '$lib/types';
 
 // ——— The project registry ———
 // Work happens in folders; a folder must be REGISTERED before anything targets it (intake, a
@@ -24,7 +25,13 @@ const RegisterInput = z.object({
 export type RegisterOutcome = { ok: true; project: RegisteredProject } | { ok: false; status: number; error: string };
 
 function toProject(r: Row): RegisteredProject {
-	return { id: num(r.id), name: str(r.name), path: str(r.path), devCommand: r.devCommand === null ? null : str(r.devCommand), createdAt: str(r.createdAt) };
+	return {
+		id: num(r.id),
+		name: str(r.name),
+		path: str(r.path),
+		devCommand: r.devCommand === null ? null : str(r.devCommand),
+		createdAt: str(r.createdAt)
+	};
 }
 
 /** Path lookup over the projects table. Default is the REGISTERED gate (excludes unregistered
@@ -183,7 +190,7 @@ export function projectInsights(database: DatabaseSync = db()): Map<string, Proj
 }
 
 /** listProjects with each row's insights folded in — the /projects table's one read. */
-export function listProjectsWithInsights(database: DatabaseSync = db()): Array<RegisteredProject & ProjectInsights> {
+export function listProjectsWithInsights(database: DatabaseSync = db()): ProjectWithInsights[] {
 	const insights = projectInsights(database);
 	const key = (v: string) => v.replace(/\\/g, '/').toLowerCase();
 	return listProjects(database).map((p) => {
@@ -196,7 +203,9 @@ export function listProjectsWithInsights(database: DatabaseSync = db()): Array<R
 			failedItems: s?.failedItems ?? 0,
 			runs: s?.runs ?? 0,
 			failedRuns: s?.failedRuns ?? 0,
-			lastActivity: s?.lastActivity ?? null
+			lastActivity: s?.lastActivity ?? null,
+			// The composition map summary: read off the project's own .monster/sfe.json.
+			sfe: sfeSummary(p.path)
 		};
 	});
 }

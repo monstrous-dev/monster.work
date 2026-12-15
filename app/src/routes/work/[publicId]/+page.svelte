@@ -169,8 +169,27 @@
 		{#if item.targetProject}<span class="mono" title={item.targetProject}>
 				{item.targetProject.split(/[\\/]/).pop()}
 			</span>{:else}<span class="muted"> no target project </span>{/if}
-		<span class="muted">· filed {timeAgo(item.createdAt)} · updated {timeAgo(item.updatedAt)}{#if item.unread} · unread {/if}</span>
+		<span class="muted">
+			· filed {timeAgo(item.createdAt)} · updated {timeAgo(item.updatedAt)}{#if item.unread}
+				· unread
+			{/if}
+		</span>
 	</div>
+	{#if item.sfe}
+		<div class="sfe-line" role="group" aria-label="Composition (SFE)">
+			<span class="kicker">SFE</span>
+			{#if item.sfe.surface}<Badge variant="outline" class="ui-mono">{item.sfe.surface.name}</Badge>{/if}
+			{#if item.sfe.feature}<Badge variant="outline" class="ui-mono">{item.sfe.feature.name}</Badge>{/if}
+			{#if item.sfe.entity}<Badge variant="outline" class="ui-mono">{item.sfe.entity.name}</Badge>{/if}
+			<span class="muted">
+				{item.sfe.source === 'tool'
+					? 'auto-assigned by the SFE tool'
+					: item.sfe.source === 'grill'
+						? 'from grilling'
+						: 'entered by hand'}
+			</span>
+		</div>
+	{/if}
 </header>
 
 {#if error || notice}
@@ -189,7 +208,11 @@
 		{#if item.steeringNote}
 			<!-- the workbench's steering chip (spec §11.5): honest words, always "the next run" -->
 			<div class="steer-chip" role="status">
-				<span>steering note applies at the next run: <span class="mono">{item.steeringNote.slice(0, 120)}{item.steeringNote.length > 120 ? '…' : ''}</span></span>
+				<span>
+					steering note applies at the next run: <span class="mono">
+						{item.steeringNote.slice(0, 120)}{item.steeringNote.length > 120 ? '…' : ''}
+					</span>
+				</span>
 				<Button
 					size="sm"
 					variant="link"

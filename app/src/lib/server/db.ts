@@ -7,7 +7,7 @@ import { DELIVERY_LEVELS, ITEM_EVENT_KINDS, STATUSES } from '$lib/types';
 // Node's built-in synchronous SQLite (node:sqlite, Node >= 22) — no native addon, no extra
 // dependency. Single-operator local app, so the synchronous API is exactly right here.
 
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 const statusList = STATUSES.map((s) => `'${s}'`).join(', ');
 const deliveryList = DELIVERY_LEVELS.map((l) => `'${l}'`).join(', ');
@@ -272,6 +272,15 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
 		version: 11,
 		sql: `
 			ALTER TABLE projects ADD COLUMN unregisteredAt TEXT;
+		`
+	},
+	{
+		// Composition (SFE) attachment (2026-12-15): each work item may carry the Surface · Core
+		// Feature · Entity it belongs to, as a JSON SfeAssignment. NULL = never assigned (the SFE
+		// tool is off, or the item predates the tool).
+		version: 12,
+		sql: `
+			ALTER TABLE work_items ADD COLUMN sfe TEXT;
 		`
 	}
 ];

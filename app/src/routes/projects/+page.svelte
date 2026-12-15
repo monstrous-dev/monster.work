@@ -110,7 +110,7 @@
 	{:else}
 		<Table
 			class="ui-table-compact"
-			columns={['Project', 'Work', 'Runs', 'Last activity', 'Status', 'Actions']}
+			columns={['Project', 'Work', 'Runs', 'Composition', 'Last activity', 'Status', 'Actions']}
 			caption="Registered projects with their insights"
 		>
 			{#each data.projects as p (p.id)}
@@ -135,6 +135,18 @@
 					<td>
 						{p.runs} run{p.runs === 1 ? '' : 's'}
 						{#if p.failedRuns > 0}<span class="muted"> · {p.failedRuns} failed</span>{/if}
+					</td>
+					<td
+						title={p.sfe?.generatedAt
+							? `Scanned ${timeAgo(p.sfe.generatedAt)}`
+							: 'No composition map yet — scan it on Tools'}
+					>
+						{#if p.sfe?.exists}
+							<span class="ui-mono">{p.sfe.surfaces} S · {p.sfe.features} F · {p.sfe.entities} E</span>
+							{#if p.sfe.stale}<span class="muted"> · stale</span>{/if}
+						{:else}
+							<span class="muted">no map yet</span>
+						{/if}
 					</td>
 					<td>{p.lastActivity ? timeAgo(p.lastActivity) : '—'}</td>
 					<td>

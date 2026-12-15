@@ -25,6 +25,12 @@ import type {
 	WorkTypeGraphDetail,
 	RunSummary,
 	SearchResult,
+	SfeAssignment,
+	SfeKind,
+	SfeMap,
+	SfeSummary,
+	ToolInfo,
+	ToolsState,
 	UiPresence,
 	WorkItem,
 	WorkItemDetail,
@@ -104,6 +110,27 @@ export interface IntakeBody {
 	deliveryLevel?: DeliveryLevel;
 	/** publicIds of open items this one waits on. */
 	blockedBy?: string[];
+	/** Manual SFE fields when the SFE tool is off (ignored by the server while the tool is on). */
+	sfe?: { surface?: string | null; feature?: string | null; entity?: string | null };
+}
+
+/** What POST /api/sfe/assign answers: the previewed assignment or the map's names for manual picks. */
+export interface SfeAssignResponse {
+	enabled: boolean;
+	assignment: SfeAssignment | null;
+	map: SfeSummary;
+	nodes: Array<{ id: string; kind: SfeKind; name: string }>;
+	scanned: boolean;
+	durationMs: number;
+}
+
+/** What GET/POST /api/projects/<id>/sfe answer. */
+export interface ProjectSfeResponse {
+	project: { id: number; name: string; path: string };
+	summary: SfeSummary;
+	map: SfeMap | null;
+	scanned?: boolean;
+	durationMs?: number;
 }
 
 export interface SettingsInfo {
@@ -523,8 +550,19 @@ export const api = {
 	/** Point the conductor at another session ({ path }) or start a blank one ({ fresh: true }). */
 	activateHomeSession: (body: { path?: string; fresh?: boolean }, opts: RequestOptions = {}) =>
 		post<{ active: { path: string | null } }>('/api/home/sessions/activate', body, opts),
-	grill: (body: { spec: string; title?: string }, opts: RequestOptions = {}) =>
+	grill: (body: { spec: string; title?: string; targetProject?: string }, opts: RequestOptions = {}) =>
 		post<{ questions: string[] }>('/api/grill', body, opts),
+	// ——— the Tools tab + the SFE composition tool (2026-12-15) ———
+	tools: (opts: RequestOptions = {}) => get<ToolsState>('/api/tools', opts),
+	setToolEnabled: (key: string, enabled: boolean, opts: RequestOptions = {}) =>
+		patch<{ tool: ToolInfo }>(`/api/tools/${encodeURIComponent(key)}`, { enabled }, opts),
+	/** One project's composition map (GET reads the file; POST scans on demand now). */
+	projectSfe: (id: number, opts: RequestOptions = {}) => get<ProjectSfeResponse>(`/api/projects/${id}/sfe`, opts),
+	scanProjectSfe: (id: number, opts: RequestOptions = {}) =>
+		post<ProjectSfeResponse>(`/api/projects/${id}/sfe`, {}, opts),
+	/** Preview the SFE assignment for a potential item (or the map's node names when the tool is off). */
+	assignSfe: (body: { targetProject: string; title?: string; spec?: string }, opts: RequestOptions = {}) =>
+		post<SfeAssignResponse>('/api/sfe/assign', body, opts),
 	// ——— the direct | managed workbench ———
 	listDirectSessions: (projectId: number, opts: RequestOptions = {}) =>
 		get<{ sessions: DirectSessionRow[] }>(`/api/direct/sessions?projectId=${projectId}`, opts),

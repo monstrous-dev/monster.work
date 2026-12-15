@@ -7,6 +7,8 @@ import { isRegisteredProject, registeredScopeSQL } from '$lib/server/projects';
 import { peekSteering } from '$lib/server/steering';
 import { getWorkTypeSettings } from '$lib/server/work-types';
 import { parseReceipt, receiptError, receiptSummary } from '$lib/server/receipt';
+import { assignSfeForProject, ensureSfeMap, parseSfeAssignment, serializeSfeAssignment } from '$lib/server/sfe';
+import { isSfeToolEnabled } from '$lib/server/tools';
 import { receiptUsage } from '$lib/server/run-telemetry';
 import { receiptArtifactPath } from '$lib/server/run-artifact';
 import {
@@ -21,6 +23,7 @@ import {
 	type RecentRun,
 	type RunLedgerEntry,
 	type RunSummary,
+	type SfeAssignment,
 	type UrgentReason,
 	type WorkItem,
 	type WorkItemDetail,
@@ -66,8 +69,43 @@ export function handOffItemSession(workItemId: number, database: DatabaseSync = 
 		if (!projectPath) return;
 		const file = forkItemSession(str(row.publicId), str(row.title), projectPath);
 		if (file) database.prepare('UPDATE work_items SET handoffSessionFile = ? WHERE id = ?').run(file, workItemId);
+		// The SFE tool, when enabled, keeps the project map current after work lands: the run just
+		// changed files, so force a rescan in the background (never blocking the settle).
+		if (isSfeToolEnabled(database)) {
+			setImmediate(() => {
+				try {
+					ensureSfeMap(projectPath, { force: true });
+				} catch (e) {
+					console.warn('[monster.work] SFE refresh after done failed:', e instanceof Error ? e.message : e);
+				}
+			});
+		}
 	} catch (e) {
 		console.warn('[monster.work] session hand-off failed (the item still closes):', e instanceof Error ? e.message : e);
+	}
+}
+
+/**
+ * Attach the Surface · Core Feature · Entity from the project's map when the SFE tool is enabled.
+ * Best-effort: a scan/read failure never blocks intake or classification; returns null when nothing
+ * was assigned (tool off, no target project, or a bad folder).
+ */
+export function assignSfeForItem(
+	workItemId: number,
+	input: { title: string; spec: string; targetProject: string | null },
+	database: DatabaseSync = db()
+): SfeAssignment | null {
+	if (!isSfeToolEnabled(database)) return null;
+	if (!input.targetProject) return null;
+	try {
+		const out = assignSfeForProject(input.targetProject, { title: input.title, spec: input.spec });
+		database
+			.prepare('UPDATE work_items SET sfe = ?, updatedAt = ? WHERE id = ?')
+			.run(serializeSfeAssignment(out.assignment), new Date().toISOString(), workItemId);
+		return out.assignment;
+	} catch (e) {
+		console.warn('[monster.work] SFE assignment failed:', e instanceof Error ? e.message : e);
+		return null;
 	}
 }
 
@@ -158,6 +196,8 @@ function toWorkItem(r: Row): WorkItem {
 		graphVersionId: r.graphVersionId === null || r.graphVersionId === undefined ? null : num(r.graphVersionId),
 		// Schema v10: the done gate's fork of this conversation into pi's native project store.
 		handoffSessionFile: nullable(r.handoffSessionFile),
+		// Schema v12: the Surface · Core Feature · Entity attachment (null until assigned).
+		sfe: parseSfeAssignment(nullable(r.sfe)),
 		lastRunNote: nullable(r.lastRunNote),
 		readAt: nullable(r.readAt),
 		recap: nullable(r.recap),
@@ -184,6 +224,8 @@ export interface CreateWorkItemInput {
 	deliveryLevel?: string | undefined;
 	/** publicIds of items this one waits on; unknown ids are refused here too. */
 	blockedBy?: ReadonlyArray<string> | undefined;
+	/** The Surface · Core Feature · Entity attachment, when already assigned (manual or tool). */
+	sfe?: SfeAssignment | null | undefined;
 }
 
 /** A new item is `captured`: filed, unread, not classified — the processor takes it from there. */
@@ -203,8 +245,8 @@ export function createWorkItem(input: CreateWorkItemInput, database: DatabaseSyn
 	}
 	const r = database
 		.prepare(
-			`INSERT INTO work_items (publicId, title, spec, targetProject, profile, status, deliveryLevel, deliverySet, blockedBy, createdAt, updatedAt)
-			 VALUES (?, ?, ?, ?, ?, 'captured', ?, ?, ?, ?, ?)`
+			`INSERT INTO work_items (publicId, title, spec, targetProject, profile, status, deliveryLevel, deliverySet, blockedBy, sfe, createdAt, updatedAt)
+			 VALUES (?, ?, ?, ?, ?, 'captured', ?, ?, ?, ?, ?, ?)`
 		)
 		.run(
 			publicId,
@@ -215,6 +257,7 @@ export function createWorkItem(input: CreateWorkItemInput, database: DatabaseSyn
 			deliveryLevelOf(input.deliveryLevel),
 			input.deliveryLevel ? 1 : 0,
 			blockedBy,
+			serializeSfeAssignment(input.sfe ?? null),
 			now,
 			now
 		);
@@ -487,6 +530,11 @@ export function confirmClassification(
 		throw e;
 	}
 	forgetProposal(item.id);
+	// The SFE tool, when enabled, always attaches the item to a Surface · Core Feature · Entity
+	// once a target project is known — including projects the classifier inferred.
+	if (target && isSfeToolEnabled(database) && (!item.sfe || target !== item.targetProject)) {
+		assignSfeForItem(item.id, { title: item.title, spec: item.spec, targetProject: target }, database);
+	}
 	return getWorkItemByPublicId(publicId, database)!;
 }
 

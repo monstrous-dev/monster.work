@@ -5803,3 +5803,159 @@ a.board-done-row span,
 a.board-more {
 	text-decoration: none;
 }
+
+/* ——— Tools tab + SFE composition (2026-12-15) ——— */
+
+.tool-card .ui-card-content {
+	display: grid;
+	gap: var(--sp-4);
+}
+
+.tool-switch-row {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--sp-4);
+}
+
+.tool-state {
+	flex: none;
+	padding: 2px 8px;
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius-sm);
+	font-size: 11px;
+	letter-spacing: 0.04em;
+	color: hsl(var(--muted-foreground));
+}
+
+.tool-state.is-on {
+	background: hsl(var(--primary));
+	border-color: hsl(var(--primary));
+	color: hsl(var(--primary-foreground));
+}
+
+.tool-behaviors {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--sp-4);
+	padding-top: var(--sp-3);
+	border-top: 1px solid hsl(var(--border));
+}
+
+.tool-behavior {
+	margin: 0;
+	display: grid;
+	gap: 4px;
+	font-size: 12.5px;
+	line-height: 1.5;
+	color: hsl(var(--muted-foreground));
+}
+
+.tool-behavior .kicker {
+	color: hsl(var(--foreground));
+}
+
+.tool-command {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	padding-top: var(--sp-3);
+	border-top: 1px solid hsl(var(--border));
+	font-size: 12px;
+}
+
+.tool-command code {
+	padding: 2px 6px;
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius-sm);
+	font-family: var(--font-mono, ui-monospace, monospace);
+	font-size: 12px;
+	color: hsl(var(--foreground));
+}
+
+.tool-section-note {
+	margin: 0;
+	font-size: 12.5px;
+	line-height: 1.5;
+}
+
+.tool-section-note code {
+	font-family: var(--font-mono, ui-monospace, monospace);
+	font-size: 12px;
+}
+
+@media (max-width: 720px) {
+	.tool-behaviors {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* the SFE attachment on the work page and the New form */
+.sfe-line {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	margin-top: var(--sp-3);
+	font-size: 12px;
+}
+
+.sfe-line .muted {
+	font-size: 12px;
+}
+
+.sfe-assign {
+	min-height: 36px;
+	display: flex;
+	align-items: center;
+}
+
+.sfe-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+}
+
+.sfe-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.sfe-chip {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 6px;
+	padding: 4px 8px;
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius-sm);
+	font-size: 12px;
+	line-height: 1.4;
+	background: hsl(var(--card));
+}
+
+.sfe-chip .kicker {
+	font-size: 10px;
+}
+
+.sfe-manual {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--sp-2, 8px);
+}
+
+.sfe-manual .ui-field {
+	gap: 4px;
+}
+
+.sfe-manual .ui-field + .ui-field {
+	margin-block-start: 0;
+}
+
+@media (max-width: 720px) {
+	.sfe-manual {
+		grid-template-columns: 1fr;
+	}
+}

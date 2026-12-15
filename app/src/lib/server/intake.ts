@@ -5,6 +5,9 @@ import { DELIVERY_LEVELS, ZEROSHOT_PROFILES, type WorkItem } from '$lib/types';
 import { createWorkItem } from '$lib/server/workitems';
 import { findRegisteredProject } from '$lib/server/projects';
 import { describeZodIssues } from '$lib/server/validation';
+import { assignSfeForProject, manualSfeAssignment } from '$lib/server/sfe';
+import { isSfeToolEnabled } from '$lib/server/tools';
+import type { SfeAssignment } from '$lib/types';
 
 // ——— THE INTAKE CONTRACT ———
 // The single validated schema every work item enters through, whatever the surface (the webapp's
@@ -22,7 +25,15 @@ export const IntakeInput = z.object({
 	/** How the finished work leaves the machine; `leave-local` (the default) needs no approval. */
 	deliveryLevel: z.enum(DELIVERY_LEVELS).optional(),
 	/** publicIds of open items this one waits on. */
-	blockedBy: z.array(z.string().trim().min(1)).max(50).optional()
+	blockedBy: z.array(z.string().trim().min(1)).max(50).optional(),
+	/** Manual/grill SFE fields (used only when the SFE tool is off; when it is on, the tool assigns). */
+	sfe: z
+		.object({
+			surface: z.string().trim().max(240).nullable().optional(),
+			feature: z.string().trim().max(240).nullable().optional(),
+			entity: z.string().trim().max(240).nullable().optional()
+		})
+		.optional()
 });
 
 export type IntakeInput = z.infer<typeof IntakeInput>;
@@ -52,8 +63,24 @@ export function acceptIntake(body: unknown, database: DatabaseSync = db()): Inta
 		}
 		parsed.data.targetProject = project.path;
 	}
+	// The SFE tool, when enabled, always assigns a Surface · Core Feature · Entity from the
+	// project's map (scanning on demand when the map is missing or stale). When the tool is off,
+	// any fields the grill/form gathered are kept as a manual assignment.
+	let sfe: SfeAssignment | null = null;
+	if (isSfeToolEnabled(database) && parsed.data.targetProject) {
+		try {
+			sfe = assignSfeForProject(parsed.data.targetProject, {
+				title: parsed.data.title,
+				spec: parsed.data.spec
+			}).assignment;
+		} catch (e) {
+			console.warn('[monster.work] SFE assignment on intake failed:', e instanceof Error ? e.message : e);
+		}
+	} else if (!isSfeToolEnabled(database) && parsed.data.sfe) {
+		sfe = manualSfeAssignment(parsed.data.targetProject ?? null, parsed.data.sfe);
+	}
 	try {
-		return { ok: true, item: createWorkItem(parsed.data, database) };
+		return { ok: true, item: createWorkItem({ ...parsed.data, sfe }, database) };
 	} catch (e) {
 		// Unknown ids in blockedBy are the one thing the schema cannot see.
 		return { ok: false, error: e instanceof Error ? e.message : String(e) };

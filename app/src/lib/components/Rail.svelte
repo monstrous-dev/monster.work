@@ -119,6 +119,10 @@
 				Feed — what happened
 				<span class="muted" aria-hidden="true">↗</span>
 			</a>
+			<a class="rail-row" href={resolve('/tools')}>
+				Tools — switches &amp; maps
+				<span class="muted" aria-hidden="true">↗</span>
+			</a>
 			<a class="rail-row" href={resolve('/settings')}>
 				Settings &amp; system check
 				<span class="muted" aria-hidden="true">↗</span>

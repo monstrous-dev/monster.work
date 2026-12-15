@@ -23,6 +23,7 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"test": "vitest run",
+		"sfe": "node scripts/sfe.mjs",
 		"test:watch": "vitest",
 		"test:e2e": "npm run build && playwright test"
 	},

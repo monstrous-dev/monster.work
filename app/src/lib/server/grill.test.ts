@@ -159,4 +159,39 @@ describe('grillSpec', () => {
 		expect(s.dispose).toHaveBeenCalledTimes(1);
 		release();
 	});
+
+	it('passes the SFE tool context into the session suffix and the user prompt (tool off asks SFE)', async () => {
+		const s = answering(JSON.stringify(QUESTIONS));
+		const dd = deps(s, true, {
+			sfe: () => ({
+				enabled: false,
+				instruction: 'The SFE composition tool is OFF: ask which Surface, Core Feature and Entity.',
+				context: 'Target project: demo\nSurfaces: Inbox, Home'
+			})
+		});
+		const o = await grillSpec({ title: 'Fix login', spec: SPEC, targetProject: 'demo' }, dd);
+		expect(o).toEqual({ ok: true, questions: QUESTIONS });
+		expect(dd.createSession).toHaveBeenCalledWith(
+			'The SFE composition tool is OFF: ask which Surface, Core Feature and Entity.'
+		);
+		const [prompt, opts] = s.prompts[0];
+		expect(prompt).toContain(`Title: Fix login\n\n${SPEC}`);
+		expect(prompt).toContain('Target project: demo');
+		expect(prompt).toContain('Surfaces: Inbox, Home');
+		expect(opts).toEqual({ expandPromptTemplates: false });
+	});
+
+	it('tool on: the instruction says SFE is auto-assigned and no SFE question is asked', async () => {
+		const s = answering(JSON.stringify(QUESTIONS));
+		const dd = deps(s, true, {
+			sfe: () => ({
+				enabled: true,
+				instruction: 'Do NOT ask which surface, feature or entity the work belongs to.',
+				context: ''
+			})
+		});
+		await grillSpec({ spec: SPEC, targetProject: 'demo' }, dd);
+		expect(dd.createSession).toHaveBeenCalledWith('Do NOT ask which surface, feature or entity the work belongs to.');
+		expect(s.prompts[0][0]).toBe(SPEC);
+	});
 });

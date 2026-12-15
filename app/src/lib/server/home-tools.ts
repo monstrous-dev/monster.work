@@ -103,16 +103,18 @@ export const homeTools: ToolDefinition[] = [
 		name: 'list_projects',
 		label: 'List registered projects',
 		description:
-			'List the registered projects: name, folder and ledger facts (active items, total items, runs, failed runs, last activity). Work may only be filed or run against a REGISTERED project — check here before naming a target.',
+			'List the registered projects: name, folder, ledger facts (active items, total items, runs, failed runs, last activity) and whether they have a composition (SFE) map. Work may only be filed or run against a REGISTERED project — check here before naming a target.',
 		parameters: Type.Object({}),
 		async execute() {
 			const rows = listProjectsWithInsights();
 			const detail = rows.length
 				? rows
-						.map(
-							(p) =>
-								`${p.name} — ${p.path} (active ${p.activeItems}/${p.totalItems} items, ${p.runs} runs, ${p.failedRuns} failed)`
-						)
+						.map((p) => {
+							const sfe = p.sfe?.exists
+								? ` · SFE map: ${p.sfe.surfaces} surfaces, ${p.sfe.features} core features, ${p.sfe.entities} entities (.monster/sfe.json)`
+								: ' · no SFE map yet';
+							return `${p.name} — ${p.path} (active ${p.activeItems}/${p.totalItems} items, ${p.runs} runs, ${p.failedRuns} failed${sfe})`;
+						})
 						.join('\n')
 				: 'no projects registered yet — ask the person to register one at /projects';
 			return { content: say(detail), details: rows, structuredContent: JSON.parse(JSON.stringify(rows)) as never };
@@ -281,11 +283,21 @@ export const homeTools: ToolDefinition[] = [
 		parameters: ResumeParams,
 		async execute(_id, params) {
 			if (!probeZeroshot()) {
-				return { content: say('zeroshot CLI not on PATH — install @the-open-engine/zeroshot (v7.x)'), details: null, isError: true };
+				return {
+					content: say('zeroshot CLI not on PATH — install @the-open-engine/zeroshot (v7.x)'),
+					details: null,
+					isError: true
+				};
 			}
 			const r = runZeroshot(['resume', params.runId, params.prompt], RESUME_TIMEOUT_MS);
 			if (!r.ok) {
-				return { content: say(`resume failed: ${r.stderr.trim().slice(-300) || r.stdout.trim().slice(-300) || 'unknown error'}`), details: r, isError: true };
+				return {
+					content: say(
+						`resume failed: ${r.stderr.trim().slice(-300) || r.stdout.trim().slice(-300) || 'unknown error'}`
+					),
+					details: r,
+					isError: true
+				};
 			}
 			return { content: say(`Resumed run ${params.runId} with your note.`), details: r };
 		}
@@ -293,12 +305,15 @@ export const homeTools: ToolDefinition[] = [
 	defineTool<typeof RunIdParams, CliResult>({
 		name: 'stop_run',
 		label: 'Stop a run',
-		description: 'Gracefully stop a running zeroshot cluster (`zeroshot stop <runId>`). Use when the person wants steering applied now instead of at the next run.',
+		description:
+			'Gracefully stop a running zeroshot cluster (`zeroshot stop <runId>`). Use when the person wants steering applied now instead of at the next run.',
 		parameters: RunIdParams,
 		async execute(_id, params) {
 			const r = runZeroshot(['stop', params.runId]);
 			return {
-				content: say(r.ok ? `Stopped run ${params.runId}.` : `stop failed: ${r.stderr.trim().slice(-300) || 'unknown error'}`),
+				content: say(
+					r.ok ? `Stopped run ${params.runId}.` : `stop failed: ${r.stderr.trim().slice(-300) || 'unknown error'}`
+				),
 				details: r,
 				isError: !r.ok
 			};
@@ -307,11 +322,17 @@ export const homeTools: ToolDefinition[] = [
 	defineTool<typeof RunIdParams, unknown>({
 		name: 'run_status',
 		label: 'Run status',
-		description: 'Live status of a zeroshot run (`zeroshot status <runId> --json`): cluster state and per-node progress. Look before claiming anything about a run.',
+		description:
+			'Live status of a zeroshot run (`zeroshot status <runId> --json`): cluster state and per-node progress. Look before claiming anything about a run.',
 		parameters: RunIdParams,
 		async execute(_id, params) {
 			const r = runZeroshot(['status', params.runId, '--json']);
-			if (!r.ok) return { content: say(`status failed: ${r.stderr.trim().slice(-300) || 'unknown error'}`), details: r, isError: true };
+			if (!r.ok)
+				return {
+					content: say(`status failed: ${r.stderr.trim().slice(-300) || 'unknown error'}`),
+					details: r,
+					isError: true
+				};
 			let parsed: unknown = r.stdout;
 			try {
 				parsed = JSON.parse(r.stdout);
@@ -324,11 +345,15 @@ export const homeTools: ToolDefinition[] = [
 	defineTool<typeof LogParams, { lines: string[] }>({
 		name: 'run_logs',
 		label: 'Run logs',
-		description: 'The last lines of a zeroshot run\'s output (`zeroshot logs <runId>`). Use to see what a run actually did or why it failed.',
+		description:
+			"The last lines of a zeroshot run's output (`zeroshot logs <runId>`). Use to see what a run actually did or why it failed.",
 		parameters: LogParams,
 		async execute(_id, params) {
 			const r = runZeroshot(['logs', params.runId]);
-			const lines = r.stdout.split(/\r?\n/).filter(Boolean).slice(-Math.max(1, Math.min(100, Math.round(params.tail ?? 20))));
+			const lines = r.stdout
+				.split(/\r?\n/)
+				.filter(Boolean)
+				.slice(-Math.max(1, Math.min(100, Math.round(params.tail ?? 20))));
 			return { content: say(lines.join('\n') || '(no log lines)'), details: { lines } };
 		}
 	}),
@@ -342,26 +367,30 @@ export const homeTools: ToolDefinition[] = [
 			const outcome = addSteering(params.publicId, { note: params.note });
 			if (!outcome.ok) return { content: say(outcome.error), details: null, isError: true };
 			return {
-				content: say(`Steering note saved for /work/${params.publicId} — it applies at the next run, not to a live cluster.`),
+				content: say(
+					`Steering note saved for /work/${params.publicId} — it applies at the next run, not to a live cluster.`
+				),
 				details: { note: outcome.note }
 			};
 		}
 	}),
 	defineTool<typeof ServeParams, DevServerRow>({
 		name: 'serve_project',
-		label: 'Start a project\'s dev server',
-		description: 'Start the project\'s configured dev command (set on /projects) and report the URL it serves on. The chip in the session opens it in a new browser tab; it runs until stopped.',
+		label: "Start a project's dev server",
+		description:
+			"Start the project's configured dev command (set on /projects) and report the URL it serves on. The chip in the session opens it in a new browser tab; it runs until stopped.",
 		parameters: ServeParams,
 		async execute(_id, params) {
 			const row = await startDevServer(params.projectId);
-			if (row.status === 'failed') return { content: say(`dev server failed: ${row.error ?? 'unknown error'}`), details: row, isError: true };
+			if (row.status === 'failed')
+				return { content: say(`dev server failed: ${row.error ?? 'unknown error'}`), details: row, isError: true };
 			return { content: say(`Dev server ${row.status} at ${row.url ?? '(no URL yet)'}.`), details: row };
 		}
 	}),
 	defineTool<typeof ServeParams, DevServerRow>({
 		name: 'stop_project_server',
-		label: 'Stop a project\'s dev server',
-		description: 'Stop the project\'s dev server by its recorded pid. Only recorded pids are ever killed.',
+		label: "Stop a project's dev server",
+		description: "Stop the project's dev server by its recorded pid. Only recorded pids are ever killed.",
 		parameters: ServeParams,
 		async execute(_id, params) {
 			const row = stopDevServer(params.projectId);

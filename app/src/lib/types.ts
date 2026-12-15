@@ -157,6 +157,8 @@ export interface WorkItem {
 	graphVersionId: number | null;
 	/** Schema v10 — the fork of this item's conversation in pi's native project store, written once at the done gate. */
 	handoffSessionFile: string | null;
+	/** Schema v12 — the composition node the item is attached to (Surface · Core Feature · Entity); null until assigned. */
+	sfe: SfeAssignment | null;
 	blockedBy: string[];
 	createdAt: string;
 	updatedAt: string;
@@ -586,7 +588,106 @@ export type ProjectWithInsights = RegisteredProject & {
 	runs: number;
 	failedRuns: number;
 	lastActivity: string | null;
+	/** The project's composition map summary, when the SFE tool has written one (or the Tools page asks). */
+	sfe?: SfeSummary | null;
 };
+
+// ——— Composition (SFE): surfaces · core features · entities ———
+// The map a project's `.monster/sfe.json` holds, and the triple a work item is attached to.
+// Vocabulary follows CONTEXT.md: Surface (user-facing area), Core Feature (capability), Entity
+// (named thing the project manages).
+
+export const SFE_KINDS = ['surface', 'feature', 'entity'] as const;
+export type SfeKind = (typeof SFE_KINDS)[number];
+
+export interface SfeNode {
+	/** Stable id, e.g. `surface:inbox` or `entity:work-item`. */
+	id: string;
+	kind: SfeKind;
+	name: string;
+	summary: string;
+	/** Project-relative evidence paths the node was read from. */
+	paths: string[];
+}
+
+export interface SfeLink {
+	from: string;
+	to: string;
+	kind: 'spans' | 'builds-on' | 'exposes';
+}
+
+/** The file a project's composition map lives in, relative to the project folder. */
+export const SFE_MAP_REL = '.monster/sfe.json';
+
+export interface SfeMap {
+	version: 1;
+	generatedAt: string;
+	durationMs: number;
+	projectName: string;
+	projectPath: string;
+	nodes: SfeNode[];
+	links: SfeLink[];
+	stats: {
+		surfaces: number;
+		features: number;
+		entities: number;
+		filesScanned: number;
+		truncated: boolean;
+	};
+}
+
+/** One resolved node reference, stored on the work item so the label survives a later rescan. */
+export interface SfeRef {
+	id: string;
+	name: string;
+}
+
+export type SfeSource = 'tool' | 'grill' | 'manual';
+
+/** The Surface · Core Feature · Entity a work item is attached to. */
+export interface SfeAssignment {
+	surface: SfeRef | null;
+	feature: SfeRef | null;
+	entity: SfeRef | null;
+	source: SfeSource;
+	reason: string | null;
+	assignedAt: string;
+}
+
+/** The cheap read of a project's map file (the Projects table, the Tools page and list_projects). */
+export interface SfeSummary {
+	exists: boolean;
+	/** Project-relative path (.monster/sfe.json). */
+	path: string;
+	generatedAt: string | null;
+	surfaces: number;
+	features: number;
+	entities: number;
+	durationMs: number | null;
+	/** True when no map exists or it is older than the freshness window. */
+	stale: boolean;
+}
+
+/** One toggleable tool in the Tools tab. */
+export interface ToolInfo {
+	key: string;
+	name: string;
+	kind: 'cli';
+	/** How to run it by hand, from the app folder. */
+	command: string;
+	description: string;
+	enabled: boolean;
+	/** What happens while the tool is on. */
+	whenOn: string;
+	/** What happens while it is off. */
+	whenOff: string;
+}
+
+/** GET /api/tools — every tool plus the projects the SFE tool can map. */
+export interface ToolsState {
+	tools: ToolInfo[];
+	projects: ProjectWithInsights[];
+}
 
 /** One persisted line of a conversation — a work item's (workItemId set) or the home chat's (null). */
 export interface ChatMessage {

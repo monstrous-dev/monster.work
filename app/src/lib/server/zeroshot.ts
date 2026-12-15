@@ -348,9 +348,11 @@ const SETTLEMENT_HEAD = [
 
 /** The markdown file the CLI consumes: the item's spec, its target, and how to finish. */
 export function composeSpec(
-	item: Pick<WorkItem, 'publicId' | 'title' | 'spec' | 'targetProject'>,
+	item: Pick<WorkItem, 'publicId' | 'title' | 'spec' | 'targetProject'> & { sfe?: WorkItem['sfe'] },
 	processContract?: string | null
 ): string {
+	const sfe = item.sfe;
+	const sfeLine = sfe ? [sfe.surface?.name, sfe.feature?.name, sfe.entity?.name].filter(Boolean).join(' › ') : '';
 	return [
 		`# ${item.title.trim()}`,
 		'',
@@ -361,6 +363,15 @@ export function composeSpec(
 		'',
 		item.targetProject ? item.targetProject : '(none — work in the current directory)',
 		'',
+		...(sfeLine
+			? [
+					'## Composition (SFE)',
+					'',
+					`sfeLine`,
+					"The project's composition map is at .monster/sfe.json — read it if it exists.",
+					''
+				]
+			: []),
 		...(processContract ? [processContract.trim(), ''] : []),
 		'## Instructions',
 		'',

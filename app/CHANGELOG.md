@@ -4,6 +4,27 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.8.0] - 2026-12-15
+
+### Added
+
+- **Tools tab — the first tool is the SFE composition CLI** — a new rail destination `/tools` lists
+toggleable tools with an honest account of both states. The scanner (`npm run sfe -- <project
+folder>`, or `node scripts/sfe.mjs <project>`) maps a project on demand in a few seconds into its
+Surfaces, Core Features and Entities, and writes the map to `.monster/sfe.json` inside the project
+folder — the file stays in context for the Chief, grilling, classification and item chats.
+- **SFE auto-assignment when the tool is on** — every work item filed at `/inbox/new?tab=new` (or
+later settled to a target project by the classifier) is automatically attached to a Surface ·
+Core Feature · Entity from the project map; the New form previews the exact assignment as you
+type, and the work page shows it. Project registration, intake and completed runs keep each
+project's map fresh; the Tools tab shows every project's map summary, a **Scan now** button (same
+engine, timed in milliseconds), and the CLI's command line.
+- **Grilling covers the SFE when the tool is off** — with the tool disabled, nothing is
+auto-assigned: "Grill it first" asks which Surface, Core Feature and Entity the work touches
+(using the project's map names when one exists), and the New form offers manual SFE fields with
+dataset suggestions from the map. Existing work items keep `null` until assigned; the item's SFE
+rides into its run spec too.
+
 ## [0.7.3] - 2026-12-15
 
 ### Fixed

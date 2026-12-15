@@ -11,7 +11,9 @@ import { describeZodIssues } from '$lib/server/validation';
 /** The same spec limits as the intake contract, so anything that can be filed can be grilled. */
 export const GrillInput = z.object({
 	spec: z.string().min(10, 'spec needs at least 10 characters').max(20_000),
-	title: z.string().trim().max(200).optional()
+	title: z.string().trim().max(200).optional(),
+	/** The chosen target project (name or path), so the grilling can bring its composition context. */
+	targetProject: z.string().trim().max(500).optional()
 });
 
 /** Three to five questions, each one answerable line. */
@@ -31,13 +33,25 @@ export function extractJsonArray(text: string): unknown {
 }
 
 export interface GrillDeps {
-	/** A fresh, short-lived session (pi.ts createGrillSession). */
-	createSession: () => Promise<PiSessionLike>;
+	/** A fresh, short-lived session (pi.ts createGrillSession); the suffix extends its system prompt. */
+	createSession: (systemSuffix?: string) => Promise<PiSessionLike>;
 	/** False when pi has no credentials. */
 	isReady: () => Promise<boolean>;
 	notAuthenticatedMessage: string;
 	/** Injected for tests; the ceiling on one grilling. */
 	timeoutMs?: number;
+	/** The SFE tool's context for this request (route adds it; absent in the pure default path). */
+	sfe?: (input: { spec: string; title?: string; targetProject?: string }) => GrillSfeContext | null;
+}
+
+/** What the SFE tool adds to one grilling: whether it will auto-assign, and the map as context. */
+export interface GrillSfeContext {
+	/** True = the SFE tool is on: the item will be auto-assigned; do not ask SFE questions. */
+	enabled: boolean;
+	/** Extra system-prompt lines (how SFE should be handled in the questions). */
+	instruction: string;
+	/** Extra user-message lines (the project's composition map, when one exists). */
+	context: string;
 }
 
 export type GrillOutcome =
@@ -54,9 +68,10 @@ export async function grillSpec(body: unknown, deps: GrillDeps): Promise<GrillOu
 		return { ok: false, status: 503, error: deps.notAuthenticatedMessage, code: PI_NOT_AUTHENTICATED };
 	}
 
+	const sfe = deps.sfe?.(parsed.data) ?? null;
 	let session: PiSessionLike;
 	try {
-		session = await deps.createSession();
+		session = await deps.createSession(sfe?.instruction);
 	} catch (e) {
 		return {
 			ok: false,
@@ -71,7 +86,7 @@ export async function grillSpec(body: unknown, deps: GrillDeps): Promise<GrillOu
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const timedOut = await Promise.race([
 			// Literal request text: no slash commands, no prompt-template expansion.
-			session.prompt(promptFor(parsed.data), { expandPromptTemplates: false }).then(() => false),
+			session.prompt(promptFor(parsed.data, sfe?.context), { expandPromptTemplates: false }).then(() => false),
 			new Promise<true>((resolve) => {
 				timer = setTimeout(() => resolve(true), timeoutMs);
 			})
@@ -104,7 +119,8 @@ export async function grillSpec(body: unknown, deps: GrillDeps): Promise<GrillOu
 	}
 }
 
-function promptFor(input: { spec: string; title?: string | undefined }): string {
+function promptFor(input: { spec: string; title?: string | undefined }, context?: string): string {
 	const head = input.title ? `Title: ${input.title.trim()}\n\n` : '';
-	return `${head}${input.spec.trim()}`;
+	const base = `${head}${input.spec.trim()}`;
+	return context ? `${base}\n\n${context.trim()}` : base;
 }

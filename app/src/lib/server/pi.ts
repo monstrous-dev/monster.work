@@ -19,6 +19,7 @@ import {
 	type ChatRole,
 	type HomeSessionInfo,
 	type PiStatus,
+	type SfeAssignment,
 	type WorkItem
 } from '$lib/types';
 
@@ -335,7 +336,12 @@ async function buildSession(input: {
 }
 
 /** The manager persona for a work item's conversation — short, no fluff, no tools. */
-export function managerPrompt(item: Pick<WorkItem, 'title' | 'spec' | 'targetProject' | 'status' | 'profile'>): string {
+export function managerPrompt(
+	item: Pick<WorkItem, 'title' | 'spec' | 'targetProject' | 'status' | 'profile'> & { sfe?: SfeAssignment | null }
+): string {
+	const sfe = item.sfe
+		? `Composition (SFE): ${[item.sfe.surface?.name, item.sfe.feature?.name, item.sfe.entity?.name].filter(Boolean).join(' › ') || '(unassigned)'} (${item.sfe.source})`
+		: null;
 	return [
 		'You are the work manager of monster.work, a local dev-work app, talking with the one person who filed this work item.',
 		'',
@@ -352,6 +358,8 @@ export function managerPrompt(item: Pick<WorkItem, 'title' | 'spec' | 'targetPro
 		`Status: ${item.status}`,
 		`Profile: ${item.profile ?? 'default'}`,
 		`Target project: ${item.targetProject ?? '(none — the current directory)'}`,
+		...(sfe ? [sfe] : []),
+		'When the target project has a composition map it lives at .monster/sfe.json.',
 		'',
 		'### Spec',
 		item.spec.trim()
@@ -359,8 +367,8 @@ export function managerPrompt(item: Pick<WorkItem, 'title' | 'spec' | 'targetPro
 }
 
 /** A short-lived session that only sharpens a rough request before it is filed. */
-export function grillPrompt(): string {
-	return [
+export function grillPrompt(systemSuffix?: string): string {
+	const base = [
 		'You sharpen rough dev-work requests before they are filed as work items.',
 		'Read the request and return the 3 to 5 questions whose answers would most change how the work gets done:',
 		'missing acceptance criteria, ambiguous scope, unstated constraints, wrong assumptions, unverified behaviour.',
@@ -368,11 +376,14 @@ export function grillPrompt(): string {
 		'',
 		'Respond with ONLY a JSON array of strings — the questions. No code fence, no commentary.'
 	].join('\n');
+	return systemSuffix?.trim() ? `${base}\n\n${systemSuffix.trim()}` : base;
 }
 
 /** One session per work item: its pi session file is reopened, so context survives idle disposal and restarts. */
 export async function createItemSession(
-	item: Pick<WorkItem, 'publicId' | 'title' | 'spec' | 'targetProject' | 'status' | 'profile'>,
+	item: Pick<WorkItem, 'publicId' | 'title' | 'spec' | 'targetProject' | 'status' | 'profile'> & {
+		sfe?: SfeAssignment | null;
+	},
 	home: string = env.home
 ): Promise<AgentSession> {
 	const p = piPaths(home);
@@ -390,8 +401,8 @@ export async function createItemSession(
 }
 
 /** A grilling session keeps nothing: in-memory, disposed by the caller as soon as it answered. */
-export async function createGrillSession(home: string = env.home): Promise<AgentSession> {
-	return createOneShotSession(grillPrompt(), home);
+export async function createGrillSession(home: string = env.home, systemSuffix?: string): Promise<AgentSession> {
+	return createOneShotSession(grillPrompt(systemSuffix), home);
 }
 
 /**
@@ -428,7 +439,7 @@ export function homePrompt(): string {
 		"You are Chief — monster.work's chief of staff — chatting with the one person who owns every project here.",
 		'',
 		'You have fourteen tools: ledger_summary, list_items, list_projects, get_item, file_work, set_delivery, run_item, resume_run, stop_run, run_status, run_logs, add_steering, serve_project, stop_project_server.',
-		'- You understand the context of the registered projects: call list_projects before naming or choosing a target folder; work may only be filed or run against a REGISTERED project (the person registers folders at /projects).',
+		"- You understand the context of the registered projects: call list_projects before naming or choosing a target folder; work may only be filed or run against a REGISTERED project (the person registers folders at /projects). Each project's composition map lives at .monster/sfe.json — list_projects tells you its surface/feature/entity counts and whether it exists.",
 		'- Answer questions about the work from the ledger — look before you claim; never invent items, statuses, runs, proposals or approvals.',
 		'- Statuses: captured (filed, not classified), classifying (a proposal is out or needs a pick), queued (waiting for a run), running, review (awaiting the person\'s yes), done, failed, dropped (closed). list_items also takes "urgent" and "errors".',
 		'- The background processor classifies and starts queued items by itself; a failed or refused item is never retried automatically — the person decides. An item in review waits for their approve or reject, never yours.',
@@ -451,6 +462,7 @@ export function homePrompt(): string {
 export function directPrompt(projectPath: string): string {
 	return [
 		'You are a direct work session on the project at ' + projectPath + '.',
+		"The project's composition map (surfaces, core features, entities) is at .monster/sfe.json when it exists.",
 		'The person steers you with every message; act on it immediately with your tools (read, edit, bash).',
 		'Keep changes small and verifiable; say what you changed.',
 		'You are not the manager: do not file work items or start zeroshot runs — offer a hand-off only when the person asks.',
