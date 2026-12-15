@@ -51,6 +51,27 @@ interface IShellItem
 
 static class Program
 {
+    // The server spawns this winexe with piped stdio and NO console — Console.OutputEncoding and
+    // other console APIs throw IOException ("The handle is invalid") there, which once swallowed
+    // every successful pick (2026-12-15). The result is therefore written as UTF-8 bytes straight
+    // onto the stdout pipe, which works with or without a console.
+    static void WriteOut(string text)
+    {
+        try
+        {
+            using (var stdout = new System.IO.StreamWriter(System.Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false), 256))
+            {
+                stdout.AutoFlush = true;
+                stdout.Write(text);
+            }
+        }
+        catch (System.IO.IOException)
+        {
+            // stdout unusable — the caller shows its own error; nothing safe to write.
+            Environment.Exit(3);
+        }
+    }
+
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     static extern int SHCreateItemFromParsingName(string pszPath, IntPtr pbc, ref Guid riid, out IShellItem ppv);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -91,13 +112,12 @@ static class Program
                 release.Start();
                 attached = false;
             }
-            if (dlg.Show(owner) != 0) { Console.Out.Write("CANCELLED"); return 0; }
+            if (dlg.Show(owner) != 0) { WriteOut("CANCELLED"); return 0; }
             IShellItem item;
             dlg.GetResult(out item);
             IntPtr psz;
             item.GetDisplayName(0x80058000u, out psz); // SIGDN_FILESYSPATH
-            Console.OutputEncoding = System.Text.Encoding.UTF8;
-            Console.Out.Write(Marshal.PtrToStringUni(psz));
+            WriteOut(Marshal.PtrToStringUni(psz));
             Marshal.FreeCoTaskMem(psz);
             return 0;
         }

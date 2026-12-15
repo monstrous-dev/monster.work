@@ -4,6 +4,20 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.9.1] - 2026-12-15
+
+### Fixed
+
+- **Browse… works again: the folder picker no longer crashes before returning the picked path** —
+`FolderPicker.exe` is a windowed executable the server spawns with piped output and no console, and
+`Console.OutputEncoding` throws `IOException: The handle is invalid` in exactly that setup — so
+every successful pick died at the last step and the dialog reported the crash instead of the
+folder. The result is now written as UTF-8 bytes straight onto the stdout pipe (no console APIs),
+verified under the server's own spawn conditions (old code crashes, new code returns
+`E:\dæta.münster` intact). As a safety net, a native-picker crash within the first 3 seconds —
+before any dialog could have opened — now falls back to the PowerShell Explorer-style picker
+instead of surfacing the crash; a slow failure (a real dialog was open) is still reported.
+
 ## [0.9.0] - 2026-12-15
 
 ### Added

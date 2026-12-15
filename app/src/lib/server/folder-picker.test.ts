@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
 	defaultPickerDir,
+	nativeExeFailure,
 	pickFolder,
 	pickerCommand,
 	PICK_TIMEOUT_MS,
@@ -70,6 +71,24 @@ describe('defaultPickerDir', () => {
 		// either the workspace root (when present) or the home fallback — never empty
 		expect(dir.length).toBeGreaterThan(2);
 		expect(dir).toMatch(/^(E:\\data\.monster|.*(Users|home).*)$/i);
+	});
+});
+
+describe("nativeExeFailure — the exe's fast-fail fallback", () => {
+	it('a fast crash (no dialog could open) falls through to the PowerShell picker', () => {
+		expect(nativeExeFailure(37, 'Unhandled Exception: The handle is invalid.', 120)).toBeNull();
+		expect(nativeExeFailure(37, 'boom', 3_000)).toBeNull();
+	});
+
+	it('a slow failure means the dialog was on screen — report it, never a second dialog', () => {
+		expect(nativeExeFailure(5, 'dialog blew up', 3_001)).toMatchObject({
+			ok: false,
+			status: 500,
+			error: 'dialog blew up'
+		});
+		// An unknown duration (an injected runner without timing) keeps the old, safe behavior.
+		expect(nativeExeFailure(5, '', undefined)).toMatchObject({ status: 500, error: expect.stringContaining('exit 5') });
+		expect(nativeExeFailure(5, '', 999_999)).toMatchObject({ status: 500 });
 	});
 });
 

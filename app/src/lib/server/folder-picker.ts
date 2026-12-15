@@ -24,27 +24,33 @@ export type PickOutcome =
 	| { ok: true; path: string | null } // null = the dialog was closed without a choice
 	| { ok: false; status: number; error: string };
 
+/** A native-picker crash inside this window happened before any dialog could open — fall back. */
+const FAST_FAIL_MS = 3_000;
+
 type Runner = (
 	file: string,
 	args: string[],
 	timeout: number
-) => Promise<{ code: number; stdout: string; stderr: string; missing?: boolean }>;
+) => Promise<{ code: number; stdout: string; stderr: string; missing?: boolean; durationMs?: number }>;
 
 const defaultRunner: Runner = (file, args, timeout) =>
 	new Promise((resolve) => {
+		const startedAt = Date.now();
 		execFile(
 			file,
 			args,
 			{ timeout, windowsHide: true, encoding: 'utf8', maxBuffer: 1024 * 64 },
 			(err, stdout, stderr) => {
+				const durationMs = Date.now() - startedAt;
 				const e = err as (NodeJS.ErrnoException & { killed?: boolean }) | null;
-				if (!e) return resolve({ code: 0, stdout: String(stdout), stderr: String(stderr) });
+				if (!e) return resolve({ code: 0, stdout: String(stdout), stderr: String(stderr), durationMs });
 				const missing = e.code === 'ENOENT';
 				resolve({
 					code: typeof e.code === 'number' ? e.code : -1,
 					stdout: String(stdout),
 					stderr: String(e.message ?? ''),
-					missing
+					missing,
+					durationMs
 				});
 			}
 		);
@@ -293,6 +299,21 @@ export function ensurePickerExe(): string | null {
 	}
 }
 
+/**
+ * The native exe failed (non-zero exit, not ENOENT). A crash inside the first seconds happened
+ * before any dialog could open (e.g. a console-less stdout blowing up) — the caller falls back to
+ * the PowerShell picker. A slow failure means the dialog WAS on screen: a second one would be a
+ * ghost, so the failure is reported instead.
+ */
+export function nativeExeFailure(
+	code: number,
+	stderr: string,
+	durationMs?: number
+): { ok: false; status: 500; error: string } | null {
+	if (typeof durationMs === 'number' && durationMs <= FAST_FAIL_MS) return null;
+	return { ok: false, status: 500, error: stderr.trim() || `the folder picker closed unexpectedly (exit ${code})` };
+}
+
 async function pickFolderInner(platform: NodeJS.Platform, run: Runner, initialDir: string): Promise<PickOutcome> {
 	if (platform === 'win32' && run === defaultRunner) {
 		const exe = ensurePickerExe();
@@ -301,14 +322,12 @@ async function pickFolderInner(platform: NodeJS.Platform, run: Runner, initialDi
 			const text = r.stdout.trim();
 			if (r.code === 0 && text && !/^CANCELLED$/i.test(text)) return { ok: true, path: path.normalize(text) };
 			if (r.code === 0) return { ok: true, path: null };
-			// It ran, so a dialog was already on screen: a second (PowerShell) one would be a ghost.
-			// Fall back only when the exe could not start at all.
 			if (!r.missing) {
-				return {
-					ok: false,
-					status: 500,
-					error: r.stderr.trim() || `the folder picker closed unexpectedly (exit ${r.code})`
-				};
+				// A fast crash means no dialog ever opened (e.g. the winexe's console-less stdout blew
+				// up) — the PowerShell picker still works. A slow failure means the dialog WAS on
+				// screen: a second one would be a ghost, so the error is reported instead.
+				const failure = nativeExeFailure(r.code, r.stderr, r.durationMs);
+				if (failure) return failure;
 			}
 		}
 	}
