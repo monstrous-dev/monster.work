@@ -53,4 +53,4 @@ working tree are clean. The signatures scan stays in the pre-commit routine:
 the corruption has recurred twice, and the failure mode (silent byte morphing)
 means the next recurrence can be committed again before anyone looks.
 
-Re-checked 2026-12-15 after the 0.7.1–0.7.3 layout rounds: signature scan clean (`monsterhwork`, `^/font`, `cfont-style` — zero hits).
+Re-checked 2026-12-15 after the 0.7.1–0.7.3 layout rounds: signature scan clean (`monsterhwork`, `^/font`, `cfont-style` — zero hits). Re-checked again after the 0.9.4–0.9.6 rounds (GUI audit, chip wrap, chief gutter): still clean — the scan stays in the pre-commit routine.

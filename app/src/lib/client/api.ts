@@ -103,6 +103,41 @@ export interface RequestOptions {
 	ui?: boolean;
 }
 
+/** One pasted image (base64, no data: URL prefix) going out with a chat message. */
+export interface ImageAttachmentPayload {
+	data: string;
+	mimeType: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp';
+}
+
+/** A text file pasted from the clipboard — the browser cannot give the server its path. */
+export interface PastedFilePayload {
+	name: string;
+	content: string;
+}
+
+/** Any chat send: the words, plus optional attachments (pasted images, pasted text files, @-picked server paths). */
+export interface ChatSendBody {
+	text: string;
+	images?: ImageAttachmentPayload[];
+	files?: string[];
+	pasted?: PastedFilePayload[];
+}
+
+/** One fuzzy hit from the @ panel's workspace search. */
+export interface FileHit {
+	path: string;
+	abs: string;
+	name: string;
+	dir: string;
+}
+
+/** One entry of the @ panel's file explorer. */
+export interface DirEntryPayload {
+	name: string;
+	kind: 'dir' | 'file';
+	size: number | null;
+}
+
 export interface IntakeBody {
 	title: string;
 	spec: string;
@@ -492,15 +527,21 @@ export const api = {
 	/** An operator note — lands in the feed and re-flags the item unread. */
 	addNote: (publicId: string, text: string, opts: RequestOptions = {}) =>
 		post<{ event: ItemEvent; item: WorkItemDetail }>(`${itemPath(publicId)}/note`, { text }, opts),
-	sendMessage: (publicId: string, body: { text: string }, opts: RequestOptions = {}) =>
+	sendMessage: (publicId: string, body: ChatSendBody, opts: RequestOptions = {}) =>
 		post<{ message: ChatMessage }>(`${itemPath(publicId)}/chat`, body, opts),
 	stopChat: (publicId: string, opts: RequestOptions = {}) =>
 		post<{ stopped: boolean }>(`${itemPath(publicId)}/chat/stop`, {}, opts),
 	/** The home conductor (chat-first homepage). */
-	sendHomeMessage: (body: { text: string }, opts: RequestOptions = {}) =>
+	sendHomeMessage: (body: ChatSendBody, opts: RequestOptions = {}) =>
 		post<{ message: ChatMessage }>('/api/home/chat', body, opts),
 	/** The project registry with per-project insights (the /projects table). */
 	projects: (opts: RequestOptions = {}) => get<{ projects: ProjectWithInsights[] }>('/api/projects', opts),
+	/** The @ panel's fuzzy search over a workspace: ?root=&q=. */
+	searchFiles: (root: string, q: string, opts: RequestOptions = {}) =>
+		get<{ root: string; hits: FileHit[] }>(`/api/files/search?root=${encodeURIComponent(root)}&q=${encodeURIComponent(q)}`, opts),
+	/** The @ panel's file explorer: one directory listing, dirs first. */
+	listFiles: (path: string, opts: RequestOptions = {}) =>
+		get<{ path: string; entries: DirEntryPayload[] }>(`/api/files/list?path=${encodeURIComponent(path)}`, opts),
 	/** Register a folder for work: an existing directory, a unique path, a name. */
 	registerProject: (body: { name: string; path: string }, opts: RequestOptions = {}) =>
 		post<{ project: ProjectWithInsights }>('/api/projects', body, opts),
@@ -545,8 +586,12 @@ export const api = {
 			opts
 		),
 	/** One process-chat turn: a change comes back as a draft, never applied by itself. */
-	workTypeChat: (slug: string, message: string, opts: RequestOptions = {}) =>
-		post<{ ok: true } & WorkTypeChatTurn>('/api/work-types/' + slug + '/chat', { message }, opts),
+	workTypeChat: (slug: string, message: string, images?: ImageAttachmentPayload[], opts: RequestOptions = {}) =>
+		post<{ ok: true } & WorkTypeChatTurn>(
+			'/api/work-types/' + slug + '/chat',
+			{ message, ...(images && images.length > 0 ? { images } : {}) },
+			opts
+		),
 	/** The draft decision: approve makes the next version active; discard keeps the current graph. */
 	decideWorkTypeDraft: (
 		slug: string,
@@ -587,7 +632,7 @@ export const api = {
 		patch<{ session: DirectSessionRow }>('/api/direct/sessions', body, opts),
 	deleteDirectSession: (key: string, opts: RequestOptions = {}) =>
 		request<{ ok: boolean }>(`/api/direct/sessions?key=${encodeURIComponent(key)}`, { method: 'DELETE' }, opts),
-	sendDirectMessage: (key: string, body: { text: string }, opts: RequestOptions = {}) =>
+	sendDirectMessage: (key: string, body: ChatSendBody, opts: RequestOptions = {}) =>
 		post<{ message: ChatMessage }>(`/api/direct/sessions/${key}/chat`, body, opts),
 	runChat: (id: number, opts: RequestOptions = {}) =>
 		post<{ key: string; title: string; sessionFile: string; forked: boolean }>(`/api/runs/${id}/chat`, {}, opts),

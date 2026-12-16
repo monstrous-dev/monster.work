@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Card from '$lib/components/ui/Card.svelte';
 	import Accordion from '$lib/components/ui/Accordion.svelte';
@@ -26,7 +26,8 @@
 		active = null,
 		compact = false,
 		recent = [],
-		showBoard = true
+		showBoard = true,
+		before
 	}: {
 		board?: BoardCounts | null;
 		active?: InboxTab | null;
@@ -36,6 +37,8 @@
 		/** The board counts table. Off on the inbox, whose own tabs carry the identical numbers —
 		    the same facts twice on one screen read as noise (grouping audit 2026-12-06). */
 		showBoard?: boolean;
+		/** A module the page pins above the board — the direct workbench's Sessions panel. */
+		before?: Snippet;
 	} = $props();
 
 	let counts = $state<BoardCounts>(normalizeBoard(null));
@@ -96,6 +99,8 @@
 </script>
 
 <div class="rail">
+	{#if before}{@render before()}{/if}
+
 	{#snippet shortcutsAccordion()}
 		<Accordion kicker="Shortcuts">
 			{#snippet icon()}

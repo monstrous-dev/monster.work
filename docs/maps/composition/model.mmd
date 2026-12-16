@@ -1,0 +1,39 @@
+---
+title: Composition model — how a project, its surfaces, entities and features are linked
+---
+flowchart TB
+  subgraph WORK["WORK  —  the ledger, outside the composition"]
+    direction LR
+    WI[/"Work item<br/>one unit of requested work"/]
+    DELTA{{"Composition delta<br/>a proposed change to the graph"}}
+    WI -->|"raises"| DELTA
+  end
+
+  subgraph PROJECT["PROJECT  —  its composition is a flat typed graph: nodes + typed links, no parent (ADR-0001)"]
+    direction LR
+    F("Core Feature<br/>a capability<br/>e.g. Run observability")
+    S(["Surface<br/>a place users go<br/>e.g. Runs ledger"])
+    E[("Entity<br/>a thing the project manages<br/>e.g. Run")]
+    P[["Project node<br/>the fallback for structural work"]]
+    F -->|"spans · many ↔ many"| S
+    F -->|"builds on · many ↔ many"| E
+    S -->|"exposes · many ↔ many"| E
+  end
+
+  WI -.->|"filed against · exactly one composition node"| F
+  WI -.->|"structural work → the project itself"| P
+  DELTA ==>|"added · extended · changed · removed — the user confirms (ADR-0002)"| S
+  DELTA -.->|"not yet confirmed → a proposed (ghost) node"| E
+
+  classDef surface fill:#ffffff,stroke:#18181b,stroke-width:1.6px,color:#18181b
+  classDef feature fill:#f4f4f5,stroke:#18181b,stroke-width:1.4px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#71717a,stroke-width:1.6px,color:#18181b
+  classDef project fill:#e4e4e7,stroke:#18181b,stroke-width:1.2px,color:#18181b
+  classDef work fill:#ffffff,stroke:#52525b,stroke-width:1.4px,stroke-dasharray:6 4,color:#18181b
+  classDef delta fill:#fafafa,stroke:#a1a1aa,stroke-width:1.4px,stroke-dasharray:2 3,color:#3f3f46
+  class S surface
+  class F feature
+  class E entity
+  class P project
+  class WI work
+  class DELTA delta

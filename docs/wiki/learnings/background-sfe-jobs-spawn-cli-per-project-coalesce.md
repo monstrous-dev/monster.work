@@ -3,7 +3,8 @@ type: Learning
 title: "Background SFE jobs: spawn CLI per project, coalesce, notify on map change"
 description: "`sfe-jobs.ts` runs `scripts/sfe.mjs <project>` via `spawn(process.execPath, [script, projectPath], { cwd: dirname(script), windowsHide: true })`; `findCliScript"
 tags: [sfe, background-jobs, notifications, cors]
-timestamp: "2026-12-15T13:20:16.201Z"
+resource: app/src/lib/server/sfe-jobs.ts
+timestamp: "2026-12-15T15:46:42.463Z"
 ---
 
 # Background SFE jobs: spawn CLI per project, coalesce, notify on map change

@@ -1,0 +1,82 @@
+block
+  columns 8
+  block:HOME["HOME · /"]:2
+    columns 1
+    F_LAUNCH("Launch pad<br/>Connect · Data · Studio · Analyst · Pages · Skills")
+  end
+  block:INGEST["CONNECT & PREVIEW · /connect · /preview"]:2
+    columns 2
+    F_INGEST("Data ingestion<br/>files · URLs · Postgres · ingest chain")
+    F_CONN_I("Connections<br/>browse · ingest")
+  end
+  block:STUDIO["STUDIO · /studio"]:4
+    columns 2
+    F_SQL("SQL & saved queries<br/>local or remote · tabs · CTAS")
+    F_CONN_S("Connections<br/>remote query studio")
+  end
+
+  block:DATA["DATA HUB · /data · /table/[name]"]:4
+    columns 3
+    F_TABLES("Table management<br/>browse · tags · typing · versions")
+    F_CONN_D("Connections & metadata<br/>hub · scan → docs")
+    F_SEM("Models & semantics<br/>VDTs · relationships · measures · report")
+  end
+  block:ANALYST["ANALYST · /analyst · /analyst/chat"]:4
+    columns 1
+    F_AI("AI analyst chat<br/>questions → gated SQL → result tabs")
+  end
+
+  block:PAGES["PAGES & LIBRARY · /pages · /library"]:4
+    columns 2
+    F_PAGES("Report pages<br/>Design ⇄ Code · rank-then-place")
+    F_LIB("Component library<br/>10 chart & table blocks")
+  end
+  block:KNOW["KNOWLEDGE · /wiki · /docs · /agent"]:4
+    columns 3
+    F_WIKI("Workspace wiki<br/>read · edit · doc tasks")
+    F_DOCS("User docs<br/>how-to guides")
+    F_SKILLS("Skills catalog<br/>12 skills for coding agents")
+  end
+
+  block:SET["SETTINGS & WORKSPACES · /settings · /workspaces"]:6
+    columns 4
+    F_WS("Workspaces<br/>pick · create · switch")
+    F_LLM("LLM & agent settings<br/>profiles · sessions · soul · tools")
+    F_THEME("Theme & design<br/>palette + fonts → tokens")
+    F_APP("App settings<br/>internal DB · field functions · updates")
+  end
+  block:DEV["DEV · /labs · /components · /ui"]:2
+    columns 1
+    F_DEV("Labs & showcases<br/>31 chart types · components · design system")
+  end
+
+  block:EVERY["RUNS EVERYWHERE"]:8
+    columns 4
+    X_AGENTP("Agent-P chat<br/>home view · studio drawer · analyst slot · window · header bot")
+    X_GATE("Semantic gate<br/>dm_check_sql in every chat")
+    X_PLUMB("Notifications, errors & updates<br/>bell · toasts · updater")
+    X_WATCH("File watcher<br/>dm/ files stay canonical")
+  end
+
+  block:FOUND["FOUNDATION  —  entities, and where each lives"]:8
+    columns 6
+    E_WS[("Workspace<br/>folder bundle")]
+    E_TABLE[("Table<br/>DuckDB · metadata · versions")]
+    E_CONN[("Connection<br/>dm/connections · metadata")]
+    E_QUERY[("Query<br/>saved · ingest · tab layouts")]
+    E_MODEL[("Semantic model<br/>models · drivers · items · relationships")]
+    E_VERDICT[("Verdict<br/>dm_check_sql")]
+    E_PAGE[("Page<br/>blocks · composition plan")]
+    E_COMP[("Component<br/>src/lib/library")]
+    E_DOC[("Document<br/>wiki · docs · tasks")]
+    E_SKILL[("Skill<br/>docs/skills · .pi/skills")]
+    E_SESSION[("Session<br/>pi sessions · messages")]
+    E_SETTING[("Setting<br/>LLM · theme · functions")]
+  end
+
+  classDef feature fill:#ffffff,stroke:#18181b,stroke-width:1.4px,color:#18181b
+  classDef cross fill:#e4e4e7,stroke:#18181b,stroke-width:1.4px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#71717a,stroke-width:1.4px,color:#18181b
+  class F_LAUNCH,F_INGEST,F_CONN_I,F_SQL,F_CONN_S,F_TABLES,F_CONN_D,F_SEM,F_AI,F_PAGES,F_LIB,F_WIKI,F_DOCS,F_SKILLS,F_WS,F_LLM,F_THEME,F_APP,F_DEV feature
+  class X_AGENTP,X_GATE,X_PLUMB,X_WATCH cross
+  class E_WS,E_TABLE,E_CONN,E_QUERY,E_MODEL,E_VERDICT,E_PAGE,E_COMP,E_DOC,E_SKILL,E_SESSION,E_SETTING entity

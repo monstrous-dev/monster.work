@@ -1,6 +1,7 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { ChatError, ChatMessageInput, EventQueue, runTurn, sseResponse, type PiSessionLike } from '$lib/server/chat';
+import { expandAttachments, promptWithAttachments, type ExpandedAttachments } from '$lib/server/attachments';
 import { describeZodIssues } from '$lib/server/validation';
 import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
 
@@ -95,10 +96,12 @@ export async function sendHomeMessage(body: unknown, deps: HomeDeps): Promise<Ho
 		if (!(await deps.isReady())) {
 			return { ok: false, status: 503, error: deps.notAuthenticatedMessage, code: PI_NOT_AUTHENTICATED };
 		}
-		const message = appendHomeMessage('user', parsed.data.text, deps.database);
+		// The conductor has no single workspace — the panel hands out absolute paths, so no root.
+		const expanded = expandAttachments(parsed.data, undefined);
+		const message = appendHomeMessage('user', parsed.data.text + (expanded.display ?? ''), deps.database);
 		publish({ type: 'user', message });
 		handedOff = true;
-		void runHomeTurn(parsed.data.text, deps);
+		void runHomeTurn(promptWithAttachments(parsed.data.text, expanded), expanded, deps);
 		return { ok: true, message };
 	} catch (e) {
 		return { ok: false, status: 500, error: e instanceof Error ? e.message : String(e) };
@@ -107,7 +110,7 @@ export async function sendHomeMessage(body: unknown, deps: HomeDeps): Promise<Ho
 	}
 }
 
-async function runHomeTurn(text: string, deps: HomeDeps): Promise<void> {
+async function runHomeTurn(text: string, expanded: ExpandedAttachments, deps: HomeDeps): Promise<void> {
 	const emit = (event: ChatEvent) => publish(event);
 	try {
 		let session: PiSessionLike;
@@ -123,7 +126,7 @@ async function runHomeTurn(text: string, deps: HomeDeps): Promise<void> {
 			return;
 		}
 		emit({ type: 'status', text: 'thinking…' });
-		const turn = runTurn(session, text);
+		const turn = runTurn(session, text, { images: expanded.images });
 		let next = await turn.next();
 		while (!next.done) {
 			emit(next.value);

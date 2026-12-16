@@ -13,9 +13,14 @@
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import Rail from '$lib/components/Rail.svelte';
 	import SessionDrawer from '$lib/components/SessionDrawer.svelte';
+	import AttachmentChips from '$lib/components/AttachmentChips.svelte';
+	import FilePalette from '$lib/components/FilePalette.svelte';
+	import { ComposerAttachments } from '$lib/client/composer-attachments.svelte';
 	import ModeSwitch from '$lib/components/ModeSwitch.svelte';
 	import ProjectPicker from '$lib/components/ProjectPicker.svelte';
 	import DirectWorkbench from '$lib/components/DirectWorkbench.svelte';
+	import DirectSessionsPanel from '$lib/components/DirectSessionsPanel.svelte';
+	import { DirectSessionControl } from '$lib/client/direct-sessions.svelte';
 	import PreviewStrip from '$lib/components/PreviewStrip.svelte';
 	import RunOutcomeCard from '$lib/components/RunOutcomeCard.svelte';
 	import type { RegisteredProject, RunSummary } from '$lib/types';
@@ -64,6 +69,12 @@
 	let sessionsOpen = $state(false);
 	let copiedKey = $state<string | null>(null);
 
+	// ——— attachments + the @ file panel: shared with every other composer ———
+	const attachments = new ComposerAttachments();
+	let paletteEl = $state<FilePalette | null>(null);
+	/** Registered projects, as pickable roots for the @ panel (the conductor has no single workspace). */
+	let projectRoots = $state<Array<{ name: string; path: string }>>([]);
+
 	// ——— The workbench: direct | managed (the workbench spec §11.1) ———
 	// One canvas, two brains. Managed boots every time (locked decision); switching to direct is
 	// deliberate and needs a project. The unread dots say the hidden brain moved while you were
@@ -72,6 +83,9 @@
 	let previewProject = $state<RegisteredProject | null>(null);
 	let pickerOpen = $state(false);
 	let directBusy = $state(false);
+	// The direct workbench's sessions live in the rail's Sessions panel; the workbench binds
+	// the actions and streams for the selected session through this shared control object.
+	const directCtl = new DirectSessionControl();
 	let unreadDirect = $state(false);
 	let unreadManaged = $state(false);
 	let runCards = $state<RunSummary[]>([]);
@@ -294,6 +308,15 @@
 			}
 		};
 		void loadTitles();
+		// the @ panel's pickable workspaces: the registered projects, once
+		void api
+			.projects()
+			.then((r) => {
+				if (alive) projectRoots = r.projects.map((p) => ({ name: p.name, path: p.path }));
+			})
+			.catch(() => {
+				/* the panel falls back to its empty state */
+			});
 		const t = setInterval(loadTitles, 15000);
 		return () => {
 			alive = false;
@@ -307,12 +330,14 @@
 		const value = text.trim();
 		if (!value || busy) return;
 		const key = `c${crypto.randomUUID()}`;
-		lines.push({ key, id: null, role: 'user', content: value });
+		lines.push({ key, id: null, role: 'user', content: value + (attachments.describe() ?? '') });
 		text = '';
+		const extras = attachments.payload();
+		attachments.clear();
 		error = null;
 		busy = true;
 		try {
-			const { message } = await api.sendHomeMessage({ text: value });
+			const { message } = await api.sendHomeMessage({ text: value, ...extras });
 			lines = lines.filter((l) => l.key !== key && l.id !== message.id);
 			lines.push(fromMessage(message));
 		} catch (e) {
@@ -348,10 +373,31 @@
 	}
 
 	function key(e: KeyboardEvent) {
+		// the @ file panel claims arrows/enter/tab/esc while it is open — Enter must attach, not send
+		if (paletteEl?.handleKey(e)) return;
+		if (e.key === '@') {
+			// the panel takes over from the caret: it owns the @query state machine from here
+			paletteEl?.openAt(taEl);
+			return;
+		}
 		if (e.key === 'Enter' && !e.shiftKey) {
 			e.preventDefault();
 			void send();
 		}
+	}
+
+	function pickAttachment(f: { abs: string; name: string; path: string }) {
+		// the panel already stripped the @fragment — the chip carries the file, the words stay the words
+		attachments.addFile(f);
+		taEl?.focus();
+	}
+
+	function paste(e: ClipboardEvent) {
+		if (!attachments.pasteHasFiles(e)) return;
+		e.preventDefault();
+		void attachments.absorbPaste(e).then((r) => {
+			if (r.notice) error = r.notice;
+		});
 	}
 
 	/** Point the conductor at another conversation (or a blank one); the fresh stream replays its history. */
@@ -448,7 +494,7 @@
 		</div>
 
 		{#if mode === 'direct' && previewProject}
-			<DirectWorkbench project={previewProject} onbusychange={(b) => (directBusy = b)} />
+			<DirectWorkbench project={previewProject} ctl={directCtl} onbusychange={(b) => (directBusy = b)} />
 		{:else if mode === 'direct'}
 			<div class="arm-hint muted">
 				Direct mode works inside one project. Pick it above — or browse for a new folder — and the session starts.
@@ -594,6 +640,14 @@
 			{/if}
 
 			<form class="composer" onsubmit={send}>
+				<FilePalette
+					bind:this={paletteEl}
+					root={previewProject?.path ?? null}
+					roots={projectRoots}
+					onpick={pickAttachment}
+					onclose={() => taEl?.focus()}
+				/>
+				<AttachmentChips {attachments} onremove={() => taEl?.focus()} />
 				<Textarea
 					variant="bare"
 					bind:ref={taEl}
@@ -601,9 +655,10 @@
 					rows={1}
 					autoGrow
 					maxRows={10}
-					placeholder="I want to…"
+					placeholder="I want to… — paste screenshots or type @ to attach files"
 					aria-label="Message the Chief"
 					onkeydown={key}
+					onpaste={paste}
 				></Textarea>
 				<div class="composer-bar">
 					<!-- the tools carry their words on a desktop composer: an icon alone is not a label -->
@@ -756,6 +811,12 @@
 				</svg>
 			</button>
 		{/if}
-		<Rail {board} />
+		<Rail {board}>
+			{#snippet before()}
+				{#if mode === 'direct' && previewProject}
+					<DirectSessionsPanel ctl={directCtl} project={previewProject} />
+				{/if}
+			{/snippet}
+		</Rail>
 	</aside>
 </div>

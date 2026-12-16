@@ -2,10 +2,10 @@
 type: Artifact
 title: File tree
 description: Complete project file listing with per-file descriptions.
-timestamp: "2026-12-04T10:45:00.000Z"
+timestamp: "2026-12-15T15:46:42.463Z"
 ---
 
-# File tree — generated 2026-12-04 (Midday pass), refreshed 2026-12-08 (hosted-only UI + port 47190, direct | managed workbench)
+# File tree — generated 2026-12-04 (Midday pass), refreshed 2026-12-08 (hosted-only UI + port 47190), 2026-12-15 (session-terminal + SFE jobs/notifications)
 # Respects .wiki_ignore exclusions (docs/wiki/, node_modules/, build/, dist/, caches).
 # [description] — shorthand summary of each file's function
 
@@ -63,10 +63,12 @@ timestamp: "2026-12-04T10:45:00.000Z"
 │   │   │       ├── presence.ts [x-monster-ui heartbeat → is a browser tab open?]
 │   │   │       ├── search.ts [search across work items]
 │   │   │       ├── pairing.ts [pairing token get/regenerate/hasPairingToken]
-│   │   │       ├── capabilities.ts [GET /api/capabilities probes: 2 s timebox, 30 s cache]
+│   │   │       ├── session.ts / session-store.ts / session-terminal.ts [+ .test.ts — the /session raw transcript page's reader; the shared pi session store reader; opens a run's pi session in a real terminal (zeroshot ledger → session id → pi store → wt/cmd spawn)]
+│       ├── sfe.ts / sfe-jobs.ts / grill-sfe.ts [the composition engine server side (.monster/sfe.json read/freshness/scan); the background scan job queue + sidebar notifications; SFE-aware grilling]
+│       ├── capabilities.ts [GET /api/capabilities probes: 2 s timebox, 30 s cache]
 │   │   │       └── testing.ts [test helpers]
 │   │   └── routes/
-│   │       ├── api/ [REST surface: board, capabilities, direct/sessions(+chat/stop), devserver, grill, harness(+processor), home/chat(+stop), inbox(+processor), intake, items (+approve/blocked-by/chat(+stop)/classify/delivery/drop/note/propose/reject/run), presence, projects (+docs), runs (+resume), search, settings(+access/+token), work-types]
+│   │       ├── api/ [REST surface: board, capabilities, direct/sessions(+chat/stop), devserver, grill, harness(+processor), home/chat(+stop), inbox(+processor), intake, items (+approve/blocked-by/chat(+stop)/classify/delivery/drop/note/propose/reject/run), presence, projects (+docs), runs (+resume, [id] stop/logs/receipt/terminal), search, settings(+access/+token), work-types]
 │   │       ├── healthz/+server.ts [liveness for the launcher's probe]
 │   │       ├── inbox/ [+ new/ — work-item mailbox + strip + intake form]
 │   │       ├── work/[publicId]/ [work-item detail + ChatPanel]

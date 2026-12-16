@@ -1,0 +1,28 @@
+---
+title: Composition model — data-model form
+---
+erDiagram
+  PROJECT ||--o{ SURFACE : has
+  PROJECT ||--o{ CORE_FEATURE : has
+  PROJECT ||--o{ ENTITY : has
+  CORE_FEATURE }o--o{ SURFACE : spans
+  CORE_FEATURE }o--o{ ENTITY : "builds on"
+  SURFACE }o--o{ ENTITY : exposes
+  WORK_ITEM }o--o| SURFACE : "filed against"
+  WORK_ITEM }o--o| CORE_FEATURE : "filed against"
+  WORK_ITEM }o--o| ENTITY : "filed against"
+  WORK_ITEM }o--o| PROJECT : "filed against (structural)"
+  WORK_ITEM ||--o{ COMPOSITION_DELTA : raises
+  COMPOSITION_DELTA }o--o| SURFACE : changes
+  COMPOSITION_DELTA }o--o| CORE_FEATURE : changes
+  COMPOSITION_DELTA }o--o| ENTITY : changes
+  COMPOSITION_DELTA {
+    string verb
+    string state
+    string release
+  }
+  WORK_ITEM {
+    string title
+    string state
+    string target
+  }

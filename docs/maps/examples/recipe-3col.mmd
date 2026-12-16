@@ -1,0 +1,46 @@
+block
+  columns 3
+  block:SURF["SURFACES  —  where the user goes"]:1
+    columns 1
+    S1("Recipe library<br/>· page")
+    space
+    S2("Week planner<br/>· page")
+    S3("Shopping list<br/>· page")
+  end
+  block:CORES["CORE FEATURES  —  what serves each surface"]:1
+    columns 1
+    C1("Save & import recipes")
+    C2("Search & tag recipes")
+    C3("Weekly meal planner")
+    C4("Shopping list generator")
+  end
+  block:ENTS["ENTITIES  —  what the features build on"]:1
+    columns 1
+    E1[("Recipe<br/>· dm/recipes")]
+    E3[("Meal plan<br/>· dm/plans")]
+    E4[("Shopping list<br/>· dm/lists")]
+    E2[("Ingredient<br/>· part of a recipe")]
+  end
+
+  %% left → right: surface → feature (served by) · feature → entity (builds on) · entity → entity (references)
+  S1 -- "served by" --> C1
+  S1 --> C2
+  S2 --> C3
+  S3 --> C4
+
+  C1 -- "builds on" --> E1
+  C2 --> E1
+  C3 --> E3
+  C4 --> E3
+  C4 --> E4
+  C4 --> E2
+
+  E3 --> E1
+  E4 --> E3
+
+  classDef surface fill:#ffffff,stroke:#18181b,stroke-width:1.6px,color:#18181b
+  classDef core fill:#f4f4f5,stroke:#18181b,stroke-width:1.3px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#71717a,stroke-width:1.5px,color:#18181b
+  class S1,S2,S3 surface
+  class C1,C2,C3,C4 core
+  class E1,E2,E3,E4 entity

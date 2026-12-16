@@ -1,0 +1,74 @@
+---
+title: monster.work — composition standing
+---
+flowchart LR
+  subgraph PROJ["PROJECT · monster.work — where it stands across its composition"]
+    direction TB
+    S_CHAT(["Workbench chat<br/>6 done"])
+    S_RUNS(["Runs ledger<br/>3 done · 1 active"])
+    S_INTAKE(["Intake / board<br/>2 done"])
+    S_TYPES(["Work types<br/>1 done"])
+    S_SET(["Settings<br/>2 done"])
+
+    F_INTAKE("Intake & classification<br/>2 done")
+    F_RUNS("Runs & settlement<br/>2 done · 1 active")
+    F_OBS("Run observability<br/>3 done")
+    F_CHIEF("Chief conductor<br/>4 done · 2 to do")
+    F_DIRECT("Direct sessions<br/>3 done")
+    F_DELIV("Delivery & approvals<br/>2 to do")
+
+    E_PROJ[("Project<br/>2 done")]
+    E_WI[("Work item<br/>4 done")]
+    E_RUN[("Run<br/>3 done · 1 active")]
+    E_RCPT[("Receipt & telemetry<br/>2 done")]
+    E_SESS[("Session<br/>2 done")]
+    E_GRAPH[("Process graph<br/>untouched")]
+
+    F_INTAKE -->|spans| S_INTAKE
+    F_INTAKE -->|builds on| E_PROJ
+    F_INTAKE -->|builds on| E_WI
+    F_RUNS -->|spans| S_RUNS
+    F_RUNS -->|builds on| E_RUN
+    F_OBS -->|spans| S_RUNS
+    F_OBS -->|builds on| E_RCPT
+    F_OBS -->|builds on| E_RUN
+    F_CHIEF -->|spans| S_CHAT
+    F_CHIEF -->|builds on| E_WI
+    F_DIRECT -->|spans| S_CHAT
+    F_DIRECT -->|builds on| E_SESS
+    F_DIRECT -->|builds on| E_PROJ
+    F_DELIV -->|spans| S_RUNS
+    F_DELIV -->|builds on| E_WI
+    F_TYPES("Work-type graphs<br/>1 done")
+    F_TYPES -->|spans| S_TYPES
+    F_TYPES -->|builds on| E_GRAPH
+    S_INTAKE -->|exposes| E_PROJ
+    S_INTAKE -->|exposes| E_WI
+    S_RUNS -->|exposes| E_RUN
+    S_RUNS -->|exposes| E_RCPT
+    S_CHAT -->|exposes| E_WI
+    S_CHAT -->|exposes| E_SESS
+    S_SET -->|exposes| E_PROJ
+  end
+
+  subgraph PROPOSED["PROPOSED · ghost nodes from pending work (not confirmed yet)"]
+    direction TB
+    F_MAP("Composition overview<br/>proposed · 2 pending")
+    S_MAP(["Composition map<br/>proposed"])
+    E_COMP[("Composition node<br/>proposed")]
+    F_MAP -.->|would span| S_MAP
+    F_MAP -.->|would build on| E_COMP
+    F_MAP -.->|would build on| E_PROJ
+  end
+
+  classDef done fill:#18181b,stroke:#18181b,stroke-width:1.5px,color:#ffffff
+  classDef active fill:#e4e4e7,stroke:#18181b,stroke-width:2px,color:#18181b
+  classDef todo fill:#ffffff,stroke:#18181b,stroke-width:1.2px,stroke-dasharray:5 4,color:#18181b
+  classDef untouched fill:#fafafa,stroke:#d4d4d8,stroke-width:1px,color:#71717a
+  classDef proposed fill:#ffffff,stroke:#a1a1aa,stroke-width:1.2px,stroke-dasharray:2 3,color:#71717a
+
+  class S_CHAT,S_INTAKE,S_TYPES,S_SET,F_INTAKE,F_OBS,F_DIRECT,E_PROJ,E_WI,E_RCPT,E_SESS done
+  class S_RUNS,F_RUNS,E_RUN active
+  class F_CHIEF,F_DELIV todo
+  class E_GRAPH untouched
+  class F_MAP,S_MAP,E_COMP proposed

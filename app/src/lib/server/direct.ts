@@ -6,6 +6,7 @@ import { SessionManager, type AgentSession } from '@earendil-works/pi-coding-age
 import { db } from '$lib/server/db';
 import { getDirectAccess } from '$lib/server/access';
 import { ChatError, ChatMessageInput, EventQueue, runTurn, sseResponse, type PiSessionLike } from '$lib/server/chat';
+import { expandAttachments, promptWithAttachments, type ExpandedAttachments } from '$lib/server/attachments';
 import { handleDirectCommand } from '$lib/server/direct-commands';
 import { env } from '$lib/server/env';
 import { createDirectSession } from '$lib/server/pi';
@@ -472,11 +473,12 @@ export async function sendDirectMessage(key: string, body: unknown, deps: Direct
 	running.add(key);
 	let handedOff = false;
 	try {
+		const expanded = expandAttachments(parsed.data, getProjectPath(row.projectId, database) ?? undefined);
 		const message: ChatMessage = {
 			id: Date.now(),
 			workItemId: null,
 			role: 'user',
-			content: parsed.data.text,
+			content: parsed.data.text + (expanded.display ?? ''),
 			createdAt: new Date().toISOString()
 		};
 		publish(key, { type: 'user', message });
@@ -503,7 +505,15 @@ export async function sendDirectMessage(key: string, body: unknown, deps: Direct
 		}
 		handedOff = true;
 		touchDirectSession(key, database);
-		void runDirectTurn(key, row, parsed.data.text, deps, database);
+		void runDirectTurn(
+			key,
+			row,
+			promptWithAttachments(parsed.data.text, expanded),
+			expanded,
+			parsed.data.text + (expanded.display ?? ''),
+			deps,
+			database
+		);
 		return { ok: true, message };
 	} catch (e) {
 		return { ok: false, status: 500, error: e instanceof Error ? e.message : String(e) };
@@ -519,6 +529,9 @@ async function runDirectTurn(
 	key: string,
 	row: DirectSessionRow,
 	text: string,
+	expanded: ExpandedAttachments,
+	/** What the ledger's turn row records for the user side — the words, never the <file> blocks. */
+	userDisplay: string,
 	deps: DirectDeps,
 	database: DatabaseSync
 ): Promise<void> {
@@ -539,7 +552,7 @@ async function runDirectTurn(
 		emit({ type: 'status', text: 'working…' });
 		// A leading / that survived dispatch is an unknown command — pi expands the project's own
 		// prompt templates natively (direct sessions build with promptTemplates: true).
-		const turn = runTurn(session, text, { expandPromptTemplates: text.trim().startsWith('/') });
+		const turn = runTurn(session, text, { expandPromptTemplates: text.trim().startsWith('/'), images: expanded.images });
 		let next = await turn.next();
 		let reply = '';
 		while (!next.done) {
@@ -579,7 +592,7 @@ async function runDirectTurn(
 		appendProjectEvent(
 			row.projectId,
 			'turn',
-			`[user] ${text}\n[assistant] ${reply || (result.error ?? '(no reply)')}`,
+			`[user] ${userDisplay}\n[assistant] ${reply || (result.error ?? '(no reply)')}`,
 			database
 		);
 	} catch (e) {

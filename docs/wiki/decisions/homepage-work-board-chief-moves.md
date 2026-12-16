@@ -5,7 +5,7 @@ description: **Decision (accepted, 2026-12-15).** The homepage `/` is now the **
 tags: [homepage, work-board, frontend, design, chief]
 status: accepted
 resource: app/src/routes/+page.svelte
-timestamp: "2026-12-15T12:30:00.000Z"
+timestamp: "2026-12-15T15:46:42.463Z"
 ---
 
 # Homepage becomes the work board; the Chief moves to /chief
@@ -14,9 +14,9 @@ timestamp: "2026-12-15T12:30:00.000Z"
 
 ## The board
 - **Needs you** (amber mark) — urgent ∪ errors ∪ failed ∪ review-gate. Why-lines: `urgentLine` first, `errorLine` second (error keeps the red).
-- **In flight** — phase running ∪ queued; the pulsing proc-dot marks the live run.
+- **In flight** — phase running ∪ queued; the pulsing proc-dot marks the live run, and a running card sweeps a soft highlight clockwise around its hairline (masked 1px conic ring, 2.8 s, honors `prefers-reduced-motion`) so the live run reads at a glance without adding color.
 - **Filed** — captured ∪ classifying.
-- **Recently done** — a quiet compact-row strip, recency-sorted, capped 8, "all done →" to the Inbox's done tab.
+- **Recently done** — a quiet compact-row strip, recency-sorted, capped 8, "all done →" to the Inbox's done tab. Since 0.9.4 each row's recap renders as one clean sentence via `recapSentence()` (prose.ts) — the recap's first real sentence, never raw markdown (the echoed Source prompt is skipped); the title keeps a 6.5em floor so the recap is what gives way.
 - First match wins, so every ticket appears exactly once; inside a group unread first, then freshest.
 - **The board orients, it does not list**: each group caps at 6 cards and hands the tail to the matching Inbox tab ("N more on the Inbox"). With a 300-item ledger the page still fits one screen.
 - Data: `GET /api/items` (readBoard, one enriched pass shared with the Inbox — tabs and board can never disagree) + `/api/board` for the rail counts; 3 s visibility-gated poll, the Inbox's own pattern. `dropped` is filtered client-side.

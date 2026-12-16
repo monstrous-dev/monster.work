@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { z } from 'zod';
 import { keyForSlug } from '$lib/server/work-types';
 import { ChatError, getWorkTypeChat } from '$lib/server/work-type-graphs';
+import { ImageAttachmentInput, toPromptImages } from '$lib/server/attachments';
 import { describeZodIssues } from '$lib/server/validation';
 
 // One process-chat turn: { message } → { ok: true, reply, draft, errors, note }. Refusals come
@@ -11,7 +12,8 @@ import { describeZodIssues } from '$lib/server/validation';
 // recorded in the chat).
 
 const ChatSendSchema = z.object({
-	message: z.string().trim().min(1, 'Say something first').max(4_000, 'Keep a chat message under 4,000 characters')
+	message: z.string().trim().min(1, 'Say something first').max(4_000, 'Keep a chat message under 4,000 characters'),
+	images: z.array(ImageAttachmentInput).max(6).optional()
 });
 
 export const POST: RequestHandler = async ({ params, request }) => {
@@ -20,7 +22,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	const parsed = ChatSendSchema.safeParse(await request.json().catch(() => null));
 	if (!parsed.success) return json({ ok: false, code: 'chat-failed', error: describeZodIssues(parsed.error.issues) }, { status: 400 });
 	try {
-		const turn = await getWorkTypeChat().sendMessage(key, parsed.data.message);
+		const turn = await getWorkTypeChat().sendMessage(key, parsed.data.message, toPromptImages(parsed.data.images));
 		return json({ ok: true, ...turn });
 	} catch (e) {
 		if (!(e instanceof ChatError)) throw e;

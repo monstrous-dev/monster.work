@@ -57,7 +57,7 @@ Supersedes nothing; refines [[zeroshot-native-thin-manager-for-monster-work]] (A
 "named profiles" this makes actually runnable. Items filed before profiles existed are unaffected:
 `default` still passes no flag.
 
-## Settlement contract in the prompts (2026-12-10)
+## Settlement contract in the prompts (2026-12-10, tail reminder 2026-12-15)
 
 The three bundled configs' agent system prompts (workers and validators) now **open with a
 "SETTLEMENT CONTRACT (READ FIRST)" block** — the final message must be the closing JSON result
@@ -66,6 +66,13 @@ that survives long sessions. composeSpec states the same contract at the top of 
 its old "finish with a short summary" instruction (a prose-finishing order that fought the JSON
 demand) is gone. Diagnosis and the honest pass-with-warning fallback:
 [[settle-contract-marks-success-runs-failed]].
+
+Refreshed 2026-12-15 (commit `26ab5c6`): glm workers still chronically ended runs with prose
+instead of the closing JSON block (`structured_output_invalid`, three consecutive failures on one
+item), so every agent prompt in the three profiles — worker, validator and the bugfix
+investigator — also **ends with a short final-message settlement reminder** at the tail, the
+recency position. The same item settled done on the next run. The opening block and the tail
+reminder now bracket each agent's context.
 
 ## Relationships
 

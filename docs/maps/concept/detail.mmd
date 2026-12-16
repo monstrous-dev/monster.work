@@ -1,0 +1,44 @@
+---
+title: Work done & to do against Run observability
+---
+flowchart LR
+  subgraph PROJ["PROJECT · monster.work"]
+    direction TB
+    F_OBS("Run observability<br/>3 done · 1 active · 2 to do")
+    S_RUNS(["Runs ledger<br/>3 done · 1 active"])
+    E_RCPT[("Receipt & telemetry<br/>2 done")]
+    E_RUN[("Run<br/>3 done · 1 active")]
+    F_OBS -->|spans| S_RUNS
+    F_OBS -->|builds on| E_RCPT
+    F_OBS -->|builds on| E_RUN
+    S_RUNS -->|exposes| E_RCPT
+    S_RUNS -->|exposes| E_RUN
+  end
+
+  W45["W45 failure evidence<br/>done · v0.3.0"]
+  W46["W46 run telemetry<br/>done · v0.3.0"]
+  W47["W47 log tail endpoint<br/>done · v0.3.0"]
+  W50["W50 log tail filters<br/>running"]
+  W51["W51 run comparison view<br/>to do"]
+  W52["W52 cost alert threshold<br/>to do"]
+  W53["W53 receipt download<br/>to do"]
+
+  W45 -.->|filed against| F_OBS
+  W46 -.->|filed against| E_RCPT
+  W47 -.->|filed against| F_OBS
+  W50 -.->|filed against| S_RUNS
+  W51 -.->|filed against| F_OBS
+  W52 -.->|filed against| S_RUNS
+  W53 -.->|filed against| E_RCPT
+
+  classDef node fill:#ffffff,stroke:#71717a,stroke-width:1.2px,color:#18181b
+  classDef surface fill:#e4e4e7,stroke:#18181b,stroke-width:1.5px,color:#18181b
+  classDef done fill:#18181b,stroke:#18181b,color:#ffffff
+  classDef active fill:#e4e4e7,stroke:#18181b,stroke-width:2px,color:#18181b
+  classDef todo fill:#ffffff,stroke:#71717a,stroke-width:1.2px,stroke-dasharray:5 4,color:#3f3f46
+
+  class S_RUNS surface
+  class F_OBS,E_RCPT,E_RUN node
+  class W45,W46,W47 done
+  class W50 active
+  class W51,W52,W53 todo

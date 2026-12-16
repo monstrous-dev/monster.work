@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project map — a project as territory, work as construction</title>
+<style>
+:root{
+  --pele-bg:#ffffff; --pele-fg:#18181b; --pele-muted:#71717a; --pele-line:#52525b;
+  --pele-surface:#f4f4f5; --pele-surface-alt:#e4e4e7; --pele-border:#d4d4d8;
+  --pele-accent:#18181b; --pele-radius:8px; --pele-font-mono:ui-monospace,SFMono-Regular,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#fafafa;color:#18181b;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}
+main{max-width:1420px;margin:0 auto;padding:36px 28px 72px;}
+h1{font-size:24px;letter-spacing:-.02em;margin:0 0 6px;font-weight:650;}
+h2{font-size:16px;letter-spacing:-.01em;margin:40px 0 8px;font-weight:650;}
+h2 .n{display:inline-block;min-width:22px;color:#a1a1aa;font-weight:500;}
+p{margin:0 0 12px;color:#3f3f46;max-width:84ch;}
+.lede{color:#71717a;font-size:13.5px;}
+a{color:#18181b}
+
+/* ——— prototype ——— */
+.proto{position:relative;display:grid;grid-template-columns:320px 1fr;gap:0;align-items:start;background:#fff;border:1px solid #e4e4e7;border-radius:14px;overflow:hidden;}
+.feed{border-right:1px solid #e4e4e7;padding:14px 14px 14px 16px;}
+.feed-head,.map-head{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#71717a;font-weight:600;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+.feed-head span,.map-head span{text-transform:none;letter-spacing:0;font-weight:500;color:#a1a1aa;font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;}
+.map{padding:14px 16px 16px;align-self:center;}
+.map-svg svg{display:block;width:100%;max-width:960px;height:auto;margin:0 auto;}
+.stories{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;}
+.story{border:1px solid #e4e4e7;border-radius:10px;padding:5px 8px;background:#fff;cursor:pointer;transition:opacity .15s,border-color .15s,box-shadow .15s;}
+.story.is-related{border-color:#18181b;box-shadow:0 0 0 1px #18181b inset;}
+.story p{margin:2px 0 4px;font-size:12px;line-height:1.3;color:#18181b;}
+.meta{display:flex;align-items:center;gap:6px;font-size:11px;color:#71717a;}
+.date{font-family:ui-monospace,SFMono-Regular,monospace;color:#52525b;}
+.rel{margin-left:auto;font-family:ui-monospace,SFMono-Regular,monospace;color:#a1a1aa;}
+.chip{display:inline-block;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:600;line-height:1.5;}
+.chip.done{background:#18181b;color:#fff;}
+.chip.todo{background:#fff;color:#18181b;border:1px dashed #52525b;}
+.nodes{display:flex;flex-wrap:wrap;gap:4px;}
+.nodechip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:#3f3f46;background:#f4f4f5;border-radius:5px;padding:1px 6px;}
+.nodechip i{font-style:normal;color:#a1a1aa;font-family:ui-monospace,SFMono-Regular,monospace;font-size:10px;}
+.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible;}
+.wires path{fill:none;stroke:#52525b;stroke-width:1.2;opacity:.3;transition:opacity .15s,stroke-width .15s;}
+.wires path.todo{stroke-dasharray:5 4;}
+.wires text{font:600 10px ui-sans-serif,system-ui,sans-serif;fill:#18181b;paint-order:stroke;stroke:#fff;stroke-width:3px;opacity:0;transition:opacity .15s;}
+.proto.has-focus .wires path{opacity:.06;}
+.proto.has-focus .wires path.is-related{opacity:1;stroke:#18181b;stroke-width:2.4;}
+.proto.has-focus .wires text.is-related{opacity:1;}
+.proto.has-focus .story:not(.is-related){opacity:.38;}
+.proto.has-focus .map g.pele-node:not(.is-related){opacity:.2;}
+.proto.has-focus .map g.pele-cluster:not(.is-related){opacity:.35;}
+.map g.pele-node{cursor:pointer;transition:opacity .15s;}
+.map g.pele-cluster{transition:opacity .15s;}
+/* district standing via frame */
+.map g.pele-cluster[data-id="RUNS"] > rect{stroke:#18181b;stroke-width:2px;}
+.map g.pele-cluster[data-id="CHAT"] > rect{stroke:#52525b;stroke-width:1.2px;}
+.map g.pele-cluster[data-id="ANNEX"] > rect{stroke:#a1a1aa;stroke-dasharray:3 3;}
+.map g.pele-cluster[data-id="ANNEX"] > text{fill:#71717a;}
+
+/* ——— rest ——— */
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;font-size:12px;color:#52525b;align-items:center;}
+.k{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block;border:1.2px solid #18181b;background:#fff;}
+.sw.active{background:#e4e4e7;border-width:2.5px;}
+.sw.todo{border-style:dashed;}
+.sw.untouched{background:#fafafa;border-color:#d4d4d8;border-width:1px;}
+.sw.proposed{border-color:#a1a1aa;border-style:dotted;}
+.sw.district{width:18px;height:12px;border-radius:4px;background:#e4e4e7;border:1px solid #8a8a8a;}
+.ln{width:22px;height:0;display:inline-block;border-top:1.4px solid #52525b;}
+.ln.dashed{border-top-style:dashed;}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media (max-width:900px){.cols{grid-template-columns:1fr}.proto{grid-template-columns:1fr}.feed{border-right:0;border-bottom:1px solid #e4e4e7}.wires{display:none}}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;font-size:13px;}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid #f4f4f5;vertical-align:top;}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;font-weight:600;background:#fafafa;}
+tr:last-child td{border-bottom:0;}
+td code, p code{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px;background:#f4f4f5;border-radius:4px;padding:1px 5px;}
+details{background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:0 14px;margin-top:12px;}
+summary{cursor:pointer;padding:10px 0;font-size:13px;font-weight:600;color:#3f3f46;}
+pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:14px;overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,monospace;margin:0 0 12px;}
+.note{font-size:12.5px;color:#71717a;margin-top:8px;}
+.pill{display:inline-block;border:1px solid #e4e4e7;background:#fff;border-radius:999px;padding:2px 9px;font-size:11.5px;color:#3f3f46;margin-right:4px;}
+.hint{font-size:12px;color:#71717a;margin:-4px 0 10px;}
+</style>
+</head>
+<body>
+<main>
+<h1>The project as a map — territory, districts, foundation, expansion</h1>
+<p class="lede">Brainstorm preview · rendered with <a href="https://pele.run">pele.run</a>'s <code>block</code> diagram (the type in your playground screenshot) · left: the last 8 days of work at user-story level, from monster.work's real changelog (v0.2.0 → v0.6.6); right: the project as a territory. Hover a story or a block — the wires and standing are live.</p>
+
+<h2><span class="n">1</span>Two panels: the week's work → the project map</h2>
+<p class="hint">Hover a story on the left to see where it landed. Hover a block on the right to see which stories built it. A district frame = a Surface; blocks inside = the Core Features present there; the bottom band = Entities everything is built on; the dashed band = proposed expansion.</p>
+<div class="proto" id="proto">
+  <aside class="feed">
+    <div class="feed-head">Last 8 days · work <span>Mon 12-07 → Tue 12-15</span></div>
+    <ol class="stories">
+<li class="story" data-story="u1">
+  <div class="meta"><span class="date">Wed 12-09</span><span class="chip done">done</span><span class="rel">v0.3.0</span></div>
+  <p>A verified run settles as pass-with-warning, not failed</p>
+  <div class="nodes"><span class="nodechip" data-target="F_RUNS"><i>changed</i>Runs &amp; settlement</span></div>
+</li>
+<li class="story" data-story="u2">
+  <div class="meta"><span class="date">Wed 12-09</span><span class="chip done">done</span><span class="rel">v0.3.0</span></div>
+  <p>File work by project name, not only by path</p>
+  <div class="nodes"><span class="nodechip" data-target="F_INTAKE"><i>changed</i>Intake &amp; classification</span></div>
+</li>
+<li class="story" data-story="u3">
+  <div class="meta"><span class="date">Wed 12-09</span><span class="chip done">done</span><span class="rel">v0.3.0 · 0.6.0</span></div>
+  <p>Read a failed run's full evidence in the runs ledger</p>
+  <div class="nodes"><span class="nodechip" data-target="F_OBS_RUNS"><i>added</i>Run observability</span><span class="nodechip" data-target="F_OBS_CHAT"><i>added</i>Run observability</span><span class="nodechip" data-target="RUNS"><i>changed</i>Runs ledger</span></div>
+</li>
+<li class="story" data-story="u4">
+  <div class="meta"><span class="date">Wed 12-09</span><span class="chip done">done</span><span class="rel">v0.3.0</span></div>
+  <p>See real tokens &amp; cost for every run</p>
+  <div class="nodes"><span class="nodechip" data-target="E_RCPT"><i>extended</i>Receipt &amp; telemetry</span></div>
+</li>
+<li class="story" data-story="u5">
+  <div class="meta"><span class="date">Wed 12-09</span><span class="chip done">done</span><span class="rel">v0.3.0</span></div>
+  <p>Read a run's worker log tail over HTTP</p>
+  <div class="nodes"><span class="nodechip" data-target="F_OBS_RUNS"><i>extended</i>Run observability</span><span class="nodechip" data-target="F_OBS_CHAT"><i>extended</i>Run observability</span></div>
+</li>
+<li class="story" data-story="u6">
+  <div class="meta"><span class="date">Thu 12-10</span><span class="chip done">done</span><span class="rel">v0.6.2</span></div>
+  <p>Resume the same session from terminal or app</p>
+  <div class="nodes"><span class="nodechip" data-target="E_SESS"><i>added</i>Session</span><span class="nodechip" data-target="F_DIRECT"><i>extended</i>Direct sessions</span></div>
+</li>
+<li class="story" data-story="u7">
+  <div class="meta"><span class="date">Thu 12-10</span><span class="chip done">done</span><span class="rel">v0.6.2 · 0.6.4</span></div>
+  <p>Type /new and /resume in the chat composer</p>
+  <div class="nodes"><span class="nodechip" data-target="CHAT"><i>extended</i>Workbench chat</span><span class="nodechip" data-target="F_DIRECT"><i>extended</i>Direct sessions</span></div>
+</li>
+<li class="story" data-story="u8">
+  <div class="meta"><span class="date">Thu 12-10</span><span class="chip done">done</span><span class="rel">v0.6.0</span></div>
+  <p>Open a run's raw session transcript as a chat window</p>
+  <div class="nodes"><span class="nodechip" data-target="RUNS"><i>extended</i>Runs ledger</span><span class="nodechip" data-target="E_RUN"><i>extended</i>Run</span></div>
+</li>
+<li class="story" data-story="u9">
+  <div class="meta"><span class="date">Mon 12-14</span><span class="chip done">done</span><span class="rel">v0.6.6</span></div>
+  <p>Unregistering a project no longer 500s once it has workbench history</p>
+  <div class="nodes"><span class="nodechip" data-target="E_PROJ"><i>changed</i>Project</span></div>
+</li>
+<li class="story" data-story="u10">
+  <div class="meta"><span class="date">To do</span><span class="chip todo">todo</span><span class="rel">this week</span></div>
+  <p>See where a project stands across its composition</p>
+  <div class="nodes"><span class="nodechip" data-target="F_MAP"><i>proposes</i>Composition overview</span><span class="nodechip" data-target="S_MAP"><i>proposes</i>Composition map</span></div>
+</li>
+    </ol>
+  </aside>
+  <section class="map">
+    <div class="map-head">Project · monster.work <span>composition map</span></div>
+    <div class="map-svg"><svg xmlns="http://www.w3.org/2000/svg" class="pele pele-block" viewBox="0 0 744 749" width="744" height="749" style="max-width:940px;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_r:var(--pele-radius,4px);--_fm:var(--pele-font-mono,monospace);font:13px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="block"><g class="pele-clusters"><g class="pele-cluster" data-id="CHAT"><rect x="8" y="8" width="481.32" height="246" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="248.66" y="32.55" text-anchor="middle">WORKBENCH CHAT · 6 done</text></g><g class="pele-cluster" data-id="RUNS"><rect x="501.32" y="8" width="234.66" height="246" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="618.65" y="32.55" text-anchor="middle">RUNS LEDGER · 3 done · 1 active</text></g><g class="pele-cluster" data-id="INTAKE"><rect x="8" y="266" width="357.99" height="106" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="187" y="290.55" text-anchor="middle">INTAKE / BOARD · 2 done</text></g><g class="pele-cluster" data-id="TYPES"><rect x="377.99" y="266" width="357.99" height="106" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="556.99" y="290.55" text-anchor="middle">WORK TYPES · 1 done</text></g><g class="pele-cluster" data-id="FOUND"><rect x="8" y="384" width="727.98" height="218.69" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="371.99" y="408.55" text-anchor="middle">SHARED FOUNDATION · entities everything is built on</text></g><g class="pele-cluster" data-id="ANNEX"><rect x="8" y="614.69" width="727.98" height="126.11" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="371.99" y="639.24" text-anchor="middle">PLANNED EXPANSION · proposed by pending work, not confirmed</text></g></g><g class="pele-nodes"><g class="pele-node pele-shape-rounded delivered" data-id="F_CHIEF" transform="translate(131.33,90.5)"><rect x="-111.33" y="-46.5" width="222.66" height="93" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.95">Chief conductor</tspan><tspan x="0" y="13.05">◆ 4 done · 2 to do</tspan></text></g><g class="pele-node pele-shape-rounded delivered" data-id="F_DIRECT" transform="translate(365.99,90.5)"><rect x="-111.33" y="-46.5" width="222.66" height="93" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.95">Direct sessions</tspan><tspan x="0" y="13.05">◆ 3 done</tspan></text></g><g class="pele-node pele-shape-rounded delivered" data-id="F_OBS_CHAT" transform="translate(131.33,195.5)"><rect x="-111.33" y="-46.5" width="222.66" height="93" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.95">Run observability</tspan><tspan x="0" y="13.05">◆ 3 done</tspan></text></g><g class="pele-node pele-shape-rounded active" data-id="F_RUNS" transform="translate(618.65,73)"><rect x="-105.33" y="-29" width="210.66" height="58" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#e4e4e7;stroke:#18181b;stroke-width:2.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.95">Runs &amp; settlement</tspan><tspan x="0" y="13.05">◆ 2 done · 1 active</tspan></text></g><g class="pele-node pele-shape-rounded delivered" data-id="F_OBS_RUNS" transform="translate(618.65,143)"><rect x="-105.33" y="-29" width="210.66" height="58" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.95">Run observability</tspan><tspan x="0" y="13.05">◆ 3 done</tspan></text></g><g class="pele-node pele-shape-rounded todo" data-id="F_DELIV_RUNS" transform="translate(618.65,213)"><rect x="-105.33" y="-29" width="210.66" height="58" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;stroke-dasharray:5 4;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.95">Delivery &amp; approvals</tspan><tspan x="0" y="13.05">2 to do</tspan></text></g><g class="pele-node pele-shape-rounded delivered" data-id="F_INTAKE" transform="translate(100.5,331)"><rect x="-80.5" y="-29" width="161" height="58" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.95">Intake &amp; classification</tspan><tspan x="0" y="13.05">◆ 2 done</tspan></text></g><g class="pele-node pele-shape-rounded todo" data-id="F_DELIV_INTAKE" transform="translate(273.49,331)"><rect x="-80.5" y="-29" width="161" height="58" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;stroke-dasharray:5 4;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.95">Delivery &amp; approvals</tspan><tspan x="0" y="13.05">2 to do</tspan></text></g><g class="pele-node pele-shape-rounded delivered" data-id="F_TYPES" transform="translate(556.99,331)"><rect x="-166.99" y="-29" width="333.99" height="58" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.95">Work-type graphs</tspan><tspan x="0" y="13.05">1 done</tspan></text></g><g class="pele-node pele-shape-cyl delivered" data-id="E_PROJ" transform="translate(133.33,459.67)"><path d="M-113.33,-27.67A113.33,12 0 0 1 113.33,-27.67V27.67A113.33,12 0 0 1 -113.33,27.67Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;"/><path d="M-113.33,-27.67A113.33,12 0 0 0 113.33,-27.67" fill="none" stroke="var(--_b)" style="stroke:#18181b;stroke-width:1.2px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.05">Project</tspan><tspan x="0" y="19.05">◆ 2 done</tspan></text></g><g class="pele-node pele-shape-cyl delivered" data-id="E_WI" transform="translate(371.99,459.67)"><path d="M-113.33,-27.67A113.33,12 0 0 1 113.33,-27.67V27.67A113.33,12 0 0 1 -113.33,27.67Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;"/><path d="M-113.33,-27.67A113.33,12 0 0 0 113.33,-27.67" fill="none" stroke="var(--_b)" style="stroke:#18181b;stroke-width:1.2px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.05">Work item</tspan><tspan x="0" y="19.05">4 done</tspan></text></g><g class="pele-node pele-shape-cyl active" data-id="E_RUN" transform="translate(610.65,459.67)"><path d="M-113.33,-27.67A113.33,12 0 0 1 113.33,-27.67V27.67A113.33,12 0 0 1 -113.33,27.67Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#e4e4e7;stroke:#18181b;stroke-width:2.5px;"/><path d="M-113.33,-27.67A113.33,12 0 0 0 113.33,-27.67" fill="none" stroke="var(--_b)" style="stroke:#18181b;stroke-width:2.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.05">Run</tspan><tspan x="0" y="19.05">◆ 3 done · 1 active</tspan></text></g><g class="pele-node pele-shape-cyl delivered" data-id="E_RCPT" transform="translate(133.33,551.02)"><path d="M-113.33,-27.67A113.33,12 0 0 1 113.33,-27.67V27.67A113.33,12 0 0 1 -113.33,27.67Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;"/><path d="M-113.33,-27.67A113.33,12 0 0 0 113.33,-27.67" fill="none" stroke="var(--_b)" style="stroke:#18181b;stroke-width:1.2px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.05">Receipt &amp; telemetry</tspan><tspan x="0" y="19.05">◆ 2 done</tspan></text></g><g class="pele-node pele-shape-cyl delivered" data-id="E_SESS" transform="translate(371.99,551.02)"><path d="M-113.33,-27.67A113.33,12 0 0 1 113.33,-27.67V27.67A113.33,12 0 0 1 -113.33,27.67Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.2px;"/><path d="M-113.33,-27.67A113.33,12 0 0 0 113.33,-27.67" fill="none" stroke="var(--_b)" style="stroke:#18181b;stroke-width:1.2px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.05">Session</tspan><tspan x="0" y="19.05">◆ 2 done</tspan></text></g><g class="pele-node pele-shape-cyl untouched" data-id="E_GRAPH" transform="translate(610.65,551.02)"><path d="M-113.33,-27.67A113.33,12 0 0 1 113.33,-27.67V27.67A113.33,12 0 0 1 -113.33,27.67Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#fafafa;stroke:#d4d4d8;stroke-width:1px;"/><path d="M-113.33,-27.67A113.33,12 0 0 0 113.33,-27.67" fill="none" stroke="var(--_b)" style="stroke:#d4d4d8;stroke-width:1px;"/><text class="pele-label" style="fill:#71717a;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.05">Process graph</tspan><tspan x="0" y="19.05">untouched</tspan></text></g><g class="pele-node pele-shape-rounded proposed" data-id="F_MAP" transform="translate(133.33,689.75)"><rect x="-113.33" y="-39.05" width="226.66" height="78.11" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#a1a1aa;stroke-width:1.2px;stroke-dasharray:2 3;"/><text class="pele-label" style="fill:#71717a;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.95">Composition overview</tspan><tspan x="0" y="13.05">◇ proposed</tspan></text></g><g class="pele-node pele-shape-stadium proposed" data-id="S_MAP" transform="translate(371.99,689.75)"><rect x="-113.33" y="-29" width="226.66" height="58" rx="29" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#a1a1aa;stroke-width:1.2px;stroke-dasharray:2 3;"/><text class="pele-label" style="fill:#71717a;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.95">Composition map</tspan><tspan x="0" y="13.05">◇ proposed</tspan></text></g><g class="pele-node pele-shape-cyl proposed" data-id="E_COMP" transform="translate(610.65,689.75)"><path d="M-113.33,-27.05A113.33,12 0 0 1 113.33,-27.05V27.05A113.33,12 0 0 1 -113.33,27.05Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#a1a1aa;stroke-width:1.2px;stroke-dasharray:2 3;"/><path d="M-113.33,-27.05A113.33,12 0 0 0 113.33,-27.05" fill="none" stroke="var(--_b)" style="stroke:#a1a1aa;stroke-width:1.2px;stroke-dasharray:2 3;"/><text class="pele-label" style="fill:#71717a;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.05">Composition node</tspan><tspan x="0" y="19.05">◇ proposed</tspan></text></g></g></svg></div>
+  </section>
+  <svg class="wires" id="wires" aria-hidden="true"></svg>
+</div>
+<div class="legend">
+  <span class="k"><span class="sw district"></span> <b>district</b> — a Surface; frame weight = its standing</span>
+  <span class="k"><span class="sw"></span> <b>block</b> — a Core Feature or Entity</span>
+  <span class="k"><span class="sw active"></span> active — work running</span>
+  <span class="k"><span class="sw todo"></span> to do — open work</span>
+  <span class="k"><span class="sw untouched"></span> untouched — no work ever</span>
+  <span class="k"><span class="sw proposed"></span> proposed — not confirmed yet</span>
+  <span class="k"><span class="ln"></span> story → block (hover for the verb)</span>
+  <span class="k"><b>◆</b> touched in the last 8 days</span>
+</div>
+
+<h2><span class="n">2</span>How to read the map</h2>
+<div class="cols">
+<div>
+<table>
+<tr><th>Region</th><th>Means</th></tr>
+<tr><td><b>District</b> (framed group)</td><td>A <b>Surface</b> — a place users go (Workbench chat, Runs ledger, Intake / board, Work types). Its frame weight carries the surface's own standing.</td></tr>
+<tr><td><b>Blocks in a district</b></td><td>The <b>Core Features</b> present in that place. A feature that spans two districts is drawn in both — same node, same standing, counted once (Run observability sits in both the chat and the ledger).</td></tr>
+<tr><td><b>Foundation band</b></td><td>The <b>Entities</b> — what everything is built on. Each appears once, never nested under a feature, because they're shared.</td></tr>
+<tr><td><b>Expansion band</b> (dashed)</td><td>Blocks that pending work <i>proposes</i> — composition deltas the user hasn't confirmed. The to-do story on the left points here.</td></tr>
+<tr><td><b>◆ marker</b></td><td>The block was touched by this week's work. Over time this is how growth reads: ◆ moves outward as new districts get built.</td></tr>
+</table>
+</div>
+<div>
+<table>
+<tr><th>Interaction</th><th>Behaviour</th></tr>
+<tr><td><b>Hover a story</b></td><td>Its wires light up with the verb (added / extended / changed / proposes); everything it didn't touch dims. Answers "where did this land?"</td></tr>
+<tr><td><b>Hover a block</b></td><td>Reverse lookup: every story in the window that touched it; the block's twins in other districts light up too.</td></tr>
+<tr><td><b>Week switcher</b></td><td>Step the left panel back/forward a week; ◆ markers and wires follow. The map itself stays whole.</td></tr>
+<tr><td><b>Growth scrub</b></td><td>Drag back in time and districts fade out in the order they were built — the project grows in front of you, from work.</td></tr>
+<tr><td><b>Click a block</b></td><td>Drill-down: the node's work chips (done / active / to do) and its structural links (spans · builds on · exposes) on top of the map.</td></tr>
+</table>
+</div>
+</div>
+<p class="note"><b>Not a hierarchy:</b> ADR-0001 rejected a tree because features span surfaces and entities are shared. The block map keeps that: nesting here means <i>present in</i> a place, never <i>owned by</i> — features repeat across districts and entities sit in one shared band. Pele's block type also accepts edges (<code>A -- "builds on" --> B</code>) if you want the structural links drawn on the map; I left them off the static render so the story wires stay legible.</p>
+
+<h2><span class="n">3</span>What this changes from the earlier flowcharts</h2>
+<p><span class="pill">Territory, not wiring</span> Position and grouping carry meaning (place, foundation, edge-of-town), so the map reads at a glance without tracing arrows.</p>
+<p><span class="pill">Work is an overlay</span> Stories live in the left panel; the map holds the composition. The wires are the only thing that changes week to week — the map changes only when confirmed work grows it.</p>
+<p><span class="pill">Scales like a city</span> A new surface is a new district; a new entity is a new plot in the foundation; nothing has to be re-parented.</p>
+
+<h2><span class="n">4</span>Questions to settle</h2>
+<p><span class="pill">Q1</span> Districts = <b>Surfaces</b> (as drawn) or districts = <b>Core Features</b> with surfaces inside? I'd keep surfaces: they're the places work visibly lands.</p>
+<p><span class="pill">Q2</span> Should a spanning feature be drawn in <b>every</b> district it touches (as drawn), or once in its "home" district with a marker elsewhere?</p>
+<p><span class="pill">Q3</span> Is the foundation band the right home for entities, or do you want entities drawn <i>under</i> the districts that use them (as plots)?</p>
+<p><span class="pill">Q4</span> Growth: is the week window + ◆ marker enough, or do you want the time scrub (districts fading in as they were built) as a first-class control?</p>
+
+<details>
+<summary>Mermaid source — project map (paste into pele.run)</summary>
+<pre>block
+  columns 6
+  block:CHAT["WORKBENCH CHAT · 6 done"]:4
+    columns 2
+    F_CHIEF("Chief conductor&lt;br/&gt;◆ 4 done · 2 to do")
+    F_DIRECT("Direct sessions&lt;br/&gt;◆ 3 done")
+    F_OBS_CHAT("Run observability&lt;br/&gt;◆ 3 done")
+    space
+  end
+  block:RUNS["RUNS LEDGER · 3 done · 1 active"]:2
+    columns 1
+    F_RUNS("Runs &amp; settlement&lt;br/&gt;◆ 2 done · 1 active")
+    F_OBS_RUNS("Run observability&lt;br/&gt;◆ 3 done")
+    F_DELIV_RUNS("Delivery &amp; approvals&lt;br/&gt;2 to do")
+  end
+  block:INTAKE["INTAKE / BOARD · 2 done"]:3
+    columns 2
+    F_INTAKE("Intake &amp; classification&lt;br/&gt;◆ 2 done")
+    F_DELIV_INTAKE("Delivery &amp; approvals&lt;br/&gt;2 to do")
+  end
+  block:TYPES["WORK TYPES · 1 done"]:3
+    columns 1
+    F_TYPES("Work-type graphs&lt;br/&gt;1 done")
+  end
+  block:FOUND["SHARED FOUNDATION · entities everything is built on"]:6
+    columns 3
+    E_PROJ[("Project&lt;br/&gt;◆ 2 done")]
+    E_WI[("Work item&lt;br/&gt;4 done")]
+    E_RUN[("Run&lt;br/&gt;◆ 3 done · 1 active")]
+    E_RCPT[("Receipt &amp; telemetry&lt;br/&gt;◆ 2 done")]
+    E_SESS[("Session&lt;br/&gt;◆ 2 done")]
+    E_GRAPH[("Process graph&lt;br/&gt;untouched")]
+  end
+  block:ANNEX["PLANNED EXPANSION · proposed by pending work, not confirmed"]:6
+    columns 3
+    F_MAP("Composition overview&lt;br/&gt;◇ proposed")
+    S_MAP(["Composition map&lt;br/&gt;◇ proposed"])
+    E_COMP[("Composition node&lt;br/&gt;◇ proposed")]
+  end
+
+  classDef delivered fill:#ffffff,stroke:#18181b,stroke-width:1.2px,color:#18181b
+  classDef active fill:#e4e4e7,stroke:#18181b,stroke-width:2.5px,color:#18181b
+  classDef todo fill:#ffffff,stroke:#18181b,stroke-width:1.2px,stroke-dasharray:5 4,color:#18181b
+  classDef untouched fill:#fafafa,stroke:#d4d4d8,stroke-width:1px,color:#71717a
+  classDef proposed fill:#ffffff,stroke:#a1a1aa,stroke-width:1.2px,stroke-dasharray:2 3,color:#71717a
+  class F_CHIEF,F_DIRECT,F_OBS_CHAT,F_OBS_RUNS,F_INTAKE,F_TYPES,E_PROJ,E_WI,E_RCPT,E_SESS delivered
+  class F_RUNS,E_RUN active
+  class F_DELIV_RUNS,F_DELIV_INTAKE todo
+  class E_GRAPH untouched
+  class F_MAP,S_MAP,E_COMP proposed</pre>
+</details>
+<p class="note">Standing values are illustrative; story dates and releases are real (app/CHANGELOG.md). Earlier rounds: growth map + chapters, composition standing map, week → composition flowchart.</p>
+</main>
+
+<script>
+(function(){
+  const stories = [{"id":"u1","state":"done","links":[["F_RUNS","changed"]]},{"id":"u2","state":"done","links":[["F_INTAKE","changed"]]},{"id":"u3","state":"done","links":[["F_OBS_RUNS","added"],["F_OBS_CHAT","added"],["RUNS","changed"]]},{"id":"u4","state":"done","links":[["E_RCPT","extended"]]},{"id":"u5","state":"done","links":[["F_OBS_RUNS","extended"],["F_OBS_CHAT","extended"]]},{"id":"u6","state":"done","links":[["E_SESS","added"],["F_DIRECT","extended"]]},{"id":"u7","state":"done","links":[["CHAT","extended"],["F_DIRECT","extended"]]},{"id":"u8","state":"done","links":[["RUNS","extended"],["E_RUN","extended"]]},{"id":"u9","state":"done","links":[["E_PROJ","changed"]]},{"id":"u10","state":"todo","links":[["F_MAP","proposes"],["S_MAP","proposes"]]}];
+  const sameNode = { F_OBS_CHAT:'F_OBS', F_OBS_RUNS:'F_OBS', F_DELIV_RUNS:'F_DELIV', F_DELIV_INTAKE:'F_DELIV' };
+  const group = id => sameNode[id] || id;
+  const proto = document.getElementById('proto');
+  const wires = document.getElementById('wires');
+  const mapSvg = proto.querySelector('.map-svg svg');
+  const cards = new Map([...proto.querySelectorAll('.story')].map(el => [el.dataset.story, el]));
+  const elById = id => mapSvg.querySelector('g.pele-node[data-id="' + id + '"], g.pele-cluster[data-id="' + id + '"]');
+  const NS = 'http://www.w3.org/2000/svg';
+  const paths = []; // {el, labelEl, story, target}
+
+  function targetBox(id){
+    const g = elById(id); if(!g) return null;
+    const shape = g.classList.contains('pele-cluster') ? g.querySelector('rect') : (g.querySelector('rect, path, ellipse') || g);
+    return shape.getBoundingClientRect();
+  }
+  // choose the entry side whose straight approach from the source crosses the fewest other blocks
+  function sideCandidates(box, sx, sy){
+    const cx = Math.max(box.left + box.width*0.2, Math.min(box.right - box.width*0.2, sx));
+    const cy = Math.max(box.top + box.height*0.25, Math.min(box.bottom - box.height*0.25, sy));
+    return [
+      { side:'left',   x: box.left,  y: cy },
+      { side:'top',    x: cx, y: box.top },
+      { side:'bottom', x: cx, y: box.bottom },
+    ];
+  }
+  function crossings(x1, y1, x2, y2, self){
+    const hit = new Set(); const N = 36;
+    for (let i = 1; i < N; i++){
+      const t = i / N; const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+      allRects.forEach((r, idx) => { if (r.el === self) return; if (x > r.left + 1 && x < r.right - 1 && y > r.top + 1 && y < r.bottom - 1) hit.add(idx); });
+    }
+    return hit.size;
+  }
+  let allRects = [];
+  function indexRects(base){
+    allRects = [...mapSvg.querySelectorAll('g.pele-node')].map(n => { const r = (n.querySelector('rect, path, ellipse') || n).getBoundingClientRect(); return { el:n, left:r.left-base.left, right:r.right-base.left, top:r.top-base.top, bottom:r.bottom-base.top }; });
+  }
+  function pickEntry(box, sx, sy, selfEl){
+    let best = null;
+    for (const c of sideCandidates(box, sx, sy)){
+      const score = crossings(sx, sy, c.x, c.y, selfEl) * 10 + (c.side === 'left' ? 0 : c.side === 'top' ? 1 : 2);
+      if (!best || score < best.score) best = { ...c, score };
+    }
+    return best;
+  }
+  function roundedPath(pts, r){
+    let d = 'M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+    for (let i = 1; i < pts.length - 1; i++){
+      const p = pts[i], prev = pts[i-1], next = pts[i+1];
+      const l1 = Math.hypot(p.x - prev.x, p.y - prev.y), l2 = Math.hypot(next.x - p.x, next.y - p.y);
+      const rr = Math.min(r, l1/2, l2/2);
+      const ax = p.x - (p.x - prev.x)/l1*rr, ay = p.y - (p.y - prev.y)/l1*rr;
+      const bx = p.x + (next.x - p.x)/l2*rr, by = p.y + (next.y - p.y)/l2*rr;
+      d += ' L' + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' Q' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1);
+    }
+    const last = pts[pts.length-1];
+    d += ' L' + last.x.toFixed(1) + ' ' + last.y.toFixed(1);
+    return d;
+  }
+  // y of the empty gap just above the target row (between the block above and this one, or the district's label band)
+  function gapAbove(box, self){
+    let bestBottom = -Infinity;
+    allRects.forEach(r => { if (r.el === self) return; if (r.right > box.left + 6 && r.left < box.right - 6 && r.bottom <= box.top + 1 && r.bottom > bestBottom) bestBottom = r.bottom; });
+    return isFinite(bestBottom) && (box.top - bestBottom) > 14 ? (bestBottom + box.top) / 2 : box.top - 9;
+  }
+  function draw(){
+    const base = proto.getBoundingClientRect();
+    wires.setAttribute('viewBox', '0 0 ' + base.width + ' ' + base.height);
+    wires.innerHTML = ''; paths.length = 0;
+    indexRects(base);
+    const mapBox = mapSvg.getBoundingClientRect();
+    const trunk = mapBox.left - base.left - 14;
+    for (const s of stories){
+      const card = cards.get(s.id); if(!card) continue;
+      const cr = card.getBoundingClientRect();
+      const x1 = cr.right - base.left + 2, y1 = cr.top - base.top + cr.height/2;
+      for (const [t] of s.links){
+        const vb = targetBox(t); if(!vb) continue;
+        const self = elById(t);
+        const box = { left: vb.left - base.left, right: vb.right - base.left, top: vb.top - base.top, bottom: vb.bottom - base.top, width: vb.width, height: vb.height };
+        const cy = box.top + box.height/2, cx = box.left + box.width/2;
+        const exposed = crossings(trunk, cy, box.left, cy, self) === 0;
+        let pts;
+        if (exposed) pts = [{x:x1,y:y1}, {x:trunk,y:y1}, {x:trunk,y:cy}, {x:box.left-1,y:cy}];
+        else { const gy = gapAbove(box, self); pts = [{x:x1,y:y1}, {x:trunk,y:y1}, {x:trunk,y:gy}, {x:cx,y:gy}, {x:cx,y:box.top-1}]; }
+        const p = document.createElementNS(NS,'path');
+        p.setAttribute('d', roundedPath(pts, 10));
+        p.setAttribute('stroke-linejoin', 'round');
+        if (s.state === 'todo') p.classList.add('todo');
+        wires.appendChild(p);
+        paths.push({ el:p, story:s.id, target:t, label: exposed ? { x: box.left - 6, y: cy - 7, anchor:'end' } : { x: cx, y: pts[3].y - 5, anchor:'middle' } });
+      }
+    }
+  }
+  function clearFocus(){
+    proto.classList.remove('has-focus');
+    proto.querySelectorAll('.is-related').forEach(el => el.classList.remove('is-related'));
+  }
+  function relatedStoriesFor(nodeId){
+    const g = group(nodeId); const out = new Set();
+    for (const s of stories) if (s.links.some(([t]) => group(t) === g)) out.add(s.id);
+    return out;
+  }
+  function relatedTargetsFor(storyIds){
+    const out = new Set();
+    for (const s of stories) if (storyIds.has(s.id)) for (const [t] of s.links) out.add(t);
+    return out;
+  }
+  function focus(storyIds, targetIds){
+    clearFocus(); proto.classList.add('has-focus');
+    for (const id of storyIds){ const c = cards.get(id); if(c) c.classList.add('is-related'); }
+    const nodeGroups = new Set([...targetIds].map(group));
+    mapSvg.querySelectorAll('g.pele-node').forEach(n => { if (nodeGroups.has(group(n.dataset.id))) n.classList.add('is-related'); });
+    for (const t of targetIds){ const el = elById(t); if(!el) continue; let p = el; while(p && p !== mapSvg){ if(p.classList && p.classList.contains('pele-cluster')) p.classList.add('is-related'); p = p.parentNode; } }
+    for (const w of paths){
+      if (storyIds.has(w.story) && (targetIds.has(w.target) || nodeGroups.has(group(w.target)))) w.el.classList.add('is-related');
+    }
+    // verb labels on related wires only
+    for (const s of stories){ if(!storyIds.has(s.id)) continue;
+      for (const [t, verb] of s.links){ const w = paths.find(p => p.story===s.id && p.target===t); if(!w || !w.el.classList.contains('is-related')) continue;
+        const tx = document.createElementNS(NS,'text'); tx.setAttribute('x', w.label.x); tx.setAttribute('y', w.label.y); tx.setAttribute('text-anchor', w.label.anchor); tx.textContent = verb; tx.classList.add('is-related'); wires.appendChild(tx);
+      } }
+  }
+  cards.forEach((el, id) => {
+    el.addEventListener('pointerenter', () => focus(new Set([id]), relatedTargetsFor(new Set([id]))));
+    el.addEventListener('pointerleave', clearFocus);
+  });
+  mapSvg.querySelectorAll('g.pele-node').forEach(n => {
+    n.addEventListener('pointerenter', () => focus(relatedStoriesFor(n.dataset.id), relatedTargetsFor(relatedStoriesFor(n.dataset.id))));
+    n.addEventListener('pointerleave', clearFocus);
+  });
+  mapSvg.querySelectorAll('g.pele-cluster > rect, g.pele-cluster > text').forEach(n => {
+    const id = n.parentNode.dataset.id;
+    n.addEventListener('pointerenter', () => focus(relatedStoriesFor(id), relatedTargetsFor(relatedStoriesFor(id))));
+    n.addEventListener('pointerleave', clearFocus);
+  });
+  draw();
+  new ResizeObserver(() => { if(!proto.classList.contains('has-focus')) draw(); }).observe(proto);
+  window.addEventListener('resize', draw);
+})();
+</script>
+</body>
+</html>

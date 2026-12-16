@@ -1,0 +1,33 @@
+block
+  columns 12
+  block:SURF["SURFACES  —  where users go · each lists the entities it exposes"]:12
+    columns 12
+    S_HOME("Home · /<br/>exposes Session · Setting"):4
+    S_INGEST("Connect & Preview · /connect · /preview<br/>exposes Table · Connection · Query"):4
+    S_STUDIO("Studio · /studio<br/>exposes Table · Query · Connection"):4
+    S_DATA("Data hub · /data · /table/[name]<br/>exposes Table · Connection · Document<br/>Semantic model · Query · Verdict"):6
+    S_ANALYST("Analyst · /analyst · /analyst/chat<br/>exposes Session · Semantic model · Table"):6
+    S_PAGES("Pages & Library · /pages · /library<br/>exposes Page · Component · Table"):6
+    S_KNOW("Knowledge · /wiki · /docs · /agent<br/>exposes Document · Skill"):6
+    S_SET("Settings & Workspaces · /settings · /workspaces<br/>exposes Workspace · Setting · Session · Table"):8
+    S_DEV("Dev · /labs · /components · /ui<br/>exposes Component"):4
+  end
+  block:FOUND["FOUNDATION  —  entities, and where each lives"]:12
+    columns 12
+    E_WS[("Workspace<br/>folder bundle")]:2
+    E_TABLE[("Table<br/>DuckDB · metadata · versions")]:2
+    E_CONN[("Connection<br/>dm/connections · metadata")]:2
+    E_QUERY[("Query<br/>saved · ingest · tab layouts")]:2
+    E_MODEL[("Semantic model<br/>models · drivers · items · relationships")]:2
+    E_VERDICT[("Verdict<br/>dm_check_sql")]:2
+    E_PAGE[("Page<br/>blocks · composition plan")]:2
+    E_COMP[("Component<br/>src/lib/library")]:2
+    E_DOC[("Document<br/>wiki · docs · tasks")]:2
+    E_SKILL[("Skill<br/>docs/skills · .pi/skills")]:2
+    E_SESSION[("Session<br/>pi sessions · messages")]:2
+    E_SETTING[("Setting<br/>LLM · theme · functions")]:2
+  end
+  classDef surface fill:#ffffff,stroke:#18181b,stroke-width:1.4px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#71717a,stroke-width:1.4px,color:#18181b
+  class S_HOME,S_INGEST,S_STUDIO,S_DATA,S_ANALYST,S_PAGES,S_KNOW,S_SET,S_DEV surface
+  class E_WS,E_TABLE,E_CONN,E_QUERY,E_MODEL,E_VERDICT,E_PAGE,E_COMP,E_DOC,E_SKILL,E_SESSION,E_SETTING entity

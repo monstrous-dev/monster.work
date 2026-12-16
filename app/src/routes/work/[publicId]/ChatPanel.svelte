@@ -9,6 +9,9 @@
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import RunOutcomeCard from '$lib/components/RunOutcomeCard.svelte';
+	import AttachmentChips from '$lib/components/AttachmentChips.svelte';
+	import FilePalette from '$lib/components/FilePalette.svelte';
+	import { ComposerAttachments } from '$lib/client/composer-attachments.svelte';
 
 	// The work-item conversation (ADR-0020). One EventSource per mount carries everything: the
 	// stored history, live deltas, the final reply, errors. A send is optimistic — the line appears
@@ -16,7 +19,7 @@
 	// own card: a bordered Conversation card appears once there are messages; an empty conversation
 	// is one muted line above the composer, never a reserved box (P2).
 
-	let { publicId }: { publicId: string } = $props();
+	let { publicId, workspaceRoot = null }: { publicId: string; workspaceRoot?: string | null } = $props();
 
 	/** A conversation line: persisted (id) or optimistic (clientId) — never both. */
 	interface Line {
@@ -38,6 +41,11 @@
 	/** Sticky: pi has no credentials — shown with a reconnect until they are added. */
 	let blocked = $state<string | null>(null);
 	let logEl = $state<HTMLElement | null>(null);
+
+	// ——— attachments + the @ file panel: shared with every other composer ———
+	const attachments = new ComposerAttachments();
+	let paletteEl = $state<FilePalette | null>(null);
+	let taEl = $state<HTMLTextAreaElement | null>(null);
 	let source: EventSource | null = null;
 	// The workbench's in-conversation run events (spec §9): settled cards + the live activity tail.
 	let runCards = $state<RunSummary[]>([]);
@@ -133,12 +141,14 @@
 		const value = text.trim();
 		if (!value || busy) return;
 		const key = `c${crypto.randomUUID()}`;
-		lines.push({ key, id: null, role: 'user', content: value });
+		lines.push({ key, id: null, role: 'user', content: value + (attachments.describe() ?? '') });
 		text = '';
+		const extras = attachments.payload();
+		attachments.clear();
 		error = null;
 		busy = true;
 		try {
-			const { message } = await api.sendMessage(publicId, { text: value });
+			const { message } = await api.sendMessage(publicId, { text: value, ...extras });
 			// The stream's `user` frame may already have landed: replace the optimistic line, never duplicate.
 			lines = lines.filter((l) => l.key !== key && l.id !== message.id);
 			lines.push(fromMessage(message));
@@ -169,10 +179,30 @@
 	}
 
 	function key(e: KeyboardEvent) {
+		// the @ file panel claims arrows/enter/tab/esc while it is open — Enter must attach, not send
+		if (paletteEl?.handleKey(e)) return;
+		if (e.key === '@') {
+			paletteEl?.openAt(taEl);
+			return;
+		}
 		if (e.key === 'Enter' && !e.shiftKey) {
 			e.preventDefault();
 			void send();
 		}
+	}
+
+	function pickAttachment(f: { abs: string; name: string; path: string }) {
+		// the panel already stripped the @fragment — the chip carries the file, the words stay the words
+		attachments.addFile(f);
+		taEl?.focus();
+	}
+
+	function paste(e: ClipboardEvent) {
+		if (!attachments.pasteHasFiles(e)) return;
+		e.preventDefault();
+		void attachments.absorbPaste(e).then((r) => {
+			if (r.notice) error = r.notice;
+		});
 	}
 
 	// Keep the newest line in view.
@@ -238,18 +268,27 @@
 	{/if}
 
 	<form class="composer" onsubmit={send}>
+		<FilePalette
+			bind:this={paletteEl}
+			root={workspaceRoot}
+			onpick={pickAttachment}
+			onclose={() => taEl?.focus()}
+		/>
+		<AttachmentChips {attachments} onremove={() => taEl?.focus()} />
 		{#if lines.length === 0 && !busy}
 			<p class="chat-empty muted">No conversation yet — ask about this item below</p>
 		{/if}
 		<Textarea
 			variant="bare"
+			bind:ref={taEl}
 			bind:value={text}
 			rows={1}
 			autoGrow
 			maxHeight={160}
-			placeholder="Ask about this item, or sharpen the spec…"
+			placeholder="Ask about this item, or sharpen the spec… — @ attaches files"
 			aria-label="Message the Chief"
 			onkeydown={key}
+			onpaste={paste}
 		></Textarea>
 		<div class="composer-bar">
 			<span class="spacer"></span>

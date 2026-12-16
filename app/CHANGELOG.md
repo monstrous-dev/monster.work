@@ -4,6 +4,28 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.10.0] - 2026-12-16
+
+### Added
+
+- **Chat attachments** — every chat box (the Chief, the direct workbench, a work item's chat,
+  the work-type dock) takes files as context now. Paste a screenshot and it attaches as an
+  image the agent actually sees; paste a text file and its content rides with the message.
+  Attached items show as chips above the composer, each with an × to remove.
+- **The @ file panel** — type `@` in any composer and a search panel opens over the project's
+  workspace: fuzzy matching narrows as you type ("filese" finds `filesearch.ts`), arrows and
+  Enter attach, Esc closes. `browse…` turns it into a real file explorer — click through
+  folders, go up past the workspace (it says "outside workspace" when you do) and attach
+  anything on the machine. Attachments reach the agent as real content, not paths it must go
+  read: text files inline as `<file>` blocks (pi's own convention), images as native image
+  content on the prompt.
+
+### Changed
+
+- **Direct sessions live in the rail** — the workbench's session controls (switch, new,
+  rename, delete) moved from a bar over the transcript into the right rail's Sessions panel,
+  so the direct chat keeps the managed chat's exact gutter.
+
 ## [0.9.7] - 2026-12-15
 
 ### Added

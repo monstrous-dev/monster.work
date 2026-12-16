@@ -1,6 +1,7 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import type { AgentSessionEvent } from '@earendil-works/pi-coding-agent'; // types only — erased at runtime, so tests never load the SDK
 import { z } from 'zod';
+import { AttachmentsInput, expandAttachments, hasAttachments, promptWithAttachments, type ExpandedAttachments } from '$lib/server/attachments';
 import { db } from '$lib/server/db';
 import { getWorkItemByPublicId } from '$lib/server/workitems';
 import { describeZodIssues } from '$lib/server/validation';
@@ -74,9 +75,12 @@ export function listChatMessages(
 
 // ——— the request contract and the one error type the routes map onto HTTP ———
 
-export const ChatMessageInput = z.object({
-	text: z.string().trim().min(1).max(CHAT_TEXT_MAX)
-});
+export const ChatMessageInput = z
+	.object({ text: z.string().trim().min(1).max(CHAT_TEXT_MAX) })
+	.extend(AttachmentsInput.shape);
+
+/** The parsed send payload: words plus optional pasted/picked attachments. */
+export type ChatMessagePayload = z.infer<typeof ChatMessageInput>;
 
 export class ChatError extends Error {
 	constructor(
@@ -94,7 +98,10 @@ export class ChatError extends Error {
 /** What the bridge needs from a pi AgentSession — structural, so a test hands in a fake. */
 export interface PiSessionLike {
 	subscribe(listener: (event: AgentSessionEvent) => void): () => void;
-	prompt(text: string, options?: { expandPromptTemplates?: boolean }): Promise<void>;
+	prompt(
+		text: string,
+		options?: { expandPromptTemplates?: boolean; images?: Array<{ type: 'image'; data: string; mimeType: string }> }
+	): Promise<void>;
 	getLastAssistantText(): string | undefined;
 	/** pi's message shape, as far as the bridge reads it: an assistant reply is text blocks plus an optional error. */
 	readonly messages: ReadonlyArray<{ role: string; errorMessage?: string; content?: unknown }>;
@@ -157,7 +164,7 @@ export interface TurnResult {
 export async function* runTurn(
 	session: PiSessionLike,
 	text: string,
-	opts: { expandPromptTemplates?: boolean } = {}
+	opts: { expandPromptTemplates?: boolean; images?: Array<{ type: 'image'; data: string; mimeType: string }> } = {}
 ): AsyncGenerator<TurnEvent, TurnResult> {
 	const queue = new EventQueue<TurnEvent>();
 	let aborted = false;
@@ -192,7 +199,12 @@ export async function* runTurn(
 		// expandPromptTemplates: false — chat text is the person's literal words; a line starting
 		// with "/" must not be swallowed as a slash command or expanded as a prompt template.
 		// Direct mode overrides this (direct-commands.ts has first claim on /commands).
-		const settled = session.prompt(text, { expandPromptTemplates: opts.expandPromptTemplates === true }).then(
+		const settled = session
+			.prompt(text, {
+				expandPromptTemplates: opts.expandPromptTemplates === true,
+				...(opts.images && opts.images.length > 0 ? { images: opts.images } : {})
+			})
+			.then(
 			() => undefined,
 			(e: unknown) => (e instanceof Error ? e.message : String(e))
 		);
@@ -311,10 +323,11 @@ export async function sendChatMessage(publicId: string, body: unknown, deps: Cha
 		if (!(await deps.isReady())) {
 			return { ok: false, status: 503, error: deps.notAuthenticatedMessage, code: PI_NOT_AUTHENTICATED };
 		}
-		const message = appendChatMessage(item.id, 'user', parsed.data.text, database);
+		const expanded = expandAttachments(parsed.data, item.targetProject ?? undefined);
+		const message = appendChatMessage(item.id, 'user', parsed.data.text + (expanded.display ?? ''), database);
 		publish(item.publicId, { type: 'user', message });
 		handedOff = true;
-		void runItemTurn(item, parsed.data.text, deps, database);
+		void runItemTurn(item, promptWithAttachments(parsed.data.text, expanded), expanded, deps, database);
 		return { ok: true, message };
 	} catch (e) {
 		return { ok: false, status: 500, error: e instanceof Error ? e.message : String(e) };
@@ -324,7 +337,13 @@ export async function sendChatMessage(publicId: string, body: unknown, deps: Cha
 }
 
 /** One turn, detached from every request: stream, persist the reply, tell the streams it is over. */
-async function runItemTurn(item: WorkItem, text: string, deps: ChatDeps, database: DatabaseSync): Promise<void> {
+async function runItemTurn(
+	item: WorkItem,
+	text: string,
+	expanded: ExpandedAttachments,
+	deps: ChatDeps,
+	database: DatabaseSync
+): Promise<void> {
 	const emit = (event: ChatEvent) => publish(item.publicId, event);
 	try {
 		let session: PiSessionLike;
@@ -337,7 +356,7 @@ async function runItemTurn(item: WorkItem, text: string, deps: ChatDeps, databas
 		}
 		// A stream that connects mid-turn, or the sender whose POST returned, sees the turn start.
 		emit({ type: 'status', text: 'thinking…' });
-		const turn = runTurn(session, text);
+		const turn = runTurn(session, text, { images: expanded.images });
 		let next = await turn.next();
 		while (!next.done) {
 			emit(next.value);

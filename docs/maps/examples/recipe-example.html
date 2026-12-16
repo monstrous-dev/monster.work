@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Example composition — Recipe Box: goals, cores, entities</title>
+<style>
+:root{
+  --pele-bg:#ffffff; --pele-fg:#18181b; --pele-muted:#71717a; --pele-line:#52525b;
+  --pele-surface:#f4f4f5; --pele-surface-alt:#e4e4e7; --pele-border:#d4d4d8;
+  --pele-accent:#18181b; --pele-radius:8px; --pele-font-mono:ui-monospace,SFMono-Regular,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#fafafa;color:#18181b;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}
+main{max-width:1180px;margin:0 auto;padding:32px 28px 72px;}
+h1{font-size:24px;letter-spacing:-.02em;margin:0 0 6px;font-weight:650;}
+h2{font-size:16px;letter-spacing:-.01em;margin:36px 0 8px;font-weight:650;}
+h2 .n{display:inline-block;min-width:22px;color:#a1a1aa;font-weight:500;}
+p{margin:0 0 10px;color:#3f3f46;max-width:86ch;}
+.lede{color:#71717a;font-size:13.5px;}
+a{color:#18181b}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:20px 22px;overflow-x:auto;}
+.card svg{display:block;margin:0 auto;max-width:100%;height:auto;}
+/* relationship types by edge source — block diagrams have no linkStyle, so the page styles them */
+.card g.pele-edge[data-id^="1-G"] > path:not(.pele-marker){stroke:#18181b;stroke-width:2.2px;}
+.card g.pele-edge[data-id^="1-C"] > path:not(.pele-marker){stroke:#52525b;stroke-width:1.3px;}
+.card g.pele-edge[data-id^="1-E"] > path:not(.pele-marker){stroke:#18181b;stroke-width:1.4px;stroke-dasharray:5 4;}
+.card g.pele-marker{fill:var(--pele-line);}
+.card g.pele-cluster[data-id="PROJECT"] > rect{stroke:#18181b;stroke-width:1.6px;}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0;font-size:12px;color:#52525b;align-items:center;}
+.k{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block;border:1.4px solid #18181b;background:#fff;}
+.sw.goal{border-width:1.6px;}
+.sw.core{background:#f4f4f5;}
+.sw.entity{border-radius:6px;border-color:#71717a;}
+.sw.project{width:18px;height:12px;border-radius:4px;background:#e4e4e7;border:1.4px solid #18181b;}
+.ln{width:24px;height:0;display:inline-block;border-top:2.2px solid #18181b;}
+.ln.thin{border-top:1.3px solid #52525b;}
+.ln.dashed{border-top:1.4px dashed #18181b;}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;font-size:13px;}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #f4f4f5;vertical-align:top;}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;font-weight:600;background:#fafafa;}
+tr:last-child td{border-bottom:0;}
+td code, p code{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px;background:#f4f4f5;border-radius:4px;padding:1px 5px;}
+ul{margin:0 0 10px;padding-left:20px;color:#3f3f46;max-width:86ch;}
+li{margin:3px 0}
+details{background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:0 14px;margin-top:12px;}
+summary{cursor:pointer;padding:10px 0;font-size:13px;font-weight:600;color:#3f3f46;}
+pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:14px;overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,monospace;margin:0 0 12px;}
+.note{font-size:12.5px;color:#71717a;margin-top:8px;}
+</style>
+</head>
+<body>
+<main>
+<h1>Example composition — "Recipe Box": goals, cores, entities</h1>
+<p class="lede">A deliberately small project, drawn as a composition of <b>containment</b> (the project contains three layers; each layer is one kind of thing) and <b>relationships</b> (three typed links between the layers). Same block-map language as the data.monster maps; rendered with <a href="https://pele.run">pele.run</a>'s <code>block</code> diagram, which allows edges between blocks.</p>
+
+<h2><span class="n">1</span>The map</h2>
+<div class="card"><svg xmlns="http://www.w3.org/2000/svg" class="pele pele-block" viewBox="0 0 1012 388" width="1012" height="388" style="max-width:100%;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_r:var(--pele-radius,4px);--_fm:var(--pele-font-mono,monospace);font:14px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="block"><g class="pele-clusters"><g class="pele-cluster" data-id="PROJECT"><rect x="8" y="8" width="995.81" height="371.59" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="505.91" y="33.4" text-anchor="middle">PROJECT  —  Recipe Box (a simple personal app). Containment: everything below belongs to it</text></g><g class="pele-cluster" data-id="GOALS"><rect x="20" y="45" width="971.81" height="94" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="505.91" y="70.4" text-anchor="middle">GOALS  —  what the project is for</text></g><g class="pele-cluster" data-id="CORES"><rect x="20" y="151" width="971.81" height="94" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="505.91" y="176.4" text-anchor="middle">CORES  —  the capabilities that achieve the goals</text></g><g class="pele-cluster" data-id="ENTITIES"><rect x="20" y="257" width="971.81" height="110.59" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="505.91" y="282.4" text-anchor="middle">ENTITIES  —  what the project manages</text></g></g><g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round"><g class="pele-edge" data-id="1-G1-C1"><path d="M121.98,127L121.98,181"/><path class="pele-marker" d="M121.98,188L118.62,180L125.34,180Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G1-C2"><path d="M281.95,127L281.95,181"/><path class="pele-marker" d="M281.95,188L278.59,180L285.31,180Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G2-C3"><path d="M505.91,127L505.91,181"/><path class="pele-marker" d="M505.91,188L502.54,180L509.27,180Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G3-C4"><path d="M729.86,127L729.86,181"/><path class="pele-marker" d="M729.86,188L726.5,180L733.22,180Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G3-C5"><path d="M889.83,127L889.83,181"/><path class="pele-marker" d="M889.83,188L886.47,180L893.19,180Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C2-E1"><path d="M276.15,233L179.72,290.42"/><path class="pele-marker" d="M173.7,294L178.86,287.02L182.3,292.79Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C1-E1"><path d="M121.98,233L121.98,287"/><path class="pele-marker" d="M121.98,294L118.62,286L125.34,286Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C1-E2"><path d="M159.77,233L256.21,290.42"/><path class="pele-marker" d="M262.22,294L253.63,292.79L257.07,287.02Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C3-E1"><path d="M430.33,233L218.67,296.01"/><path class="pele-marker" d="M211.96,298.01L218.67,292.51L220.59,298.95Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C3-E3"><path d="M505.91,233L505.91,287"/><path class="pele-marker" d="M505.91,294L502.54,286L509.27,286Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C4-E3"><path d="M660.08,233L563.64,290.42"/><path class="pele-marker" d="M557.63,294L562.78,287.02L566.22,292.79Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C4-E2"><path d="M622.29,233L410.63,296.01"/><path class="pele-marker" d="M403.92,298.01L410.63,292.51L412.55,298.95Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C4-E4"><path d="M697.87,233L697.87,287"/><path class="pele-marker" d="M697.87,294L694.51,286L701.23,286Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C5-E4"><path d="M852.04,233L755.6,290.42"/><path class="pele-marker" d="M749.59,294L754.74,287.02L758.18,292.79Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C5-E5"><path d="M889.83,233L889.83,287"/><path class="pele-marker" d="M889.83,294L886.47,286L893.19,286Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E3-E1"><path d="M415.92,324.8L218.96,324.8"/><path class="pele-marker" d="M211.96,324.8L219.96,321.44L219.96,328.16Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E4-E3"><path d="M607.89,324.8L602.89,324.8"/><path class="pele-marker" d="M595.89,324.8L603.89,321.44L603.89,328.16Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E1-E2"><path d="M211.96,324.8L216.96,324.8"/><path class="pele-marker" d="M223.96,324.8L215.96,328.16L215.96,321.44Z" fill="var(--_l)" stroke="none"/></g></g><g class="pele-nodes"><g class="pele-node pele-shape-rounded goal" data-id="G1" transform="translate(185.97,104.5)"><rect x="-153.97" y="-22.5" width="307.94" height="45" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Never lose a recipe</text></g><g class="pele-node pele-shape-rounded goal" data-id="G2" transform="translate(505.91,104.5)"><rect x="-153.97" y="-22.5" width="307.94" height="45" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Plan the week's meals</text></g><g class="pele-node pele-shape-rounded goal" data-id="G3" transform="translate(825.84,104.5)"><rect x="-153.97" y="-22.5" width="307.94" height="45" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Shop in one pass</text></g><g class="pele-node pele-shape-rounded core" data-id="C1" transform="translate(121.98,210.5)"><rect x="-89.98" y="-22.5" width="179.96" height="45" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Save &amp; import recipes</text></g><g class="pele-node pele-shape-rounded core" data-id="C2" transform="translate(313.94,210.5)"><rect x="-89.98" y="-22.5" width="179.96" height="45" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Search &amp; tag recipes</text></g><g class="pele-node pele-shape-rounded core" data-id="C3" transform="translate(505.91,210.5)"><rect x="-89.98" y="-22.5" width="179.96" height="45" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Weekly meal planner</text></g><g class="pele-node pele-shape-rounded core" data-id="C4" transform="translate(697.87,210.5)"><rect x="-89.98" y="-22.5" width="179.96" height="45" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Shopping list generator</text></g><g class="pele-node pele-shape-rounded core" data-id="C5" transform="translate(889.83,210.5)"><rect x="-89.98" y="-22.5" width="179.96" height="45" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Pantry check</text></g><g class="pele-node pele-shape-cyl entity" data-id="E1" transform="translate(121.98,324.8)"><path d="M-89.98,-18.8A89.98,12 0 0 1 89.98,-18.8V18.8A89.98,12 0 0 1 -89.98,18.8Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-89.98,-18.8A89.98,12 0 0 0 89.98,-18.8" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="10.9" text-anchor="middle">Recipe</text></g><g class="pele-node pele-shape-cyl entity" data-id="E2" transform="translate(313.94,324.8)"><path d="M-89.98,-18.8A89.98,12 0 0 1 89.98,-18.8V18.8A89.98,12 0 0 1 -89.98,18.8Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-89.98,-18.8A89.98,12 0 0 0 89.98,-18.8" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="10.9" text-anchor="middle">Ingredient</text></g><g class="pele-node pele-shape-cyl entity" data-id="E3" transform="translate(505.91,324.8)"><path d="M-89.98,-18.8A89.98,12 0 0 1 89.98,-18.8V18.8A89.98,12 0 0 1 -89.98,18.8Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-89.98,-18.8A89.98,12 0 0 0 89.98,-18.8" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="10.9" text-anchor="middle">Meal plan</text></g><g class="pele-node pele-shape-cyl entity" data-id="E4" transform="translate(697.87,324.8)"><path d="M-89.98,-18.8A89.98,12 0 0 1 89.98,-18.8V18.8A89.98,12 0 0 1 -89.98,18.8Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-89.98,-18.8A89.98,12 0 0 0 89.98,-18.8" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="10.9" text-anchor="middle">Shopping list</text></g><g class="pele-node pele-shape-cyl entity" data-id="E5" transform="translate(889.83,324.8)"><path d="M-89.98,-18.8A89.98,12 0 0 1 89.98,-18.8V18.8A89.98,12 0 0 1 -89.98,18.8Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-89.98,-18.8A89.98,12 0 0 0 89.98,-18.8" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="10.9" text-anchor="middle">Pantry item</text></g></g><g class="pele-edge-labels" font-size="12"><g class="pele-edge-label" data-id="1-G1-C1"><rect x="85.97" y="148.5" width="72.03" height="18" rx="3" fill="var(--_bg)"/><text x="121.98" y="161.7" text-anchor="middle">achieved by</text></g><g class="pele-edge-label" data-id="1-C2-E1"><rect x="196.92" y="254.5" width="56.02" height="18" rx="3" fill="var(--_bg)"/><text x="224.93" y="267.7" text-anchor="middle">builds on</text></g></g></svg></div>
+<div class="legend">
+  <span class="k"><span class="sw project"></span> <b>project</b> — the boundary; everything inside belongs to it</span>
+  <span class="k"><span class="sw goal"></span> <b>goal</b> — what the project is for</span>
+  <span class="k"><span class="sw core"></span> <b>core</b> — a capability that achieves goals</span>
+  <span class="k"><span class="sw entity"></span> <b>entity</b> — a thing the project manages</span>
+  <span class="k"><span class="ln"></span> goal → core: <b>achieved by</b></span>
+  <span class="k"><span class="ln thin"></span> core → entity: <b>builds on</b></span>
+  <span class="k"><span class="ln dashed"></span> entity → entity: <b>references</b></span>
+</div>
+
+<h2><span class="n">2</span>How to read it</h2>
+<div class="cols">
+<div>
+<table>
+<tr><th>Containment</th><th>Means</th></tr>
+<tr><td><b>Project ⊃ Goals</b></td><td>The three goals are the whole point of Recipe Box. Nothing in the project exists that doesn't serve one of them.</td></tr>
+<tr><td><b>Project ⊃ Cores</b></td><td>Five capabilities. Each one exists to achieve a goal — a core with no goal above it is scope creep made visible.</td></tr>
+<tr><td><b>Project ⊃ Entities</b></td><td>Five things the app manages. Each is built on by at least one core — an entity no core touches is dead weight.</td></tr>
+<tr><td><b>Layers are kinds, not parents</b></td><td>A core may serve two goals and build on three entities; the layers say <i>what kind</i> a thing is, never <i>who owns it</i>.</td></tr>
+</table>
+</div>
+<div>
+<table>
+<tr><th>Relationship</th><th>What it tells you</th></tr>
+<tr><td><code>goal → core</code> <b>achieved by</b></td><td>"Never lose a recipe" is achieved by saving/importing <i>and</i> by search — two cores, one goal. "Shop in one pass" needs the list generator <i>and</i> the pantry check.</td></tr>
+<tr><td><code>core → entity</code> <b>builds on</b></td><td>Recipe is the load-bearing entity (three cores build on it); Shopping list generator builds on three entities — the busiest core.</td></tr>
+<tr><td><code>entity → entity</code> <b>references</b></td><td>A meal plan references recipes; a recipe has ingredients; a shopping list is derived from the meal plan. These are the data's own shape.</td></tr>
+<tr><td><b>Read a path</b></td><td>Goal → core → entity → entity: "Plan the week's meals" is achieved by the planner, which builds on meal plans, which reference recipes. That single path is the feature's whole rationale.</td></tr>
+</table>
+</div>
+</div>
+<p class="note"><b>Where surfaces go:</b> in the full model a <i>surface</i> is a place users go (page, screen, CLI) that a core spans. This example is small enough that each core has one surface, so the goal layer stands in for "where the user pursues it". Add a fourth band between goals and cores when a core serves several screens — the links become goal → core <i>achieved by</i>, core ↔ surface <i>spans</i>, core → entity <i>builds on</i>, surface → entity <i>exposes</i>.</p>
+
+<details><summary>Mermaid source (paste into pele.run)</summary>
+<pre>block
+  columns 5
+  block:PROJECT["PROJECT  —  Recipe Box (a simple personal app). Containment: everything below belongs to it"]:5
+    columns 5
+    block:GOALS["GOALS  —  what the project is for"]:5
+      columns 3
+      G1("Never lose a recipe")
+      G2("Plan the week's meals")
+      G3("Shop in one pass")
+    end
+    block:CORES["CORES  —  the capabilities that achieve the goals"]:5
+      columns 5
+      C1("Save &amp; import recipes")
+      C2("Search &amp; tag recipes")
+      C3("Weekly meal planner")
+      C4("Shopping list generator")
+      C5("Pantry check")
+    end
+    block:ENTITIES["ENTITIES  —  what the project manages"]:5
+      columns 5
+      E1[("Recipe")]
+      E2[("Ingredient")]
+      E3[("Meal plan")]
+      E4[("Shopping list")]
+      E5[("Pantry item")]
+    end
+  end
+
+  %% relationships — goal → core: achieved by · core → entity: builds on · entity → entity: references
+  G1 -- "achieved by" --&gt; C1
+  G1 --&gt; C2
+  G2 --&gt; C3
+  G3 --&gt; C4
+  G3 --&gt; C5
+
+  C2 -- "builds on" --&gt; E1
+  C1 --&gt; E1
+  C1 --&gt; E2
+  C3 --&gt; E1
+  C3 --&gt; E3
+  C4 --&gt; E3
+  C4 --&gt; E2
+  C4 --&gt; E4
+  C5 --&gt; E4
+  C5 --&gt; E5
+
+  E3 --&gt; E1
+  E4 --&gt; E3
+  E1 --&gt; E2
+
+  classDef goal fill:#ffffff,stroke:#18181b,stroke-width:1.6px,color:#18181b
+  classDef core fill:#f4f4f5,stroke:#18181b,stroke-width:1.3px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#71717a,stroke-width:1.5px,color:#18181b
+  class G1,G2,G3 goal
+  class C1,C2,C3,C4,C5 core
+  class E1,E2,E3,E4,E5 entity</pre></details>
+<p class="note">Pele's block type has no <code>linkStyle</code>; the three edge weights here are page CSS keyed on the edge's source id (<code>G*</code>, <code>C*</code>, <code>E*</code>). Pasted into the playground, the same graph renders with uniform edges and the two inline labels.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,115 @@
+block
+  columns 12
+  block:PROJECT["PROJECT  —  data.monster (v0.2.29): a desktop data-analysis app with an embedded coding agent. Containment: everything below belongs to it"]:12
+    columns 12
+    block:GOALS["GOALS  —  what data.monster is for"]:12
+      columns 12
+      G1("Get any data in<br/>· no server, local DuckDB"):2
+      G2("Query & explore it<br/>· in SQL"):2
+      G3("Model what the numbers mean"):2
+      G4("Ask in plain language<br/>· and trust the SQL"):2
+      G5("Publish pages that explain"):2
+      G6("Let agents do the work<br/>· everything as files"):2
+    end
+    space:12
+    block:CORES["CORES  —  the capabilities that achieve the goals"]:12
+      columns 12
+      C1("Data ingestion<br/>· files · URLs · ingest chain")
+      C2("PostgreSQL<br/>connections")
+      C3("SQL studio & saved queries")
+      C4("Table management")
+      C5("Models & value-driver trees")
+      C6("Semantic layer<br/>· relationships · measures")
+      C7("AI analyst chat<br/>· gated · plan cards")
+      C8("Report pages<br/>· Design ⇄ Code")
+      C9("Component library")
+      C10("Agent-P chat<br/>· every surface")
+      C11("Skills catalog<br/>· for coding agents")
+      C12("Wiki, docs & doc tasks")
+    end
+    space:12
+    block:ENTITIES["ENTITIES  —  what the project manages"]:12
+      columns 12
+      E_CONN[("Connection<br/>· dm/connections")]
+      E_TABLE[("Table<br/>· d8a_monster.duckdb")]
+      E_QUERY[("Query<br/>· saved · ingest · tabs")
+      E_MODEL[("Semantic model<br/>· models · items · rels")
+      E_VERDICT[("Verdict<br/>· dm_check_sql")]
+      E_PAGE[("Page<br/>· dm/pages")]
+      E_COMP[("Component<br/>· src/lib/library")]
+      E_DOC[("Document<br/>· dm/wiki · dm/docs")
+      E_SKILL[("Skill<br/>· docs/skills · .pi/skills")
+      E_SESSION[("Session<br/>· pi sessions")]
+      E_SETTING[("Setting<br/>· settings.json · theme")
+      E_WS[("Workspace<br/>· folder bundle")
+    end
+  end
+
+  %% relationships — goal → core: achieved by · core → entity: builds on · entity → entity: references
+  G1 -- "achieved by" --> C1
+  G1 --> C2
+  G2 --> C3
+  G2 --> C4
+  G3 --> C5
+  G3 --> C6
+  G4 --> C7
+  G5 --> C8
+  G5 --> C9
+  G6 --> C10
+  G6 --> C11
+  G6 --> C12
+
+  C1 -- "builds on" --> E_TABLE
+  C1 --> E_CONN
+  C1 --> E_QUERY
+  C2 --> E_CONN
+  C2 --> E_TABLE
+  C3 --> E_TABLE
+  C3 --> E_QUERY
+  C3 --> E_CONN
+  C4 --> E_TABLE
+  C5 --> E_MODEL
+  C5 --> E_TABLE
+  C6 --> E_MODEL
+  C6 --> E_QUERY
+  C6 --> E_VERDICT
+  C7 --> E_SESSION
+  C7 --> E_MODEL
+  C7 --> E_TABLE
+  C7 --> E_VERDICT
+  C8 --> E_PAGE
+  C8 --> E_COMP
+  C8 --> E_TABLE
+  C9 --> E_COMP
+  C9 --> E_PAGE
+  C9 --> E_SETTING
+  C10 --> E_SESSION
+  C10 --> E_SKILL
+  C10 --> E_SETTING
+  C11 --> E_SKILL
+  C11 --> E_DOC
+  C11 --> E_WS
+  C12 --> E_DOC
+  C12 --> E_TABLE
+  C12 --> E_CONN
+  C12 --> E_SETTING
+
+  E_CONN --> E_TABLE
+  E_QUERY --> E_TABLE
+  E_MODEL --> E_TABLE
+  E_VERDICT --> E_QUERY
+  E_VERDICT --> E_MODEL
+  E_PAGE --> E_QUERY
+  E_PAGE --> E_COMP
+  E_DOC --> E_TABLE
+  E_DOC --> E_CONN
+  E_SKILL --> E_DOC
+  E_WS --> E_TABLE
+  E_WS --> E_DOC
+
+  classDef goal fill:#ffffff,stroke:#18181b,stroke-width:1.6px,color:#18181b
+  classDef core fill:#f4f4f5,stroke:#18181b,stroke-width:1.3px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#71717a,stroke-width:1.5px,color:#18181b
+  class G1,G2,G3,G4,G5,G6 goal
+  class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12 core
+  class E_CONN,E_TABLE,E_QUERY,E_MODEL,E_VERDICT,E_PAGE,E_COMP,E_DOC,E_SKILL,E_SESSION,E_SETTING,E_WS entity

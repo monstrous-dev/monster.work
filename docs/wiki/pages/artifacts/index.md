@@ -30,3 +30,4 @@ _Documents, diagrams, and deliverables will be listed here._
 - [pele-growth map sources](./pele-growth-map-sources.md) - Territory map sources live in `C:\Users\PTW\AppData\Local\Temp\pele-growth\` (`map.mmd` + `map-brainstorm.html`), pending a move of the `.mmd` files under `docs
 - [Composition model diagram](./composition-model-diagram.md) - Diagrams in `pele-growth/dm/`: `composition-model.html` (overview), `model.mmd`/`model.svg` (typed graph view), `model-er.mmd`/`model-er.svg` (ER/data-model vie
 - [data.monster mindmap](./data-monster-mindmap.md) - The mindmap built from Pele's `mindmap` type: root `data.monster` with five branches — **Goals** (get data in · query & explore · model meaning · ask in plain l
+- [Installers (install.ps1 / install.sh)](./installers-install-ps1-install-sh.md) - One-line installers shipped in 0.9.7: download the app zip (~13MB) from the server, extract, write the required `.env` (APP_ORIGIN for pairing), register a laun

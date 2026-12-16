@@ -1,0 +1,65 @@
+---
+title: monster.work — growth by chapter
+---
+flowchart TB
+  subgraph SEED["1 · SEED — composition before the 12-09 work"]
+    direction TB
+    S_INTAKE(["Intake / board"])
+    S_CHAT(["Workbench chat"])
+    S_RUNS(["Runs ledger"])
+    F_INTAKE("Intake & classification")
+    F_RUNS("Runs & settlement")
+    F_CHIEF("Chief conductor")
+    E_PROJ[("Project")]
+    E_WI[("Work item")]
+    E_RUN[("Run")]
+
+    F_INTAKE -->|spans| S_INTAKE
+    F_INTAKE -->|builds on| E_WI
+    F_INTAKE -->|builds on| E_PROJ
+    F_RUNS -->|spans| S_RUNS
+    F_RUNS -->|builds on| E_RUN
+    F_RUNS -->|builds on| E_WI
+    F_CHIEF -->|spans| S_CHAT
+    F_CHIEF -->|builds on| E_WI
+    S_INTAKE -->|exposes| E_WI
+    S_INTAKE -->|exposes| E_PROJ
+    S_CHAT -->|exposes| E_WI
+    S_RUNS -->|exposes| E_RUN
+  end
+
+  subgraph V030["2 · v0.3.0 — grown from work W44–W49"]
+    direction TB
+    F_OBS("Run observability<br/>added W45 · extended W47")
+    E_RCPT[("Receipt & telemetry<br/>extended W46")]
+    W44["W44 intake by name<br/>done"]
+    W45["W45 failure evidence<br/>run failed"]
+    W46["W46 run telemetry<br/>run failed"]
+    W47["W47 log tail<br/>run failed"]
+    W48["W48 resume_run argv<br/>run failed"]
+    W49["W49 settlement<br/>run failed"]
+
+    F_OBS -->|spans| S_RUNS
+    F_OBS -->|builds on| E_RUN
+    F_OBS -->|builds on| E_RCPT
+    S_RUNS -->|exposes| E_RCPT
+
+    W44 ==>|changed| F_INTAKE
+    W45 ==>|added| F_OBS
+    W46 ==>|extended| E_RCPT
+    W47 ==>|extended| F_OBS
+    W48 ==>|changed| F_CHIEF
+    W49 ==>|changed| F_RUNS
+  end
+
+  classDef surface fill:#ffffff,stroke:#18181b,stroke-width:1.5px,color:#18181b
+  classDef feature fill:#f4f4f5,stroke:#71717a,stroke-width:1.2px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#a1a1aa,stroke-width:1.5px,color:#18181b
+  classDef work fill:#fafafa,stroke:#71717a,stroke-width:1px,stroke-dasharray:4 3,color:#3f3f46
+  classDef new fill:#e4e4e7,stroke:#18181b,stroke-width:1.6px,color:#18181b
+
+  class S_CHAT,S_RUNS,S_INTAKE surface
+  class F_INTAKE,F_RUNS,F_CHIEF feature
+  class E_PROJ,E_WI,E_RUN entity
+  class W44,W45,W46,W47,W48,W49 work
+  class F_OBS,E_RCPT new

@@ -515,7 +515,7 @@ export interface ChatTurnResult {
 }
 
 export interface ChatSessionHandle {
-	prompt(text: string): Promise<ChatTurnResult>;
+	prompt(text: string, images?: Array<{ type: 'image'; data: string; mimeType: string }>): Promise<ChatTurnResult>;
 	/** Disposes exactly the session this handle opened. */
 	kill(): void;
 }
@@ -527,7 +527,12 @@ export interface ChatStart {
 export type ChatStarter = (start: ChatStart) => Promise<ChatSessionHandle>;
 
 /** One turn over a structural pi session: prompt, wait, read THIS turn's own assistant text. */
-export async function promptForText(session: PiSessionLike, text: string, timeoutMs: number = CHAT_TIMEOUT_MS): Promise<ChatTurnResult> {
+export async function promptForText(
+	session: PiSessionLike,
+	text: string,
+	timeoutMs: number = CHAT_TIMEOUT_MS,
+	images?: Array<{ type: 'image'; data: string; mimeType: string }>
+): Promise<ChatTurnResult> {
 	const before = session.messages.length;
 	let aborted = false;
 	const off = session.subscribe((event) => {
@@ -543,7 +548,10 @@ export async function promptForText(session: PiSessionLike, text: string, timeou
 		});
 		try {
 			// expandPromptTemplates: false — chat text is the operator's literal words.
-			await Promise.race([session.prompt(text, { expandPromptTemplates: false }), timeout]);
+			await Promise.race([
+				session.prompt(text, { expandPromptTemplates: false, ...(images && images.length > 0 ? { images } : {}) }),
+				timeout
+			]);
 		} finally {
 			if (timer) clearTimeout(timer);
 		}
@@ -570,7 +578,7 @@ export const piChatStarter: ChatStarter = async ({ typeKey }) => {
 	const { createWorkTypeChatSession } = await import('$lib/server/pi');
 	const session = await createWorkTypeChatSession(typeKey);
 	return {
-		prompt: (text) => promptForText(session, text),
+		prompt: (text, images) => promptForText(session, text, CHAT_TIMEOUT_MS, images),
 		kill: () => session.dispose()
 	};
 };
@@ -726,7 +734,11 @@ export class WorkTypeChat {
 	 * becomes a pending draft; an invalid one is surfaced in the chat with its errors and no
 	 * draft is written.
 	 */
-	async sendMessage(typeKey: string, userText: string): Promise<ChatTurn> {
+	async sendMessage(
+		typeKey: string,
+		userText: string,
+		images?: Array<{ type: 'image'; data: string; mimeType: string }>
+	): Promise<ChatTurn> {
 		const text = userText.trim();
 		if (!text) throw new ChatError('chat-failed', 'the message is empty');
 		if (!(ZEROSHOT_PROFILES as readonly string[]).includes(typeKey)) {
@@ -752,7 +764,7 @@ export class WorkTypeChat {
 		try {
 			const handle = await this.starter({ typeKey: key });
 			this.live.set(key, handle);
-			answer = (await handle.prompt(buildChatPrompt(buildChatContract(base), text))).text;
+			answer = (await handle.prompt(buildChatPrompt(buildChatContract(base), text), images)).text;
 		} catch (e) {
 			const reason = e instanceof Error ? e.message : String(e);
 			this.appendMessage(key, 'system', `The chat session failed: ${reason}`, null, database);

@@ -310,7 +310,7 @@
 		<RunLedger {item} {figureRunId} onchange={changed} />
 		<!-- the conversation owns its own card: one appears when there are messages, a single muted
 		     line when there are none (P2) -->
-		<ChatPanel publicId={item.publicId} />
+		<ChatPanel publicId={item.publicId} workspaceRoot={item.targetProject} />
 	</section>
 
 	<aside class="stack">

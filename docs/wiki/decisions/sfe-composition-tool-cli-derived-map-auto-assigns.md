@@ -4,7 +4,8 @@ title: "SFE composition tool: CLI-derived map, auto-assigns when switched on"
 description: **Decision (accepted, 2026-12-15).** Project composition (Surfaces · Core Features · Entities) is mapped by a real CLI, the **SFE composition CLI**, controlled 
 tags: [sfe, tools, composition, intake, grilling]
 status: accepted
-timestamp: "2026-12-15T12:42:52.814Z"
+resource: app/scripts/sfe.mjs
+timestamp: "2026-12-15T15:46:42.463Z"
 ---
 
 # SFE composition tool: CLI-derived map, auto-assigns when switched on

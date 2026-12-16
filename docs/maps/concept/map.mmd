@@ -1,0 +1,50 @@
+block
+  columns 6
+  block:CHAT["WORKBENCH CHAT · 6 done"]:4
+    columns 2
+    F_CHIEF("Chief conductor<br/>◆ 4 done · 2 to do")
+    F_DIRECT("Direct sessions<br/>◆ 3 done")
+    F_OBS_CHAT("Run observability<br/>◆ 3 done")
+    space
+  end
+  block:RUNS["RUNS LEDGER · 3 done · 1 active"]:2
+    columns 1
+    F_RUNS("Runs & settlement<br/>◆ 2 done · 1 active")
+    F_OBS_RUNS("Run observability<br/>◆ 3 done")
+    F_DELIV_RUNS("Delivery & approvals<br/>2 to do")
+  end
+  block:INTAKE["INTAKE / BOARD · 2 done"]:3
+    columns 2
+    F_INTAKE("Intake & classification<br/>◆ 2 done")
+    F_DELIV_INTAKE("Delivery & approvals<br/>2 to do")
+  end
+  block:TYPES["WORK TYPES · 1 done"]:3
+    columns 1
+    F_TYPES("Work-type graphs<br/>1 done")
+  end
+  block:FOUND["SHARED FOUNDATION · entities everything is built on"]:6
+    columns 3
+    E_PROJ[("Project<br/>◆ 2 done")]
+    E_WI[("Work item<br/>4 done")]
+    E_RUN[("Run<br/>◆ 3 done · 1 active")]
+    E_RCPT[("Receipt & telemetry<br/>◆ 2 done")]
+    E_SESS[("Session<br/>◆ 2 done")]
+    E_GRAPH[("Process graph<br/>untouched")]
+  end
+  block:ANNEX["PLANNED EXPANSION · proposed by pending work, not confirmed"]:6
+    columns 3
+    F_MAP("Composition overview<br/>◇ proposed")
+    S_MAP(["Composition map<br/>◇ proposed"])
+    E_COMP[("Composition node<br/>◇ proposed")]
+  end
+
+  classDef delivered fill:#ffffff,stroke:#18181b,stroke-width:1.2px,color:#18181b
+  classDef active fill:#e4e4e7,stroke:#18181b,stroke-width:2.5px,color:#18181b
+  classDef todo fill:#ffffff,stroke:#18181b,stroke-width:1.2px,stroke-dasharray:5 4,color:#18181b
+  classDef untouched fill:#fafafa,stroke:#d4d4d8,stroke-width:1px,color:#71717a
+  classDef proposed fill:#ffffff,stroke:#a1a1aa,stroke-width:1.2px,stroke-dasharray:2 3,color:#71717a
+  class F_CHIEF,F_DIRECT,F_OBS_CHAT,F_OBS_RUNS,F_INTAKE,F_TYPES,E_PROJ,E_WI,E_RCPT,E_SESS delivered
+  class F_RUNS,E_RUN active
+  class F_DELIV_RUNS,F_DELIV_INTAKE todo
+  class E_GRAPH untouched
+  class F_MAP,S_MAP,E_COMP proposed

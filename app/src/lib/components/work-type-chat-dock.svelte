@@ -4,6 +4,8 @@
 	import { ApiError, api } from '$lib/client/api';
 	import { timeAgo } from '$lib/client/format';
 	import type { GraphChatMessage } from '$lib/types';
+	import AttachmentChips from '$lib/components/AttachmentChips.svelte';
+	import { ComposerAttachments } from '$lib/client/composer-attachments.svelte';
 
 	// The docked process-editing chat (chief's ADR-0006 pattern, ported). One resumable pi
 	// session per work type answers; this component is the display list, the input, and the
@@ -31,6 +33,8 @@
 	let error = $state<string | null>(null);
 	let scroller = $state<HTMLDivElement | null>(null);
 	let inputEl = $state<HTMLTextAreaElement | null>(null);
+	// the dock takes pasted screenshots only — it has no project workspace for the @ panel
+	const attachments = new ComposerAttachments();
 
 	$effect(() => {
 		list = initial; // after an invalidation the server's rows win
@@ -48,12 +52,15 @@
 		busy = true;
 		error = null;
 		input = '';
+		const images = attachments.images.map(({ data, mimeType }) => ({ data, mimeType }));
+		const describe = attachments.describe();
+		attachments.clear();
 		list = [
 			...list,
-			{ id: -1, typeKey: slug, role: 'user', text, draftId: null, createdAt: new Date().toISOString() }
+			{ id: -1, typeKey: slug, role: 'user', text: text + (describe ?? ''), draftId: null, createdAt: new Date().toISOString() }
 		];
 		try {
-			await api.workTypeChat(slug, text);
+			await api.workTypeChat(slug, text, images);
 		} catch (e) {
 			if (e instanceof ApiError && e.status < 500) {
 				// refused before anything was stored (a pending draft, a busy session) — drop the optimistic row
@@ -123,13 +130,21 @@
 	{/if}
 
 	<div class="composer">
+		<AttachmentChips {attachments} onremove={() => inputEl?.focus()} />
 		<textarea
 			class="ui-textarea composer-textarea"
 			rows="3"
-			placeholder={pending ? 'Approve or discard the pending draft first…' : 'Ask for a change, or ask why the graph is the way it is'}
+			placeholder={pending ? 'Approve or discard the pending draft first…' : 'Ask for a change, or ask why the graph is the way it is — paste screenshots'}
 			bind:value={input}
 			bind:this={inputEl}
 			onkeydown={onKey}
+			onpaste={(e) => {
+				if (!attachments.pasteHasFiles(e)) return;
+				e.preventDefault();
+				void attachments.absorbPaste(e).then((r) => {
+					if (r.notice) error = r.notice;
+				});
+			}}
 			disabled={locked}
 			aria-label="Message to the process chat"
 		></textarea>

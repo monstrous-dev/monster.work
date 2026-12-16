@@ -1,0 +1,59 @@
+block
+  columns 12
+  block:SURF["SURFACES  —  where users go · each lists the entities it exposes"]:12
+    columns 6
+    S_HOME("Home · /<br/>exposes pi Session · Chat message<br/>LLM profile & setting · Skill"):2
+    S_CONNECT("Connect · /connect<br/>exposes Source file · Table<br/>Table metadata & labels<br/>Connection · Ingest query"):4
+    S_PREVIEW("Preview · /preview<br/>exposes Table metadata & labels<br/>Table"):2
+    S_STUDIO("Studio · /studio<br/>exposes Table · Studio tab layout<br/>Saved query · Connection<br/>Ingest query · pi Session<br/>Chat message"):4
+    S_DATA("Data hub · /data<br/>exposes Table<br/>Table metadata & labels<br/>Table version · Connection<br/>Connection metadata<br/>Wiki article · Model · Driver<br/>Relationship · Master item<br/>Saved query · Semantic verdict"):6
+    S_TABLE("Table detail · /table/[name]<br/>exposes Table<br/>Table metadata & labels<br/>Source file · Table version"):2
+    S_ANALYST("Analyst · /analyst · /analyst/chat<br/>exposes pi Session · Chat message<br/>Wiki article · Table<br/>LLM profile & setting<br/>Master item · Relationship<br/>Studio tab layout"):4
+    S_PAGES("Pages · /pages · /pages/[slug]<br/>exposes Report page · Block<br/>Library component · Table<br/>Composition plan"):4
+    S_LIBRARY("Library · /library<br/>exposes Library component · Block<br/>Theme · Skill"):4
+    S_WIKI("Wiki · /wiki<br/>exposes Wiki article"):2
+    S_DOCS("Docs · /docs<br/>exposes User doc"):2
+    S_SKILLS("Agent · /agent<br/>exposes Skill · Workspace"):4
+    S_WORKSPACES("Workspaces · /workspaces<br/>exposes Workspace"):2
+    S_SETTINGS("Settings · /settings<br/>exposes LLM profile & setting<br/>pi Session · Theme · Doc task<br/>Wiki article<br/>Connection metadata<br/>Internal metadata table<br/>Field function · Update"):6
+    S_WINDOW("Detached chat · /ui/agent<br/>exposes pi Session · Chat message"):4
+    S_DEV("Dev surfaces · /labs · /components · /ui<br/>exposes Library component · Theme"):8
+  end
+  block:FOUND["FOUNDATION  —  entities, and where each lives"]:12
+    columns 12
+    E_WS[("Workspace<br/>folder bundle")]:2
+    E_TABLE[("Table<br/>d8a_monster.duckdb")]:2
+    E_TMETA[("Table metadata & labels<br/>d8a_monster_table_*")]:2
+    E_TVER[("Table version<br/>dm/table-versions")]:2
+    E_FILE[("Source file<br/>data/main/")]:2
+    E_CONN[("Connection<br/>dm/connections")]:2
+    E_CMETA[("Connection metadata<br/>scan → docs")]:2
+    E_IQ[("Ingest query<br/>dm/ingest-queries")]:2
+    E_SQ[("Saved query<br/>dm/saved-queries")]:2
+    E_TABS[("Studio tab layout<br/>named tabs")]:2
+    E_MODEL[("Model<br/>dm/models")]:2
+    E_DRIVER[("Driver<br/>dm/models")]:2
+    E_REL[("Relationship<br/>d8a_monster_relationships")]:2
+    E_ITEM[("Master item<br/>dm/master-items")]:2
+    E_VERDICT[("Semantic verdict<br/>dm_check_sql")]:2
+    E_PAGE[("Report page<br/>dm/pages/slug.json")]:2
+    E_BLOCK[("Block<br/>on a page")]:2
+    E_PLAN[("Composition plan<br/>dm/pages/slug.plan.md")]:2
+    E_COMP[("Library component<br/>src/lib/library")]:2
+    E_WART[("Wiki article<br/>dm/wiki")]:2
+    E_DTASK[("Doc task<br/>pending wiki docs")]:2
+    E_UDOC[("User doc<br/>dm/docs")]:2
+    E_SKILL[("Skill<br/>docs/skills · .pi/skills")]:2
+    E_PISESS[("pi Session<br/>DuckDB-backed")]:2
+    E_MSG[("Chat message<br/>pi stream")]:2
+    E_LLM[("LLM profile & setting<br/>settings.json")]:2
+    E_THEME[("Theme<br/>palette + fonts")]:2
+    E_FF[("Field function<br/>d8a_monster_field_functions")]:2
+    E_IMETA[("Internal metadata table<br/>d8a_monster_*")]:2
+    E_NOTIF[("Notification<br/>bell · toast")]:2
+    E_UPDATE[("Update<br/>app & pi releases")]:2
+  end
+  classDef surface fill:#ffffff,stroke:#18181b,stroke-width:1.2px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#71717a,stroke-width:1.2px,color:#18181b
+  class S_HOME,S_CONNECT,S_PREVIEW,S_STUDIO,S_DATA,S_TABLE,S_ANALYST,S_PAGES,S_LIBRARY,S_WIKI,S_DOCS,S_SKILLS,S_WORKSPACES,S_SETTINGS,S_WINDOW,S_DEV surface
+  class E_WS,E_TABLE,E_TMETA,E_TVER,E_FILE,E_CONN,E_CMETA,E_IQ,E_SQ,E_TABS,E_MODEL,E_DRIVER,E_REL,E_ITEM,E_VERDICT,E_PAGE,E_BLOCK,E_PLAN,E_COMP,E_WART,E_DTASK,E_UDOC,E_SKILL,E_PISESS,E_MSG,E_LLM,E_THEME,E_FF,E_IMETA,E_NOTIF,E_UPDATE entity

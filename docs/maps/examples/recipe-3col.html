@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Three-column map — surface → feature → entity</title>
+<style>
+:root{
+  --pele-bg:#ffffff; --pele-fg:#18181b; --pele-muted:#71717a; --pele-line:#52525b;
+  --pele-surface:#f4f4f5; --pele-surface-alt:#e4e4e7; --pele-border:#d4d4d8;
+  --pele-accent:#18181b; --pele-radius:8px; --pele-font-mono:ui-monospace,SFMono-Regular,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#fafafa;color:#18181b;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}
+main{max-width:1240px;margin:0 auto;padding:32px 28px 72px;}
+h1{font-size:24px;letter-spacing:-.02em;margin:0 0 6px;font-weight:650;}
+h2{font-size:16px;letter-spacing:-.01em;margin:36px 0 8px;font-weight:650;}
+h2 .n{display:inline-block;min-width:22px;color:#a1a1aa;font-weight:500;}
+p{margin:0 0 10px;color:#3f3f46;max-width:86ch;}
+.lede{color:#71717a;font-size:13.5px;}
+a{color:#18181b}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:20px 22px;overflow-x:auto;}
+#map{position:relative;display:flex;justify-content:center;}
+#map > svg.pele{display:block;width:100%;height:auto;}
+.wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.wires path{fill:none;}
+.wires path.sf{stroke:#18181b;stroke-width:2.2px;}
+.wires path.fe{stroke:#52525b;stroke-width:1.1px;}
+.wires text{font:11px ui-sans-serif,system-ui,sans-serif;fill:#52525b;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;}
+/* same edge styling as the single-diagram page */
+#map g.pele-edge[data-id^="1-E"] > path:not(.pele-marker){stroke:#18181b;stroke-width:1.4px;stroke-dasharray:5 4;}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0;font-size:12px;color:#52525b;align-items:center;}
+.k{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block;border:1.4px solid #18181b;background:#fff;}
+.sw.surface{border-width:1.6px;border-radius:7px;}
+.sw.core{background:#f4f4f5;}
+.sw.entity{border-radius:6px;border-color:#71717a;}
+.ln{width:24px;height:0;display:inline-block;border-top:2.2px solid #18181b;}
+.ln.thin{border-top:1.1px solid #52525b;}
+.ln.dashed{border-top:1.4px dashed #18181b;}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;font-size:13px;}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #f4f4f5;vertical-align:top;}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;font-weight:600;background:#fafafa;}
+tr:last-child td{border-bottom:0;}
+td code, p code{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px;background:#f4f4f5;border-radius:4px;padding:1px 5px;}
+ul{margin:0 0 10px;padding-left:20px;color:#3f3f46;max-width:86ch;}
+li{margin:3px 0}
+details{background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:0 14px;margin-top:12px;}
+summary{cursor:pointer;padding:10px 0;font-size:13px;font-weight:600;color:#3f3f46;}
+pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:14px;overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,monospace;margin:0 0 12px;}
+.note{font-size:12.5px;color:#71717a;margin-top:8px;}
+</style>
+</head>
+<body>
+<main>
+<h1>Three-column map — surface → feature → entity</h1>
+<p class="lede">The simplest full reading of a composition: <b>surfaces</b> on the left (where the user goes), <b>core features</b> in the middle (what serves each surface), <b>entities</b> on the right (what the features build on), with the arrows running left to right. Example app: Recipe Box. Rendered with <a href="https://pele.run">pele.run</a>'s <code>block</code> diagram.</p>
+
+<h2><span class="n">1</span>The map</h2>
+<div class="card">
+  <div id="map">
+    <svg xmlns="http://www.w3.org/2000/svg" class="pele pele-block" viewBox="0 0 1017 422" width="1017" height="422" style="max-width:100%;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_r:var(--pele-radius,4px);--_fm:var(--pele-font-mono,monospace);font:14px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="block"><g class="pele-clusters"><g class="pele-cluster" data-id="SURF"><rect x="8" y="8" width="325.43" height="405.8" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="170.72" y="33.4" text-anchor="middle">SURFACES  —  where the user goes</text></g><g class="pele-cluster" data-id="CORES"><rect x="345.43" y="8" width="325.43" height="405.8" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="508.15" y="33.4" text-anchor="middle">CORE FEATURES  —  what serves each surface</text></g><g class="pele-cluster" data-id="ENTS"><rect x="682.87" y="8" width="325.43" height="405.8" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="845.59" y="33.4" text-anchor="middle">ENTITIES  —  what the features build on</text></g></g><g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round"><g class="pele-edge" data-id="1-S1-C1"><path d="M321.43,85.1L350.43,85.1"/><path class="pele-marker" d="M357.43,85.1L349.43,88.46L349.43,81.74Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-S1-C2"><path d="M170.72,125.2L170.72,169.3Q170.72,177.3 178.72,177.3L350.43,177.3"/><path class="pele-marker" d="M357.43,177.3L349.43,180.66L349.43,173.94Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-S2-C3"><path d="M321.43,269.5L350.43,269.5"/><path class="pele-marker" d="M357.43,269.5L349.43,272.86L349.43,266.14Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-S3-C4"><path d="M321.43,361.7L350.43,361.7"/><path class="pele-marker" d="M357.43,361.7L349.43,365.06L349.43,358.34Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C1-E1"><path d="M658.87,85.1L687.87,85.1"/><path class="pele-marker" d="M694.87,85.1L686.87,88.46L686.87,81.74Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C2-E1"><path d="M654.91,137.2L692.07,127.04"/><path class="pele-marker" d="M698.83,125.2L692,130.55L690.22,124.07Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C3-E3"><path d="M654.91,229.4L692.07,219.24"/><path class="pele-marker" d="M698.83,217.4L692,222.75L690.22,216.27Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C4-E3"><path d="M658.87,361.7L837.59,361.7Q845.59,361.7 845.59,353.7L845.59,224.4"/><path class="pele-marker" d="M845.59,217.4L848.95,225.4L842.23,225.4Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C4-E4"><path d="M654.91,321.6L692.07,311.44"/><path class="pele-marker" d="M698.83,309.6L692,314.95L690.22,308.46Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C4-E2"><path d="M658.87,361.7L687.87,361.7"/><path class="pele-marker" d="M694.87,361.7L686.87,365.06L686.87,358.34Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E3-E1"><path d="M845.59,137.2L845.59,132.2"/><path class="pele-marker" d="M845.59,125.2L848.95,133.2L842.23,133.2Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E4-E3"><path d="M845.59,229.4L845.59,224.4"/><path class="pele-marker" d="M845.59,217.4L848.95,225.4L842.23,225.4Z" fill="var(--_l)" stroke="none"/></g></g><g class="pele-nodes"><g class="pele-node pele-shape-rounded surface" data-id="S1" transform="translate(170.72,85.1)"><rect x="-150.72" y="-40.1" width="301.43" height="80.2" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.1">Recipe library</tspan><tspan x="0" y="13.9">· page</tspan></text></g><g class="pele-node pele-shape-rounded surface" data-id="S2" transform="translate(170.72,269.5)"><rect x="-150.72" y="-40.1" width="301.43" height="80.2" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.1">Week planner</tspan><tspan x="0" y="13.9">· page</tspan></text></g><g class="pele-node pele-shape-rounded surface" data-id="S3" transform="translate(170.72,361.7)"><rect x="-150.72" y="-40.1" width="301.43" height="80.2" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.1">Shopping list</tspan><tspan x="0" y="13.9">· page</tspan></text></g><g class="pele-node pele-shape-rounded core" data-id="C1" transform="translate(508.15,85.1)"><rect x="-150.72" y="-40.1" width="301.43" height="80.2" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Save &amp; import recipes</text></g><g class="pele-node pele-shape-rounded core" data-id="C2" transform="translate(508.15,177.3)"><rect x="-150.72" y="-40.1" width="301.43" height="80.2" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Search &amp; tag recipes</text></g><g class="pele-node pele-shape-rounded core" data-id="C3" transform="translate(508.15,269.5)"><rect x="-150.72" y="-40.1" width="301.43" height="80.2" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Weekly meal planner</text></g><g class="pele-node pele-shape-rounded core" data-id="C4" transform="translate(508.15,361.7)"><rect x="-150.72" y="-40.1" width="301.43" height="80.2" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.9" text-anchor="middle">Shopping list generator</text></g><g class="pele-node pele-shape-cyl entity" data-id="E1" transform="translate(845.59,85.1)"><path d="M-150.72,-28.1A150.72,12 0 0 1 150.72,-28.1V28.1A150.72,12 0 0 1 -150.72,28.1Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-150.72,-28.1A150.72,12 0 0 0 150.72,-28.1" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="1.9">Recipe</tspan><tspan x="0" y="19.9">· dm/recipes</tspan></text></g><g class="pele-node pele-shape-cyl entity" data-id="E3" transform="translate(845.59,177.3)"><path d="M-150.72,-28.1A150.72,12 0 0 1 150.72,-28.1V28.1A150.72,12 0 0 1 -150.72,28.1Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-150.72,-28.1A150.72,12 0 0 0 150.72,-28.1" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="1.9">Meal plan</tspan><tspan x="0" y="19.9">· dm/plans</tspan></text></g><g class="pele-node pele-shape-cyl entity" data-id="E4" transform="translate(845.59,269.5)"><path d="M-150.72,-28.1A150.72,12 0 0 1 150.72,-28.1V28.1A150.72,12 0 0 1 -150.72,28.1Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-150.72,-28.1A150.72,12 0 0 0 150.72,-28.1" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="1.9">Shopping list</tspan><tspan x="0" y="19.9">· dm/lists</tspan></text></g><g class="pele-node pele-shape-cyl entity" data-id="E2" transform="translate(845.59,361.7)"><path d="M-150.72,-28.1A150.72,12 0 0 1 150.72,-28.1V28.1A150.72,12 0 0 1 -150.72,28.1Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-150.72,-28.1A150.72,12 0 0 0 150.72,-28.1" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="1.9">Ingredient</tspan><tspan x="0" y="19.9">· part of a recipe</tspan></text></g></g><g class="pele-edge-labels" font-size="12"><g class="pele-edge-label" data-id="1-S1-C1"><rect x="309.42" y="76.1" width="60.02" height="18" rx="3" fill="var(--_bg)"/><text x="339.43" y="89.3" text-anchor="middle">served by</text></g><g class="pele-edge-label" data-id="1-C1-E1"><rect x="648.86" y="76.1" width="56.02" height="18" rx="3" fill="var(--_bg)"/><text x="676.87" y="89.3" text-anchor="middle">builds on</text></g></g></svg>
+    <svg class="wires" id="wires" aria-hidden="true"></svg>
+  </div>
+</div>
+<div class="legend">
+  <span class="k"><span class="sw surface"></span> <b>surface</b> — a page, screen or CLI the user goes to</span>
+  <span class="k"><span class="sw core"></span> <b>core feature</b> — a capability serving one or more surfaces</span>
+  <span class="k"><span class="sw entity"></span> <b>entity</b> — a thing the app manages; second line = where it lives</span>
+  <span class="k"><span class="ln"></span> surface → feature: <b>served by</b></span>
+  <span class="k"><span class="ln thin"></span> feature → entity: <b>builds on</b></span>
+  <span class="k"><span class="ln dashed"></span> entity → entity: <b>references</b></span>
+</div>
+
+<h2><span class="n">2</span>How to read it</h2>
+<div class="cols">
+<div>
+<table>
+<tr><th>Read left → right</th><th>Means</th></tr>
+<tr><td><b>surface → feature</b></td><td>Which capabilities a place is served by. The Recipe library is served by two features — saving/importing and searching — most surfaces are served by more than one.</td></tr>
+<tr><td><b>feature → entity</b></td><td>What a capability reads and writes. Save &amp; import and Search &amp; tag both build on Recipe; the generator builds on three entities (plan in, list and ingredients out).</td></tr>
+<tr><td><b>entity → entity</b></td><td>The data's own shape, independent of any feature: a meal plan references recipes, a list is derived from a plan.</td></tr>
+</table>
+</div>
+<div>
+<table>
+<tr><th>Rule</th><th>Why</th></tr>
+<tr><td><b>A surface exposes what its features build on</b></td><td>Follow the arrows two steps: Recipe library → Recipe; Week planner → Meal plan (and Recipe via the reference); Shopping list → Meal plan · Shopping list · Ingredient. That transitive closure is exactly the <i>exposes</i> link in the surfaces &amp; entities map, which is why it could be derived rather than declared.</td></tr>
+<tr><td><b>One feature can serve several surfaces</b></td><td>Not in this tiny example, but it's why the model is a graph and not a tree: the same feature would simply have two arrows coming in from the left.</td></tr>
+<tr><td><b>Glossary</b></td><td>In the composition model these links are <code>spans</code> (feature → surface, here drawn from the surface's side as <i>served by</i>), <code>builds on</code>, and the entity-level references. Surfaces and features are many ↔ many; so are features and entities.</td></tr>
+</table>
+</div>
+</div>
+<p class="note">The same three columns scale to a real project — data.monster reads 9 surfaces → 17 core features → 12 entities at high level — at which point the arrows are better explored by hover than by eye.</p>
+
+<details><summary>Mermaid source — single diagram (paste into pele.run)</summary>
+<pre>block
+  columns 3
+  block:SURF["SURFACES  —  where the user goes"]:1
+    columns 1
+    S1("Recipe library&lt;br/&gt;· page")
+    space
+    S2("Week planner&lt;br/&gt;· page")
+    S3("Shopping list&lt;br/&gt;· page")
+  end
+  block:CORES["CORE FEATURES  —  what serves each surface"]:1
+    columns 1
+    C1("Save &amp; import recipes")
+    C2("Search &amp; tag recipes")
+    C3("Weekly meal planner")
+    C4("Shopping list generator")
+  end
+  block:ENTS["ENTITIES  —  what the features build on"]:1
+    columns 1
+    E1[("Recipe&lt;br/&gt;· dm/recipes")]
+    E3[("Meal plan&lt;br/&gt;· dm/plans")]
+    E4[("Shopping list&lt;br/&gt;· dm/lists")]
+    E2[("Ingredient&lt;br/&gt;· part of a recipe")]
+  end
+
+  %% left → right: surface → feature (served by) · feature → entity (builds on) · entity → entity (references)
+  S1 -- "served by" --&gt; C1
+  S1 --&gt; C2
+  S2 --&gt; C3
+  S3 --&gt; C4
+
+  C1 -- "builds on" --&gt; E1
+  C2 --&gt; E1
+  C3 --&gt; E3
+  C4 --&gt; E3
+  C4 --&gt; E4
+  C4 --&gt; E2
+
+  E3 --&gt; E1
+  E4 --&gt; E3
+
+  classDef surface fill:#ffffff,stroke:#18181b,stroke-width:1.6px,color:#18181b
+  classDef core fill:#f4f4f5,stroke:#18181b,stroke-width:1.3px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#71717a,stroke-width:1.5px,color:#18181b
+  class S1,S2,S3 surface
+  class C1,C2,C3,C4 core
+  class E1,E2,E3,E4 entity</pre></details>
+<p class="note">The map is the single Pele diagram with the middle and right columns slid apart by 60 px extra each, so the gap between columns is 72 px instead of the grid's 12 px; the same change is <code>columns 5</code> + <code>space</code> in pele.run if you prefer the wider grid.</p>
+</main>
+
+<script>
+(function(){
+  const GAP_EXTRA = 60; // original inter-column gap is 12 px → 72 px
+  const map = document.getElementById('map');
+  const svg = map.querySelector('svg.pele');
+  const wires = document.getElementById('wires');
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = +svg.getAttribute('width'), H = +svg.getAttribute('height');
+
+  // 1. slide the CORES column by GAP_EXTRA and the ENTS column by 2×GAP_EXTRA
+  const shift = id => id.startsWith('C') ? GAP_EXTRA : id.startsWith('E') && /^E\d/.test(id) ? 2 * GAP_EXTRA : 0;
+  const shiftCluster = id => id === 'CORES' ? GAP_EXTRA : id === 'ENTS' ? 2 * GAP_EXTRA : 0;
+  for (const g of svg.querySelectorAll('g.pele-cluster')) {
+    const sh = shiftCluster(g.dataset.id); if (!sh) continue;
+    const r = g.querySelector('rect'); r.setAttribute('x', +(parseFloat(r.getAttribute('x')) + sh).toFixed(2));
+    const t = g.querySelector('text'); if (t) t.setAttribute('x', +(parseFloat(t.getAttribute('x')) + sh).toFixed(2));
+  }
+  for (const g of svg.querySelectorAll('g.pele-node')) {
+    const sh = shift(g.dataset.id); if (!sh) continue;
+    g.setAttribute('transform', g.getAttribute('transform').replace(/translate\(([-0-9.]+),/, (_, x) => 'translate(' + (parseFloat(x) + sh) + ','));
+  }
+  // 2. drop the cross-column edges pele drew (we redraw them across the wider gaps); keep the entity ↔ entity edges
+  const CROSS = new Set(['1-S1-C1','1-S1-C2','1-S2-C3','1-S3-C4','1-C1-E1','1-C2-E1','1-C3-E3','1-C4-E3','1-C4-E4','1-C4-E2']);
+  svg.querySelectorAll('g.pele-edge, g.pele-edge-label').forEach(e => { if (CROSS.has(e.dataset.id)) e.remove(); });
+  // entity edges both endpoints moved by the same shift → move their paths too
+  svg.querySelectorAll('g.pele-edge:not([data-id^="1-S"]):not([data-id^="1-C"])').forEach(e => e.setAttribute('transform', 'translate(' + (2 * GAP_EXTRA) + ',0)'));
+  // 3. widen the canvas
+  const W2 = W + 2 * GAP_EXTRA;
+  svg.setAttribute('width', W2); svg.setAttribute('height', H); svg.setAttribute('viewBox', '0 0 ' + W2 + ' ' + H);
+  svg.style.maxWidth = '100%';
+
+  // 4. draw the cross-column arrows in an overlay
+  const SF = [['S1','C1','served by'],['S1','C2'],['S2','C3'],['S3','C4']];
+  const FE = [['C1','E1','builds on'],['C2','E1'],['C3','E3'],['C4','E3'],['C4','E4'],['C4','E2']];
+  const SHAPE = id => { const n = svg.querySelector('g.pele-node[data-id="' + id + '"]'); return n ? (n.querySelector('path:not(.pele-marker), rect') || n) : null; };
+  function draw(){
+    const m = map.getBoundingClientRect();
+    wires.setAttribute('viewBox', '0 0 ' + m.width + ' ' + m.height);
+    wires.innerHTML = '<defs>' +
+      '<marker id="arrS" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#18181b"/></marker>' +
+      '<marker id="arrF" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#52525b"/></marker></defs>';
+    const box = el => { const r = el.getBoundingClientRect(); return { left: r.left - m.left, right: r.right - m.left, cy: r.top - m.top + r.height / 2 }; };
+    for (const [list, cls, mk] of [[SF, 'sf', 'arrS'], [FE, 'fe', 'arrF']]) {
+      for (const [a, b, label] of list) {
+        const A = box(SHAPE(a)), B = box(SHAPE(b));
+        const x1 = A.right, y1 = A.cy, x2 = B.left, y2 = B.cy;
+        const c = Math.max(22, Math.min(80, (x2 - x1) * 0.45));
+        const p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' C' + (x1 + c).toFixed(1) + ' ' + y1.toFixed(1) + ',' + (x2 - c).toFixed(1) + ' ' + y2.toFixed(1) + ',' + x2.toFixed(1) + ' ' + y2.toFixed(1));
+        p.setAttribute('class', cls); p.setAttribute('marker-end', 'url(#' + mk + ')');
+        wires.appendChild(p);
+        if (label) {
+          const t = document.createElementNS(NS, 'text');
+          t.setAttribute('x', ((x1 + x2) / 2).toFixed(1)); t.setAttribute('y', ((y1 + y2) / 2 - 6).toFixed(1)); t.setAttribute('text-anchor', 'middle');
+          t.textContent = label; wires.appendChild(t);
+        }
+      }
+    }
+  }
+  draw();
+  window.addEventListener('resize', draw);
+})();
+</script>
+</body>
+</html>

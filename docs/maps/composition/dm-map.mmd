@@ -1,0 +1,165 @@
+block
+  columns 12
+  block:HOME["HOME · /  —  launch pad"]:3
+    columns 2
+    F_LAUNCH("Launch pad<br/>Connect · Data · Studio · Analyst · Pages")
+    F_AGENTP_H("Agent-P chat<br/>native full-surface view")
+    F_SESSIONS("Sessions drawer<br/>resume past chats")
+    F_LLMSETUP("LLM setup<br/>first-run modal")
+  end
+  block:CONNECT["CONNECT · /connect  —  get data in"]:3
+    columns 2
+    F_INGEST_C("File & URL ingestion<br/>CSV · Parquet · JSON")
+    F_PG_C("PostgreSQL connections<br/>browse · ingest tables")
+    F_CHAIN_C("Ingest chain<br/>rerunnable · freshness")
+    space
+  end
+  block:PREVIEW["PREVIEW · /preview"]:2
+    columns 1
+    F_TYPING_P("Column detection & typing<br/>type overrides · sample rows")
+  end
+  block:STUDIO["STUDIO · /studio  —  SQL, local or remote"]:4
+    columns 3
+    F_SQL("SQL studio<br/>SELECT · CTAS · SHOW · EXPLAIN")
+    F_SAVEDQ("Saved queries<br/>save · load")
+    F_PG_S("PostgreSQL connections<br/>remote studio · source dropdown")
+    F_CHAIN_S("Ingest chain<br/>freshness screen")
+    F_TABS("Tab layouts<br/>named tabs · Wiki-only toggle")
+    F_AGENTP_S("Agent-P chat<br/>query drawer")
+  end
+
+  block:DATA["DATA HUB · /data  —  tables, models, semantics"]:8
+    columns 4
+    F_TABLES_D("Table management<br/>Tables tab · tags & groups")
+    F_PG_D("PostgreSQL connections<br/>Connections hub · manage data/wiki")
+    F_META_D("Metadata scan<br/>connection index → wiki docs")
+    F_MODELS("Models & value-driver trees<br/>canvas editor · Analyze view")
+    F_RELS("Relationships<br/>table endpoints · joins")
+    F_ITEMS("Master items<br/>Measures · Dimensions")
+    F_SEMREP("Semantics report<br/>one-click validation")
+    space
+  end
+  block:ANALYST["ANALYST · /analyst · /analyst/chat"]:4
+    columns 3
+    F_ANALYST("AI analyst chat<br/>L1 index · L0 protocol · plan cards")
+    F_SEMQ("Governed semantic query<br/>spec → SQL · refusals not guesses")
+    F_FENCES("SQL fences → Studio tabs<br/>results back in the chat")
+  end
+
+  block:TABLE["TABLE DETAIL · /table/[name]"]:3
+    columns 2
+    F_TABLES_T("Table management<br/>paginated browser")
+    F_TYPING_T("Column typing<br/>types & metadata")
+    F_INGEST_T("File & URL ingestion<br/>refresh from source")
+    F_VERSIONS("Table versions<br/>dm/table-versions")
+  end
+  block:PAGES["PAGES · /pages · /pages/[slug]  —  author & share"]:5
+    columns 2
+    F_PAGES_L("Report pages<br/>list · create via create-page skill")
+    F_EDITOR("Page editor<br/>Design ⇄ Code")
+    F_BLOCKS_P("Chart library blocks<br/>on a 12-column page grid")
+    F_PLAN("Rank-then-place<br/>composition plan sidecar")
+  end
+  block:LIBRARY["LIBRARY · /library  —  components ship here"]:4
+    columns 2
+    F_BLOCKS_L("Chart library blocks<br/>10 registered components")
+    F_PALETTES("Dataviz palettes<br/>/library/dataviz-palettes")
+    F_BUILDER("Component builder prompt<br/>/library/dev")
+    space
+  end
+
+  block:WIKI["WIKI · /wiki  —  workspace knowledge"]:4
+    columns 2
+    F_WIKIR("Wiki reader & editor<br/>dm/wiki OKF bundle · search")
+    F_WIKIX("Save-as-HTML<br/>copy markdown")
+  end
+  block:DOCS["DOCS · /docs"]:2
+    columns 1
+    F_DOCSR("User docs reader<br/>app-owned how-to guides")
+  end
+  block:SKILLS["AGENT · /agent  —  skills for coding agents"]:3
+    columns 2
+    F_SKILLS("Skills catalog<br/>12 pi-format skills · 8 tabs")
+    F_WSKILLS("Workspace skills<br/>.pi/skills in the workspace")
+  end
+  block:WORKSPACES["WORKSPACES · /workspaces  +  cold-launch gate"]:3
+    columns 1
+    F_WS("Workspaces<br/>pick · create · disconnect · switch")
+  end
+
+  block:SETTINGS["SETTINGS · /settings"]:12
+    columns 5
+    F_LLM("LLM profiles<br/>multi-profile · per-surface model pickers")
+    F_PISUM("pi session summaries<br/>auto-summarize · generate-missing")
+    F_SOUL("Soul<br/>pi identity per workspace")
+    F_TOOLS("Tools<br/>web-search provider · diagnostics")
+    F_THEME("Theme engine · Design<br/>palette + fonts → CSS tokens")
+    F_DOCTASKS("Wiki doc tasks<br/>pending docs · LLM auto-run")
+    F_INTERNAL("Internal DB browser<br/>d8a_monster_* tables")
+    F_FFLIB("Field functions<br/>column transform library")
+    F_UPDATES("Updates<br/>app updater · silent pi updates")
+    space
+  end
+
+  block:WINDOW["DETACHED CHAT · /ui/agent  +  dock pill"]:4
+    columns 2
+    F_AGENTP_W("Agent-P chat<br/>standalone window · any slot")
+    F_DOCK("Dock & assist<br/>live pill · proactive chip after 10 s")
+  end
+  block:DEV["DEV SURFACES · /labs · /components · /ui  —  dev menu"]:8
+    columns 3
+    F_LABS("Labs chart catalog<br/>/labs · 31 types · 2 live · 29 placeholders")
+    F_COMPS("App components showcase<br/>/components · live examples")
+    F_UIG("Design-system demos<br/>/ui · type · color · controls")
+  end
+
+  block:EVERY["RUNS EVERYWHERE  —  cross-cutting features"]:12
+    columns 5
+    X_AGENTP("Agent-P chat<br/>header bot on any view · in-process pi runtime")
+    X_GATE("Semantic gate · dm_check_sql<br/>every chat · draft → check → fix")
+    X_NOTIFY("Notifications & errors<br/>bell · toasts · ErrorModal restart")
+    X_UPDATER("Updater<br/>update toast to installed apps")
+    X_WATCH("File watcher & write-through<br/>dm/ files hot-reload in ~300 ms")
+  end
+
+  block:FOUND["FOUNDATION  —  entities, and where each lives (files are canonical)"]:12
+    columns 8
+    E_WS[("Workspace<br/>folder bundle")]
+    E_TABLE[("Table<br/>d8a_monster.duckdb")]
+    E_TMETA[("Table metadata & labels<br/>d8a_monster_table_*")]
+    E_TVER[("Table version<br/>dm/table-versions")]
+    E_FILE[("Source file<br/>data/main/")]
+    E_CONN[("Connection<br/>dm/connections")]
+    E_CMETA[("Connection metadata<br/>scan → docs")]
+    E_IQ[("Ingest query<br/>dm/ingest-queries")]
+    E_SQ[("Saved query<br/>dm/saved-queries")]
+    E_TABS[("Studio tab layout<br/>named tabs")]
+    E_MODEL[("Model<br/>dm/models")]
+    E_DRIVER[("Driver · VDT node<br/>dm/models")]
+    E_REL[("Relationship<br/>d8a_monster_relationships")]
+    E_ITEM[("Master item<br/>dm/master-items")]
+    E_VERDICT[("Semantic verdict<br/>dm_check_sql · fingerprint")]
+    E_PAGE[("Report page<br/>dm/pages/slug.json")]
+    E_BLOCK[("Block<br/>on a page")]
+    E_PLAN[("Composition plan<br/>dm/pages/slug.plan.md")]
+    E_COMP[("Library component<br/>src/lib/library")]
+    E_WART[("Wiki article<br/>dm/wiki")]
+    E_DTASK[("Doc task<br/>pending wiki docs")]
+    E_UDOC[("User doc<br/>dm/docs")]
+    E_SKILL[("Skill<br/>docs/skills · .pi/skills")]
+    E_PISESS[("pi Session<br/>DuckDB-backed")]
+    E_MSG[("Chat message & artifact<br/>pi stream")]
+    E_LLM[("LLM profile & setting<br/>settings.json")]
+    E_THEME[("Theme<br/>palette + fonts")]
+    E_FF[("Field function<br/>d8a_monster_field_functions")]
+    E_IMETA[("Internal metadata table<br/>d8a_monster_*")]
+    E_NOTIF[("Notification<br/>bell · toast")]
+    E_UPDATE[("Update<br/>app & pi releases")]
+  end
+
+  classDef feature fill:#ffffff,stroke:#18181b,stroke-width:1.2px,color:#18181b
+  classDef cross fill:#e4e4e7,stroke:#18181b,stroke-width:1.2px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#71717a,stroke-width:1.2px,color:#18181b
+  class F_LAUNCH,F_AGENTP_H,F_SESSIONS,F_LLMSETUP,F_INGEST_C,F_PG_C,F_CHAIN_C,F_TYPING_P,F_SQL,F_SAVEDQ,F_PG_S,F_CHAIN_S,F_TABS,F_AGENTP_S,F_TABLES_D,F_PG_D,F_META_D,F_MODELS,F_RELS,F_ITEMS,F_SEMREP,F_TABLES_T,F_TYPING_T,F_INGEST_T,F_VERSIONS,F_ANALYST,F_SEMQ,F_FENCES,F_PAGES_L,F_EDITOR,F_BLOCKS_P,F_PLAN,F_BLOCKS_L,F_PALETTES,F_BUILDER,F_WIKIR,F_WIKIX,F_DOCSR,F_SKILLS,F_WSKILLS,F_WS,F_LLM,F_PISUM,F_SOUL,F_TOOLS,F_THEME,F_DOCTASKS,F_INTERNAL,F_FFLIB,F_UPDATES,F_AGENTP_W,F_DOCK,F_LABS,F_COMPS,F_UIG feature
+  class X_AGENTP,X_GATE,X_NOTIFY,X_UPDATER,X_WATCH cross
+  class E_WS,E_TABLE,E_TMETA,E_TVER,E_FILE,E_CONN,E_CMETA,E_IQ,E_SQ,E_TABS,E_MODEL,E_DRIVER,E_REL,E_ITEM,E_VERDICT,E_PAGE,E_BLOCK,E_PLAN,E_COMP,E_WART,E_DTASK,E_UDOC,E_SKILL,E_PISESS,E_MSG,E_LLM,E_THEME,E_FF,E_IMETA,E_NOTIF,E_UPDATE entity

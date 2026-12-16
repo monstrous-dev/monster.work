@@ -4,7 +4,8 @@ title: SFE scans run in the background; sidebar notifications + Projects SFE con
 description: **Decision (accepted, 2026-12-15).** SFE maps are kept fresh by a background job system instead of blocking requests or requiring the person to click Scan.
 tags: [sfe, background-jobs, notifications, projects-ui, cors]
 status: accepted
-timestamp: "2026-12-15T13:20:16.125Z"
+resource: app/src/lib/server/sfe-jobs.ts
+timestamp: "2026-12-15T15:46:42.463Z"
 ---
 
 # SFE scans run in the background; sidebar notifications + Projects SFE controls

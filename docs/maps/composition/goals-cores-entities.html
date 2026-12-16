@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>data.monster — goals, cores, entities: containment and relationships</title>
+<style>
+:root{
+  --pele-bg:#ffffff; --pele-fg:#18181b; --pele-muted:#71717a; --pele-line:#52525b;
+  --pele-surface:#f4f4f5; --pele-surface-alt:#e4e4e7; --pele-border:#d4d4d8;
+  --pele-accent:#18181b; --pele-radius:8px; --pele-font-mono:ui-monospace,SFMono-Regular,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#fafafa;color:#18181b;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}
+main{max-width:1480px;margin:0 auto;padding:32px 28px 72px;}
+h1{font-size:24px;letter-spacing:-.02em;margin:0 0 6px;font-weight:650;}
+h2{font-size:16px;letter-spacing:-.01em;margin:36px 0 8px;font-weight:650;}
+h2 .n{display:inline-block;min-width:22px;color:#a1a1aa;font-weight:500;}
+p{margin:0 0 10px;color:#3f3f46;max-width:86ch;}
+.lede{color:#71717a;font-size:13.5px;}
+a{color:#18181b}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 8px;font-size:12px;color:#52525b;}
+.toolbar .spacer{flex:1}
+.zbtn{border:1px solid #e4e4e7;background:#fff;border-radius:8px;padding:3px 10px;font:600 12px ui-sans-serif,system-ui,sans-serif;cursor:pointer;color:#18181b}
+.zbtn:hover{border-color:#18181b}
+.zbtn.on{background:#18181b;color:#fff;border-color:#18181b}
+.zval{font-family:ui-monospace,SFMono-Regular,monospace;min-width:44px;text-align:center;color:#71717a}
+.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#52525b}
+.stats b{color:#18181b;font-weight:650}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:14px;overflow:auto;max-height:80vh;position:relative;}
+.card svg{display:block;margin:0 auto;}
+.hoverinfo{position:sticky;left:0;top:0;display:block;padding:8px 12px;font-size:12px;color:#52525b;background:linear-gradient(#fff,rgba(255,255,255,.92));border-bottom:1px solid #f4f4f5;min-height:34px;z-index:2}
+.hoverinfo b{color:#18181b}
+/* relationship types by edge source — block diagrams have no linkStyle, so the page styles them */
+.card g.pele-edge > path:not(.pele-marker){transition:opacity .12s;}
+.card g.pele-edge[data-id^="1-G"] > path:not(.pele-marker){stroke:#18181b;stroke-width:2.2px;}
+.card g.pele-edge[data-id^="1-C"] > path:not(.pele-marker){stroke:#52525b;stroke-width:1.1px;}
+.card g.pele-edge[data-id^="1-E"] > path:not(.pele-marker){stroke:#18181b;stroke-width:1.4px;stroke-dasharray:5 4;}
+.card.has-focus g.pele-node:not(.is-related){opacity:.14;}
+.card.has-focus g.pele-edge:not(.is-related){opacity:.06;}
+.card.has-focus g.pele-edge.is-related > path:not(.pele-marker){stroke:#18181b;stroke-width:2.4px;stroke-dasharray:none;}
+.card.has-focus g.pele-cluster:not(.is-related){opacity:.35;}
+.card g.pele-node{cursor:pointer;}
+.card g.pele-cluster[data-id="PROJECT"] > rect{stroke:#18181b;stroke-width:1.6px;}
+.card g.pele-cluster[data-id="GOALS"], .card g.pele-cluster[data-id="CORES"], .card g.pele-cluster[data-id="ENTITIES"]{cursor:pointer;}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0;font-size:12px;color:#52525b;align-items:center;}
+.k{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block;border:1.4px solid #18181b;background:#fff;}
+.sw.goal{border-width:1.6px;}
+.sw.core{background:#f4f4f5;}
+.sw.entity{border-radius:6px;border-color:#71717a;}
+.sw.project{width:18px;height:12px;border-radius:4px;background:#e4e4e7;border:1.4px solid #18181b;}
+.ln{width:24px;height:0;display:inline-block;border-top:2.2px solid #18181b;}
+.ln.thin{border-top:1.1px solid #52525b;}
+.ln.dashed{border-top:1.4px dashed #18181b;}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;font-size:13px;}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #f4f4f5;vertical-align:top;}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;font-weight:600;background:#fafafa;}
+tr:last-child td{border-bottom:0;}
+td code, p code{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px;background:#f4f4f5;border-radius:4px;padding:1px 5px;}
+ul{margin:0 0 10px;padding-left:20px;color:#3f3f46;max-width:86ch;}
+li{margin:3px 0}
+details{background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:0 14px;margin-top:12px;}
+summary{cursor:pointer;padding:10px 0;font-size:13px;font-weight:600;color:#3f3f46;}
+pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:14px;overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,monospace;margin:0 0 12px;}
+.note{font-size:12.5px;color:#71717a;margin-top:8px;}
+</style>
+</head>
+<body>
+<main>
+<h1>data.monster — goals, cores, entities: a composition of containment and relationships</h1>
+<p class="lede">The same three-layer reading as the Recipe Box example, filled with the real project (<b>E:\data.monster</b>, v0.2.29): six goals, twelve cores, twelve entities, and 58 typed links. Hover any block — its goals above, the entities it builds on below, and the entities that reference it light up; everything else fades. Rendered with <a href="https://pele.run">pele.run</a>'s <code>block</code> diagram.</p>
+
+<div class="toolbar">
+  <span>Zoom</span>
+  <button class="zbtn" id="zout">−</button>
+  <span class="zval" id="zval">100%</span>
+  <button class="zbtn" id="zin">+</button>
+  <button class="zbtn" id="zfit">Fit width</button>
+  <button class="zbtn on" id="z100">100%</button>
+  <span class="spacer"></span>
+  <span class="stats" id="stats"></span>
+</div>
+<div class="card" id="card">
+  <span class="hoverinfo" id="info">Hover a goal, a core or an entity.</span>
+  <svg xmlns="http://www.w3.org/2000/svg" class="pele pele-block" viewBox="0 0 2464 688" width="2464" height="688" style="max-width:none;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_r:var(--pele-radius,4px);--_fm:var(--pele-font-mono,monospace);font:12px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="block"><g class="pele-clusters"><g class="pele-cluster" data-id="PROJECT"><rect x="8" y="8" width="2447.14" height="671.87" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="1231.57" y="31.2" text-anchor="middle">PROJECT  —  data.monster (v0.2.29): a desktop data-analysis app with an embedded coding agent. Containment: everything below belongs to it</text></g><g class="pele-cluster" data-id="GOALS"><rect x="20" y="42" width="2423.14" height="102" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="1231.57" y="65.2" text-anchor="middle">GOALS  —  what data.monster is for</text></g><g class="pele-cluster" data-id="CORES"><rect x="20" y="292.62" width="2423.14" height="102" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="1231.57" y="315.82" text-anchor="middle">CORES  —  the capabilities that achieve the goals</text></g><g class="pele-cluster" data-id="ENTITIES"><rect x="20" y="543.24" width="2423.14" height="124.62" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="1231.57" y="566.44" text-anchor="middle">ENTITIES  —  what the project manages</text></g></g><g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round"><g class="pele-edge" data-id="1-G1-C1"><path d="M126.46,132L126.46,319.62"/><path class="pele-marker" d="M126.46,326.62L123.1,318.62L129.82,318.62Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G1-C2"><path d="M327.39,132L327.39,319.62"/><path class="pele-marker" d="M327.39,326.62L324.03,318.62L330.75,318.62Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G2-C3"><path d="M528.32,132L528.32,319.62"/><path class="pele-marker" d="M528.32,326.62L524.96,318.62L531.68,318.62Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G2-C4"><path d="M729.25,132L729.25,319.62"/><path class="pele-marker" d="M729.25,326.62L725.89,318.62L732.61,318.62Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G3-C5"><path d="M930.18,132L930.18,319.62"/><path class="pele-marker" d="M930.18,326.62L926.82,318.62L933.54,318.62Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G3-C6"><path d="M1131.1,132L1131.1,319.62"/><path class="pele-marker" d="M1131.1,326.62L1127.74,318.62L1134.46,318.62Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G4-C7"><path d="M1332.03,132L1332.03,319.62"/><path class="pele-marker" d="M1332.03,326.62L1328.67,318.62L1335.39,318.62Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G5-C8"><path d="M1800.68,132L1572.01,322.15"/><path class="pele-marker" d="M1566.63,326.62L1570.64,318.92L1574.93,324.09Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G5-C9"><path d="M1733.89,132L1733.89,319.62"/><path class="pele-marker" d="M1733.89,326.62L1730.53,318.62L1737.25,318.62Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G6-C10"><path d="M2202.54,132L1973.87,322.15"/><path class="pele-marker" d="M1968.49,326.62L1972.49,318.92L1976.79,324.09Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G6-C11"><path d="M2135.74,132L2135.74,319.62"/><path class="pele-marker" d="M2135.74,326.62L2132.38,318.62L2139.1,318.62Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-G6-C12"><path d="M2336.67,132L2336.67,319.62"/><path class="pele-marker" d="M2336.67,326.62L2333.31,318.62L2340.03,318.62Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C1-E_TABLE"><path d="M147.94,382.62L292.98,571.69"/><path class="pele-marker" d="M297.24,577.24L289.7,572.94L295.03,568.85Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C1-E_CONN"><path d="M126.46,382.62L126.46,570.24"/><path class="pele-marker" d="M126.46,577.24L123.1,569.24L129.82,569.24Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C1-E_QUERY"><path d="M169.42,382.62L462.15,573.42"/><path class="pele-marker" d="M468.01,577.24L459.47,575.69L463.14,570.06Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C2-E_CONN"><path d="M305.91,382.62L160.88,571.69"/><path class="pele-marker" d="M156.62,577.24L158.82,568.85L164.15,572.94Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C2-E_TABLE"><path d="M327.39,382.62L327.39,570.24"/><path class="pele-marker" d="M327.39,577.24L324.03,569.24L330.75,569.24Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C3-E_TABLE"><path d="M506.84,382.62L361.81,571.69"/><path class="pele-marker" d="M357.55,577.24L359.75,568.85L365.08,572.94Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C3-E_QUERY"><path d="M528.32,382.62L528.32,570.24"/><path class="pele-marker" d="M528.32,577.24L524.96,569.24L531.68,569.24Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C3-E_CONN"><path d="M485.36,382.62L192.64,573.42"/><path class="pele-marker" d="M186.77,577.24L191.64,570.06L195.31,575.69Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C4-E_TABLE"><path d="M686.29,382.62L393.57,573.42"/><path class="pele-marker" d="M387.7,577.24L392.57,570.06L396.24,575.69Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C5-E_MODEL"><path d="M908.7,382.62L763.66,571.69"/><path class="pele-marker" d="M759.4,577.24L761.61,568.85L766.94,572.94Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C5-E_TABLE"><path d="M865.74,382.62L424.28,574.45"/><path class="pele-marker" d="M417.86,577.24L423.86,570.97L426.53,577.14Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C6-E_MODEL"><path d="M1088.15,382.62L795.42,573.42"/><path class="pele-marker" d="M789.56,577.24L794.43,570.06L798.1,575.69Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C6-E_QUERY"><path d="M1066.67,382.62L625.21,574.45"/><path class="pele-marker" d="M618.79,577.24L624.78,570.97L627.46,577.14Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C6-E_VERDICT"><path d="M1109.63,382.62L964.59,571.69"/><path class="pele-marker" d="M960.33,577.24L962.53,568.85L967.87,572.94Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C7-E_SESSION"><path d="M1396.47,382.62L1837.93,574.45"/><path class="pele-marker" d="M1844.35,577.24L1835.67,577.14L1838.35,570.97Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C7-E_MODEL"><path d="M1267.6,382.62L826.13,574.45"/><path class="pele-marker" d="M819.71,577.24L825.71,570.97L828.39,577.14Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C7-E_TABLE"><path d="M1237.57,379.25L428.63,590.16"/><path class="pele-marker" d="M421.86,591.93L428.75,586.66L430.44,593.16Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C7-E_VERDICT"><path d="M1289.07,382.62L996.35,573.42"/><path class="pele-marker" d="M990.49,577.24L995.35,570.06L999.02,575.69Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C8-E_PAGE"><path d="M1490,382.62L1197.28,573.42"/><path class="pele-marker" d="M1191.41,577.24L1196.28,570.06L1199.95,575.69Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C8-E_COMP"><path d="M1511.48,382.62L1366.45,571.69"/><path class="pele-marker" d="M1362.19,577.24L1364.39,568.85L1369.72,572.94Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C8-E_TABLE"><path d="M1438.5,375.15L428.7,594.54"/><path class="pele-marker" d="M421.86,596.03L428.96,591.05L430.39,597.62Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C9-E_COMP"><path d="M1690.93,382.62L1398.21,573.42"/><path class="pele-marker" d="M1392.34,577.24L1397.21,570.06L1400.88,575.69Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C9-E_PAGE"><path d="M1669.45,382.62L1227.99,574.45"/><path class="pele-marker" d="M1221.57,577.24L1227.57,570.97L1230.25,577.14Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C9-E_SETTING"><path d="M1776.85,382.62L2069.57,573.42"/><path class="pele-marker" d="M2075.43,577.24L2066.9,575.69L2070.57,570.06Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C10-E_SESSION"><path d="M1934.82,382.62L1934.82,570.24"/><path class="pele-marker" d="M1934.82,577.24L1931.46,569.24L1938.18,569.24Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C10-E_SKILL"><path d="M1913.34,382.62L1768.3,571.69"/><path class="pele-marker" d="M1764.04,577.24L1766.25,568.85L1771.58,572.94Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C10-E_SETTING"><path d="M1956.29,382.62L2101.33,571.69"/><path class="pele-marker" d="M2105.59,577.24L2098.05,572.94L2103.39,568.85Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C11-E_SKILL"><path d="M2092.79,382.62L1800.06,573.42"/><path class="pele-marker" d="M1794.2,577.24L1799.07,570.06L1802.74,575.69Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C11-E_DOC"><path d="M2071.31,382.62L1629.85,574.45"/><path class="pele-marker" d="M1623.43,577.24L1629.42,570.97L1632.1,577.14Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C11-E_WS"><path d="M2157.22,382.62L2302.26,571.69"/><path class="pele-marker" d="M2306.52,577.24L2298.98,572.94L2304.31,568.85Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C12-E_DOC"><path d="M2250.76,382.62L1634.08,583.6"/><path class="pele-marker" d="M1627.42,585.77L1633.99,580.09L1636.07,586.48Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C12-E_TABLE"><path d="M2242.21,366.94L428.8,603.33"/><path class="pele-marker" d="M421.86,604.24L429.35,599.87L430.22,606.54Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C12-E_CONN"><path d="M2242.21,365.82L227.88,604.54"/><path class="pele-marker" d="M220.93,605.36L228.48,601.08L229.27,607.75Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-C12-E_SETTING"><path d="M2315.19,382.62L2170.16,571.69"/><path class="pele-marker" d="M2165.9,577.24L2168.1,568.85L2173.43,572.94Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_CONN-E_TABLE"><path d="M220.93,616.55L225.93,616.55"/><path class="pele-marker" d="M232.93,616.55L224.93,619.91L224.93,613.19Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_QUERY-E_TABLE"><path d="M433.86,616.55L428.86,616.55"/><path class="pele-marker" d="M421.86,616.55L429.86,613.19L429.86,619.91Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_MODEL-E_TABLE"><path d="M634.78,616.55L428.86,616.55"/><path class="pele-marker" d="M421.86,616.55L429.86,613.19L429.86,619.91Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_VERDICT-E_QUERY"><path d="M835.71,616.55L629.78,616.55"/><path class="pele-marker" d="M622.78,616.55L630.78,613.19L630.78,619.91Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_VERDICT-E_MODEL"><path d="M835.71,616.55L830.71,616.55"/><path class="pele-marker" d="M823.71,616.55L831.71,613.19L831.71,619.91Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_PAGE-E_QUERY"><path d="M1036.64,616.55L629.78,616.55"/><path class="pele-marker" d="M622.78,616.55L630.78,613.19L630.78,619.91Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_PAGE-E_COMP"><path d="M1225.57,616.55L1230.57,616.55"/><path class="pele-marker" d="M1237.57,616.55L1229.57,619.91L1229.57,613.19Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_DOC-E_TABLE"><path d="M1438.5,616.55L428.86,616.55"/><path class="pele-marker" d="M421.86,616.55L429.86,613.19L429.86,619.91Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_DOC-E_CONN"><path d="M1438.5,616.55L227.93,616.55"/><path class="pele-marker" d="M220.93,616.55L228.93,613.19L228.93,619.91Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_SKILL-E_DOC"><path d="M1639.42,616.55L1634.42,616.55"/><path class="pele-marker" d="M1627.42,616.55L1635.42,613.19L1635.42,619.91Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_WS-E_TABLE"><path d="M2242.21,616.55L428.86,616.55"/><path class="pele-marker" d="M421.86,616.55L429.86,613.19L429.86,619.91Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="1-E_WS-E_DOC"><path d="M2242.21,616.55L1634.42,616.55"/><path class="pele-marker" d="M1627.42,616.55L1635.42,613.19L1635.42,619.91Z" fill="var(--_l)" stroke="none"/></g></g><g class="pele-nodes"><g class="pele-node pele-shape-rounded goal" data-id="G1" transform="translate(226.93,104)"><rect x="-194.93" y="-28" width="389.86" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Get any data in</tspan><tspan x="0" y="12.2">· no server, local DuckDB</tspan></text></g><g class="pele-node pele-shape-rounded goal" data-id="G2" transform="translate(628.78,104)"><rect x="-194.93" y="-28" width="389.86" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Query &amp; explore it</tspan><tspan x="0" y="12.2">· in SQL</tspan></text></g><g class="pele-node pele-shape-rounded goal" data-id="G3" transform="translate(1030.64,104)"><rect x="-194.93" y="-28" width="389.86" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.2" text-anchor="middle">Model what the numbers mean</text></g><g class="pele-node pele-shape-rounded goal" data-id="G4" transform="translate(1432.5,104)"><rect x="-194.93" y="-28" width="389.86" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Ask in plain language</tspan><tspan x="0" y="12.2">· and trust the SQL</tspan></text></g><g class="pele-node pele-shape-rounded goal" data-id="G5" transform="translate(1834.35,104)"><rect x="-194.93" y="-28" width="389.86" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.2" text-anchor="middle">Publish pages that explain</text></g><g class="pele-node pele-shape-rounded goal" data-id="G6" transform="translate(2236.21,104)"><rect x="-194.93" y="-28" width="389.86" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#18181b;stroke-width:1.6px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Let agents do the work</tspan><tspan x="0" y="12.2">· everything as files</tspan></text></g><g class="pele-node pele-shape-rounded core" data-id="C1" transform="translate(126.46,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Data ingestion</tspan><tspan x="0" y="12.2">· files · URLs · ingest chain</tspan></text></g><g class="pele-node pele-shape-rounded core" data-id="C2" transform="translate(327.39,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">PostgreSQL</tspan><tspan x="0" y="12.2">connections</tspan></text></g><g class="pele-node pele-shape-rounded core" data-id="C3" transform="translate(528.32,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.2" text-anchor="middle">SQL studio &amp; saved queries</text></g><g class="pele-node pele-shape-rounded core" data-id="C4" transform="translate(729.25,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.2" text-anchor="middle">Table management</text></g><g class="pele-node pele-shape-rounded core" data-id="C5" transform="translate(930.18,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.2" text-anchor="middle">Models &amp; value-driver trees</text></g><g class="pele-node pele-shape-rounded core" data-id="C6" transform="translate(1131.1,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Semantic layer</tspan><tspan x="0" y="12.2">· relationships · measures</tspan></text></g><g class="pele-node pele-shape-rounded core" data-id="C7" transform="translate(1332.03,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">AI analyst chat</tspan><tspan x="0" y="12.2">· gated · plan cards</tspan></text></g><g class="pele-node pele-shape-rounded core" data-id="C8" transform="translate(1532.96,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Report pages</tspan><tspan x="0" y="12.2">· Design ⇄ Code</tspan></text></g><g class="pele-node pele-shape-rounded core" data-id="C9" transform="translate(1733.89,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.2" text-anchor="middle">Component library</text></g><g class="pele-node pele-shape-rounded core" data-id="C10" transform="translate(1934.82,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Agent-P chat</tspan><tspan x="0" y="12.2">· every surface</tspan></text></g><g class="pele-node pele-shape-rounded core" data-id="C11" transform="translate(2135.74,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Skills catalog</tspan><tspan x="0" y="12.2">· for coding agents</tspan></text></g><g class="pele-node pele-shape-rounded core" data-id="C12" transform="translate(2336.67,354.62)"><rect x="-94.46" y="-28" width="188.93" height="56" rx="12" fill="var(--_s)" stroke="var(--_b)" style="fill:#f4f4f5;stroke:#18181b;stroke-width:1.3px;"/><text class="pele-label" style="fill:#18181b;" x="0" y="4.2" text-anchor="middle">Wiki, docs &amp; doc tasks</text></g><g class="pele-node pele-shape-cyl entity" data-id="E_CONN" transform="translate(126.46,616.55)"><path d="M-94.46,-27.31A94.46,12 0 0 1 94.46,-27.31V27.31A94.46,12 0 0 1 -94.46,27.31Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-94.46,-27.31A94.46,12 0 0 0 94.46,-27.31" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.2">Connection</tspan><tspan x="0" y="18.2">· dm/connections</tspan></text></g><g class="pele-node pele-shape-cyl entity" data-id="E_TABLE" transform="translate(327.39,616.55)"><path d="M-94.46,-27.31A94.46,12 0 0 1 94.46,-27.31V27.31A94.46,12 0 0 1 -94.46,27.31Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-94.46,-27.31A94.46,12 0 0 0 94.46,-27.31" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.2">Table</tspan><tspan x="0" y="18.2">· d8a_monster.duckdb</tspan></text></g><g class="pele-node pele-shape-rect entity" data-id="E_QUERY" transform="translate(528.32,616.55)"><rect x="-94.46" y="-39.31" width="188.93" height="78.62" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r);fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Query</tspan><tspan x="0" y="12.2">· saved · ingest · tabs</tspan></text></g><g class="pele-node pele-shape-rect entity" data-id="E_MODEL" transform="translate(729.25,616.55)"><rect x="-94.46" y="-39.31" width="188.93" height="78.62" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r);fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Semantic model</tspan><tspan x="0" y="12.2">· models · items · rels</tspan></text></g><g class="pele-node pele-shape-cyl entity" data-id="E_VERDICT" transform="translate(930.18,616.55)"><path d="M-94.46,-27.31A94.46,12 0 0 1 94.46,-27.31V27.31A94.46,12 0 0 1 -94.46,27.31Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-94.46,-27.31A94.46,12 0 0 0 94.46,-27.31" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.2">Verdict</tspan><tspan x="0" y="18.2">· dm_check_sql</tspan></text></g><g class="pele-node pele-shape-cyl entity" data-id="E_PAGE" transform="translate(1131.1,616.55)"><path d="M-94.46,-27.31A94.46,12 0 0 1 94.46,-27.31V27.31A94.46,12 0 0 1 -94.46,27.31Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-94.46,-27.31A94.46,12 0 0 0 94.46,-27.31" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.2">Page</tspan><tspan x="0" y="18.2">· dm/pages</tspan></text></g><g class="pele-node pele-shape-cyl entity" data-id="E_COMP" transform="translate(1332.03,616.55)"><path d="M-94.46,-27.31A94.46,12 0 0 1 94.46,-27.31V27.31A94.46,12 0 0 1 -94.46,27.31Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-94.46,-27.31A94.46,12 0 0 0 94.46,-27.31" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.2">Component</tspan><tspan x="0" y="18.2">· src/lib/library</tspan></text></g><g class="pele-node pele-shape-rect entity" data-id="E_DOC" transform="translate(1532.96,616.55)"><rect x="-94.46" y="-39.31" width="188.93" height="78.62" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r);fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Document</tspan><tspan x="0" y="12.2">· dm/wiki · dm/docs</tspan></text></g><g class="pele-node pele-shape-rect entity" data-id="E_SKILL" transform="translate(1733.89,616.55)"><rect x="-94.46" y="-39.31" width="188.93" height="78.62" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r);fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Skill</tspan><tspan x="0" y="12.2">· docs/skills · .pi/skills</tspan></text></g><g class="pele-node pele-shape-cyl entity" data-id="E_SESSION" transform="translate(1934.82,616.55)"><path d="M-94.46,-27.31A94.46,12 0 0 1 94.46,-27.31V27.31A94.46,12 0 0 1 -94.46,27.31Z" fill="var(--_s)" stroke="var(--_b)" style="fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><path d="M-94.46,-27.31A94.46,12 0 0 0 94.46,-27.31" fill="none" stroke="var(--_b)" style="stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="2.2">Session</tspan><tspan x="0" y="18.2">· pi sessions</tspan></text></g><g class="pele-node pele-shape-rect entity" data-id="E_SETTING" transform="translate(2135.74,616.55)"><rect x="-94.46" y="-39.31" width="188.93" height="78.62" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r);fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Setting</tspan><tspan x="0" y="12.2">· settings.json · theme</tspan></text></g><g class="pele-node pele-shape-rect entity" data-id="E_WS" transform="translate(2336.67,616.55)"><rect x="-94.46" y="-39.31" width="188.93" height="78.62" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r);fill:#ffffff;stroke:#71717a;stroke-width:1.5px;"/><text class="pele-label" style="fill:#18181b;" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-3.8">Workspace</tspan><tspan x="0" y="12.2">· folder bundle</tspan></text></g></g><g class="pele-edge-labels" font-size="11"><g class="pele-edge-label" data-id="1-G1-C1"><rect x="93.12" y="220.81" width="66.7" height="17" rx="3" fill="var(--_bg)"/><text x="126.46" y="233.16" text-anchor="middle">achieved by</text></g><g class="pele-edge-label" data-id="1-C1-E_TABLE"><rect x="196.58" y="471.43" width="52.02" height="17" rx="3" fill="var(--_bg)"/><text x="222.59" y="483.78" text-anchor="middle">builds on</text></g></g></svg>
+</div>
+<div class="legend">
+  <span class="k"><span class="sw project"></span> <b>project</b> — the boundary; everything inside belongs to it</span>
+  <span class="k"><span class="sw goal"></span> <b>goal</b> — what the project is for</span>
+  <span class="k"><span class="sw core"></span> <b>core</b> — a capability that achieves goals</span>
+  <span class="k"><span class="sw entity"></span> <b>entity</b> — a thing the project manages; second line = where it lives</span>
+  <span class="k"><span class="ln"></span> goal → core: <b>achieved by</b></span>
+  <span class="k"><span class="ln thin"></span> core → entity: <b>builds on</b></span>
+  <span class="k"><span class="ln dashed"></span> entity → entity: <b>references</b></span>
+</div>
+
+<h2><span class="n">1</span>How to read it</h2>
+<div class="cols">
+<div>
+<table>
+<tr><th>Containment</th><th>Means</th></tr>
+<tr><td><b>Project ⊃ Goals</b></td><td>Six things data.monster is for. The first three are the README's own tagline — connect data, query, explore — plus "analyze"; the last three are what the file-first, agent-embedded app grew into.</td></tr>
+<tr><td><b>Project ⊃ Cores</b></td><td>Twelve capabilities, each under the goal it serves. Every core has a goal above it and at least one entity below it — nothing in the picture is orphaned.</td></tr>
+<tr><td><b>Project ⊃ Entities</b></td><td>Twelve things the app manages, each once. Most are plain files under the workspace's <code>dm/</code> tree; tables and sessions live in DuckDB.</td></tr>
+<tr><td><b>Layers are kinds, not parents</b></td><td>Cores share entities (Table is built on by seven cores) and one core can serve a goal with siblings — the layers say <i>what kind</i>, never <i>who owns it</i>.</td></tr>
+</table>
+</div>
+<div>
+<table>
+<tr><th>Relationship</th><th>What it shows here</th></tr>
+<tr><td><code>goal → core</code> <b>achieved by</b></td><td>Two goals are served by a single core (Ask in plain language → AI analyst chat); "Let agents do the work" is the widest, with Agent-P, the skills catalog and the wiki/docs/doc tasks.</td></tr>
+<tr><td><code>core → entity</code> <b>builds on</b></td><td>Table is the load-bearing entity (ingestion, connections, SQL, tables, models, analyst, pages, wiki). Semantic model and Verdict are built on only by the modelling and chat cores — the semantic layer is young and concentrated.</td></tr>
+<tr><td><code>entity → entity</code> <b>references</b></td><td>The data's own shape: connections ingest into tables, queries and models bind to tables, the verdict checks a query against the model, pages are composed of components that run queries, documents describe tables and connections, skills read the docs, the workspace holds it all.</td></tr>
+<tr><td><b>Read a path</b></td><td>Goal → core → entity → entity: "Ask in plain language" is achieved by the analyst chat, which builds on Session, Semantic model and Table, and passes through the Verdict that checks each query against the model.</td></tr>
+</table>
+</div>
+</div>
+<p class="note"><b>Provenance:</b> goals distilled from <code>README.md</code> ("connect data, query, explore"), the spec-first context (<code>connect data, query, explore, analyze; embedded pi.dev coding agent</code>) and <code>docs/llm/index.md</code>'s 60-second model (workspace folder = entire state, plain files, hot reload). Cores are the high-level feature set from the composition map; entities and their homes are the same as the surfaces &amp; entities map. Surfaces are left out of this reading, as in the Recipe Box example — they slot in as a fourth band between goals and cores.</p>
+
+<details><summary>Mermaid source (paste into pele.run)</summary>
+<pre>block
+  columns 12
+  block:PROJECT["PROJECT  —  data.monster (v0.2.29): a desktop data-analysis app with an embedded coding agent. Containment: everything below belongs to it"]:12
+    columns 12
+    block:GOALS["GOALS  —  what data.monster is for"]:12
+      columns 12
+      G1("Get any data in&lt;br/&gt;· no server, local DuckDB"):2
+      G2("Query &amp; explore it&lt;br/&gt;· in SQL"):2
+      G3("Model what the numbers mean"):2
+      G4("Ask in plain language&lt;br/&gt;· and trust the SQL"):2
+      G5("Publish pages that explain"):2
+      G6("Let agents do the work&lt;br/&gt;· everything as files"):2
+    end
+    space:12
+    block:CORES["CORES  —  the capabilities that achieve the goals"]:12
+      columns 12
+      C1("Data ingestion&lt;br/&gt;· files · URLs · ingest chain")
+      C2("PostgreSQL&lt;br/&gt;connections")
+      C3("SQL studio &amp; saved queries")
+      C4("Table management")
+      C5("Models &amp; value-driver trees")
+      C6("Semantic layer&lt;br/&gt;· relationships · measures")
+      C7("AI analyst chat&lt;br/&gt;· gated · plan cards")
+      C8("Report pages&lt;br/&gt;· Design ⇄ Code")
+      C9("Component library")
+      C10("Agent-P chat&lt;br/&gt;· every surface")
+      C11("Skills catalog&lt;br/&gt;· for coding agents")
+      C12("Wiki, docs &amp; doc tasks")
+    end
+    space:12
+    block:ENTITIES["ENTITIES  —  what the project manages"]:12
+      columns 12
+      E_CONN[("Connection&lt;br/&gt;· dm/connections")]
+      E_TABLE[("Table&lt;br/&gt;· d8a_monster.duckdb")]
+      E_QUERY[("Query&lt;br/&gt;· saved · ingest · tabs")
+      E_MODEL[("Semantic model&lt;br/&gt;· models · items · rels")
+      E_VERDICT[("Verdict&lt;br/&gt;· dm_check_sql")]
+      E_PAGE[("Page&lt;br/&gt;· dm/pages")]
+      E_COMP[("Component&lt;br/&gt;· src/lib/library")]
+      E_DOC[("Document&lt;br/&gt;· dm/wiki · dm/docs")
+      E_SKILL[("Skill&lt;br/&gt;· docs/skills · .pi/skills")
+      E_SESSION[("Session&lt;br/&gt;· pi sessions")]
+      E_SETTING[("Setting&lt;br/&gt;· settings.json · theme")
+      E_WS[("Workspace&lt;br/&gt;· folder bundle")
+    end
+  end
+
+  %% relationships — goal → core: achieved by · core → entity: builds on · entity → entity: references
+  G1 -- "achieved by" --&gt; C1
+  G1 --&gt; C2
+  G2 --&gt; C3
+  G2 --&gt; C4
+  G3 --&gt; C5
+  G3 --&gt; C6
+  G4 --&gt; C7
+  G5 --&gt; C8
+  G5 --&gt; C9
+  G6 --&gt; C10
+  G6 --&gt; C11
+  G6 --&gt; C12
+
+  C1 -- "builds on" --&gt; E_TABLE
+  C1 --&gt; E_CONN
+  C1 --&gt; E_QUERY
+  C2 --&gt; E_CONN
+  C2 --&gt; E_TABLE
+  C3 --&gt; E_TABLE
+  C3 --&gt; E_QUERY
+  C3 --&gt; E_CONN
+  C4 --&gt; E_TABLE
+  C5 --&gt; E_MODEL
+  C5 --&gt; E_TABLE
+  C6 --&gt; E_MODEL
+  C6 --&gt; E_QUERY
+  C6 --&gt; E_VERDICT
+  C7 --&gt; E_SESSION
+  C7 --&gt; E_MODEL
+  C7 --&gt; E_TABLE
+  C7 --&gt; E_VERDICT
+  C8 --&gt; E_PAGE
+  C8 --&gt; E_COMP
+  C8 --&gt; E_TABLE
+  C9 --&gt; E_COMP
+  C9 --&gt; E_PAGE
+  C9 --&gt; E_SETTING
+  C10 --&gt; E_SESSION
+  C10 --&gt; E_SKILL
+  C10 --&gt; E_SETTING
+  C11 --&gt; E_SKILL
+  C11 --&gt; E_DOC
+  C11 --&gt; E_WS
+  C12 --&gt; E_DOC
+  C12 --&gt; E_TABLE
+  C12 --&gt; E_CONN
+  C12 --&gt; E_SETTING
+
+  E_CONN --&gt; E_TABLE
+  E_QUERY --&gt; E_TABLE
+  E_MODEL --&gt; E_TABLE
+  E_VERDICT --&gt; E_QUERY
+  E_VERDICT --&gt; E_MODEL
+  E_PAGE --&gt; E_QUERY
+  E_PAGE --&gt; E_COMP
+  E_DOC --&gt; E_TABLE
+  E_DOC --&gt; E_CONN
+  E_SKILL --&gt; E_DOC
+  E_WS --&gt; E_TABLE
+  E_WS --&gt; E_DOC
+
+  classDef goal fill:#ffffff,stroke:#18181b,stroke-width:1.6px,color:#18181b
+  classDef core fill:#f4f4f5,stroke:#18181b,stroke-width:1.3px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#71717a,stroke-width:1.5px,color:#18181b
+  class G1,G2,G3,G4,G5,G6 goal
+  class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12 core
+  class E_CONN,E_TABLE,E_QUERY,E_MODEL,E_VERDICT,E_PAGE,E_COMP,E_DOC,E_SKILL,E_SESSION,E_SETTING,E_WS entity</pre></details>
+<p class="note">Pele's block type has no <code>linkStyle</code>; the three edge weights here are page CSS keyed on the edge's source id (<code>G*</code>, <code>C*</code>, <code>E*</code>). Pasted into the playground, the same graph renders with uniform edges and the two inline labels.</p>
+</main>
+
+<script>
+(function(){
+  const card = document.getElementById('card');
+  const svg = card.querySelector('svg');
+  const info = document.getElementById('info');
+  const natural = parseFloat(svg.getAttribute('width')); const naturalH = parseFloat(svg.getAttribute('height'));
+  let zoom = 1;
+  function apply(){ svg.style.width = Math.round(natural * zoom) + 'px'; svg.style.height = Math.round(naturalH * zoom) + 'px'; document.getElementById('zval').textContent = Math.round(zoom * 100) + '%'; document.getElementById('z100').classList.toggle('on', Math.abs(zoom - 1) < 0.01); document.getElementById('zfit').classList.toggle('on', false); }
+  function fit(){ zoom = Math.max(0.5, Math.min(1.25, (card.clientWidth - 2) / natural)); apply(); document.getElementById('zfit').classList.add('on'); }
+  document.getElementById('zin').onclick = () => { zoom = Math.min(2, zoom + 0.1); apply(); };
+  document.getElementById('zout').onclick = () => { zoom = Math.max(0.4, zoom - 0.1); apply(); };
+  document.getElementById('z100').onclick = () => { zoom = 1; apply(); };
+  document.getElementById('zfit').onclick = fit;
+  window.addEventListener('resize', () => { if (document.getElementById('zfit').classList.contains('on')) fit(); });
+  apply();
+
+  const nodes = [...svg.querySelectorAll('g.pele-node')];
+  const edges = [...svg.querySelectorAll('g.pele-edge')];
+  const kindOf = id => id.startsWith('G') ? 'goal' : id.startsWith('C') ? 'core' : 'entity';
+  const labelOf = id => { const n = svg.querySelector('g.pele-node[data-id="' + id + '"]'); const spans = [...(n?.querySelectorAll('text tspan') || [])].map(t => t.textContent.trim()); if (!spans.length) return (n?.querySelector('text')?.textContent || '').trim(); const out = []; for (const sp of spans) { if (sp.startsWith('·')) break; out.push(sp); } return out.join(' '); };
+  const pairs = edges.map(e => { const [, from, to] = e.dataset.id.split('-'); return { el: e, from, to }; });
+  const goals = nodes.filter(n => kindOf(n.dataset.id) === 'goal').length, cores = nodes.filter(n => kindOf(n.dataset.id) === 'core').length, ents = nodes.filter(n => kindOf(n.dataset.id) === 'entity').length;
+  document.getElementById('stats').innerHTML = '<span><b>' + goals + '</b> goals</span><span><b>' + cores + '</b> cores</span><span><b>' + ents + '</b> entities</span><span><b>' + edges.length + '</b> links</span>';
+
+  function clear(){ card.classList.remove('has-focus'); svg.querySelectorAll('.is-related').forEach(e => e.classList.remove('is-related')); info.textContent = 'Hover a goal, a core or an entity.'; }
+  function focus(id){
+    clear(); card.classList.add('has-focus');
+    const rel = new Set([id]); const relEdges = [];
+    const touching = p => p.from === id || p.to === id;
+    for (const p of pairs) if (touching(p)) { relEdges.push(p); rel.add(p.from); rel.add(p.to); }
+    for (const p of relEdges) p.el.classList.add('is-related');
+    for (const n of nodes) if (rel.has(n.dataset.id)) n.classList.add('is-related');
+    for (const c of svg.querySelectorAll('g.pele-cluster')) if (c.dataset.id === 'GOALS' || c.dataset.id === 'CORES' || c.dataset.id === 'ENTITIES' || c.dataset.id === 'PROJECT') c.classList.add('is-related');
+    const k = kindOf(id); const parts = ['<b>' + labelOf(id) + '</b>'];
+    const above = relEdges.filter(p => p.to === id).map(p => p.from).filter(x => kindOf(x) !== k);
+    const below = relEdges.filter(p => p.from === id).map(p => p.to).filter(x => kindOf(x) !== k);
+    if (k === 'goal') parts.push('achieved by ' + below.map(labelOf).join(' · '));
+    if (k === 'core') { if (above.length) parts.push('achieves ' + above.map(labelOf).join(' · ')); parts.push('builds on ' + below.map(labelOf).join(' · ')); }
+    if (k === 'entity') { const builders = pairs.filter(p => p.to === id && kindOf(p.from) === 'core').map(p => p.from); parts.push('built on by ' + builders.length + ' cores: ' + builders.map(labelOf).join(' · ')); const refsIn = pairs.filter(p => p.to === id && kindOf(p.from) === 'entity').map(p => p.from); const refsOut = pairs.filter(p => p.from === id && kindOf(p.to) === 'entity').map(p => p.to); if (refsIn.length) parts.push('referenced by ' + refsIn.map(labelOf).join(' · ')); if (refsOut.length) parts.push('references ' + refsOut.map(labelOf).join(' · ')); }
+    info.innerHTML = parts.join(' — ');
+  }
+  // entity focus should also light entity↔entity references: include all edges between the focused entity and other entities
+  nodes.forEach(n => { n.addEventListener('pointerenter', () => focus(n.dataset.id)); n.addEventListener('pointerleave', clear); });
+  const origFocus = focus;
+  focus = function(id){ origFocus(id); if (kindOf(id) === 'entity') for (const p of pairs) if (kindOf(p.from) === 'entity' && kindOf(p.to) === 'entity' && (p.from === id || p.to === id)) { p.el.classList.add('is-related'); svg.querySelector('g.pele-node[data-id="' + (p.from === id ? p.to : p.from) + '"]')?.classList.add('is-related'); } };
+  // rebind with the wrapped focus
+  nodes.forEach(n => { n.onpointerenter = () => focus(n.dataset.id); n.onpointerleave = clear; });
+  // layer hover: light the whole band
+  for (const id of ['GOALS', 'CORES', 'ENTITIES']) { const c = svg.querySelector('g.pele-cluster[data-id="' + id + '"]'); for (const t of [c.querySelector(':scope > rect'), c.querySelector(':scope > text')]) { if (!t) continue; t.addEventListener('pointerenter', () => { clear(); card.classList.add('has-focus'); c.classList.add('is-related'); for (const n of c.querySelectorAll('g.pele-node')) n.classList.add('is-related'); for (const p of pairs) if (c.querySelector('g.pele-node[data-id="' + p.from + '"]') || c.querySelector('g.pele-node[data-id="' + p.to + '"]')) p.el.classList.add('is-related'); for (const k of ['PROJECT']) svg.querySelector('g.pele-cluster[data-id="' + k + '"]')?.classList.add('is-related'); info.innerHTML = '<b>' + (c.querySelector('text.pele-cluster-label')?.textContent || id) + '</b>'; }); t.addEventListener('pointerleave', clear); } }
+})();
+</script>
+</body>
+</html>

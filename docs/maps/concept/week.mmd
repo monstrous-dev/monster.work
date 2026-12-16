@@ -1,0 +1,90 @@
+---
+title: This week's work → monster.work composition
+---
+flowchart LR
+  subgraph WEEK["THIS WEEK · user stories (Mon 12-08 → Sun 12-14)"]
+    direction TB
+    U1["Mon · Start a work session straight in the project folder<br/>done"]
+    U2["Tue · Resume the same session from terminal or app<br/>done"]
+    U3["Wed · Type /new and /resume in the chat composer<br/>done"]
+    U4["Thu · Read a failed run's full evidence in the runs ledger<br/>done"]
+    U5["Thu · See real tokens & cost for every run<br/>done"]
+    U6["Fri · Read a run's worker log tail over HTTP<br/>done"]
+    U7["Fri · File work by project name, not only its path<br/>done"]
+    U8["Sun · A verified run settles as pass-with-warning<br/>done"]
+    U9["To do · See where a project stands across its composition<br/>to do"]
+  end
+
+  subgraph PROJ["PROJECT · monster.work composition"]
+    direction TB
+    S_CHAT(["Workbench chat"])
+    S_RUNS(["Runs ledger"])
+    S_INTAKE(["Intake / board"])
+
+    F_INTAKE("Intake & classification")
+    F_RUNS("Runs & settlement")
+    F_OBS("Run observability")
+    F_CHIEF("Chief conductor")
+    F_DIRECT("Direct sessions")
+
+    E_PROJ[("Project")]
+    E_WI[("Work item")]
+    E_RUN[("Run")]
+    E_RCPT[("Receipt & telemetry")]
+    E_SESS[("Session")]
+
+    F_INTAKE -->|spans| S_INTAKE
+    F_INTAKE -->|builds on| E_PROJ
+    F_INTAKE -->|builds on| E_WI
+    F_RUNS -->|spans| S_RUNS
+    F_RUNS -->|builds on| E_RUN
+    F_OBS -->|spans| S_RUNS
+    F_OBS -->|builds on| E_RCPT
+    F_OBS -->|builds on| E_RUN
+    F_CHIEF -->|spans| S_CHAT
+    F_CHIEF -->|builds on| E_WI
+    F_DIRECT -->|spans| S_CHAT
+    F_DIRECT -->|builds on| E_SESS
+    F_DIRECT -->|builds on| E_PROJ
+    S_INTAKE -->|exposes| E_WI
+    S_INTAKE -->|exposes| E_PROJ
+    S_RUNS -->|exposes| E_RUN
+    S_RUNS -->|exposes| E_RCPT
+    S_CHAT -->|exposes| E_SESS
+  end
+
+  subgraph GHOST["PROPOSED · raised by pending work"]
+    direction TB
+    F_MAP("Composition overview<br/>proposed")
+    S_MAP(["Composition map<br/>proposed"])
+    F_MAP -.->|would span| S_MAP
+  end
+
+  U1 ==>|added| F_DIRECT
+  U2 ==>|added| E_SESS
+  U2 -.->|touched| F_DIRECT
+  U3 ==>|extended| S_CHAT
+  U4 ==>|added| F_OBS
+  U4 ==>|changed| S_RUNS
+  U5 ==>|extended| E_RCPT
+  U6 ==>|extended| F_OBS
+  U7 ==>|changed| F_INTAKE
+  U8 ==>|changed| F_RUNS
+  U9 ==>|proposes| F_MAP
+
+  classDef story fill:#f4f4f5,stroke:#18181b,stroke-width:1.3px,color:#18181b
+  classDef storyTodo fill:#ffffff,stroke:#71717a,stroke-width:1.2px,stroke-dasharray:5 4,color:#3f3f46
+  classDef done fill:#18181b,stroke:#18181b,stroke-width:1.5px,color:#ffffff
+  classDef active fill:#e4e4e7,stroke:#18181b,stroke-width:2px,color:#18181b
+  classDef todo fill:#ffffff,stroke:#18181b,stroke-width:1.2px,stroke-dasharray:5 4,color:#18181b
+  classDef surface fill:#ffffff,stroke:#18181b,stroke-width:1.5px,color:#18181b
+  classDef feature fill:#f4f4f5,stroke:#71717a,stroke-width:1.2px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#a1a1aa,stroke-width:1.5px,color:#18181b
+  classDef proposed fill:#ffffff,stroke:#a1a1aa,stroke-width:1.2px,stroke-dasharray:2 3,color:#71717a
+
+  class U1,U2,U3,U4,U5,U6,U7,U8 story
+  class U9 storyTodo
+  class S_CHAT,S_INTAKE surface
+  class F_INTAKE,F_RUNS,F_OBS,F_CHIEF,F_DIRECT feature
+  class E_PROJ,E_WI,E_RUN,E_RCPT,E_SESS entity
+  class F_MAP,S_MAP proposed

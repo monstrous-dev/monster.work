@@ -1,0 +1,56 @@
+block
+  columns 5
+  block:PROJECT["PROJECT  —  Recipe Box (a simple personal app). Containment: everything below belongs to it"]:5
+    columns 5
+    block:GOALS["GOALS  —  what the project is for"]:5
+      columns 3
+      G1("Never lose a recipe")
+      G2("Plan the week's meals")
+      G3("Shop in one pass")
+    end
+    block:CORES["CORES  —  the capabilities that achieve the goals"]:5
+      columns 5
+      C1("Save & import recipes")
+      C2("Search & tag recipes")
+      C3("Weekly meal planner")
+      C4("Shopping list generator")
+      C5("Pantry check")
+    end
+    block:ENTITIES["ENTITIES  —  what the project manages"]:5
+      columns 5
+      E1[("Recipe")]
+      E2[("Ingredient")]
+      E3[("Meal plan")]
+      E4[("Shopping list")]
+      E5[("Pantry item")]
+    end
+  end
+
+  %% relationships — goal → core: achieved by · core → entity: builds on · entity → entity: references
+  G1 -- "achieved by" --> C1
+  G1 --> C2
+  G2 --> C3
+  G3 --> C4
+  G3 --> C5
+
+  C2 -- "builds on" --> E1
+  C1 --> E1
+  C1 --> E2
+  C3 --> E1
+  C3 --> E3
+  C4 --> E3
+  C4 --> E2
+  C4 --> E4
+  C5 --> E4
+  C5 --> E5
+
+  E3 --> E1
+  E4 --> E3
+  E1 --> E2
+
+  classDef goal fill:#ffffff,stroke:#18181b,stroke-width:1.6px,color:#18181b
+  classDef core fill:#f4f4f5,stroke:#18181b,stroke-width:1.3px,color:#18181b
+  classDef entity fill:#ffffff,stroke:#71717a,stroke-width:1.5px,color:#18181b
+  class G1,G2,G3 goal
+  class C1,C2,C3,C4,C5 core
+  class E1,E2,E3,E4,E5 entity

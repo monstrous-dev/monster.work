@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { base } from '$app/paths';
 	import { ApiError, api, directStreamUrl, pairingToken } from '$lib/client/api';
 	import {
@@ -9,9 +9,9 @@
 		type ChatMessage,
 		type ChatRole,
 		type DirectCommandDef,
-		type DirectSessionRow,
 		type RegisteredProject
 	} from '$lib/types';
+	import type { DirectSessionControl } from '$lib/client/direct-sessions.svelte';
 	import { renderLite } from '$lib/client/markdown';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
@@ -19,6 +19,9 @@
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import PreviewStrip from '$lib/components/PreviewStrip.svelte';
+	import AttachmentChips from '$lib/components/AttachmentChips.svelte';
+	import FilePalette from '$lib/components/FilePalette.svelte';
+	import { ComposerAttachments } from '$lib/client/composer-attachments.svelte';
 
 	// The direct workbench (the workbench spec §11.2–11.3), in the SAME design patterns as the
 	// managed canvas: a greeting card with the session's ask and starter rows, a borderless
@@ -44,21 +47,20 @@
 
 	let {
 		project,
+		ctl,
 		onbusychange,
 		ontitle
 	}: {
 		/** The armed project this workbench works in. */
 		project: RegisteredProject;
+		/** Session controls shared with the rail's Sessions panel. */
+		ctl: DirectSessionControl;
 		/** Reports turn activity, so the mode switch can show its unread dot. */
 		onbusychange?: (busy: boolean) => void;
 		/** The last user message's first words — the page can show it in the switch label. */
 		ontitle?: (title: string) => void;
 	} = $props();
 
-	let sessions = $state<DirectSessionRow[]>([]);
-	let activeKey = $state<string | null>(null);
-	let renaming = $state(false);
-	let renameText = $state('');
 	let lines = $state<Line[]>([]);
 	let chips = $state<Chip[]>([]);
 	let text = $state('');
@@ -74,7 +76,11 @@
 	let openedFiles = $state<string[]>([]);
 	let handoffNote = $state<string | null>(null);
 
-	const active = $derived(sessions.find((s) => s.key === activeKey) ?? null);
+	// ——— attachments + the @ file panel: shared with every other composer ———
+	const attachments = new ComposerAttachments();
+	let paletteEl = $state<FilePalette | null>(null);
+
+	const active = $derived(ctl.sessions.find((s) => s.key === ctl.activeKey) ?? null);
 
 	const fromMessage = (m: ChatMessage): Line => ({ key: `m${m.id}`, id: m.id, role: m.role, content: m.content });
 
@@ -172,9 +178,15 @@
 		}
 	}
 
+	$effect(() => {
+		ctl.busy = busy;
+		ctl.connected = connected;
+	});
+
 	function connect() {
 		source?.close();
-		if (!activeKey) return;
+		const key = ctl.activeKey;
+		if (!key) return;
 		connected = false;
 		blocked = null;
 		error = null;
@@ -183,7 +195,7 @@
 		draft = '';
 		status = null;
 		busy = false;
-		const es = new EventSource(directStreamUrl(activeKey, { token: pairingToken() }));
+		const es = new EventSource(directStreamUrl(key, { token: pairingToken() }));
 		source = es;
 		es.onopen = () => (connected = true);
 		es.onerror = () => (connected = false);
@@ -199,12 +211,14 @@
 	async function loadSessions() {
 		try {
 			const r = await api.listDirectSessions(project.id);
-			sessions = r.sessions;
-			if (!activeKey && sessions.length > 0) {
-				activeKey = sessions[0].key;
+			ctl.sessions = r.sessions;
+			ctl.ready = true;
+			if (!ctl.activeKey && ctl.sessions.length > 0) {
+				ctl.activeKey = ctl.sessions[0].key;
 				connect();
 			}
 		} catch (e) {
+			ctl.ready = true;
 			error = e instanceof Error ? e.message : String(e);
 		}
 	}
@@ -213,8 +227,9 @@
 	async function arm() {
 		try {
 			const r = await api.createDirectSession({ projectId: project.id, title: 'Session 1' });
-			sessions = [r.session, ...sessions];
-			activeKey = r.session.key;
+			ctl.sessions = [r.session, ...ctl.sessions];
+			ctl.activeKey = r.session.key;
+			ctl.ready = true;
 			connect();
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
@@ -223,34 +238,50 @@
 
 	async function newSession() {
 		try {
-			const n = sessions.length + 1;
+			const n = ctl.sessions.length + 1;
 			const r = await api.createDirectSession({ projectId: project.id, title: `Session ${n}` });
-			sessions = [r.session, ...sessions];
-			activeKey = r.session.key;
+			ctl.sessions = [r.session, ...ctl.sessions];
+			ctl.activeKey = r.session.key;
+			ctl.ready = true;
 			connect();
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
 	}
 
+	function pickAttachment(f: { abs: string; name: string; path: string }) {
+		// the panel already stripped the @fragment — the chip carries the file, the words stay the words
+		attachments.addFile(f);
+		taEl?.focus();
+	}
+
+	function paste(e: ClipboardEvent) {
+		if (!attachments.pasteHasFiles(e)) return;
+		e.preventDefault();
+		void attachments.absorbPaste(e).then((r) => {
+			if (r.notice) error = r.notice;
+		});
+	}
+
 	async function switchSession(key: string) {
-		if (key === activeKey) return;
-		activeKey = key;
+		if (key === ctl.activeKey) return;
+		ctl.renaming = false;
+		ctl.activeKey = key;
 		connect();
 	}
 
 	async function rename() {
-		if (!active || !renameText.trim()) {
-			renaming = false;
+		if (!active || !ctl.renameText.trim()) {
+			ctl.renaming = false;
 			return;
 		}
 		try {
-			const r = await api.renameDirectSession({ key: active.key, title: renameText.trim() });
-			sessions = sessions.map((s) => (s.key === r.session.key ? r.session : s));
+			const r = await api.renameDirectSession({ key: active.key, title: ctl.renameText.trim() });
+			ctl.sessions = ctl.sessions.map((s) => (s.key === r.session.key ? r.session : s));
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
-			renaming = false;
+			ctl.renaming = false;
 		}
 	}
 
@@ -259,9 +290,9 @@
 		if (!confirm(`Delete "${active.title}" and its transcript? The work it did stays in the project.`)) return;
 		try {
 			await api.deleteDirectSession(active.key);
-			sessions = sessions.filter((s) => s.key !== active.key);
-			activeKey = sessions[0]?.key ?? null;
-			if (activeKey) connect();
+			ctl.sessions = ctl.sessions.filter((s) => s.key !== active.key);
+			ctl.activeKey = ctl.sessions[0]?.key ?? null;
+			if (ctl.activeKey) connect();
 			else {
 				source?.close();
 				lines = [];
@@ -274,16 +305,19 @@
 	async function send(e?: SubmitEvent) {
 		e?.preventDefault();
 		const value = text.trim();
-		if (!value || busy || !activeKey) return;
+		const sessionKey = ctl.activeKey;
+		if (!value || busy || !sessionKey) return;
 		const key = `c${crypto.randomUUID()}`;
-		lines.push({ key, id: null, role: 'user', content: value });
+		lines.push({ key, id: null, role: 'user', content: value + (attachments.describe() ?? '') });
 		ontitle?.(value.slice(0, 40));
 		text = '';
+		const extras = attachments.payload();
+		attachments.clear();
 		error = null;
 		busy = true;
 		onbusychange?.(true);
 		try {
-			const { message } = await api.sendDirectMessage(activeKey, { text: value });
+			const { message } = await api.sendDirectMessage(sessionKey, { text: value, ...extras });
 			lines = lines.filter((l) => l.key !== key && l.id !== message.id);
 			lines.push(fromMessage(message));
 		} catch (e) {
@@ -306,9 +340,10 @@
 	}
 
 	async function stop() {
-		if (!activeKey) return;
+		const key = ctl.activeKey;
+		if (!key) return;
 		try {
-			await api.stopDirectTurn(activeKey);
+			await api.stopDirectTurn(key);
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
@@ -331,6 +366,13 @@
 	}
 
 	function key(e: KeyboardEvent) {
+		// the @ file panel claims arrows/enter/tab/esc while it is open — Enter must attach, not send
+		if (paletteEl?.handleKey(e)) return;
+		if (e.key === '@') {
+			// the panel takes over from the caret: it owns the @query state machine from here
+			paletteEl?.openAt(taEl);
+			return;
+		}
 		if (paletteOpen) {
 			// pi's completion UX: arrows pick, Enter/Tab completes into the composer, Esc dismisses
 			// until the query changes. A second Enter sends the completed command.
@@ -413,9 +455,59 @@
 
 	function startRename() {
 		if (!active) return;
-		renameText = active.title;
-		renaming = true;
+		ctl.renameText = active.title;
+		ctl.renaming = true;
 	}
+
+	function cancelRename() {
+		ctl.renaming = false;
+	}
+
+	// The rail panel drives the workbench through the shared control object.
+	$effect(() => {
+		const c = ctl;
+		c.select = (key) => {
+			void switchSession(key);
+		};
+		c.newSession = () => {
+			if (c.sessions.length > 0) void newSession();
+			else void arm();
+		};
+		c.startRename = startRename;
+		c.rename = () => {
+			void rename();
+		};
+		c.cancelRename = cancelRename;
+		c.remove = () => {
+			void removeSession();
+		};
+	});
+
+	function resetForProject() {
+		source?.close();
+		ctl.sessions = [];
+		ctl.activeKey = null;
+		ctl.renaming = false;
+		ctl.ready = false;
+		lines = [];
+		chips = [];
+		draft = '';
+		status = null;
+		busy = false;
+		connected = false;
+		error = null;
+		blocked = null;
+		void loadSessions();
+	}
+
+	// Load the project's sessions on mount and whenever the armed project changes.
+	let loadedProjectId: number | null = null;
+	$effect(() => {
+		const pid = project.id;
+		if (loadedProjectId === pid) return;
+		loadedProjectId = pid;
+		untrack(resetForProject);
+	});
 
 	$effect(() => {
 		void lines.length;
@@ -423,10 +515,7 @@
 		logEl?.scrollTo({ top: logEl.scrollHeight, behavior: 'instant' as never });
 	});
 
-	onMount(() => {
-		void loadSessions();
-		return () => source?.close();
-	});
+	onMount(() => () => source?.close());
 </script>
 
 {#if !active}
@@ -449,65 +538,6 @@
 		</div>
 	</div>
 {:else}
-	<div class="bench-head">
-		{#if renaming}
-			<input
-				class="bench-rename mono"
-				bind:value={renameText}
-				onkeydown={(e) => {
-					if (e.key === 'Enter') void rename();
-					if (e.key === 'Escape') renaming = false;
-				}}
-				aria-label="Session title"
-			/>
-			<Button size="sm" type="button" onclick={rename}>Save</Button>
-		{:else}
-			<select
-				class="bench-sessions mono"
-				value={activeKey}
-				onchange={(e) => void switchSession((e.target as HTMLSelectElement).value)}
-				aria-label="Direct sessions"
-			>
-				{#each sessions as s (s.key)}
-					<option value={s.key}>{s.title}</option>
-				{/each}
-			</select>
-			<button
-				class="ui-tool-btn"
-				type="button"
-				onclick={startRename}
-				title="Rename this session"
-				aria-label="Rename this session"
-			>
-				<span class="ui-tool-label">rename</span>
-			</button>
-			<button
-				class="ui-tool-btn"
-				type="button"
-				onclick={newSession}
-				title="Start a new session for a different scope"
-				aria-label="Start a new session"
-			>
-				<span class="ui-tool-label">+ new session</span>
-			</button>
-			<button
-				class="ui-tool-btn"
-				type="button"
-				onclick={removeSession}
-				title="Delete this session and its transcript"
-				aria-label="Delete this session"
-			>
-				<span class="ui-tool-label">delete</span>
-			</button>
-		{/if}
-		<span class="spacer"></span>
-		{#if connected}
-			<Badge variant="tag">live</Badge>
-		{:else}
-			<Spinner variant="dots" label="connecting" />
-		{/if}
-	</div>
-
 	<div class="bench-log" bind:this={logEl} aria-live="polite">
 		{#if lines.length === 0 && !busy}
 			<div class="home-greeting bench-greeting">
@@ -614,6 +644,8 @@
 	<PreviewStrip {project} {openedFiles} />
 
 	<form class="composer" onsubmit={send}>
+		<FilePalette bind:this={paletteEl} root={project.path} onpick={pickAttachment} onclose={() => taEl?.focus()} />
+		<AttachmentChips {attachments} onremove={() => taEl?.focus()} />
 		{#if paletteOpen}
 			<!-- pi's commands surface as the slash is typed; Enter completes, a second Enter sends -->
 			<div class="cmd-palette" role="listbox" aria-label="pi commands">
@@ -642,9 +674,10 @@
 			rows={1}
 			autoGrow
 			maxRows={10}
-			placeholder="Steer the session…"
+			placeholder="Steer the session… — paste screenshots or type @ to attach files"
 			aria-label="Message the direct session"
 			onkeydown={key}
+			onpaste={paste}
 		></Textarea>
 		<div class="composer-bar">
 			<button
@@ -792,35 +825,21 @@
 		margin-top: 16px;
 	}
 
-	.bench-head {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		padding-bottom: 10px;
-	}
-	.bench-head .spacer {
-		flex: 1;
-	}
-	.bench-sessions,
-	.bench-rename {
-		border: 1px solid hsl(var(--border));
-		border-radius: var(--radius-sm);
-		background: hsl(var(--muted) / 0.4);
-		padding: 4px 8px;
-		font-size: 12px;
-		color: hsl(var(--foreground));
-	}
+	/* EXACTLY the managed chat's transcript scroller: the same 24px turn rhythm, the same
+	   left/right gutter, and the shared message rules from app.css (no local overrides) so
+	   direct turns sit on the same column as the Chief's. */
 	.bench-log {
 		flex: 1;
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
-		/* the managed transcript's rhythm: 24px between turns, no box around it; the same right
-	   gutter as the other chat surfaces keeps the mono text off the scrollbar edge */
-		gap: 20px;
+		gap: 24px;
 		overflow-y: auto;
+		overflow-x: hidden;
+		/* the 14px left gutter is where .msg's turn bars hang; the right sp-5 clears the scrollbar */
 		padding: 0 var(--sp-5) var(--sp-4) 14px;
 		scrollbar-width: thin;
+		scroll-behavior: smooth;
 	}
 	.bench-greeting {
 		margin-bottom: 0;
@@ -828,29 +847,5 @@
 	.bench-ask-copy {
 		font-size: 13px;
 		color: hsl(var(--muted-foreground));
-	}
-	.msg {
-		margin: 0;
-	}
-	.msg-head {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-	.msg-role {
-		font-size: 11px;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		color: hsl(var(--muted-foreground));
-	}
-	.msg-body {
-		margin: 4px 0 0;
-		font-size: 13.5px;
-		white-space: pre-wrap;
-	}
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
 	}
 </style>
