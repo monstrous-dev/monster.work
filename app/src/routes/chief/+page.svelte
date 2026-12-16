@@ -5,7 +5,6 @@
 	import { normalizeBoard } from '$lib/client/board';
 	import { PI_NOT_AUTHENTICATED, type ChatEvent, type ChatMessage, type ChatRole } from '$lib/types';
 	import { renderLite } from '$lib/client/markdown';
-	import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -22,6 +21,7 @@
 	import DirectSessionsPanel from '$lib/components/DirectSessionsPanel.svelte';
 	import { DirectSessionControl } from '$lib/client/direct-sessions.svelte';
 	import PreviewStrip from '$lib/components/PreviewStrip.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 	import RunOutcomeCard from '$lib/components/RunOutcomeCard.svelte';
 	import type { RegisteredProject, RunSummary } from '$lib/types';
 
@@ -473,350 +473,291 @@
 	<title>Chief · monster.work</title>
 </svelte:head>
 
-<div class="home" class:is-railcol-closed={!railCol.open}>
-	<section class="home-main" aria-label="Chief">
-		<div class="home-top">
-			<!-- the date's one home is the greeting card: the top slot carries only mode context, and
+<section class="home-main" aria-label="Chief">
+	<div class="home-top">
+		<!-- the date's one home is the greeting card: the top slot carries only mode context, and
 			     yields the slot entirely when the greeting (which owns the date) is on screen -->
-			{#if mode === 'direct' || lines.length > 0 || busy}
-				<span class="kicker">
-					{mode === 'direct' && previewProject ? `direct · ${previewProject.name}` : greetingKicker}
-				</span>
-			{:else}
-				<span></span>
-			{/if}
-			<div class="switch-anchor">
-				<ModeSwitch {mode} {unreadDirect} {unreadManaged} onswitch={switchMode} />
-				{#if mode === 'direct' && !previewProject}
-					<ProjectPicker open={pickerOpen} onpick={pickProject} onclose={() => (pickerOpen = false)} />
-				{/if}
-			</div>
-		</div>
-
-		{#if mode === 'direct' && previewProject}
-			<DirectWorkbench project={previewProject} ctl={directCtl} onbusychange={(b) => (directBusy = b)} />
-		{:else if mode === 'direct'}
-			<div class="arm-hint muted">
-				Direct mode works inside one project. Pick it above — or browse for a new folder — and the session starts.
-			</div>
+		{#if mode === 'direct' || lines.length > 0 || busy}
+			<span class="kicker">
+				{mode === 'direct' && previewProject ? `direct · ${previewProject.name}` : greetingKicker}
+			</span>
 		{:else}
-			<!-- svelte-ignore a11y_no_static_element_interactions (delegated: the targets are the notes, each its own focusable control) -->
-			<div class="home-log" bind:this={logEl} aria-live="polite" onclick={logClick} onkeydown={logKeys}>
-				{#if lines.length === 0 && !busy}
-					<div class="home-greeting">
-						<div class="kicker">{greetingKicker}</div>
-						<h1>{greeting}<em>{greetingName}</em></h1>
-						{#if board}
-							<p class="muted">
-								{board.total === 0
-									? 'A clean ledger. Nothing filed yet.'
-									: `${board.total} item${board.total === 1 ? '' : 's'} in the ledger · ${board.running + board.review} active · ${board.done} done`}
-							</p>
-						{/if}
-					</div>
-					<div class="home-empty">
-						<h2 class="home-ask">What is on your mind?</h2>
-						<p>
-							Describe the work once. The Chief reads your ledger, files work with you, chooses how it is delivered and
-							starts zeroshot runs — pi running inside this server, with tools for exactly that and nothing else.
+			<span></span>
+		{/if}
+		<div class="switch-anchor">
+			<ModeSwitch {mode} {unreadDirect} {unreadManaged} onswitch={switchMode} />
+			{#if mode === 'direct' && !previewProject}
+				<ProjectPicker open={pickerOpen} onpick={pickProject} onclose={() => (pickerOpen = false)} />
+			{/if}
+		</div>
+	</div>
+
+	{#if mode === 'direct' && previewProject}
+		<DirectWorkbench project={previewProject} ctl={directCtl} onbusychange={(b) => (directBusy = b)} />
+	{:else if mode === 'direct'}
+		<div class="arm-hint muted">
+			Direct mode works inside one project. Pick it above — or browse for a new folder — and the session starts.
+		</div>
+	{:else}
+		<!-- svelte-ignore a11y_no_static_element_interactions (delegated: the targets are the notes, each its own focusable control) -->
+		<div class="home-log" bind:this={logEl} aria-live="polite" onclick={logClick} onkeydown={logKeys}>
+			{#if lines.length === 0 && !busy}
+				<div class="home-greeting">
+					<div class="kicker">{greetingKicker}</div>
+					<h1>{greeting}<em>{greetingName}</em></h1>
+					{#if board}
+						<p class="muted">
+							{board.total === 0
+								? 'A clean ledger. Nothing filed yet.'
+								: `${board.total} item${board.total === 1 ? '' : 's'} in the ledger · ${board.running + board.review} active · ${board.done} done`}
 						</p>
-						<div class="starters">
-							{#each STARTERS as s (s.label)}
-								<button class="starter" type="button" onclick={() => prefill(s.prompt)}>
-									<svg
-										width="14"
-										height="14"
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-									>
-										<path d="m9 18 6-6-6-6" />
-									</svg>
-									<span class="starter-lead">I want to</span>
-									<span class="starter-text">{s.row}</span>
-								</button>
-							{/each}
-						</div>
-					</div>
-				{/if}
-
-				{#each lines as line (line.key)}
-					{#if line.role !== 'assistant' || line.content.trim().length > 0}
-						<div class="msg m-{line.role}">
-							{#if line.role === 'assistant'}
-								<!-- the turn's header row: the role label, then the copy affordance at the far end -->
-								<div class="msg-head">
-									<span class="msg-role">chief</span>
-									<button
-										class="copy"
-										type="button"
-										title="Copy"
-										aria-label="Copy this reply"
-										onclick={() => copy(line)}
-									>
-										{copiedKey === line.key ? 'copied' : 'copy'}
-									</button>
-								</div>
-								<div class="msg-body lite">
-									<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
-									{@html renderLite(line.content, base, titleOf)}
-								</div>
-							{:else}
-								<span class="msg-role">you</span>
-								<p class="msg-body">{line.content}</p>
-							{/if}
-						</div>
 					{/if}
-				{/each}
-
-				{#if chips.length > 0}
-					<div class="chips">
-						{#each chips as c (c.key)}
-							<Badge
-								variant="tag"
-								class={`tool-chip ${c.phase === 'start' ? 'is-live' : c.phase === 'end' && !c.ok ? 'is-failed' : ''}`}
-							>
-								<span class="chip-dot" aria-hidden="true"></span>
+				</div>
+				<div class="home-empty">
+					<h2 class="home-ask">What is on your mind?</h2>
+					<p>
+						Describe the work once. The Chief reads your ledger, files work with you, chooses how it is delivered and
+						starts zeroshot runs — pi running inside this server, with tools for exactly that and nothing else.
+					</p>
+					<div class="starters">
+						{#each STARTERS as s (s.label)}
+							<button class="starter" type="button" onclick={() => prefill(s.prompt)}>
 								<svg
+									width="14"
+									height="14"
 									viewBox="0 0 24 24"
 									fill="none"
 									stroke="currentColor"
-									stroke-width="1.75"
+									stroke-width="2"
 									stroke-linecap="round"
 									stroke-linejoin="round"
 									aria-hidden="true"
 								>
-									<path
-										d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
-									/>
+									<path d="m9 18 6-6-6-6" />
 								</svg>
-								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- hrefFrom() already returns a resolved path -->
-								{#if c.href}<a href={c.href}>{c.text}</a>{:else}{c.text}{/if}
-								{#if c.short}<span class="chip-short">{c.short}</span>{/if}
-							</Badge>
+								<span class="starter-lead">I want to</span>
+								<span class="starter-text">{s.row}</span>
+							</button>
 						{/each}
 					</div>
-				{/if}
+				</div>
+			{/if}
 
-				<!-- the outcome cards (spec §11.5): the settled runs land here, in the flow -->
-				{#each runCards as r (r.id)}
-					<RunOutcomeCard
-						run={r}
-						onadjust={prefill}
-						ongate={() => (runCards = runCards.filter((x) => x.id !== r.id))}
-					/>
-				{/each}
-
-				{#if busy}
-					<div class="msg m-assistant">
-						<div class="msg-head">
-							<span class="msg-role">
-								chief{#if status}<span class="muted"> · {status}</span>{/if}
-							</span>
-						</div>
-						{#if draft}
-							<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
-							<div class="msg-body lite">{@html renderLite(draft, base, titleOf)}</div>
+			{#each lines as line (line.key)}
+				{#if line.role !== 'assistant' || line.content.trim().length > 0}
+					<div class="msg m-{line.role}">
+						{#if line.role === 'assistant'}
+							<!-- the turn's header row: the role label, then the copy affordance at the far end -->
+							<div class="msg-head">
+								<span class="msg-role">chief</span>
+								<button class="copy" type="button" title="Copy" aria-label="Copy this reply" onclick={() => copy(line)}>
+									{copiedKey === line.key ? 'copied' : 'copy'}
+								</button>
+							</div>
+							<div class="msg-body lite">
+								<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
+								{@html renderLite(line.content, base, titleOf)}
+							</div>
 						{:else}
-							<Spinner label="thinking" />
+							<span class="msg-role">you</span>
+							<p class="msg-body">{line.content}</p>
 						{/if}
 					</div>
 				{/if}
-			</div>
+			{/each}
 
-			{#if blocked}
-				<div class="stack" style="margin-bottom:8px">
-					<Alert variant="destructive" role="alert">{blocked}</Alert>
-					<div class="inline">
-						<Button variant="outline" type="button" onclick={connect}>Reconnect</Button>
-					</div>
-				</div>
-			{:else if error}
-				<Alert variant="destructive" role="alert" style="margin-bottom:8px">{error}</Alert>
-			{/if}
-
-			<form class="composer" onsubmit={send}>
-				<FilePalette
-					bind:this={paletteEl}
-					root={previewProject?.path ?? null}
-					roots={projectRoots}
-					onpick={pickAttachment}
-					onclose={() => taEl?.focus()}
-				/>
-				<AttachmentChips {attachments} onremove={() => taEl?.focus()} />
-				<Textarea
-					variant="bare"
-					bind:ref={taEl}
-					bind:value={text}
-					rows={1}
-					autoGrow
-					maxRows={10}
-					placeholder="I want to… — paste screenshots or type @ to attach files"
-					aria-label="Message the Chief"
-					onkeydown={key}
-					onpaste={paste}
-				></Textarea>
-				<div class="composer-bar">
-					<!-- the tools carry their words on a desktop composer: an icon alone is not a label -->
-					<button
-						class="ui-tool-btn"
-						type="button"
-						onclick={() => (sessionsOpen = true)}
-						title="Sessions — resume a conversation or start a blank one"
-						aria-label="Sessions"
-					>
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.75"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
+			{#if chips.length > 0}
+				<div class="chips">
+					{#each chips as c (c.key)}
+						<Badge
+							variant="tag"
+							class={`tool-chip ${c.phase === 'start' ? 'is-live' : c.phase === 'end' && !c.ok ? 'is-failed' : ''}`}
 						>
-							<path
-								d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"
-							/>
-							<path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
-						</svg>
-						<span class="ui-tool-label">Sessions</span>
-					</button>
-					<button
-						class="ui-tool-btn"
-						type="button"
-						onclick={() => prefill('Help me sharpen: ')}
-						title="Rewrite this note with the conductor before filing"
-						aria-label="Rewrite this note with the conductor before filing"
-					>
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.75"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path
-								d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"
-							/>
-						</svg>
-						<span class="ui-tool-label">Sharpen</span>
-					</button>
-					<button
-						class="ui-tool-btn"
-						type="button"
-						onclick={() => prefill('Run ')}
-						title="File it and start the run now"
-						aria-label="File it and start the run now"
-					>
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.75"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
-						</svg>
-						<span class="ui-tool-label">Run</span>
-					</button>
-					<span class="spacer"></span>
-					{#if busy}
-						<button class="ui-send ui-send-stop" type="button" onclick={stop} title="Stop" aria-label="Stop">
-							<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-								<rect width="18" height="18" x="3" y="3" rx="2" />
-							</svg>
-						</button>
-					{:else}
-						<button class="ui-send" type="submit" disabled={!text.trim() || !connected} title="Send" aria-label="Send">
+							<span class="chip-dot" aria-hidden="true"></span>
 							<svg
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
-								stroke-width="2.25"
+								stroke-width="1.75"
 								stroke-linecap="round"
 								stroke-linejoin="round"
 								aria-hidden="true"
 							>
-								<path d="m5 12 7-7 7 7" /><path d="M12 19V5" />
+								<path
+									d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
+								/>
 							</svg>
-						</button>
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- hrefFrom() already returns a resolved path -->
+							{#if c.href}<a href={c.href}>{c.text}</a>{:else}{c.text}{/if}
+							{#if c.short}<span class="chip-short">{c.short}</span>{/if}
+						</Badge>
+					{/each}
+				</div>
+			{/if}
+
+			<!-- the outcome cards (spec §11.5): the settled runs land here, in the flow -->
+			{#each runCards as r (r.id)}
+				<RunOutcomeCard run={r} onadjust={prefill} ongate={() => (runCards = runCards.filter((x) => x.id !== r.id))} />
+			{/each}
+
+			{#if busy}
+				<div class="msg m-assistant">
+					<div class="msg-head">
+						<span class="msg-role">
+							chief{#if status}<span class="muted"> · {status}</span>{/if}
+						</span>
+					</div>
+					{#if draft}
+						<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
+						<div class="msg-body lite">{@html renderLite(draft, base, titleOf)}</div>
+					{:else}
+						<Spinner label="thinking" />
 					{/if}
 				</div>
-			</form>
-			<PreviewStrip project={previewProject} />
-			<SessionDrawer open={sessionsOpen} onclose={() => (sessionsOpen = false)} onactivate={resumeSession} />
-			<p class="home-foot">
-				<span>{connected ? 'Connected' : 'Reconnecting…'}</span>
-				<span aria-hidden="true">·</span>
-				<span>Enter to send, Shift+Enter for a line</span>
-				<span aria-hidden="true">·</span>
-				<span>the Chief never edits files — work runs in zeroshot clusters</span>
-			</p>
-		{/if}
-	</section>
-
-	<aside class="rail-col" aria-label="Board, runs and shortcuts">
-		<div class="rail-col-bar">
-			<button
-				class="rail-col-toggle"
-				type="button"
-				onclick={toggleRailCol}
-				aria-expanded={railCol.open}
-				aria-label={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
-				data-tip={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
-			>
-				<svg
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.75"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					{#if railCol.open}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
-							d="m8 9 3 3-3 3"
-						/>{:else}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
-							d="m10 15-3-3 3-3"
-						/>{/if}
-				</svg>
-			</button>
+			{/if}
 		</div>
-		{#if !railCol.open}
-			<button
-				class="rail-col-handle"
-				type="button"
-				onclick={toggleRailCol}
-				aria-label="Show the sidebar"
-				data-tip="Show the sidebar"
-			>
-				<svg
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.75"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />
-				</svg>
-			</button>
+
+		{#if blocked}
+			<div class="stack" style="margin-bottom:8px">
+				<Alert variant="destructive" role="alert">{blocked}</Alert>
+				<div class="inline">
+					<Button variant="outline" type="button" onclick={connect}>Reconnect</Button>
+				</div>
+			</div>
+		{:else if error}
+			<Alert variant="destructive" role="alert" style="margin-bottom:8px">{error}</Alert>
 		{/if}
-		<Rail {board}>
-			{#snippet before()}
-				{#if mode === 'direct' && previewProject}
-					<DirectSessionsPanel ctl={directCtl} project={previewProject} />
+
+		<form class="composer" onsubmit={send}>
+			<FilePalette
+				bind:this={paletteEl}
+				root={previewProject?.path ?? null}
+				roots={projectRoots}
+				onpick={pickAttachment}
+				onclose={() => taEl?.focus()}
+			/>
+			<AttachmentChips {attachments} onremove={() => taEl?.focus()} />
+			<Textarea
+				variant="bare"
+				bind:ref={taEl}
+				bind:value={text}
+				rows={1}
+				autoGrow
+				maxRows={10}
+				placeholder="I want to… — paste screenshots or type @ to attach files"
+				aria-label="Message the Chief"
+				onkeydown={key}
+				onpaste={paste}
+			></Textarea>
+			<div class="composer-bar">
+				<!-- the tools carry their words on a desktop composer: an icon alone is not a label -->
+				<button
+					class="ui-tool-btn"
+					type="button"
+					onclick={() => (sessionsOpen = true)}
+					title="Sessions — resume a conversation or start a blank one"
+					aria-label="Sessions"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path
+							d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"
+						/>
+						<path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+					</svg>
+					<span class="ui-tool-label">Sessions</span>
+				</button>
+				<button
+					class="ui-tool-btn"
+					type="button"
+					onclick={() => prefill('Help me sharpen: ')}
+					title="Rewrite this note with the conductor before filing"
+					aria-label="Rewrite this note with the conductor before filing"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path
+							d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"
+						/>
+					</svg>
+					<span class="ui-tool-label">Sharpen</span>
+				</button>
+				<button
+					class="ui-tool-btn"
+					type="button"
+					onclick={() => prefill('Run ')}
+					title="File it and start the run now"
+					aria-label="File it and start the run now"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+					</svg>
+					<span class="ui-tool-label">Run</span>
+				</button>
+				<span class="spacer"></span>
+				{#if busy}
+					<button class="ui-send ui-send-stop" type="button" onclick={stop} title="Stop" aria-label="Stop">
+						<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<rect width="18" height="18" x="3" y="3" rx="2" />
+						</svg>
+					</button>
+				{:else}
+					<button class="ui-send" type="submit" disabled={!text.trim() || !connected} title="Send" aria-label="Send">
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2.25"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="m5 12 7-7 7 7" /><path d="M12 19V5" />
+						</svg>
+					</button>
 				{/if}
-			{/snippet}
-		</Rail>
-	</aside>
-</div>
+			</div>
+		</form>
+		<PreviewStrip project={previewProject} />
+		<SessionDrawer open={sessionsOpen} onclose={() => (sessionsOpen = false)} onactivate={resumeSession} />
+		<p class="home-foot">
+			<span>{connected ? 'Connected' : 'Reconnecting…'}</span>
+			<span aria-hidden="true">·</span>
+			<span>Enter to send, Shift+Enter for a line</span>
+			<span aria-hidden="true">·</span>
+			<span>the Chief never edits files — work runs in zeroshot clusters</span>
+		</p>
+	{/if}
+</section>
+
+<PageRail label="Board, runs and shortcuts">
+	<Rail {board}>
+		{#snippet before()}
+			{#if mode === 'direct' && previewProject}
+				<DirectSessionsPanel ctl={directCtl} project={previewProject} />
+			{/if}
+		{/snippet}
+	</Rail>
+</PageRail>

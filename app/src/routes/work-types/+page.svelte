@@ -15,68 +15,66 @@
 	<title>Work types · monster.work</title>
 </svelte:head>
 
-<div class="page">
-	<header class="page-head">
-		<span class="kicker">Seed set</span>
-		<h1 class="page-title">Work types</h1>
-		<div class="page-sub">
-			<span>
-				Each work type carries exactly one versioned process graph — edits go through the chat and land as a draft you
-				approve; running work keeps the version it was queued with.
-			</span>
-		</div>
-	</header>
+<header class="page-head">
+	<span class="kicker">Seed set</span>
+	<h1 class="page-title">Work types</h1>
+	<div class="page-sub">
+		<span>
+			Each work type carries exactly one versioned process graph — edits go through the chat and land as a draft you
+			approve; running work keeps the version it was queued with.
+		</span>
+	</div>
+</header>
 
-	{#if data.error}
-		<Alert variant="destructive" role="alert">{data.error}</Alert>
-	{/if}
+{#if data.error}
+	<Alert variant="destructive" role="alert">{data.error}</Alert>
+{/if}
 
-	{#if data.types.length === 0}
-		<div class="page-sub"><span>No work types — the zeroshot profiles are missing from the install.</span></div>
-	{:else}
-		<ul class="cards">
-			{#each data.types as t (t.key)}
-				<li>
-					<a class="card card-pad archetype" href={resolve(`/work-types/${t.slug}`)} title="Open {t.label}">
-						<div class="head">
-							<span class="rail-icon"><Icon name="workflow" size={16} /></span>
-							<div class="titles">
-								<span class="name">{t.label}</span>
-								<span class="mono muted key">{t.slug}</span>
-							</div>
-							{#if t.pendingDraftId !== null}
-								<span class="chip st-warn" title="A chat draft is waiting for a decision">draft pending</span>
-							{:else if t.currentVersion !== null}
-								<span class="chip st-active" title="The active graph version">
-									<Icon name="git-branch" size={11} /> v{t.currentVersion}
-								</span>
-							{/if}
+{#if data.types.length === 0}
+	<div class="page-sub"><span>No work types — the zeroshot profiles are missing from the install.</span></div>
+{:else}
+	<ul class="cards">
+		{#each data.types as t (t.key)}
+			<li>
+				<a class="card card-pad archetype" href={resolve(`/work-types/${t.slug}`)} title="Open {t.label}">
+					<div class="head">
+						<span class="rail-icon"><Icon name="workflow" size={16} /></span>
+						<div class="titles">
+							<span class="name">{t.label}</span>
+							<span class="mono muted key">{t.slug}</span>
 						</div>
-						<p class="desc">{t.description}</p>
-						<div class="facts">
-							<span class="fact" title="Delivery default — applied when the person never chose a level">
-								<Icon name="package" size={12} />
-								{t.settings.deliveryLevel === 'leave-local' ? 'leave local' : t.settings.deliveryLevel}
+						{#if t.pendingDraftId !== null}
+							<span class="chip st-warn" title="A chat draft is waiting for a decision">draft pending</span>
+						{:else if t.currentVersion !== null}
+							<span class="chip st-active" title="The active graph version">
+								<Icon name="git-branch" size={11} /> v{t.currentVersion}
 							</span>
-							<span class="fact" title="Items ever queued as this type, any graph version">
-								<Icon name="layers" size={12} />
-								{t.items}
-								{t.items === 1 ? 'item' : 'items'}
-							</span>
-							<span class="fact muted">{t.versionCount} {t.versionCount === 1 ? 'version' : 'versions'}</span>
-							<span class="fact muted" title="The cluster config this type runs with">
-								config · {t.configSource === 'override' ? 'edited' : 'bundled'}
-							</span>
-							{#if t.settings.updatedAt}
-								<span class="fact muted">updated {timeAgo(t.settings.updatedAt)}</span>
-							{/if}
-						</div>
-					</a>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-</div>
+						{/if}
+					</div>
+					<p class="desc">{t.description}</p>
+					<div class="facts">
+						<span class="fact" title="Delivery default — applied when the person never chose a level">
+							<Icon name="package" size={12} />
+							{t.settings.deliveryLevel === 'leave-local' ? 'leave local' : t.settings.deliveryLevel}
+						</span>
+						<span class="fact" title="Items ever queued as this type, any graph version">
+							<Icon name="layers" size={12} />
+							{t.items}
+							{t.items === 1 ? 'item' : 'items'}
+						</span>
+						<span class="fact muted">{t.versionCount} {t.versionCount === 1 ? 'version' : 'versions'}</span>
+						<span class="fact muted" title="The cluster config this type runs with">
+							config · {t.configSource === 'override' ? 'edited' : 'bundled'}
+						</span>
+						{#if t.settings.updatedAt}
+							<span class="fact muted">updated {timeAgo(t.settings.updatedAt)}</span>
+						{/if}
+					</div>
+				</a>
+			</li>
+		{/each}
+	</ul>
+{/if}
 
 <style>
 	.cards {

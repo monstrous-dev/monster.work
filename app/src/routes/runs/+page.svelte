@@ -88,130 +88,128 @@
 	<title>Runs · monster.work</title>
 </svelte:head>
 
-<div class="page">
-	<header class="page-head">
-		<span class="kicker">Ledger</span>
-		<h1 class="page-title">Runs</h1>
-		<div class="page-sub">
-			<span> Every run of every work item — verdicts, durations and why a run stopped — recorded append-only. </span>
-		</div>
-	</header>
-
-	{#if data.error}
-		<Alert variant="destructive" role="alert">{data.error}</Alert>
-	{/if}
-
-	<div class="chip-row" role="group" aria-label="Filter runs by status">
-		{#each CHIPS as chip (chip.key)}
-			<button
-				class="run-chip"
-				class:is-active={filter === chip.key}
-				type="button"
-				aria-pressed={filter === chip.key}
-				onclick={() => (filter = chip.key)}
-			>
-				{chip.label} <span class="ui-num">{counts[chip.key] ?? 0}</span>
-			</button>
-		{/each}
+<header class="page-head">
+	<span class="kicker">Ledger</span>
+	<h1 class="page-title">Runs</h1>
+	<div class="page-sub">
+		<span> Every run of every work item — verdicts, durations and why a run stopped — recorded append-only. </span>
 	</div>
+</header>
 
-	{#if rows.length === 0}
-		<div class="page-sub">
-			<span>
-				{data.runs.length === 0
-					? 'No runs yet — queue a work item and the processor (or you) starts one.'
-					: 'No runs match this filter.'}
-			</span>
-		</div>
-	{:else}
-		<Table
-			columns={['Run', 'Work item', 'Type', 'Status', 'Started', 'Finished', 'Duration', 'Tokens', 'Reason']}
-			caption="Every run across every work item"
+{#if data.error}
+	<Alert variant="destructive" role="alert">{data.error}</Alert>
+{/if}
+
+<div class="chip-row" role="group" aria-label="Filter runs by status">
+	{#each CHIPS as chip (chip.key)}
+		<button
+			class="run-chip"
+			class:is-active={filter === chip.key}
+			type="button"
+			aria-pressed={filter === chip.key}
+			onclick={() => (filter = chip.key)}
 		>
-			{#each rows as r (r.id)}
-				<tr class:is-open={open[r.id]}>
-					<td class="run-cell">
-						<button
-							type="button"
-							class="run-toggle"
-							aria-expanded={open[r.id] ?? false}
-							aria-label="Details of run #{r.id}"
-							onclick={() => toggle(r.id)}
-						>
-							<svg
-								viewBox="0 0 24 24"
-								width="12"
-								height="12"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<path d="m9 18 6-6-6-6" />
-							</svg>
-							<span class="ui-num">#{r.id}</span>
-						</button>
-					</td>
-					<td>
-						<a href={resolve(`/work/${r.itemPublicId}`)}>{r.itemTitle}</a>
-					</td>
-					<td>{profileLabel(r.profile)}</td>
-					<td>
-						<!-- the ledger's word for a finished run is PASSED — the same word the filter above uses;
-     never "done" in a row and "passed" on the chips (verdict vocabulary, grouping audit) -->
-						<Badge variant="tag" tone={statusTone(r.status)}>
-							{r.status === 'done' ? 'passed' : statusLabel(r.status)}
-						</Badge>
-					</td>
-					<td>{timeAgo(r.startedAt)}</td>
-					<td>{r.finishedAt ? timeAgo(r.finishedAt) : '—'}</td>
-					<td>{r.durationMs !== null ? fmtDuration(r.startedAt, r.finishedAt) : '…'}</td>
-					<td
-						class="ui-num"
-						title={r.usage
-							? `input ${r.usage.inputTokens} · output ${r.usage.outputTokens} · cost $${r.usage.totalCostUsd} (${r.usage.source})`
-							: undefined}
+			{chip.label} <span class="ui-num">{counts[chip.key] ?? 0}</span>
+		</button>
+	{/each}
+</div>
+
+{#if rows.length === 0}
+	<div class="page-sub">
+		<span>
+			{data.runs.length === 0
+				? 'No runs yet — queue a work item and the processor (or you) starts one.'
+				: 'No runs match this filter.'}
+		</span>
+	</div>
+{:else}
+	<Table
+		columns={['Run', 'Work item', 'Type', 'Status', 'Started', 'Finished', 'Duration', 'Tokens', 'Reason']}
+		caption="Every run across every work item"
+	>
+		{#each rows as r (r.id)}
+			<tr class:is-open={open[r.id]}>
+				<td class="run-cell">
+					<button
+						type="button"
+						class="run-toggle"
+						aria-expanded={open[r.id] ?? false}
+						aria-label="Details of run #{r.id}"
+						onclick={() => toggle(r.id)}
 					>
-						{usageCell(r.usage) ?? '—'}
-					</td>
-					<td class="run-reason" title={r.reason ?? ''}>{reasonLine(r.reason)}</td>
-				</tr>
-				{#if open[r.id]}
-					<!-- The accordion's drawer: the failure evidence in full (the /runs AC), the plain
+						<svg
+							viewBox="0 0 24 24"
+							width="12"
+							height="12"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="m9 18 6-6-6-6" />
+						</svg>
+						<span class="ui-num">#{r.id}</span>
+					</button>
+				</td>
+				<td>
+					<a href={resolve(`/work/${r.itemPublicId}`)}>{r.itemTitle}</a>
+				</td>
+				<td>{profileLabel(r.profile)}</td>
+				<td>
+					<!-- the ledger's word for a finished run is PASSED — the same word the filter above uses;
+     never "done" in a row and "passed" on the chips (verdict vocabulary, grouping audit) -->
+					<Badge variant="tag" tone={statusTone(r.status)}>
+						{r.status === 'done' ? 'passed' : statusLabel(r.status)}
+					</Badge>
+				</td>
+				<td>{timeAgo(r.startedAt)}</td>
+				<td>{r.finishedAt ? timeAgo(r.finishedAt) : '—'}</td>
+				<td>{r.durationMs !== null ? fmtDuration(r.startedAt, r.finishedAt) : '…'}</td>
+				<td
+					class="ui-num"
+					title={r.usage
+						? `input ${r.usage.inputTokens} · output ${r.usage.outputTokens} · cost $${r.usage.totalCostUsd} (${r.usage.source})`
+						: undefined}
+				>
+					{usageCell(r.usage) ?? '—'}
+				</td>
+				<td class="run-reason" title={r.reason ?? ''}>{reasonLine(r.reason)}</td>
+			</tr>
+			{#if open[r.id]}
+				<!-- The accordion's drawer: the failure evidence in full (the /runs AC), the plain
 						reason when there is no receipt, the worker log tail, the receipt artifact and
 						the raw session — the truth the one-line row above only points at. -->
-					<tr class="run-detail">
-						<td colspan="9">
-							<div class="run-detail-inner">
-								{#if r.status === 'failed' && r.receipt}
-									<FailureEvidence run={r} />
-								{:else if r.reason}
-									<pre class="run-detail-reason">{r.reason}</pre>
+				<tr class="run-detail">
+					<td colspan="9">
+						<div class="run-detail-inner">
+							{#if r.status === 'failed' && r.receipt}
+								<FailureEvidence run={r} />
+							{:else if r.reason}
+								<pre class="run-detail-reason">{r.reason}</pre>
+							{/if}
+							{@render workerLog(logs[r.id])}
+							<div class="run-detail-links">
+								<a class="run-detail-link" href="{resolve(`/session/${r.itemPublicId}`)}?run={r.id}"> Raw session </a>
+								{#if r.artifactPath && !(r.status === 'failed' && r.receipt)}
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an api route -->
+									<a
+										class="run-detail-link mono"
+										href={apiUrl(`/api/runs/${r.id}/receipt`)}
+										title="Open the receipt artifact zeroshot wrote"
+									>
+										{r.artifactPath}
+									</a>
 								{/if}
-								{@render workerLog(logs[r.id])}
-								<div class="run-detail-links">
-									<a class="run-detail-link" href="{resolve(`/session/${r.itemPublicId}`)}?run={r.id}"> Raw session </a>
-									{#if r.artifactPath && !(r.status === 'failed' && r.receipt)}
-										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an api route -->
-										<a
-											class="run-detail-link mono"
-											href={apiUrl(`/api/runs/${r.id}/receipt`)}
-											title="Open the receipt artifact zeroshot wrote"
-										>
-											{r.artifactPath}
-										</a>
-									{/if}
-								</div>
 							</div>
-						</td>
-					</tr>
-				{/if}
-			{/each}
-		</Table>
-	{/if}
-</div>
+						</div>
+					</td>
+				</tr>
+			{/if}
+		{/each}
+	</Table>
+{/if}
 
 <style>
 	.run-cell {

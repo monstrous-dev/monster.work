@@ -5,7 +5,7 @@ description: Complete project file listing with per-file descriptions.
 timestamp: "2026-12-15T15:46:42.463Z"
 ---
 
-# File tree — generated 2026-12-04 (Midday pass), refreshed 2026-12-08 (hosted-only UI + port 47190), 2026-12-15 (session-terminal + SFE jobs/notifications)
+# File tree — generated 2026-12-04 (Midday pass), refreshed 2026-12-08 (hosted-only UI + port 47190), 2026-12-15 (session-terminal + SFE jobs/notifications), 2026-12-16 (chat attachments + layout shell)
 # Respects .wiki_ignore exclusions (docs/wiki/, node_modules/, build/, dist/, caches).
 # [description] — shorthand summary of each file's function
 
@@ -38,8 +38,8 @@ timestamp: "2026-12-15T15:46:42.463Z"
 │   │   │   ├── adapter.ts [local vs hosted build detection (dual-adapter)]
 │   │   │   ├── tabs.ts [isomorphic Inbox tab membership — server counts and client tabs share this truth (ADR-0010)]
 │   │   │   ├── types.ts [shared types: WorkItem, ChatMessage, PiStatus, CapabilityReport…]
-│   │   │   ├── client/ [api.ts typed fetch wrapper (pairing token, probeConnection); format.ts; inbox-url.ts (?tab=/?project= URL state); markdown.ts safe markdown-lite renderer]
-│   │   │   ├── components/ [SystemCheck (card + strip), ClassificationPanel, ApprovalGate, Dependencies, RunLedger, RecapCard, PairingGate + InstallWizard (hosted start/pair), ModeSwitch (direct|managed), RunOutcomeCard, work-type-chat-dock, ui/ (Button, Icon, Mark, Tabs, Spinner, tones)]
+│   │   │   ├── client/ [api.ts typed fetch wrapper (pairing token, probeConnection); format.ts; board.ts; markdown.ts safe markdown-lite renderer; URL state (inbox-url.ts, settings-url.ts); breadcrumbs.ts + .test.ts — the crumb trail, one pure function over route + load data; railcol.svelte.ts (sidebar collapse flag) + rail-slot.svelte.ts (the sidebar's content slot); composer-attachments.svelte.ts + direct-sessions.svelte.ts (reactive module state for the composer attachments + direct-session control); changelog.ts; next-action.ts; pair.ts; picker.ts; processor-line.ts]
+│   │   │   ├── components/ [SystemCheck (card + strip), ClassificationPanel, ApprovalGate, Dependencies, RunLedger, RecapCard, PairingGate + InstallWizard (hosted start/pair), ModeSwitch (direct|managed), RunOutcomeCard, work-type-chat-dock, Rail (sidebar modules) + PageRail (registers a page's sidebar snippet into the layout-owned rail column), DirectWorkbench + DirectSessionsPanel (direct mode), AttachmentChips + FilePalette (composer attachments), SessionDrawer, SidebarNotifications, SfeMapDialog, ThemeToggle, ui/ (Button, Icon, Mark, Tabs, Spinner, tones)]
 │   │   │   └── server/ [API implementation, unit-tested alongside each module]
 │   │   │       ├── db.ts [SQLite ledger (node:sqlite)]
 │   │   │       ├── env.ts [env config: host/port/APP_ORIGIN/home/dbPath]

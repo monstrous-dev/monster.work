@@ -5,7 +5,7 @@ description: **Decision (accepted, 2026-12-15).** The homepage `/` is now the **
 tags: [homepage, work-board, frontend, design, chief]
 status: accepted
 resource: app/src/routes/+page.svelte
-timestamp: "2026-12-15T15:46:42.463Z"
+timestamp: "2026-12-16T10:27:29.233Z"
 ---
 
 # Homepage becomes the work board; the Chief moves to /chief
@@ -33,4 +33,5 @@ The user asked for a homepage "super focused on work": what to pick up, do next,
 ## Consequences
 - `/sessions` resume/new now lands on `/chief`; e2e home.spec covers the board (`/`) + chief (`/chief`); visual/gauntlet shots updated.
 - Pre-existing e2e failures unrelated to this change remain red (projects Browse button, runs chip filter, work-types save toast — MonsterApp.fileItem's `/inbox/new` → `?tab=new` and role-name fixes landed here; those three specs still need their own pass).
-- CSS gotcha: `.page a` out-specifies a bare class — card underline kill needed `a.work-card`.
+- 2026-12-16 shell round: the board's `<Rail>` now mounts inside the layout-owned sidebar column through `<PageRail>`, and the page lost its `.page` wrapper to the shared `main` ([[global-shell-lives-in-layout-svelte-crumb-bar]]).
+- CSS gotcha (historical): `.page a` out-specifies a bare class — card underline kill needed `a.work-card`. The `.page` wrapper is gone since the shell round; the `a.work-card` kill remains.

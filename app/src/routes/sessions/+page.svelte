@@ -49,49 +49,47 @@
 	<title>Sessions · monster.work</title>
 </svelte:head>
 
-<div class="page">
-	<header class="page-head">
-		<span class="kicker">Chief</span>
-		<h1 class="page-title">Sessions</h1>
-		<div class="page-sub">
-			<span>Every conversation with the Chief. Resume one, or start fresh.</span>
-			<span aria-hidden="true">·</span>
-			<Button variant="outline" size="sm" type="button" disabled={busyPath !== null} onclick={startNew}>
-				{busyPath === 'new' ? 'Starting…' : 'New chat'}
-			</Button>
-		</div>
-	</header>
+<header class="page-head">
+	<span class="kicker">Chief</span>
+	<h1 class="page-title">Sessions</h1>
+	<div class="page-sub">
+		<span>Every conversation with the Chief. Resume one, or start fresh.</span>
+		<span aria-hidden="true">·</span>
+		<Button variant="outline" size="sm" type="button" disabled={busyPath !== null} onclick={startNew}>
+			{busyPath === 'new' ? 'Starting…' : 'New chat'}
+		</Button>
+	</div>
+</header>
 
-	{#if error}
-		<Alert variant="destructive" role="alert">{error}</Alert>
-	{/if}
+{#if error}
+	<Alert variant="destructive" role="alert">{error}</Alert>
+{/if}
 
-	{#if data.sessions.length === 0}
-		<div class="page-sub">
-			<span>No sessions yet — say something to the Chief first, and it lands here.</span>
-		</div>
-	{:else}
-		<Table columns={['Conversation', 'Started', 'Last activity', 'Messages', '']} caption="All conductor sessions">
-			{#each data.sessions as s (s.path)}
-				<tr>
-					<td>
-						<!-- active is a mark on the row, not a column: a column that is empty for every
+{#if data.sessions.length === 0}
+	<div class="page-sub">
+		<span>No sessions yet — say something to the Chief first, and it lands here.</span>
+	</div>
+{:else}
+	<Table columns={['Conversation', 'Started', 'Last activity', 'Messages', '']} caption="All conductor sessions">
+		{#each data.sessions as s (s.path)}
+			<tr>
+				<td>
+					<!-- active is a mark on the row, not a column: a column that is empty for every
 						     inactive session is 150px of dashes (grouping audit 2026-12-06) -->
-						{s.firstMessage ?? '(empty conversation)'}
-						{#if s.active}<Badge variant="tag" tone="ok">active</Badge>{/if}
-					</td>
-					<td>{timeAgo(s.created)}</td>
-					<td>{timeAgo(s.modified)}</td>
-					<td>{s.messageCount}</td>
-					<td>
-						{#if !s.active}
-							<Button variant="outline" size="sm" type="button" disabled={busyPath !== null} onclick={() => resume(s)}>
-								{busyPath === s.path ? 'Resuming…' : 'Resume'}
-							</Button>
-						{/if}
-					</td>
-				</tr>
-			{/each}
-		</Table>
-	{/if}
-</div>
+					{s.firstMessage ?? '(empty conversation)'}
+					{#if s.active}<Badge variant="tag" tone="ok">active</Badge>{/if}
+				</td>
+				<td>{timeAgo(s.created)}</td>
+				<td>{timeAgo(s.modified)}</td>
+				<td>{s.messageCount}</td>
+				<td>
+					{#if !s.active}
+						<Button variant="outline" size="sm" type="button" disabled={busyPath !== null} onclick={() => resume(s)}>
+							{busyPath === s.path ? 'Resuming…' : 'Resume'}
+						</Button>
+					{/if}
+				</td>
+			</tr>
+		{/each}
+	</Table>
+{/if}

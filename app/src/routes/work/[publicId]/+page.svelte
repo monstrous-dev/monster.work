@@ -177,7 +177,6 @@
 	<title>{item.title} · monster.work</title>
 </svelte:head>
 
-<div class="page">
 <header class="page-head">
 	<a class="crumb" href={resolve('/inbox')}>
 		<svg
@@ -223,7 +222,9 @@
 					{chatBusy ? 'Forking…' : 'Chat'}
 				</Button>
 			</span>
-			<span class="muted session-panel-hint">the run's pi session — the terminal resumes it, the chat seeds a continuation with the full transcript</span>
+			<span class="muted session-panel-hint">
+				the run's pi session — the terminal resumes it, the chat seeds a continuation with the full transcript
+			</span>
 		</div>
 	{/if}
 	{#if item.sfe}
@@ -418,5 +419,4 @@
 			</Card>
 		{/if}
 	</aside>
-</div>
 </div>

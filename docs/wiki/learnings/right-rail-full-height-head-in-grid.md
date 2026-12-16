@@ -1,11 +1,13 @@
 ---
 type: Learning
-title: "Right-rail full height: head must live inside the workspace grid"
-description: "The "right sidebar not full height" bug had two stacked causes on `.page` routes (board, inbox): (1) the page head (and the Inbox tabs band) sat ABOVE the `.wor"
+title: "Right-rail full height: absorbed by the layout-owned shell"
+description: The "right sidebar not full height" bug class is structurally fixed since the 2026-12-16 shell round — the rail column is a direct grid column of the layout-owned .work-grid (top:0, height:100vh), so no page-level grid area can start below the head or overshoot the fold.
 tags: [frontend, css, rail, layout, grid]
-timestamp: "2026-12-15T11:14:29.328Z"
+timestamp: "2026-12-16T10:27:29.233Z"
 ---
 
-# Right-rail full height: head must live inside the workspace grid
+# Right-rail full height: absorbed by the layout-owned shell
 
-The "right sidebar not full height" bug had two stacked causes on `.page` routes (board, inbox): (1) the page head (and the Inbox tabs band) sat ABOVE the `.workspace` grid, so the rail column's hairline started below them — pixel-scan showed the divider starting at y=223 (board) / y=313 (inbox) vs y=109 in the chief reference; (2) `.rail-col` is `position: sticky; height: 100vh; margin-top: -20px`, so with its grid area starting mid-page its bottom overshot the fold by 91–163px, silently making the document scrollable (phantom page scroll). Fix: move the head (and tabs band) INSIDE `.workspace` as grid rows (`grid-template-rows: auto auto minmax(0,1fr)`, head r1, list-bar r2, list-col r3, rail-col `grid-row: 1/-1`) — the rail then spans the whole canvas exactly like chief's `.home`. Gotchas: the shared media rule `.home, .workspace { grid-template-rows: minmax(0,1fr) }` (min-width 861 ∧ min-height 620) silently clobbers multi-row templates — scope it to `.home` only; the ≤860px stack block must reset `grid-row: auto` for every placed child and `grid-template-rows: none`. Verification: probe `.rail-col` rect (top===0, bottom===vh) on /, /inbox, /chief at a tall viewport + the 120-check rail audit.
+The "right sidebar not full height" bug class is structurally fixed since the 2026-12-16 shell round ([[global-shell-lives-in-layout-svelte-crumb-bar]]): the rail column is now a direct grid column of the layout-owned `.work-grid` (`aside.rail-col`, `top: 0; height: 100vh`), so it always spans viewport top→bottom. The page head and tabs band sit inside the layout's `.content-pane` above `main` — no page-level grid area can start below them or overshoot the fold.
+
+Historical (pre-shell, for the record): the bug had two stacked causes on `.page` routes (board, inbox) — the head (and Inbox tabs band) sat ABOVE the per-page `.workspace` grid so the divider started mid-page (y=223/313 vs y=109), and `.rail-col`'s sticky 100vh with a mid-page grid start overshot the fold by 91–163px, silently making the document scrollable. The fix then was placing head/tabs as grid rows inside `.workspace`; the gotchas were the shared media rule (`grid-template-rows: minmax(0,1fr)`) clobbering multi-row templates and the ≤860px stack needing `grid-row: auto` resets. All of that CSS is gone with the shell.

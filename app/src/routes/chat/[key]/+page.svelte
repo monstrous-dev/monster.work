@@ -152,13 +152,15 @@
 	<title>{title} · monster.work</title>
 </svelte:head>
 
-<div class="page chat-page">
+<div class="chat-page">
 	<header class="page-head">
 		<span class="kicker">Session chat</span>
 		<h1 class="page-title">{title}</h1>
 		<div class="page-sub">
 			<Badge variant="outline" class="ui-mono">{connected ? 'connected' : blocked ? 'blocked' : 'connecting…'}</Badge>
-			<span class="muted">the run's worker session, seeded with its full transcript — sending continues it in the project folder</span>
+			<span class="muted">
+				the run's worker session, seeded with its full transcript — sending continues it in the project folder
+			</span>
 		</div>
 	</header>
 
@@ -214,7 +216,11 @@
 </div>
 
 <style>
+	/* the page's own column inside the layout's main (the shared 24px page rhythm kept) */
 	.chat-page {
+		display: flex;
+		flex-direction: column;
+		gap: var(--sp-6);
 		max-width: 900px;
 	}
 	.chat-log {

@@ -836,10 +836,16 @@
 		gap: 24px;
 		overflow-y: auto;
 		overflow-x: hidden;
-		/* the 14px left gutter is where .msg's turn bars hang; the right sp-5 clears the scrollbar */
+		/* the shared content line: the box bleeds 14px left of it so the 14px turn-bar gutter hangs
+		   inside the scroller and is never clipped (same geometry as .home-log); sp-5 clears the scrollbar */
+		margin-left: -14px;
 		padding: 0 var(--sp-5) var(--sp-4) 14px;
 		scrollbar-width: thin;
 		scroll-behavior: smooth;
+	}
+	/* the scroller already carries the 14px turn-bar gutter — the message text sits on the content line */
+	.bench-log :global(.msg) {
+		margin-left: 0;
 	}
 	.bench-greeting {
 		margin-bottom: 0;

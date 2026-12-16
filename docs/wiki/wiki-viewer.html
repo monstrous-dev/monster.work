@@ -212,7 +212,7 @@ description: Complete project file listing with per-file descriptions.
 timestamp: "2026-12-15T15:46:42.463Z"
 ---
 
-# File tree — generated 2026-12-04 (Midday pass), refreshed 2026-12-08 (hosted-only UI + port 47190), 2026-12-15 (session-terminal + SFE jobs/notifications)
+# File tree — generated 2026-12-04 (Midday pass), refreshed 2026-12-08 (hosted-only UI + port 47190), 2026-12-15 (session-terminal + SFE jobs/notifications), 2026-12-16 (chat attachments + layout shell)
 # Respects .wiki_ignore exclusions (docs/wiki/, node_modules/, build/, dist/, caches).
 # [description] — shorthand summary of each file's function
 
@@ -245,8 +245,8 @@ timestamp: "2026-12-15T15:46:42.463Z"
 │   │   │   ├── adapter.ts [local vs hosted build detection (dual-adapter)]
 │   │   │   ├── tabs.ts [isomorphic Inbox tab membership — server counts and client tabs share this truth (ADR-0010)]
 │   │   │   ├── types.ts [shared types: WorkItem, ChatMessage, PiStatus, CapabilityReport…]
-│   │   │   ├── client/ [api.ts typed fetch wrapper (pairing token, probeConnection); format.ts; inbox-url.ts (?tab=/?project= URL state); markdown.ts safe markdown-lite renderer]
-│   │   │   ├── components/ [SystemCheck (card + strip), ClassificationPanel, ApprovalGate, Dependencies, RunLedger, RecapCard, PairingGate + InstallWizard (hosted start/pair), ModeSwitch (direct|managed), RunOutcomeCard, work-type-chat-dock, ui/ (Button, Icon, Mark, Tabs, Spinner, tones)]
+│   │   │   ├── client/ [api.ts typed fetch wrapper (pairing token, probeConnection); format.ts; board.ts; markdown.ts safe markdown-lite renderer; URL state (inbox-url.ts, settings-url.ts); breadcrumbs.ts + .test.ts — the crumb trail, one pure function over route + load data; railcol.svelte.ts (sidebar collapse flag) + rail-slot.svelte.ts (the sidebar's content slot); composer-attachments.svelte.ts + direct-sessions.svelte.ts (reactive module state for the composer attachments + direct-session control); changelog.ts; next-action.ts; pair.ts; picker.ts; processor-line.ts]
+│   │   │   ├── components/ [SystemCheck (card + strip), ClassificationPanel, ApprovalGate, Dependencies, RunLedger, RecapCard, PairingGate + InstallWizard (hosted start/pair), ModeSwitch (direct|managed), RunOutcomeCard, work-type-chat-dock, Rail (sidebar modules) + PageRail (registers a page's sidebar snippet into the layout-owned rail column), DirectWorkbench + DirectSessionsPanel (direct mode), AttachmentChips + FilePalette (composer attachments), SessionDrawer, SidebarNotifications, SfeMapDialog, ThemeToggle, ui/ (Button, Icon, Mark, Tabs, Spinner, tones)]
 │   │   │   └── server/ [API implementation, unit-tested alongside each module]
 │   │   │       ├── db.ts [SQLite ledger (node:sqlite)]
 │   │   │       ├── env.ts [env config: host/port/APP_ORIGIN/home/dbPath]
@@ -417,7 +417,7 @@ reminder now bracket each agent's context.
 - \`app/src/lib/server/zeroshot.ts\` — precedence logic and materialization
 - \`app/src/lib/server/profiles/\` — the three configs + README
 `,
-  "decisions/chat-attachments-server-side-file-expansion-pi-images-not-pa.md": `---
+  "decisions/chat-attachments-server-expansion-pi-images.md": `---
 type: Decision
 title: "Chat attachments: server-side <file> expansion + pi images, not path references"
 description: **Decision (accepted, 2026-12-16).** Every chat composer (managed conductor, direct workbench, work-item chat, work-type dock) accepts pasted files/images and a
@@ -444,7 +444,7 @@ timestamp: "2026-12-16T08:48:36.301Z"
 
 ## The @ panel
 
-\`FilePalette.svelte\` — search mode (default, fuzzy over a cached capped walk of the workspace, skip-listed heavy dirs, \`server/filesearch.ts\` + \`GET /api/files/search\`) and explorer mode (\`GET /api/files/list\`, breadcrumbs, ↑, wanders outside the workspace with an "outside workspace" badge, typing filters the current folder). Surfaces without a single workspace (the managed conductor) open in rootless mode listing registered projects. State machine lesson: [[the-panel-state-machine-must-read-the-real-textarea-never-sv]].
+\`FilePalette.svelte\` — search mode (default, fuzzy over a cached capped walk of the workspace, skip-listed heavy dirs, \`server/filesearch.ts\` + \`GET /api/files/search\`) and explorer mode (\`GET /api/files/list\`, breadcrumbs, ↑, wanders outside the workspace with an "outside workspace" badge, typing filters the current folder). Surfaces without a single workspace (the managed conductor) open in rootless mode listing registered projects. State machine lesson: [[panel-state-machine-reads-the-real-textarea]].
 
 ## Alternatives considered
 
@@ -735,6 +735,52 @@ timestamp: "2026-12-09T23:32:29.697Z"
 
 The 9/10 DX gauntlet exit criterion is not round counts: an equivalent feature is driven through a top-tier harness (Claude Code / Codex CLI) and judged blind side-by-side against driving it through monster.work by a fresh-context harsh critic. Exit = critic picks monster.work's experience.
 `,
+  "decisions/global-shell-lives-in-layout-svelte-crumb-bar.md": `---
+type: Decision
+title: "Global shell lives in +layout.svelte: crumb bar + sidebar column slot (PageRail)"
+description: **Decision (accepted, 2026-12-16).** \`+layout.svelte\` owns the entire app frame; pages only draw their content blocks inside the layout's \`<main>\`.
+tags: [layout, shell, sidebar, breadcrumb, svelte, sveltekit, adr]
+status: accepted
+timestamp: "2026-12-16T10:27:16.288Z"
+---
+
+# Global shell lives in +layout.svelte: crumb bar + sidebar column slot (PageRail)
+
+**Decision (accepted, 2026-12-16).** \`+layout.svelte\` owns the entire app frame; pages only draw their content blocks inside the layout's \`<main>\`.
+
+## The shell (in \`+layout.svelte\`)
+
+\`\`\`
+.shell (56px rail left | .canvas column)
+  .rail-shell   (icon nav — unchanged)
+  .canvas        (flex column, min-height 100vh)
+    .work-grid   (max-width 1440, centred; 1 column; .has-rail → minmax(0,1fr) 312px + padding-right sp-7; .is-railcol-closed → minmax(0,1fr) 56px + padding-right 0)
+      .content-pane (flex column: .crumb-bar + <main>)
+        header.crumb-bar   — breadcrumb trail from breadcrumbsFor(path, page.data)
+        main               — THE shared page container: flex column, gap 24, padding 20/28 (+30 left inset desktop → shared content line 58 from canvas → x=114 at 1376)
+      aside.rail-col       (only on /, /chief, /inbox) — sidebar column, toggle, reopen handle; content rendered from the railSlot snippet
+\`\`\`
+
+- **Sidebar content slot:** \`src/lib/client/rail-slot.svelte.ts\` holds \`{ label, content: Snippet|null }\`; a page mounts \`<PageRail label="…">…</PageRail>\` (renders no DOM, registers the children snippet in an \`$effect\` and clears it on unmount guarded by identity). \`+layout.svelte\` renders the slot inside the layout-owned \`<aside class="rail-col">\` — so the aside, hairline, collapse toggle and handle are drawn once; pages supply only the \`<Rail …/>\` (plus the chief's \`before\` → DirectSessionsPanel).
+- **Breadcrumbs:** \`src/lib/client/breadcrumbs.ts\` — one pure function \`breadcrumbsFor(path, data)\` (+8 tests). Roots = rail destinations (Work, Chief, Inbox, Runs, Sessions, Work types, Tools, Settings); leaves = tab labels (inbox/settings from data.tab) or page titles (item title clipped to 44ch, work type label, session title). Crumb hrefs are a literal union (\`CrumbHref\`) so \`resolve()\` type-checks. Fallback paths get plain segments, no guessed links.
+- **Read the data:** layout gets \`page.data\` (merged load data) and \`page.url\`; rail routes are decided in the layout (\`hasRail = path in '/', '/chief', '/inbox'\`).
+
+## Geometry rules that came with it
+
+- **Shared content line** on desktop: \`main\` padding-left \`--sp-7 + 30px\` = 58 from the canvas → content starts at x=114 for every surface (the old \`.page { padding-left: 30px }\` was folded into \`main\`). \`.crumb-bar\` uses the same left padding so crumb text sits on the same line.
+- **Chief transcript gutter flattened** to that line: \`.home-log\` / \`.bench-log\` bleed 14px (\`margin-left:-14px; padding-left:14px\`) so the 14px turn-bar gutter hangs INSIDE the scroller (bar at 100, visible — the old negative-margin msg box at the padding-box edge could sit right at the clip boundary); \`.home-log .msg\` / \`.bench-log :global(.msg)\` get \`margin-left:0\` so message text, greeting card box, empty state, composer, top kicker and foot ALL start at 114 (the eyebrow misalignment: kicker used to sit 30px left of the card).
+- **Rail geometry:** the rail column is a direct grid column of \`.work-grid\`, so it spans viewport top→bottom (\`top:0; height:100vh\`); padding-top 18px + 29px toggle bar + 38px margin-bottom ⇒ first rail card top lands on main's first content row (85 = 65 crumb band + 20 main padding); toggle vertically centred in the crumb band. On ≤860px the sidebar stacks as a band under the page.
+- **Viewport-fill behaviour:** \`@media (min-width: 861px) and (min-height: 620px) { .work-grid.has-rail { height:100vh; grid-template-rows: minmax(0,1fr) } }\` — the workspace routes fill the viewport and scroll internally; elsewhere the document scrolls (replaces the old \`main:has(> .home)\` rule).
+- Pages no longer have \`<div class="page">\` wrappers (13 removed) — \`main\` is the page container; \`chat/[key]\` keeps \`.chat-page\` as its own 900px column.
+
+## Supersedes
+
+- \`rules/match-chief-s-gutter-via-page-inset-wrap-all\` — the \`.page\` wrapper is gone; the inset lives on \`main\`.
+- \`learnings/right-rail-full-height-head-in-grid\` — the rail is a layout grid column now, not a grid area inside the page; the head can never duck it again.
+- Part of \`learnings/rail-modules-inject-per-page-via-before-snippet\` — the \`<Rail>\` \`before\` snippet still carries the DirectSessionsPanel, but the whole \`<Rail>\` now travels through PageRail.
+
+Verification: Playwright sweep 12 routes × 6 viewports (1440×900, 1440×1400, 1376×1000, 1376×700, 780×800, 400×800): no horizontal overflow, rail 56px, crumb bar present, rail column 312. Closed state: scrollWidth == clientWidth on /, /chief, /inbox (also fixes [[an-invisible-tooltip-at-the-right-edge-spawns-a]]). Gate: 755 tests, svelte-check 0/0, build green.
+`,
   "decisions/homepage-work-board-chief-moves.md": `---
 type: Decision
 title: Homepage becomes the work board; the Chief moves to /chief
@@ -742,7 +788,7 @@ description: **Decision (accepted, 2026-12-15).** The homepage \`/\` is now the 
 tags: [homepage, work-board, frontend, design, chief]
 status: accepted
 resource: app/src/routes/+page.svelte
-timestamp: "2026-12-15T15:46:42.463Z"
+timestamp: "2026-12-16T10:27:29.233Z"
 ---
 
 # Homepage becomes the work board; the Chief moves to /chief
@@ -770,7 +816,8 @@ The user asked for a homepage "super focused on work": what to pick up, do next,
 ## Consequences
 - \`/sessions\` resume/new now lands on \`/chief\`; e2e home.spec covers the board (\`/\`) + chief (\`/chief\`); visual/gauntlet shots updated.
 - Pre-existing e2e failures unrelated to this change remain red (projects Browse button, runs chip filter, work-types save toast — MonsterApp.fileItem's \`/inbox/new\` → \`?tab=new\` and role-name fixes landed here; those three specs still need their own pass).
-- CSS gotcha: \`.page a\` out-specifies a bare class — card underline kill needed \`a.work-card\`.
+- 2026-12-16 shell round: the board's \`<Rail>\` now mounts inside the layout-owned sidebar column through \`<PageRail>\`, and the page lost its \`.page\` wrapper to the shared \`main\` ([[global-shell-lives-in-layout-svelte-crumb-bar]]).
+- CSS gotcha (historical): \`.page a\` out-specifies a bare class — card underline kill needed \`a.work-card\`. The \`.page\` wrapper is gone since the shell round; the \`a.work-card\` kill remains.
 `,
   "decisions/idle-watchdog-settles-silent-runs.md": `---
 type: Decision
@@ -872,7 +919,8 @@ sessions stay app-owned; a done item gets a forked hand-off into the project sto
 - [SFE scans run in the background; sidebar notifications + Projects SFE controls](./sfe-scans-run-in-the-background-sidebar.md) - **Decision (accepted, 2026-12-15).** SFE maps are kept fresh by a background job system instead of blocking requests or requiring the person to click Scan.
 - [Open in terminal: resume a run's pi session](./open-in-terminal-resume-a-run-s-pi-session.md) - **Decision (0.9.2, 2026-12-15).** The work item page gains Open chat + Open in terminal: the /session chat window follows a live run read-only, while Open in terminal spawns a real terminal (wt.exe first, cmd start fallback) running \`pi --session\` on the worker's actual session file — resolved read-only from zeroshot's own per-run ledger.
 - [One-line installer replaces git-clone wizard (0.9.7)](./one-line-installer-replaces-git-clone-wizard-0-9-7.md) - The install wizard told new users to git clone the repo and run npm install/build manually — a developer install. Replaced with real installers (install.ps1/ins
-- [Chat attachments: server-side <file> expansion + pi images, not path references](./chat-attachments-server-side-file-expansion-pi-images-not-pa.md) - **Decision (accepted, 2026-12-16).** Every chat composer (managed conductor, direct workbench, work-item chat, work-type dock) accepts pasted files/images and a
+- [Chat attachments: server-side <file> expansion + pi images, not path references](./chat-attachments-server-expansion-pi-images.md) - **Decision (accepted, 2026-12-16).** Every chat composer (managed conductor, direct workbench, work-item chat, work-type dock) accepts pasted files/images and a
+- [Global shell lives in +layout.svelte: crumb bar + sidebar column slot (PageRail)](./global-shell-lives-in-layout-svelte-crumb-bar.md) - **Decision (accepted, 2026-12-16).** \`+layout.svelte\` owns the entire app frame; pages only draw their content blocks inside the layout's \`<main>\`.
 `,
   "decisions/launch-from-web-via-monster-protocol-handler.md": `---
 type: Decision
@@ -1345,7 +1393,7 @@ okf_version: "0.2"
 <!-- wiki-nav:start -->
 ## Navigation map
 
-Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 417 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-16T08:18:38.298Z.
+Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 435 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-16T10:27:26.705Z.
 
 Each entry: [title](concept-id.md) — description. Links are clickable in /wiki; pass the concept-id (link target minus .md) to wiki_get.
 
@@ -1391,6 +1439,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [The Gestalt Hydra document](pages/artifacts/the-gestalt-hydra-document.md) — Reference design document at \`C:\\Users\\PTW\\Desktop\\The Gestalt Hydra — nine perception laws, 72 interface patterns.html\` containing nine perception laws and 72 
 - [v0.6.2 release](pages/artifacts/v0-6-2-release.md) — Shipped to both doors (local 47190 and Railway). Gate: 675/675 tests, build done. Commit \`6f85cc2\` on main. Deployed bundle content-verified for the new feature
 - [Agent ecosystem map: skills vs plugins vs sub-agents](pages/concepts/agent-ecosystem-map.md) — Four layers: **agentskills.io** is the open spec for a *skill* (folder with \`SKILL.md\` + YAML frontmatter, progressive disclosure). **agent-plugins.org** is the
+- [Composer attachments & @ FilePalette](pages/concepts/composer-attachments-filepalette.md) — All chat inputs support pasting files/images as attachments (chips via \`composer-attachments.svelte.ts\` + \`AttachmentChips.svelte\`), and an \`@\` FilePalette open
 - [Gestalt Gauntlet Loop](pages/concepts/gestalt-gauntlet-loop.md) — A scoring loop where N surfaces (16 in the first run: home both modes, inbox, 3 backlog tabs, work item, projects, 7 settings tabs, runs) get full-page screensh
 - [Global spacing system via .page flex rhythm](pages/concepts/global-spacing-system-via-page-flex-rhythm.md) — \`.page\` is now a single flex container with \`gap: 24px\` from \`--sp-6\`; per-page margins that fought the rhythm were removed. Existing pages normalize automatica
 - [Grill this idea flow](pages/concepts/grill-this-idea-flow.md) — On the Ideate tab, a rough idea can be 'grilled' — pi asks the questions whose answers change the work. Short answers plus the idea are moved into the New tab a
@@ -1410,6 +1459,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Demo project (self-seeding sample data)](pages/entities/demo-project-self-seeding-sample-data.md) — A built-in **Demo** project ships with the app and is auto-seeded on first boot (schema v9) by the demo seed module. It creates a real git-inited folder under t
 - [DIRECT_COMMAND_DEFS command registry](pages/entities/direct-command-defs-command-registry.md) — Client-safe command definitions live in \`types.ts\` and are the single source for both the \`/\` command palette in the DirectWorkbench composer and the server-sid
 - [Direct | managed workbench — server modules](pages/entities/direct-managed-workbench-server-modules.md) — The six modules behind the workbench — direct.ts (named pi sessions per project + project_events ledger), direct-commands.ts (pi's /command table), session-store.ts (read side of the shared pi store), steering.ts (notes applied at the next run), devserver.ts (one dev server per project, pid in DB), access.ts (the direct-mode knob).
+- [DirectSessionsPanel](pages/entities/directsessionspanel.md) — Rail-side **Sessions** card for \`/chief\` direct mode, added at \`DirectSessionsPanel.svelte\`. Shows project path and live/connecting status, a clickable session
 - [Entity dedupe pass in chat renderer](pages/entities/entity-dedupe-pass-in-chat-renderer.md) — Renderer pass that collapses \`/work/<id>\` references (both markdown-link and bare-id-in-parens forms) to a quiet short id when the title was just spoken, preven
 - [In-flight session continuation modal on app close](pages/entities/in-flight-session-continuation-modal-on-app-close.md) — Clusters live on the server, so closing the app does not stop them: on the next boot GET /api/inflight is consulted and, if live runs exist, the app asks once — keep them running or stop them (per-run Stop / Stop all).
 - [Midday as the styling reference bar](pages/entities/midday-as-the-styling-reference-bar.md) — Midday is the named visual bar for the redesign gauntlet (target ≥9/10 against its real pixels). Two registers: the **marketing site** (dark, near-black \`#0d0d0
@@ -1436,6 +1486,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary \`#18181b\`, muted/border \`#e4e4e7\`, tag backgrou
 - [Archetype controls become 'Work types' feature](decisions/archetype-controls-become-work-types-feature.md) — Ported chief's archetype controls into monster.work as **work types** (user explicitly rejected the 'archetype' name): \`/work-types\` overview plus \`/work-types/<slug>\` detail with delivery default (only wired/honest levels allowed), auto-run, auto-confirm, timeout minutes, and editable cluster-config override. Added \`/runs\` cross-item run ledger modeled on chief's runs ledger.
 - [Archetype profiles ship as standalone zeroshot cluster configs](decisions/archetype-profiles-standalone-zeroshot-configs.md) — app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies of zeroshot 7.0.1's base templates (single-worker / worker-validator / debug-workflow, MIT) with task_type defaulted; buildZeroshotArgs resolves authored $MONSTER_WORK_HOME/profiles/<name>.json → bundled → bare name; default passes no flag.
+- [Chat attachments: server-side <file> expansion + pi images, not path references](decisions/chat-attachments-server-expansion-pi-images.md) — **Decision (accepted, 2026-12-16).** Every chat composer (managed conductor, direct workbench, work-item chat, work-type dock) accepts pasted files/images and a
 - [Chat-first homepage: pi conductor with six ledger tools and action chips](decisions/chat-first-homepage-pi-conductor-action-chips.md) — Built 2026-12-03: the monster.work homepage (\`/\`) is now a **chat-first conductor** — a persistent pi session embedded in-process (ADR-0020 pattern) with exactl
 - [Chief parity is the bar for monster.work; 'thin manager' reinterpreted](decisions/chief-parity-is-the-bar-for-monster-work.md) — ADR-0018 planned a full product port from chief to monster.work, but the Q5 'thin manager' phrasing was misread as license to drop core features. It actually me
 - [Chief's archetype stack ported onto work types (versioned graphs + process chat + pele diagrams)](decisions/chief-s-archetype-stack-ported-onto-work-types.md) — **Decision (accepted, 2026-12-06).** \`/work-types\` now carries chief's full archetype stack, ported from E:\\plugins.monster\\chief (src/lib/server/{archetypes,pr
@@ -1450,6 +1501,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](decisions/folder-picker-ifiledialog-fos-pickfolders.md) — "Projects → New project → Browse… uses the modern Windows Explorer-style picker: IFileOpenDialog (the IFileDialog family) with FOS_PICKFOLDERS — rfd's exact option set, no custom title or button label (Windows says Select Folder), owned by the foreground browser window. The compiled FolderPicker.exe makes only modern calls; the legacy tree dialog survives only in the PowerShell last-resort script.",
 - [Folder picker uses a native compiled FolderPicker.exe, with PowerShell only as a last resort](decisions/folder-picker-native-folderpicker-exe.md) — The New-project **Browse…** button calls \`/api/projects/pick\`. That endpoint launches a small native program built from \`app/native/FolderPicker.cs\`. The progra
 - [Gauntlet bar: named comparable harness, blind critic judgment](decisions/gauntlet-bar-blind-critic-judgment.md) — The 9/10 DX gauntlet exit criterion is not round counts: an equivalent feature is driven through a top-tier harness (Claude Code / Codex CLI) and judged blind s
+- [Global shell lives in +layout.svelte: crumb bar + sidebar column slot (PageRail)](decisions/global-shell-lives-in-layout-svelte-crumb-bar.md) — **Decision (accepted, 2026-12-16).** \`+layout.svelte\` owns the entire app frame; pages only draw their content blocks inside the layout's \`<main>\`.
 - [Homepage becomes the work board; the Chief moves to /chief](decisions/homepage-work-board-chief-moves.md) — **Decision (accepted, 2026-12-15).** The homepage \`/\` is now the **work board** — every ticket in any status except closed (dropped), grouped by what it asks of
 - [Idle watchdog in the processor tick settles silent runs from their own evidence](decisions/idle-watchdog-settles-silent-runs.md) — Added an idle watchdog (commit \`b1209db\`) rather than relying on process exit alone: it tracks last activity per run from stdout chunks, and after 5 minutes of silence settles the run from the strongest available evidence — result file, then cluster ledger, else an honest \`stalled\` — and kills the process so the slot frees.
 - [In-app folder browser over OS dialog](decisions/in-app-folder-browser-over-os-dialog.md) — SUPERSEDED same day (2026-12-10): an in-app HTML folder browser replaced the 10 s OS dialog for a few hours, then lost to the native FolderPicker.exe dialog — the current picker is [[folder-picker-native-folderpicker-exe]]. Kept as history.
@@ -1491,6 +1543,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Design-consistency rule: reuse patterns across pages, not per-page styles](rules/design-consistency-reuse-patterns-across-pages.md) — Repeated user directive: the same patterns, components, spacing rhythm (24px header rhythm), tabs, and elements must appear on every page and surface. When chan
 - [Design-loop briefs carry pixel targets, and the builder proves them with a DOM measurement](rules/design-loop-briefs-pixel-targets-and-proof.md) — When briefing a builder in a design gauntlet, every spacing/hierarchy fix carries **measured numbers** (before → target), not adjectives.
 - [Diagram map deliverable convention in docs/maps](rules/diagram-map-deliverable-convention-in-docs-maps.md) — Every map shipped to \`docs/maps/\` is a **self-contained HTML** file: inline SVG of the diagram plus a \`<details>\` block holding the raw Mermaid source, so the m
+- [Direct and managed chat must share one gutter/message rule set](rules/direct-managed-chat-share-one-gutter-rule.md) — Direct mode and managed chat transcript layouts are kept in parity by sharing the same CSS rather than maintaining direct-only overrides. \`.bench-log\` is aligne
 - [Exclude in-flight grill artifacts from ship commits](rules/exclude-grill-artifacts-from-ship.md) — When committing a ship, deliberately leave \`CONTEXT.md\` and \`docs/adr/\` out of the commit if they are in-flight artifacts from an active grill session — only co
 - [Fallback DOM audit when vision review is unavailable](rules/fallback-dom-audit-when-vision-review-is.md) — When screenshot/vision review fails (harness drops image attachments, image MCP times out at 60s), don't guess from images — run a real-browser DOM audit across
 - [Field rhythm must come from gap containers, not per-element margins](rules/field-rhythm-from-gap-containers.md) — Stacked \`.ui-field\` labels can sit flush against the input above and buttons can crowd siblings. Spacing between stacked fields must come from gap on the container (\`.form-col\`, \`.stack\`, \`.ui-card-content\`) rather than margins on individual elements, so rhythm is guaranteed and never doubles up.
@@ -1517,6 +1570,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Orient pages, don't list: cap groups and hand off the tail](rules/orient-pages-dont-list.md) — Any dashboard/overview view should cap each group (here 6 cards) and link the long tail to its detail page ("98 more on the Inbox") instead of rendering unbound
 - [Perception audits need a different loop than visual-language audits](rules/perception-audits-differ-from-visual-language.md) — A visual-language loop (e.g., judging against Midday tokens) makes the *tokens* right but cannot see *perception* problems — grouping, focus, and contradiction
 - [Give progress feedback for any blocking native dialog launch](rules/progress-feedback-for-blocking-dialogs.md) — Whenever a UI action hands off to a blocking OS-native dialog (folder picker, file picker, print), immediately switch the trigger to a busy state and add a stat
+- [Prune providers with no credentials anywhere](rules/prune-providers-with-no-credentials-anywhere.md) — When cleaning up \`models.json\`, a provider is safe to remove only if it has no \`auth.json\` entry, no env var set, and no reference in shell profiles or repos. L
 - [Railway app service serves static SPA only, never the API](rules/railway-app-service-serves-static-spa-only.md) — The Host-header gate in the API server intentionally 421s any non-loopback Host (fail-closed local server). Therefore any public deploy (e.g. Railway \`app\` serv
 - [Repeat nginx security headers in every location that sets add_header](rules/repeat-nginx-security-headers-in-every-location.md) — nginx inherits the server block's \`add_header\` directives into a location **only when that location declares no \`add_header\` of its own**. A location that sets
 - [Restart the local server before live browser verification](rules/restart-the-local-server-before-live-browser.md) — Applies to any release with server-side changes: when testing in the browser, first confirm the local server on 47190 is running the new build (restart it after
@@ -1550,14 +1604,18 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [AInotate look system internals](learnings/ainotate-look-system-internals.md) — AInotate's \`--look\` flag accepts installed look packages; the \`neat\` look mentioned in docs is a hypothetical example name with no PyPI package. Per-mark \`color
 - [AInotate spec mechanics on Windows (annotate plugin e2e)](learnings/ainotate-spec-mechanics-on-windows-annotate-plugin.md) — Discovered while building + e2e-testing the \`annotate\` plugin (E:\\plugins.monster\\annotate) against app.monster.work on Windows 11, 2026-12-06:
 - [AInotate targeting gotchas: 0-based nth, substring rects, label placement](learnings/ainotate-targeting-gotchas-0-based-nth-substring.md) — Targets with \`nth\` are 0-based. Text targets match substrings, which can resolve to a small text span's rect instead of the full element — probe ambiguity listi
+- [An invisible tooltip at the right edge spawns a horizontal scrollbar](learnings/an-invisible-tooltip-at-the-right-edge-spawns-a.md) — An invisible tooltip at the right edge spawns a horizontal scrollbar
 - [Annotate plugin spec requires measured pixel rects and read-back verification](learnings/annotate-plugin-spec-requires-measured-pixel-rects.md) — The \`annotate\` skill (AInotate CLI 0.1.9, monsterlook style) hard-caps at 6 marks per image; above that the mark plan must be played back for user approval befo
 - [API origin is baked into SPA chunks, not the entry](learnings/api-origin-is-baked-into-spa-chunks-not-the-entry.md) — To verify which API base the deployed SPA uses, grep the built chunks (e.g. \`nodes/0\` and the api chunk), not the entry HTML. The apex site (monster.work) shows
 - [app.css byte corruption recurs — recover from a pre-7a937a2 commit](learnings/app-css-byte-corruption-git-recovery.md) — \`app/src/app.css\` is vulnerable to silent byte-level corruption (periods/semicolons morphing into random letters, comment openers lost). It recurred on 2026-12-09 and this time the corrupted bytes were committed: every commit from \`7a937a2\` onward carries them, including a broken \`@font-face\` block. Recover from \`daf4b55\` (last clean) or earlier — NOT from HEAD.
 - [app.css corruption silently disables Geist](learnings/app-css-corruption-silently-disables-geist.md) — The known recurring byte-corruption in \`app.css\` (header + first @font-face) had a hidden consequence: the broken @font-face meant Geist never loaded at all — e
+- [auth.json keys take precedence over inline keys in models.json](learnings/auth-json-keys-beat-inline-keys-in-models-js.md) — In \`~/.pi/agent/\`, a key stored in \`auth.json\` overrides an inline \`apiKey\` in \`models.json\` for the same provider. Convention adopted: keep all secrets in \`aut
 - [Background SFE jobs: spawn CLI per project, coalesce, notify on map change](learnings/background-sfe-jobs-spawn-cli-per-project-coalesce.md) — \`sfe-jobs.ts\` runs \`scripts/sfe.mjs <project>\` via \`spawn(process.execPath, [script, projectPath], { cwd: dirname(script), windowsHide: true })\`; \`findCliScript
 - [Badge placement planner semantics](learnings/badge-placement-planner-semantics.md) — Per-mark \`"badge"\` values (\`tl tr bl br l r t b none\`) are honored via a +25 scoring head start for the requested corner; if that spot would overlap content, th
 - [Bar ≥17/18 with no zero laws gates builder rounds](learnings/bar-17-18-with-no-zero-laws-gates-builder-rounds.md) — The quality loop's acceptance bar for each UI surface is ≥17/18 critic score with no zero-score laws. Surfaces below the bar after a critic round get one more b
 - [Batched edits can silently fail — re-verify applied state](learnings/batched-edits-can-silently-fail-re-verify-applied.md) — During test writing, a batched edit to the labels test silently failed: the file kept old dirs even though the tool reported the batch applied. The failure only
+- [Baudwell deepseek-v4.1-flash-1214 is a separate checkpoint, not an alias](learnings/baudwell-deepseek-1214-is-its-own-checkpoint.md) — The Baudwell API serves \`deepseek-v4.1-flash-1214\` as its own deployment, while the bare alias \`deepseek-v4.1-flash\` silently routes to \`-1017\`. Both accept ima
+- [Baudwell is the renamed Wideband provider](learnings/baudwell-is-the-renamed-wideband-provider.md) — The provider previously known as \`wideband\` was renamed to \`baudwell\` around Dec 14. The base URL \`https://wideband.dev/v1\` still works, but the provider id and
 - [Boot-time schema migrations move direct sessions into pi's native store](learnings/boot-time-schema-migrations-move-direct-sessions.md) — Two boot mechanisms, not one: schema migrations (SCHEMA_VERSION, pure DDL — v10 added work_items.handoffSessionFile) and a one-time session migration gated by the direct_session_migration settings key, which fork-copies legacy direct-sessions files into pi's native per-cwd store (copy, never move).
 - [Bubbling long markdown is an anti-pattern](learnings/bubbling-long-markdown-is-an-anti-pattern.md) — Research teardowns (ChatGPT/Claude/Gemini/Perplexity) confirm Chief replies should stay full-width unboxed prose; long markdown in boxed turns is a documented readability anti-pattern. Implemented as the person's full-width strip with right-aligned content (app.css, 2026-12-09).
 - [Build breaks when client code imports server modules](learnings/build-breaks-client-imports-server-modules.md) — The build silently failed because a page's universal load imported a server module. Server-only code must stay out of files imported by client/universal loads —
@@ -1581,14 +1639,17 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Collapsible sidebar padding/border leaves a sliver unless zeroed in closed state](learnings/collapsible-sidebar-padding-sliver.md) — The right sidebar's width transition alone couldn't reach true 0px: its own padding + border-width kept a ~25px sliver visible when "closed". The fix was to als
 - [Command palette is direct-mode only by design](learnings/command-palette-is-direct-mode-only-by-design.md) — The \`/\` composer palette exists only in direct mode; the managed conductor has no server-side command table, so exposing the palette there would advertise comma
 - [Compact card header padding is 12px](learnings/compact-card-header-padding-is-12px.md) — The design-system compact card's header carries 12px padding, making a header-only card 48px tall. The one-off RailFold accordion rows used 24px/0 padding — a m
+- [Composer @-palette state must live in the component, driven by native input events](learnings/composer-palette-state-lives-in-the-component.md) — An Svelte 5 parent-effect state machine for detecting \`@\` in the textarea breaks under automated/CDP input: text insertion lands as a separate task, so the effe
 - [Composer scrollbar root cause: bare-textarea overflow-y auto](learnings/composer-scrollbar-bare-textarea-overflow.md) — The empty message composer showed a scrollbar because the raw textarea's \`overflow-y: auto\` marks it scroll-ready even with no overflow — the layout itself was 
 - [Composition is a flat typed graph](learnings/composition-is-a-flat-typed-graph.md) — The composition (map of surfaces/features/entities) was decided to be modeled as a typed graph rather than a tree. Recorded in \`docs/adr/0001-composition-is-a-f
 - [Conductor writes bare ids in parens, not markdown links](learnings/conductor-writes-bare-ids-in-parens.md) — The conductor emits work references as \`**Title** (/work/<id>)\` — a bare id in parentheses, not a markdown link. The renderer's bare-reference pass resolves thi
 - [CORS preflight must whitelist DELETE for unlink](learnings/cors-preflight-must-whitelist-delete-for-unlink.md) — The hosted SPA calls the local API cross-origin, so non-simple methods (DELETE) trigger a preflight. The CORS layer only allowed GET/POST/PUT, so \`DELETE /api/p
 - [data.monster repo location and uncommitted docs policy](learnings/data-monster-repo-location.md) — The working copy lives at \`E:\\data.monster\`, with generated session documents collected under \`docs/maps/\`.
+- [Deploy verification: catch mid-flight reads, scan full dep map](learnings/deploy-verification-catch-mid-flight-reads.md) — When verifying a fresh Railway deploy, the SPA shell may be cached/stale and chunk files are being replaced concurrently — spot-checking a single route chunk ca
 - [Deployed-site probes vs local edits on the Doorway/ego workbench](learnings/deployed-site-probes-vs-local-edits-on-the-doorway.md) — Browser probes of the live site measure the **deployed** CSS, not local edits — during the 0.6.5 row-layout fix, an injected-row probe on the running site repor
 - [Dev/prod port split and background processor rule](learnings/dev-prod-port-split-and-background-processor-rule.md) — Prod owns port 47190 with \`strictPort\`; dev was moved to 47090 (e2e reserved 47290). Two gotchas: SvelteKit's dev server does not propagate vite's port into \`pr
 - [Port map: dev 47090, prod 47190, e2e 47290 — strictPort, no dev processor](learnings/dev-server-strictport-no-drift.md) — \`npm run dev\` in \`app/\` runs Vite at 127.0.0.1:47090 with strictPort (prod keeps 47190, e2e runs 47290) so dev and the always-up production server run side by side. Dev also sets MONSTER_NO_PROCESSOR=1 — dev never starts its own background processor; the production server owns the queue.
+- [Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build](learnings/dev-vs-prod-sizing-diff-was-per-origin-browser.md) — Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build
 - [Developer-journey UX lens for workflow tests](learnings/developer-journey-ux-lens-for-workflow-tests.md) — Tests are now expected to cover not just correctness of workflow execution but the developer experience: shipping features, fixing bugs, understanding implement
 - [Docs drift: /query renamed to /studio, Data hub Ingest tab gone](learnings/docs-drift-query-renamed-studio.md) — Code is the source of truth for data.monster's surface map: the root README is stale — \`/query\` is now \`/studio\`. The project wiki overview (2026-12-08) is also
 - [dotenv pinned to the app root via DOTENV_CONFIG_PATH](learnings/dotenv-pinned-to-app-root.md) — dotenv would resolve \`.env\` relative to the current working directory, so both entry points (start.mjs, launch.mjs) pin \`DOTENV_CONFIG_PATH\` to \`app/.env\`
@@ -1669,12 +1730,15 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [\`.page a\` underline out-specifies component classes](learnings/page-a-underline-out-specifies-component-classes.md) — Global \`app.css\` styles like \`.page a { text-decoration: underline }\` beat flat component classes like \`.work-card\`; card titles rendered with underlines until 
 - [Pairing token seam for local vs hosted build](learnings/pairing-token-seam-for-local-vs-hosted-build.md) — The MVP uses an in-process pi with a token seam so the local loopback architecture can later be hardened/swapped against a hosted build without redesign. Deploy
 - [Pairing token survives server restarts via localStorage](learnings/pairing-token-survives-server-restarts.md) — The hosted SPA tab holds its pairing token in localStorage, so restarting the local server does not force re-pairing; an untokened request gets a readable 401 a
+- [The @-panel state machine must read the real textarea, never Svelte's bound text](learnings/panel-state-machine-reads-the-real-textarea.md) — The @-panel state machine must read the real textarea, never Svelte's bound text
 - [Pasted screenshots are described via Windows OCR, not vision](learnings/pasted-screenshots-described-via-windows-ocr.md) — This session's model has no image input, so screenshots pasted into an Orca session (e.g. \`C:\\Users\\PTW\\AppData\\Local\\Temp\\orca-paste-*.png\`) can't be viewed di
 - [Pele block diagram supports edges](learnings/pele-block-diagram-supports-edges.md) — Pele's **\`block\`** diagram type accepts edges (\`A -- "builds on" --> B\`), so structural links can be drawn directly on territory-style maps, not just nesting vi
 - [Pele block diagrams lack linkStyle; edge weights need page CSS](learnings/pele-block-diagrams-linkstyle.md) — Pele's block-diagram (mmd) renderer has no \`linkStyle\` support, so differentiated edge weights (thick/thin/dashed for typed relationships like *achieved by* / *
 - [pele \`columns N\` gap is one full grid column wide](learnings/pele-columns-n-gap-is-one-full-grid-column-wide.md) — In pele, a \`columns 5\` layout gives each inter-column gap the width of a full grid column, so the gap scales with the render width (~330 px at 1692 px). That ma
 - [Pele diagram inter-column gap is a page-only constant, not in the .mmd source](learnings/pele-diagram-inter-column-gap.md) — The Pele block diagram page keeps the \`.mmd\` source at \`columns 3\` so pasting it into pele.run reproduces the original tight layout; all spacing tuning lives in
 - [Phantom scroll from viewport-height elements outside the top-level layout](learnings/phantom-scroll-viewport-height.md) — An element sized to \`100vh\` that starts mid-page (below a header band) overshoots the fold by exactly its top offset, creating phantom page scroll with nothing
+- [Pi blocks image attachments on Baudwell models due to models.json config](learnings/pi-blocks-image-attachments-on-baudwell-models.md) — Although the Baudwell backend accepts images (image tokens are counted, e.g. 456 prompt tokens), Pi's \`models.json\` lists these models with \`input: ["text"]\`, s
+- [Pi CLI image attachment vs TUI echo](learnings/pi-cli-image-attachment-vs-tui-echo.md) — Image attachment in Pi works regardless of \`settings.json\` → \`terminal.showImages: false\` — that setting only controls whether the TUI echoes images back on scr
 - [.pi/ is gitignored — skills are local-only](learnings/pi-is-gitignored-skills-are-local-only.md) — \`.pi/\` is gitignored in monster.work, so project skills (ship-monster-work, write-a-skill, e2e-testing-patterns) live only on the local machine and are never pu
 - [pi /resume discovery is just SessionManager.list(cwd)](learnings/pi-resume-discovery-is-just-sessionmanager-list.md) — The \`/resume\` picker reads \`SessionManager.list(cwd)\`, which scans \`~/.pi/agent/sessions/--<encoded-cwd>--/\`. Any JSONL whose header carries the matching \`cwd\`
 - [pi scans multiple skill locations](learnings/pi-scans-multiple-skill-locations.md) — Besides \`~/.pi/agent/skills/\`, pi also scans the cross-client standard path \`~/.agents/skills/\` (where most of this user's skills actually live: \`roblox-*\`, \`th
@@ -1691,6 +1755,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Prettier must exclude the runtime e2e ledger](learnings/prettier-must-exclude-the-runtime-e2e-ledger.md) — Prettier's repo-wide scan choked on \`e2e/.ledger\` (the throwaway runtime ledger directory created by the E2E server boot). It needs an explicit ignore entry to
 - [Project hide flag must cover every read surface](learnings/project-hide-flag-must-cover-every-read-surface.md) — Making the Demo project hideable revealed that 'hide a project' touches every listing/query path: board reads, backlog queries, the project registry, the picker
 - [Rail-audit probe pattern and the three horizontal-overflow gotchas](learnings/rail-audit-probe-pattern.md) — Auditing "the rail never changes shape" across the whole app: boot the built server (\`PORT=47290 HOST=127.0.0.1 MONSTER_LOCAL_UI=1 MONSTER_NO_PROCESSOR=1 MONSTE
+- [Rail modules are injected per page via an optional \`before\` snippet](learnings/rail-modules-inject-per-page-via-before-snippet.md) — \`Rail.svelte\` accepts an optional \`before\` snippet so a page can pin its own card at the top of the right rail. \`chief/+page.svelte\` renders \`DirectSessionsPane
 - [The rail's shape broke only at the 860px breakpoint — desktop was already invariant](learnings/rail-shape-broke-only-at-860px.md) — The pre-0.7.1 CSS had a \`@media (max-width: 860px)\` block that rebuilt \`.rail-shell\` as a horizontal sticky top bar (row direction, height auto, bottom border) 
 - [Railway app service is static-only by design](learnings/railway-app-service-is-static-only-by-design.md) — The Railway \`app\` service serves static files via nginx and takes **no app vars** — the API deliberately never leaves loopback (\`127.0.0.1:5190\`). Runtime confi
 - [Railway services were CLI-deployed, not GitHub-connected](learnings/railway-cli-deployed-not-github.md) — The Railway services were deployed via CLI (\`railway up\`) rather than connected to the GitHub repo, so pushes to GitHub never triggered deploys — the live site
@@ -1736,6 +1801,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Stale deploys on live site can mislead design requests](learnings/stale-deploys-mislead-design-requests.md) — A user screenshot showed the old two-button CTA page ('Open in browser' + 'Launch the app') while the code already had a single button — the live site was servi
 - [Stale manually-started dev server breaks Playwright and builds](learnings/stale-dev-server-breaks-playwright.md) — A manually-started server on port 5290 with an in-memory manifest will serve stale routes (e.g., before \`/runs\` existed) and its data layer predates new migrati
 - [Stale SSR servers replay old builds](learnings/stale-ssr-servers-replay-old-builds.md) — A leftover dev server from an earlier aborted run keeps serving its old build/SSR, making fresh fixes appear missing. Before visual verification or handing the
+- [Stall-settled zeroshot runs can orphan their ledger](learnings/stall-settled-runs-can-orphan-their-ledger.md) — Runs settled by the idle watchdog can finish with \`runId: null\`, leaving their \`~/.zeroshot/<runId>.db\` SQLite ledger unreachable from \`/session\` and the logs e
 - [Static build overwrites app/build used by local node server](learnings/static-build-overwrites-app-build-local-server.md) — Running the static build writes to \`app/build/\` — the same directory the local node server (\`node.exe scripts/start.mjs\`) serves from. Building static for deplo
 - [Sticky rail traps tooltip z-index](learnings/sticky-rail-traps-tooltip-z-index.md) — The sticky side rail creates its own stacking context, so tooltips inside it paint under main content even with a raised z-index. Fix requires lifting tooltip r
 - [Storage demo row FAIL was an unlabeled toggle](learnings/storage-demo-row-fail-was-an-unlabeled-toggle.md) — In the storage surface demo, the toggle lacked a \`Visibility\` label and legible state words; this was its only FAIL in the 15/18 score and was fixed in builder
@@ -1973,6 +2039,26 @@ timestamp: "2026-12-06T09:47:13.896Z"
 
 Targets with \`nth\` are 0-based. Text targets match substrings, which can resolve to a small text span's rect instead of the full element — probe ambiguity listings to get exact classes/rows first. Label placement is finicky: engine-placed labels with leader arrows often beat manual \`label_at\`/\`arrow:false\`; long leader arrows cross content when top margins are generous, and pinned label chips can cover neighboring text.
 `,
+  "learnings/an-invisible-tooltip-at-the-right-edge-spawns-a.md": `---
+type: Learning
+title: An invisible tooltip at the right edge spawns a horizontal scrollbar
+description: An invisible tooltip at the right edge spawns a horizontal scrollbar
+tags: [css, tooltip, scrollbar, rail, frontend, bug]
+timestamp: "2026-12-16T10:26:51.428Z"
+---
+
+# An invisible tooltip at the right edge spawns a horizontal scrollbar
+
+# An invisible tooltip at the right edge spawns a horizontal scrollbar
+
+**Bug (2026-12-16):** closing the right sidebar on \`/chief\` (or \`/\`, \`/inbox\`) produced a horizontal scrollbar at the bottom of the page — \`document.scrollingElement.scrollWidth\` 1476 vs 1376 viewport (+100px), yet no element's own rect exceeded the viewport.
+
+**Cause:** the closed sidebar is a 56px strip hugging the viewport's right edge; the reopen button (\`.rail-col-handle\`) lives in it centered. Its hover tooltip is a \`::after\` pseudo-element with \`content: attr(data-tip); left: calc(100% + 10px); opacity: 0; pointer-events: none\`. An \`opacity: 0\` pseudo-element still takes layout space — positioned 10px right of a button that is ~12px from the viewport edge, a ~95px tooltip sticks ~100px past the viewport and the document becomes horizontally scrollable even while the tooltip is invisible.
+
+**Fix:** for the handle (the only control at the right edge) the tooltip opens to the **left**: \`left: auto; right: calc(100% + 10px)\` and the entrance slide goes \`+4px → 0\`. Toggle (open sidebar, tooltip opens into the sidebar area) unchanged.
+
+**Rule:** tooltips/popovers anchored with \`left: 100%\` must flip at the viewport's right edge regardless of \`opacity\`/\`visibility\` — hidden-but-laid-out boxes still create scrollbars. When a scrollbar appears with no rect overflowing, check pseudo-elements (\`getComputedStyle(el, '::after')\`) and negative-margin / grid-overflow strips before changing any layout widths. Verify with \`document.documentElement.scrollWidth === clientWidth\` under hover and non-hover states.
+`,
   "learnings/annotate-plugin-spec-requires-measured-pixel-rects.md": `---
 type: Learning
 title: Annotate plugin spec requires measured pixel rects and read-back verification
@@ -2075,7 +2161,7 @@ The known recurring byte-corruption in \`app.css\` (header + first @font-face) h
 
 When inspecting corruption, check which runtime behavior it's masking, not just the byte damage.
 `,
-  "learnings/auth-json-keys-take-precedence-over-inline-keys-in-models-js.md": `---
+  "learnings/auth-json-keys-beat-inline-keys-in-models-js.md": `---
 type: Learning
 title: auth.json keys take precedence over inline keys in models.json
 description: "In \`~/.pi/agent/\`, a key stored in \`auth.json\` overrides an inline \`apiKey\` in \`models.json\` for the same provider. Convention adopted: keep all secrets in \`aut"
@@ -2141,7 +2227,7 @@ timestamp: "2026-12-10T12:48:54.334Z"
 
 During test writing, a batched edit to the labels test silently failed: the file kept old dirs even though the tool reported the batch applied. The failure only surfaced later as confusing assertion mismatches.
 `,
-  "learnings/baudwell-deepseek-v4-1-flash-1214-is-a-separate-checkpoint-n.md": `---
+  "learnings/baudwell-deepseek-1214-is-its-own-checkpoint.md": `---
 type: Learning
 title: Baudwell deepseek-v4.1-flash-1214 is a separate checkpoint, not an alias
 description: The Baudwell API serves \`deepseek-v4.1-flash-1214\` as its own deployment, while the bare alias \`deepseek-v4.1-flash\` silently routes to \`-1017\`. Both accept ima
@@ -2515,6 +2601,20 @@ timestamp: "2026-12-08T14:53:15.106Z"
 
 The design-system compact card's header carries 12px padding, making a header-only card 48px tall. The one-off RailFold accordion rows used 24px/0 padding — a mismatch. Collapsible rows should reuse this 12px spacing so collapsed rows match card headers.
 `,
+  "learnings/composer-palette-state-lives-in-the-component.md": `---
+type: Learning
+title: Composer @-palette state must live in the component, driven by native input events
+description: "An Svelte 5 parent-effect state machine for detecting \`@\` in the textarea breaks under automated/CDP input: text insertion lands as a separate task, so the effe"
+tags: [svelte5, frontend, testing]
+timestamp: "2026-12-16T08:49:11.644Z"
+---
+
+# Composer @-palette state must live in the component, driven by native input events
+
+An Svelte 5 parent-effect state machine for detecting \`@\` in the textarea breaks under automated/CDP input: text insertion lands as a separate task, so the effect flushes before the character arrives and sees stale text, closing the palette. Never depend on character-insertion being synchronous with keydown.
+
+Fix: FilePalette owns its state machine, attaching native \`input\`/\`keydown\` listeners to the textarea itself. Also note \`preventDefault\` for paste handling must happen synchronously in the keydown/paste handler, so the attachments store splits detection from absorption.
+`,
   "learnings/composer-scrollbar-bare-textarea-overflow.md": `---
 type: Learning
 title: "Composer scrollbar root cause: bare-textarea overflow-y auto"
@@ -2582,6 +2682,20 @@ The working copy lives at \`E:\\data.monster\`, with generated session documents
 
 New docs were deliberately left **uncommitted**; the assistant asked before committing (\`docs: composition maps\`). Treat repo writes from diagram/doc sessions as staged-but-uncommitted until the user confirms.
 `,
+  "learnings/deploy-verification-catch-mid-flight-reads.md": `---
+type: Learning
+title: "Deploy verification: catch mid-flight reads, scan full dep map"
+description: When verifying a fresh Railway deploy, the SPA shell may be cached/stale and chunk files are being replaced concurrently — spot-checking a single route chunk ca
+tags: [deploy, railway, verification]
+timestamp: "2026-12-16T09:02:06.107Z"
+---
+
+# Deploy verification: catch mid-flight reads, scan full dep map
+
+When verifying a fresh Railway deploy, the SPA shell may be cached/stale and chunk files are being replaced concurrently — spot-checking a single route chunk can yield false 404s or hit-0 readings. Also, new builds reshuffle chunk hashes, so a string may move into a shared chunk rather than the route chunk.
+
+Reliable check: after Railway shows SUCCESS, scan the live bundle's full dependency map (all 72 chunks) for the expected strings/content rather than one chunk, and treat earlier failures during the deploy window as mid-flight noise.
+`,
   "learnings/deployed-site-probes-vs-local-edits-on-the-doorway.md": `---
 type: Learning
 title: Deployed-site probes vs local edits on the Doorway/ego workbench
@@ -2640,6 +2754,31 @@ Two dev-only clauses ride along in vite.config.ts:
   polling one ledger would double-classify and race runs. Dev is for looking
   at the UI while work keeps flowing through 47190.
 - \`preview\` stays on 47190 (it emulates the production surface).
+`,
+  "learnings/dev-vs-prod-sizing-diff-was-per-origin-browser.md": `---
+type: Learning
+title: Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build
+description: Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build
+tags: [debugging, frontend, zoom, screenshots, dev-prod]
+timestamp: "2026-12-16T10:26:51.429Z"
+---
+
+# Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build
+
+# Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build
+
+**Symptom (2026-12-16):** two screenshots of the same board page — dev (\`127.0.0.1:47090\`) vs prod (\`app.monster.work\`) — looked like a global sizing mismatch (prod text, widths and spacing ~11% larger) at the same window size (1720×1380 px screenshots, identical browser chrome).
+
+**Diagnosis from pixels alone (no vision needed):** measure a fixed CSS size that no layout/media query can change — the 56px \`--rail-shell\` column's right border.
+
+- prod: border at device x=70 → 56 CSS px × 1.25 DPR (Windows 125% scaling) at 100% browser zoom.
+- dev: border at device x=63 → 56 × 1.25 × **0.9** — the dev origin is at 90% browser zoom.
+- Text/rule widths scale 1.111× (80/73, 117/105, 288/259). OCR "Board" height 16 vs 15 px = 1.12.
+- Extra confirmation: dev CSS viewport = (1720−2)/1.125 = 1527 → canvas 1471 > main's \`max-width: 1440\` → 15.5 CSS px centering margin each side; dev "WORK" ink at 56 + 15.5 + 28 + 30 = 129.5 CSS × 1.125 = 145.7 ✓ (observed 147).
+
+**Conclusion:** app code was identical — Chrome stores page zoom **per origin** (127.0.0.1:47090 vs app.monster.work are different origins, and zoom also changes the CSS viewport, which changes which max-width/media-query branch applies). No app code can set browser zoom. Fix: \`Ctrl+0\` on the dev tab (or Ctrl+plus/minus to match).
+
+**Rule:** before diagnosing a dev↔prod sizing diff as a build problem, multiply out a fixed CSS px size against the screenshot's device pixels (DPR known from the browser chrome) to see if a zoom factor explains it; also remember zoom changes the CSS viewport (media queries + \`max-width\` centering) — that is why the two layouts looked structurally different, not just scaled.
 `,
   "learnings/developer-journey-ux-lens-for-workflow-tests.md": `---
 type: Learning
@@ -3265,7 +3404,7 @@ Refresh 2026-12-04: the empty Urgent tab no longer dead-ends. When \`tab === 'ur
 - [Hidden slide-out rail needs delayed visibility toggle](./hidden-slide-out-rail-delayed-visibility.md) - When the sidebar rail slides out (closed), the closed state measures correctly (~1px rail), but the rail's internal button remains in the accessibility tree and
 - [Collapsible sidebar padding/border leaves a sliver unless zeroed in closed state](./collapsible-sidebar-padding-sliver.md) - The right sidebar's width transition alone couldn't reach true 0px: its own padding + border-width kept a ~25px sliver visible when "closed". The fix was to als
 - [Left rail is organized into 3 Gestalt modules](./left-rail-is-organized-into-3-gestalt-modules.md) - The sidebar was restructured from 6 bordered boxes into 3 true modules: **Board** (live facts card where zero counts dim with their whole row), **Reference** (\`
-- [Right rail divider uses sticky 100vh trick](./right-rail-divider-uses-sticky-100vh-trick.md) - The right sidebar hairline (\`.rail-col\`) is made full-height by \`position: sticky; height: 100vh\` with a negative top margin pulling it over main's padding — a
+- [Right rail divider uses sticky 100vh trick](./right-rail-divider-uses-sticky-100vh-trick.md) - The right sidebar column (\`.rail-col\`, drawn once by +layout.svelte) is full-height via \`position: sticky; top: 0; height: 100vh\` — a plain 100% height falls short at the bottom. Since the 2026-12-16 shell round the column is the second grid column of \`.work-grid\`; no negative margin, the 18px padding-top aligns the first rail card with main's first content row.
 - [Sidebar minimized-state geometry pitfalls](./sidebar-minimized-state-geometry-pitfalls.md) - Implementing the minimized right-panel gutter required three corrections: an 'open sidebar' handle placed outside the aside sits ~28px off the viewport edge and
 - [Rebuilding under a running adapter-node server breaks lazy chunks — 500s that look like CORS failures](./rebuild-under-running-server-breaks-chunks.md) - **Symptom (2026-12-08):** the hosted SPA at app.monster.work suddenly failed every cross-origin call with "blocked by CORS policy: No 'Access-Control-Allow-Orig
 - [app.css byte corruption recurs — recover from a pre-7a937a2 commit](./app-css-byte-corruption-git-recovery.md) - \`app/src/app.css\` is vulnerable to silent byte-level corruption (periods/semicolons morphing into random letters, comment openers lost). It recurred on 2026-12-09 and this time the corrupted bytes were committed
@@ -3349,7 +3488,7 @@ Refresh 2026-12-04: the empty Urgent tab no longer dead-ends. When \`tab === 'ur
 - [Overflow fix: scroll wrappers need max-width:100% inside content-sized parents](./overflow-fix-scroll-wrappers.md) - A \`.ui-table-scroll\` wrapper only constrains its child if it is itself constrained. In parents that size to content — e.g. a column flex with \`align-items: flex
 - [Pele block diagrams lack linkStyle; edge weights need page CSS](./pele-block-diagrams-linkstyle.md) - Pele's block-diagram (mmd) renderer has no \`linkStyle\` support, so differentiated edge weights (thick/thin/dashed for typed relationships like *achieved by* / *
 - [Mermaid block diagrams don't support linkStyle](./mermaid-block-diagrams-don-t-support-linkstyle.md) - When producing \`.mmd\` files meant to be pasted into pele.run, note that Mermaid's \`block-beta\` diagram type has no \`linkStyle\` support, so edges render uniforml
-- [Right-rail full height: head must live inside the workspace grid](./right-rail-full-height-head-in-grid.md) - The "right sidebar not full height" bug had two stacked causes on \`.page\` routes (board, inbox): (1) the page head (and the Inbox tabs band) sat ABOVE the \`.wor
+- [Right-rail full height: absorbed by the layout-owned shell](./right-rail-full-height-head-in-grid.md) - The "right sidebar not full height" bug class is structurally fixed since the 2026-12-16 shell round — the rail column is a direct grid column of the layout-owned .work-grid (top:0, height:100vh), so no page-level grid area can start below the head or overshoot the fold.
 - [Phantom scroll from viewport-height elements outside the top-level layout](./phantom-scroll-viewport-height.md) - An element sized to \`100vh\` that starts mid-page (below a header band) overshoots the fold by exactly its top offset, creating phantom page scroll with nothing
 - [pele \`columns N\` gap is one full grid column wide](./pele-columns-n-gap-is-one-full-grid-column-wide.md) - In pele, a \`columns 5\` layout gives each inter-column gap the width of a full grid column, so the gap scales with the render width (~330 px at 1692 px). That ma
 - [Pele diagram inter-column gap is a page-only constant, not in the .mmd source](./pele-diagram-inter-column-gap.md) - The Pele block diagram page keeps the \`.mmd\` source at \`columns 3\` so pasting it into pele.run reproduces the original tight layout; all spacing tuning lives in
@@ -3382,12 +3521,16 @@ Refresh 2026-12-04: the empty Urgent tab no longer dead-ends. When \`tab === 'ur
 - [structured_output_invalid recovery: steering note + re-run](./structured-output-invalid-recovery.md) - Runs can build the full artifact tree (files present) yet fail settlement with \`structured_output_invalid\`. The proven recovery is a steering note plus re-run,
 - [Pasted screenshots are described via Windows OCR, not vision](./pasted-screenshots-described-via-windows-ocr.md) - This session's model has no image input, so screenshots pasted into an Orca session (e.g. \`C:\\Users\\PTW\\AppData\\Local\\Temp\\orca-paste-*.png\`) can't be viewed di
 - [Baudwell is the renamed Wideband provider](./baudwell-is-the-renamed-wideband-provider.md) - The provider previously known as \`wideband\` was renamed to \`baudwell\` around Dec 14. The base URL \`https://wideband.dev/v1\` still works, but the provider id and
-- [auth.json keys take precedence over inline keys in models.json](./auth-json-keys-take-precedence-over-inline-keys-in-models-js.md) - In \`~/.pi/agent/\`, a key stored in \`auth.json\` overrides an inline \`apiKey\` in \`models.json\` for the same provider. Convention adopted: keep all secrets in \`aut
-- [Baudwell deepseek-v4.1-flash-1214 is a separate checkpoint, not an alias](./baudwell-deepseek-v4-1-flash-1214-is-a-separate-checkpoint-n.md) - The Baudwell API serves \`deepseek-v4.1-flash-1214\` as its own deployment, while the bare alias \`deepseek-v4.1-flash\` silently routes to \`-1017\`. Both accept ima
-- [Pi blocks image attachments on Baudwell models due to models.json config](./pi-blocks-image-attachments-on-baudwell-models-due-to-models.md) - Although the Baudwell backend accepts images (image tokens are counted, e.g. 456 prompt tokens), Pi's \`models.json\` lists these models with \`input: ["text"]\`, s
+- [auth.json keys take precedence over inline keys in models.json](./auth-json-keys-beat-inline-keys-in-models-js.md) - In \`~/.pi/agent/\`, a key stored in \`auth.json\` overrides an inline \`apiKey\` in \`models.json\` for the same provider. Convention adopted: keep all secrets in \`aut
+- [Baudwell deepseek-v4.1-flash-1214 is a separate checkpoint, not an alias](./baudwell-deepseek-1214-is-its-own-checkpoint.md) - The Baudwell API serves \`deepseek-v4.1-flash-1214\` as its own deployment, while the bare alias \`deepseek-v4.1-flash\` silently routes to \`-1017\`. Both accept ima
+- [Pi blocks image attachments on Baudwell models due to models.json config](./pi-blocks-image-attachments-on-baudwell-models.md) - Although the Baudwell backend accepts images (image tokens are counted, e.g. 456 prompt tokens), Pi's \`models.json\` lists these models with \`input: ["text"]\`, s
 - [Pi CLI image attachment vs TUI echo](./pi-cli-image-attachment-vs-tui-echo.md) - Image attachment in Pi works regardless of \`settings.json\` → \`terminal.showImages: false\` — that setting only controls whether the TUI echoes images back on scr
-- [Rail modules are injected per page via an optional \`before\` snippet](./rail-modules-are-injected-per-page-via-an-optional-before-sn.md) - \`Rail.svelte\` accepts an optional \`before\` snippet so a page can pin its own card at the top of the right rail. \`chief/+page.svelte\` renders \`DirectSessionsPane
-- [The @-panel state machine must read the real textarea, never Svelte's bound text](./the-panel-state-machine-must-read-the-real-textarea-never-sv.md) - The @-panel state machine must read the real textarea, never Svelte's bound text
+- [Rail modules are injected per page via an optional \`before\` snippet](./rail-modules-inject-per-page-via-before-snippet.md) - \`Rail.svelte\` accepts an optional \`before\` snippet so a page can pin its own card at the top of the right rail. \`chief/+page.svelte\` renders \`DirectSessionsPane
+- [The @-panel state machine must read the real textarea, never Svelte's bound text](./panel-state-machine-reads-the-real-textarea.md) - The @-panel state machine must read the real textarea, never Svelte's bound text
+- [Composer @-palette state must live in the component, driven by native input events](./composer-palette-state-lives-in-the-component.md) - An Svelte 5 parent-effect state machine for detecting \`@\` in the textarea breaks under automated/CDP input: text insertion lands as a separate task, so the effe
+- [Deploy verification: catch mid-flight reads, scan full dep map](./deploy-verification-catch-mid-flight-reads.md) - When verifying a fresh Railway deploy, the SPA shell may be cached/stale and chunk files are being replaced concurrently — spot-checking a single route chunk ca
+- [Stall-settled zeroshot runs can orphan their ledger](./stall-settled-runs-can-orphan-their-ledger.md) - Runs settled by the idle watchdog can finish with \`runId: null\`, leaving their \`~/.zeroshot/<runId>.db\` SQLite ledger unreachable from \`/session\` and the logs e
+- [An invisible tooltip at the right edge spawns a horizontal scrollbar](./an-invisible-tooltip-at-the-right-edge-spawns-a.md) - An invisible tooltip at the right edge spawns a horizontal scrollbar
 `,
   "learnings/intake-resolves-target-by-name-or-path.md": `---
 type: Learning
@@ -3973,6 +4116,31 @@ timestamp: "2026-12-06T11:20:18.363Z"
 
 The hosted SPA tab holds its pairing token in localStorage, so restarting the local server does not force re-pairing; an untokened request gets a readable 401 as the designed re-pairing flow instead of a raw error.
 `,
+  "learnings/panel-state-machine-reads-the-real-textarea.md": `---
+type: Learning
+title: The @-panel state machine must read the real textarea, never Svelte's bound text
+description: The @-panel state machine must read the real textarea, never Svelte's bound text
+tags: [svelte-5, composer, filepalette, gotcha, frontend]
+timestamp: "2026-12-16T08:48:21.474Z"
+---
+
+# The @-panel state machine must read the real textarea, never Svelte's bound text
+
+# The @-panel state machine must read the real textarea, never Svelte's bound text
+
+**Found live** (2026-12-16, ego-browser smoke of the @ file panel): a parent \`$effect\` that validates "@ + query" from the composer's \`bind:value\` text flushes **before the character-insertion \`input\` event lands**, closes the panel, and never reopens — the effect saw \`text=""\` while the DOM textarea already held \`@\`. CDP-injected key events deliver the inserted character in a **separate task after keydown**, but real keyboards can hit the same race in edge paths, so the design must not depend on it.
+
+## The fix (FilePalette.svelte)
+The whole @ state machine lives inside the FilePalette component and reads the **real element**:
+
+- The composer hands over its textarea via \`paletteEl.openAt(taEl)\` on the \`@\` keydown.
+- The panel attaches **native \`input\`/\`keydown\`/\`click\` listeners** to that element while open; \`sync()\` re-derives the query from \`ta.value\` + \`selectionStart\` and closes on drift (the \`@\` deleted, caret moved before it, whitespace in the query).
+- Picking strips the \`@fragment\` by writing \`ta.value\` directly and dispatching a synthetic \`input\` event so \`bind:value\` catches up.
+- The composer only delegates arrows/Enter/Tab/Esc via \`paletteEl.handleKey(e)\` (returns true when consumed) — Enter must attach, not send.
+
+## Rule
+For any composer feature that tracks caret-anchored text fragments (@-mentions, slash palettes with arguments), drive the state from native element listeners, not from a \`$derived\`/\`$effect\` over Svelte's bound text copy. The bound copy is eventually consistent, not immediately.
+`,
   "learnings/pasted-screenshots-described-via-windows-ocr.md": `---
 type: Learning
 title: Pasted screenshots are described via Windows OCR, not vision
@@ -4051,7 +4219,7 @@ An element sized to \`100vh\` that starts mid-page (below a header band) oversho
 
 Full-height sidebars must live in a grid whose row structure includes the page header, so the rail column spans from the app's top edge (y=0) to the bottom. Fixed in 0.7.3 for \`/\` and \`/inbox\` to match \`/chief\`'s geometry.
 `,
-  "learnings/pi-blocks-image-attachments-on-baudwell-models-due-to-models.md": `---
+  "learnings/pi-blocks-image-attachments-on-baudwell-models.md": `---
 type: Learning
 title: Pi blocks image attachments on Baudwell models due to models.json config
 description: "Although the Baudwell backend accepts images (image tokens are counted, e.g. 456 prompt tokens), Pi's \`models.json\` lists these models with \`input: ["text"]\`, s"
@@ -4298,7 +4466,7 @@ timestamp: "2026-12-15T10:55:20.839Z"
 
 Auditing "the rail never changes shape" across the whole app: boot the built server (\`PORT=47290 HOST=127.0.0.1 MONSTER_LOCAL_UI=1 MONSTER_NO_PROCESSOR=1 MONSTER_NO_DEMO=1 MONSTER_WORK_HOME=e2e/.ledger node build/index.js\`), then playwright-loop every route × viewport measuring \`.rail-shell\` (must be 56px wide, height === innerHeight ±1, flex-direction column, position sticky) plus \`document.scrollWidth > innerWidth\` for horizontal overflow. 30 routes × 4 viewports (1440×900, 1440×1400, 780×900, 400×800) = 120 checks; screenshots land in e2e/screenshots/audit/. Gotchas found: (1) an \`overflow-x:auto\` wrapper only works when its width is constrained — under \`.settings-section\` (column flex, \`align-items: flex-start\`) children size to content, so the wrapper needs \`max-width: 100%\`; (2) grid floors like \`minmax(320px, 1fr)\` overflow phones beside a 56px rail — use \`minmax(min(320px, 100%), 1fr)\`; (3) a select's intrinsic width comes from its longest option — cap it (\`max-width: 260px\`).
 `,
-  "learnings/rail-modules-are-injected-per-page-via-an-optional-before-sn.md": `---
+  "learnings/rail-modules-inject-per-page-via-before-snippet.md": `---
 type: Learning
 title: Rail modules are injected per page via an optional \`before\` snippet
 description: \`Rail.svelte\` accepts an optional \`before\` snippet so a page can pin its own card at the top of the right rail. \`chief/+page.svelte\` renders \`DirectSessionsPane
@@ -4523,26 +4691,31 @@ Practical consequence: don't restart prod while runs are live, and treat "interr
   "learnings/right-rail-divider-uses-sticky-100vh-trick.md": `---
 type: Learning
 title: Right rail divider uses sticky 100vh trick
-description: "The right sidebar hairline (\`.rail-col\`) is made full-height by \`position: sticky; height: 100vh\` with a negative top margin pulling it over main's padding — a "
+description: The right sidebar column (\`.rail-col\`, drawn once by +layout.svelte) is full-height via \`position: sticky; top: 0; height: 100vh\` — a plain 100% height falls short at the bottom. Since the 2026-12-16 shell round the column is the second grid column of \`.work-grid\`; no negative margin, the 18px padding-top aligns the first rail card with main's first content row.
 tags: [frontend, layout]
-timestamp: "2026-12-08T21:01:40.830Z"
+resource: app/src/app.css
+timestamp: "2026-12-16T10:27:29.233Z"
 ---
 
 # Right rail divider uses sticky 100vh trick
 
-The right sidebar hairline (\`.rail-col\`) is made full-height by \`position: sticky; height: 100vh\` with a negative top margin pulling it over main's padding — a plain 100% height is ~20px short at the bottom. Equal 28px grid gutters on both sides of the divider match main's left padding; closed state zeroes the gap.
+The right sidebar column (\`.rail-col\`) is made full-height by \`position: sticky; top: 0; height: 100vh\` — a plain 100% height falls short at the bottom. Since the 2026-12-16 shell round ([[global-shell-lives-in-layout-svelte-crumb-bar]]) the column is drawn once by \`+layout.svelte\` as the second grid column of \`.work-grid\`, so it always starts at the very top of the viewport.
+
+The old negative-top-margin trick (pulling the divider over main's padding) is gone — instead the column's \`padding-top: 18px\` + 29px toggle bar + 38px below align the first rail card with main's first content row, and the hairline is the column's own \`border-left\` with \`padding-left: var(--sp-7)\` ruling the content-side gutter. Closed state: a 56px strip mirroring the left rail, hairline removed.
 `,
   "learnings/right-rail-full-height-head-in-grid.md": `---
 type: Learning
-title: "Right-rail full height: head must live inside the workspace grid"
-description: "The "right sidebar not full height" bug had two stacked causes on \`.page\` routes (board, inbox): (1) the page head (and the Inbox tabs band) sat ABOVE the \`.wor"
+title: "Right-rail full height: absorbed by the layout-owned shell"
+description: The "right sidebar not full height" bug class is structurally fixed since the 2026-12-16 shell round — the rail column is a direct grid column of the layout-owned .work-grid (top:0, height:100vh), so no page-level grid area can start below the head or overshoot the fold.
 tags: [frontend, css, rail, layout, grid]
-timestamp: "2026-12-15T11:14:29.328Z"
+timestamp: "2026-12-16T10:27:29.233Z"
 ---
 
-# Right-rail full height: head must live inside the workspace grid
+# Right-rail full height: absorbed by the layout-owned shell
 
-The "right sidebar not full height" bug had two stacked causes on \`.page\` routes (board, inbox): (1) the page head (and the Inbox tabs band) sat ABOVE the \`.workspace\` grid, so the rail column's hairline started below them — pixel-scan showed the divider starting at y=223 (board) / y=313 (inbox) vs y=109 in the chief reference; (2) \`.rail-col\` is \`position: sticky; height: 100vh; margin-top: -20px\`, so with its grid area starting mid-page its bottom overshot the fold by 91–163px, silently making the document scrollable (phantom page scroll). Fix: move the head (and tabs band) INSIDE \`.workspace\` as grid rows (\`grid-template-rows: auto auto minmax(0,1fr)\`, head r1, list-bar r2, list-col r3, rail-col \`grid-row: 1/-1\`) — the rail then spans the whole canvas exactly like chief's \`.home\`. Gotchas: the shared media rule \`.home, .workspace { grid-template-rows: minmax(0,1fr) }\` (min-width 861 ∧ min-height 620) silently clobbers multi-row templates — scope it to \`.home\` only; the ≤860px stack block must reset \`grid-row: auto\` for every placed child and \`grid-template-rows: none\`. Verification: probe \`.rail-col\` rect (top===0, bottom===vh) on /, /inbox, /chief at a tall viewport + the 120-check rail audit.
+The "right sidebar not full height" bug class is structurally fixed since the 2026-12-16 shell round ([[global-shell-lives-in-layout-svelte-crumb-bar]]): the rail column is now a direct grid column of the layout-owned \`.work-grid\` (\`aside.rail-col\`, \`top: 0; height: 100vh\`), so it always spans viewport top→bottom. The page head and tabs band sit inside the layout's \`.content-pane\` above \`main\` — no page-level grid area can start below them or overshoot the fold.
+
+Historical (pre-shell, for the record): the bug had two stacked causes on \`.page\` routes (board, inbox) — the head (and Inbox tabs band) sat ABOVE the per-page \`.workspace\` grid so the divider started mid-page (y=223/313 vs y=109), and \`.rail-col\`'s sticky 100vh with a mid-page grid start overshot the fold by 91–163px, silently making the document scrollable. The fix then was placing head/tabs as grid rows inside \`.workspace\`; the gotchas were the shared media rule (\`grid-template-rows: minmax(0,1fr)\`) clobbering multi-row templates and the ≤860px stack needing \`grid-row: auto\` resets. All of that CSS is gone with the shell.
 `,
   "learnings/run-ledger-is-the-only-durable-session-record.md": `---
 type: Learning
@@ -4958,6 +5131,20 @@ timestamp: "2026-12-05T12:43:44.798Z"
 
 A leftover dev server from an earlier aborted run keeps serving its old build/SSR, making fresh fixes appear missing. Before visual verification or handing the server back to the user, kill the old process by verified PID and restart so it picks up the current build.
 `,
+  "learnings/stall-settled-runs-can-orphan-their-ledger.md": `---
+type: Learning
+title: Stall-settled zeroshot runs can orphan their ledger
+description: "Runs settled by the idle watchdog can finish with \`runId: null\`, leaving their \`~/.zeroshot/<runId>.db\` SQLite ledger unreachable from \`/session\` and the logs e"
+tags: [zeroshot, logging, stall-settlement]
+timestamp: "2026-12-16T09:43:40.626Z"
+---
+
+# Stall-settled zeroshot runs can orphan their ledger
+
+Runs settled by the idle watchdog can finish with \`runId: null\`, leaving their \`~/.zeroshot/<runId>.db\` SQLite ledger unreachable from \`/session\` and the logs endpoints. Root cause: no zeroshot run id is recorded for the app ledger row in that path.
+
+Fixing the stall-settle path to always capture the run id (or a cleanup sweep for orphaned ledgers) is the natural next step.
+`,
   "learnings/static-build-overwrites-app-build-local-server.md": `---
 type: Learning
 title: Static build overwrites app/build used by local node server
@@ -5100,31 +5287,6 @@ timestamp: "2026-12-10T10:59:48.869Z"
 # Test fixture transaction wrapping for slow DB inserts
 
 Full-suite runs can push per-test DB fixture setup (e.g. 810 row-inserts on disk) past the 5s default test timeout, even when the test passes alone — a timeout under load, not a logic failure. Fix: wrap fixture seeding in a single transaction and bump the test's timeout headroom.
-`,
-  "learnings/the-panel-state-machine-must-read-the-real-textarea-never-sv.md": `---
-type: Learning
-title: The @-panel state machine must read the real textarea, never Svelte's bound text
-description: The @-panel state machine must read the real textarea, never Svelte's bound text
-tags: [svelte-5, composer, filepalette, gotcha, frontend]
-timestamp: "2026-12-16T08:48:21.474Z"
----
-
-# The @-panel state machine must read the real textarea, never Svelte's bound text
-
-# The @-panel state machine must read the real textarea, never Svelte's bound text
-
-**Found live** (2026-12-16, ego-browser smoke of the @ file panel): a parent \`$effect\` that validates "@ + query" from the composer's \`bind:value\` text flushes **before the character-insertion \`input\` event lands**, closes the panel, and never reopens — the effect saw \`text=""\` while the DOM textarea already held \`@\`. CDP-injected key events deliver the inserted character in a **separate task after keydown**, but real keyboards can hit the same race in edge paths, so the design must not depend on it.
-
-## The fix (FilePalette.svelte)
-The whole @ state machine lives inside the FilePalette component and reads the **real element**:
-
-- The composer hands over its textarea via \`paletteEl.openAt(taEl)\` on the \`@\` keydown.
-- The panel attaches **native \`input\`/\`keydown\`/\`click\` listeners** to that element while open; \`sync()\` re-derives the query from \`ta.value\` + \`selectionStart\` and closes on drift (the \`@\` deleted, caret moved before it, whitespace in the query).
-- Picking strips the \`@fragment\` by writing \`ta.value\` directly and dispatching a synthetic \`input\` event so \`bind:value\` catches up.
-- The composer only delegates arrows/Enter/Tab/Esc via \`paletteEl.handleKey(e)\` (returns true when consumed) — Enter must attach, not send.
-
-## Rule
-For any composer feature that tracks caret-anchored text fragments (@-mentions, slash palettes with arguments), drive the state from native element listeners, not from a \`$derived\`/\`$effect\` over Svelte's bound text copy. The bound copy is eventually consistent, not immediately.
 `,
   "learnings/three-playwright-specs-fail-pre-existing-projects.md": `---
 type: Learning
@@ -5489,11 +5651,12 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T08:48:36.326Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T10:28:20.869Z.
 
 ## Recent Decisions
 
-- [Chat attachments: server-side <file> expansion + pi images, not path references](decisions/chat-attachments-server-side-file-expansion-pi-images-not-pa.md) — **Decision (accepted, 2026-12-16).** Every chat composer (managed conductor, direct workbench, work-item chat, work-type dock) accepts paste… (2026-12-16)
+- [Global shell lives in +layout.svelte: crumb bar + sidebar column slot (PageRail)](decisions/global-shell-lives-in-layout-svelte-crumb-bar.md) — **Decision (accepted, 2026-12-16).** \`+layout.svelte\` owns the entire app frame; pages only draw their content blocks inside the layout's \`<… (2026-12-16)
+- [Chat attachments: server-side <file> expansion + pi images, not path references](decisions/chat-attachments-server-expansion-pi-images.md) — **Decision (accepted, 2026-12-16).** Every chat composer (managed conductor, direct workbench, work-item chat, work-type dock) accepts paste… (2026-12-16)
 - [One-line installer replaces git-clone wizard (0.9.7)](decisions/one-line-installer-replaces-git-clone-wizard-0-9-7.md) — The install wizard told new users to git clone the repo and run npm install/build manually — a developer install. Replaced with real install… (2026-12-15)
 - [Folder picker uses a native compiled FolderPicker.exe, with PowerShell only as a last resort](decisions/folder-picker-native-folderpicker-exe.md) — The New-project **Browse…** button calls \`/api/projects/pick\`. That endpoint launches a small native program built from \`app/native/FolderPi… (2026-12-15)
 - [Homepage becomes the work board; the Chief moves to /chief](decisions/homepage-work-board-chief-moves.md) — **Decision (accepted, 2026-12-15).** The homepage \`/\` is now the **work board** — every ticket in any status except closed (dropped), groupe… (2026-12-15)
@@ -5507,11 +5670,12 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T08
 - [Chief's archetype stack ported onto work types (versioned graphs + process chat + pele diagrams)](decisions/chief-s-archetype-stack-ported-onto-work-types.md) — **Decision (accepted, 2026-12-06).** \`/work-types\` now carries chief's full archetype stack, ported from E:\\plugins.monster\\chief (src/lib/s… (2026-12-15)
 - [Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)](decisions/chief-sessions-and-project-registry.md) — **Decision (accepted, 2026-12-05).** Three connected changes to the conductor surface: (2026-12-15)
 - [Archetype controls become 'Work types' feature](decisions/archetype-controls-become-work-types-feature.md) — Ported chief's archetype controls into monster.work as **work types** (user explicitly rejected the 'archetype' name): \`/work-types\` overvie… (2026-12-14)
-- [Direct | managed work-session modes with managed as default](decisions/direct-managed-work-session-modes.md) — The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools (ru… (2026-12-14)
 
 ## Active Rules
 
-- [Direct and managed chat must share one gutter/message rule set](rules/direct-and-managed-chat-must-share-one-gutter-message-rule-s.md) — Direct mode and managed chat transcript layouts are kept in parity by sharing the same CSS rather than maintaining direct-only overrides. \`.… (2026-12-16)
+- [Gate layout/shell changes with a route × viewport overflow sweep](rules/gate-layout-shell-changes-with-a-route-viewport.md) — For any change to the global shell, run a Playwright sweep over all 12 routes × 6 viewports (1440×900, 1440×1400, 1376×1000, 1376×700, 780×8… (2026-12-16)
+- [Align every surface to the shared content line (x=114)](rules/align-every-surface-to-the-shared-content-line.md) — \`<main>\` is the single page container and carries the shared left inset: \`padding-left: 58px\` (= sp-7 + 30), putting all content on one vert… (2026-12-16)
+- [Direct and managed chat must share one gutter/message rule set](rules/direct-managed-chat-share-one-gutter-rule.md) — Direct mode and managed chat transcript layouts are kept in parity by sharing the same CSS rather than maintaining direct-only overrides. \`.… (2026-12-16)
 - [Prune providers with no credentials anywhere](rules/prune-providers-with-no-credentials-anywhere.md) — When cleaning up \`models.json\`, a provider is safe to remove only if it has no \`auth.json\` entry, no env var set, and no reference in shell … (2026-12-16)
 - [Match chief's gutter via .page inset, wrap all page roots](rules/match-chief-s-gutter-via-page-inset-wrap-all.md) — Chief's gutter = main padding + 30px extra inset inside .home-main children (14px log + 16px greeting card). Apply the equivalent inset via … (2026-12-15)
 - [Fallback DOM audit when vision review is unavailable](rules/fallback-dom-audit-when-vision-review-is.md) — When screenshot/vision review fails (harness drops image attachments, image MCP times out at 60s), don't guess from images — run a real-brow… (2026-12-15)
@@ -5534,8 +5698,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T08
 - [One shared Tabs recipe drives every surface](rules/one-shared-tabs-recipe-drives-every-surface.md) — The shared \`Tabs\` recipe is the bits-ui/shadcn **segmented** pattern (2026-12-10): one muted container owns the background, the active tab l… (2026-12-11)
 - [Run clean end-to-end tests when DOM state looks polluted](rules/run-clean-end-to-end-tests-when-dom-state-looks.md) — When a live browser test shows inexplicable UI state (e.g., a grep for the app source hits unrelated code like pi's TUI), don't debug the po… (2026-12-10)
 - [Restart the local server before live browser verification](rules/restart-the-local-server-before-live-browser.md) — Applies to any release with server-side changes: when testing in the browser, first confirm the local server on 47190 is running the new bui… (2026-12-10)
-- [File pills use mono font and lucide icons, not emoji](rules/file-pills-use-mono-font-and-lucide-icons.md) — In PreviewStrip file pills, filenames render with \`var(--font-mono)\` (a filename reads as code) and icons come from the inline lucide conven… (2026-12-10)
-- [One-writer rule for shared session JSONL files](rules/one-writer-rule-for-shared-session-jsonl-files.md) — Session files are append-only JSONL trees; a terminal and an in-process app session appending to the same file concurrently will branch/garb… (2026-12-10)
 
 ## Preferences & Conventions
 
@@ -5555,12 +5717,17 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T08
 
 ## Recent Learnings — development patterns
 
-- [The @-panel state machine must read the real textarea, never Svelte's bound text](learnings/the-panel-state-machine-must-read-the-real-textarea-never-sv.md) — The @-panel state machine must read the real textarea, never Svelte's bound text (2026-12-16)
-- [Rail modules are injected per page via an optional \`before\` snippet](learnings/rail-modules-are-injected-per-page-via-an-optional-before-sn.md) — \`Rail.svelte\` accepts an optional \`before\` snippet so a page can pin its own card at the top of the right rail. \`chief/+page.svelte\` renders… (2026-12-16)
+- [Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build](learnings/dev-vs-prod-sizing-diff-was-per-origin-browser.md) — Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build (2026-12-16)
+- [An invisible tooltip at the right edge spawns a horizontal scrollbar](learnings/an-invisible-tooltip-at-the-right-edge-spawns-a.md) — An invisible tooltip at the right edge spawns a horizontal scrollbar (2026-12-16)
+- [Stall-settled zeroshot runs can orphan their ledger](learnings/stall-settled-runs-can-orphan-their-ledger.md) — Runs settled by the idle watchdog can finish with \`runId: null\`, leaving their \`~/.zeroshot/<runId>.db\` SQLite ledger unreachable from \`/ses… (2026-12-16)
+- [Deploy verification: catch mid-flight reads, scan full dep map](learnings/deploy-verification-catch-mid-flight-reads.md) — When verifying a fresh Railway deploy, the SPA shell may be cached/stale and chunk files are being replaced concurrently — spot-checking a s… (2026-12-16)
+- [Composer @-palette state must live in the component, driven by native input events](learnings/composer-palette-state-lives-in-the-component.md) — An Svelte 5 parent-effect state machine for detecting \`@\` in the textarea breaks under automated/CDP input: text insertion lands as a separa… (2026-12-16)
+- [The @-panel state machine must read the real textarea, never Svelte's bound text](learnings/panel-state-machine-reads-the-real-textarea.md) — The @-panel state machine must read the real textarea, never Svelte's bound text (2026-12-16)
+- [Rail modules are injected per page via an optional \`before\` snippet](learnings/rail-modules-inject-per-page-via-before-snippet.md) — \`Rail.svelte\` accepts an optional \`before\` snippet so a page can pin its own card at the top of the right rail. \`chief/+page.svelte\` renders… (2026-12-16)
 - [Pi CLI image attachment vs TUI echo](learnings/pi-cli-image-attachment-vs-tui-echo.md) — Image attachment in Pi works regardless of \`settings.json\` → \`terminal.showImages: false\` — that setting only controls whether the TUI echoe… (2026-12-16)
-- [Pi blocks image attachments on Baudwell models due to models.json config](learnings/pi-blocks-image-attachments-on-baudwell-models-due-to-models.md) — Although the Baudwell backend accepts images (image tokens are counted, e.g. 456 prompt tokens), Pi's \`models.json\` lists these models with … (2026-12-16)
-- [Baudwell deepseek-v4.1-flash-1214 is a separate checkpoint, not an alias](learnings/baudwell-deepseek-v4-1-flash-1214-is-a-separate-checkpoint-n.md) — The Baudwell API serves \`deepseek-v4.1-flash-1214\` as its own deployment, while the bare alias \`deepseek-v4.1-flash\` silently routes to \`-10… (2026-12-16)
-- [auth.json keys take precedence over inline keys in models.json](learnings/auth-json-keys-take-precedence-over-inline-keys-in-models-js.md) — In \`~/.pi/agent/\`, a key stored in \`auth.json\` overrides an inline \`apiKey\` in \`models.json\` for the same provider. Convention adopted: keep… (2026-12-16)
+- [Pi blocks image attachments on Baudwell models due to models.json config](learnings/pi-blocks-image-attachments-on-baudwell-models.md) — Although the Baudwell backend accepts images (image tokens are counted, e.g. 456 prompt tokens), Pi's \`models.json\` lists these models with … (2026-12-16)
+- [Baudwell deepseek-v4.1-flash-1214 is a separate checkpoint, not an alias](learnings/baudwell-deepseek-1214-is-its-own-checkpoint.md) — The Baudwell API serves \`deepseek-v4.1-flash-1214\` as its own deployment, while the bare alias \`deepseek-v4.1-flash\` silently routes to \`-10… (2026-12-16)
+- [auth.json keys take precedence over inline keys in models.json](learnings/auth-json-keys-beat-inline-keys-in-models-js.md) — In \`~/.pi/agent/\`, a key stored in \`auth.json\` overrides an inline \`apiKey\` in \`models.json\` for the same provider. Convention adopted: keep… (2026-12-16)
 - [Baudwell is the renamed Wideband provider](learnings/baudwell-is-the-renamed-wideband-provider.md) — The provider previously known as \`wideband\` was renamed to \`baudwell\` around Dec 14. The base URL \`https://wideband.dev/v1\` still works, but… (2026-12-16)
 - [Pasted screenshots are described via Windows OCR, not vision](learnings/pasted-screenshots-described-via-windows-ocr.md) — This session's model has no image input, so screenshots pasted into an Orca session (e.g. \`C:\\Users\\PTW\\AppData\\Local\\Temp\\orca-paste-*.png\`… (2026-12-16)
 - [structured_output_invalid recovery: steering note + re-run](learnings/structured-output-invalid-recovery.md) — Runs can build the full artifact tree (files present) yet fail settlement with \`structured_output_invalid\`. The proven recovery is a steerin… (2026-12-15)
@@ -5570,11 +5737,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T08
 - [Run-ledger mapping key lives in ledger first system message](learnings/ledger-mapping-key-in-first-system-message.md) — The task store has no cluster rows — only per-agent rows. The reliable run↔ledger matcher is each ledger's first system message, which embed… (2026-12-15)
 - [Settlement reminder fixes feature/chore runs; the bugfix investigator's plan JSON is the remaining fragile edge](learnings/settlement-reminder-fixes-feature-chore-runs.md) — Follow-up to the settlement-mismatch findings (2026-12-15, fresh-cycle test on a clean DB): (2026-12-15)
 - [Run transcripts are durable SQLite ledgers, but stall-settled runs are orphaned](learnings/run-transcripts-are-durable-sqlite-ledgers.md) — Every zeroshot run persists a full transcript ledger as plain SQLite at \`~/.zeroshot/<runId>.db\`, kept forever — including worker/validator … (2026-12-15)
-- [Run ledger is the only durable session record](learnings/run-ledger-is-the-only-durable-session-record.md) — zeroshot persists the worker session id (\`~/.claude-zeroshot/store.db\`, \`tasks.session_id\` — usually NULL for pi) but no session file: under… (2026-12-15)
-- [zeroshot session/resume matrix: pi no, OMP yes](learnings/zeroshot-session-resume-matrix-pi-no-omp-yes.md) — zeroshot v7.0.1 hard-requires \`--no-session\` for every pi worker (adapter \`addRequiredArgs\` + version assertion) and fail-closed throws if \`… (2026-12-15)
-- [zeroshot cannot resume pi sessions — --no-session is contractual; OMP is the resumable provider](learnings/zeroshot-cannot-resume-pi-sessions-no-session.md) — Feasibility investigation (2026-12-15, v7.0.1 installed globally): (2026-12-15)
-- [Zeroshot workers are sessionless by design](learnings/zeroshot-workers-are-sessionless-by-design.md) — Zeroshot's pi adapter launches workers with \`--no-session\` (required flag in its contract), so worker session ids in the ledger are ephemera… (2026-12-15)
-- [Mobile grid overrides lose to desktop parent-scoped selectors](learnings/mobile-grid-overrides-lose-to-desktop.md) — Desktop rules like \`.workspace > .board-col\` (specificity 0,2,0) beat a flat mobile override \`.board-col\` (0,1,0), so the board kept \`grid-r… (2026-12-15)
 
 ## Architecture
 
@@ -5582,6 +5744,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T08
 
 ## Global Patterns
 
+- [Composer attachments & @ FilePalette](pages/concepts/composer-attachments-filepalette.md) — All chat inputs support pasting files/images as attachments (chips via \`composer-attachments.svelte.ts\` + \`AttachmentChips.svelte\`), and an … (2026-12-16)
 - [Surfaces band in the full composition model](pages/concepts/surfaces-band-in-the-full-composition-model.md) — In the full model, a surface is a place a core *spans*. When a core serves several screens, add a fourth band between goals and cores with *… (2026-12-15)
 - [Surface-exposes-Entity relation](pages/concepts/surface-exposes-entity-relation.md) — The composition map reduces to a single surviving relation between surfaces (places) and entities (things): **exposes**. It is derived as th… (2026-12-15)
 - [Project-as-territory map conventions](pages/concepts/project-as-territory-map-conventions.md) — Visual mapping for project growth maps: framed districts = Surfaces, blocks = Core Features (a spanning feature is repeated in every distric… (2026-12-15)
@@ -5601,7 +5764,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T08
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-15T12:10:19.942Z"
+timestamp: "2026-12-16T10:27:29.233Z"
 ---
 
 # Overview
@@ -5622,6 +5785,12 @@ splits into three top-level pieces:
   Start monster.work button (fires \`monster://launch/hosted\`, polled 30 s) and a six-step install
   wizard when the launcher is missing, and unpaired asks for the token \`npm run token\` prints.
   The site's Launch button and every launcher outcome open the hosted UI — never a local page.
+  The whole frame is a **global shell** drawn by \`+layout.svelte\` (2026-12-16): the 56px icon rail,
+  a centred 1440px content column under a breadcrumb trail (one pure \`breadcrumbsFor\` trail — roots
+  are the rail destinations, a tab/item/work type the leaf) and a layout-owned right sidebar on the
+  three workspace routes (\`/\`, \`/chief\`, \`/inbox\`; 312px, collapsible to a 56px strip — pages
+  register their sidebar through \`<PageRail>\`), while every page draws only its blocks inside the
+  shared \`main\` (padding-left seats the 58px shared content line).
   Key surfaces: the homepage is the **work board** — every ticket that is not closed, grouped by
   what it asks of you (Needs you / In flight / Filed, capped groups handing the tail to the Inbox;
   0.7.0) — intake → grill → work-item mailbox, per-item chat, a background processor
@@ -6135,6 +6304,20 @@ pi's local dirs are runtime state: \`~/.pi/agent/agents/*.md\` define **sub-agen
 
 Mental model: agents are workers, skills are manuals, plugins are shipping boxes for manuals (+ MCP servers); the websites are the blueprints, the directories are where your workers/manuals live.
 `,
+  "pages/concepts/composer-attachments-filepalette.md": `---
+type: Concept
+title: Composer attachments & @ FilePalette
+description: All chat inputs support pasting files/images as attachments (chips via \`composer-attachments.svelte.ts\` + \`AttachmentChips.svelte\`), and an \`@\` FilePalette open
+tags: [feature, chat, composer]
+timestamp: "2026-12-16T08:49:11.668Z"
+---
+
+# Composer attachments & @ FilePalette
+
+All chat inputs support pasting files/images as attachments (chips via \`composer-attachments.svelte.ts\` + \`AttachmentChips.svelte\`), and an \`@\` FilePalette opens per composer: workspace file search by default (rooted at the project path where available, e.g. \`previewProject\`), explorer mode that can navigate outside the workspace with a badge, and type-to-filter in both modes.
+
+Server side mirrors the pi CLI \`@file\` convention: \`<file name="...">content</file>\` for text, base64 for images; \`prompt(text, { images: ImageContent[] })\` carries images natively. Wired into chief page, DirectWorkbench, work-item ChatPanel, and the work-type chat dock (paste-images only — no workspace there).
+`,
   "pages/concepts/gestalt-gauntlet-loop.md": `---
 type: Concept
 title: Gestalt Gauntlet Loop
@@ -6188,6 +6371,7 @@ _Abstract ideas and definitions will be listed here._
 - [Project-as-territory map conventions](./project-as-territory-map-conventions.md) - Visual mapping for project growth maps: framed districts = Surfaces, blocks = Core Features (a spanning feature is repeated in every district it touches — same
 - [Surface-exposes-Entity relation](./surface-exposes-entity-relation.md) - The composition map reduces to a single surviving relation between surfaces (places) and entities (things): **exposes**. It is derived as the union of what each
 - [Surfaces band in the full composition model](./surfaces-band-in-the-full-composition-model.md) - In the full model, a surface is a place a core *spans*. When a core serves several screens, add a fourth band between goals and cores with *achieved by* above i
+- [Composer attachments & @ FilePalette](./composer-attachments-filepalette.md) - All chat inputs support pasting files/images as attachments (chips via \`composer-attachments.svelte.ts\` + \`AttachmentChips.svelte\`), and an \`@\` FilePalette open
 `,
   "pages/concepts/project-as-territory-map-conventions.md": `---
 type: Concept
@@ -6347,6 +6531,22 @@ timestamp: "2026-12-06T10:06:40.705Z"
 # Badge placement convention
 
 Project convention: step-mark badges pin to top-right corners (\`badge: "tr"\`), falling back to the planner's least-covering free spot. Strict tr→br→label-edge ordering would require patching AInotate's \`place_badge\` (candidate: wrap into monsterlook).
+`,
+  "pages/entities/breadcrumbsfor-breadcrumb-trail-resolver.md": `---
+type: Entity
+title: breadcrumbsFor — breadcrumb trail resolver
+description: Pure module that derives the \`.crumb-bar\` trail from \`path\` + \`page.data\` for the whole app, covered by 8 unit tests.
+tags: [frontend, navigation, routing]
+timestamp: "2026-12-16T10:28:20.779Z"
+---
+
+# breadcrumbsFor — breadcrumb trail resolver
+
+Pure module that derives the \`.crumb-bar\` trail from \`path\` + \`page.data\` for the whole app, covered by 8 unit tests.
+
+Trails: \`Work / Board\`, \`Chief\`, \`Inbox / Urgent\`, \`Inbox / Backlog\`, \`Inbox / <item title>\`, \`Runs\`, \`Runs / Session / <title>\`, \`Sessions\`, \`Sessions / <chat title>\`, \`Work types / <label>\`, \`Tools\`, \`Settings / <runtime tab>\`.
+
+Convention: every parent crumb is a link, the last is plain text, and long titles clip to one line. Add a new route by extending this module — don't hand-build breadcrumbs in the page.
 `,
   "pages/entities/data-monster-project-map.md": `---
 type: Entity
@@ -6518,7 +6718,8 @@ _Concrete named things will be listed here._
 - [SFE sidebar notifications (bell, tray, toast)](./sfe-sidebar-notifications-bell-tray-toast.md) - The sidebar rail now carries a **notifications bell** with an unread badge. Opening it shows a tray of scan results and still-running jobs; a toast card appears
 - [run-chat seeded session endpoint](./run-chat-seeded-session-endpoint.md) - \`POST /api/runs/[id]/chat\` seeds a fresh app-owned pi session in the project folder (~/.monster.work/pi-agent/sessions/) whose first message carries the run's f
 - [OMP — zeroshot's resumable provider](./omp-zeroshot-s-resumable-provider.md) - oh-my-pi (\`omp\`) is zeroshot's one provider with full session partitions, ownership rows, and resume (\`--omp-resume\`), verified end-to-end per their notes. Swit
-- [DirectSessionsPanel](./directsessionspanel.md) - Rail-side **Sessions** card for \`/chief\` direct mode, added at \`DirectSessionsPanel.svelte\`. Shows project path and live/connecting status, a clickable session 
+- [DirectSessionsPanel](./directsessionspanel.md) - Rail-side **Sessions** card for \`/chief\` direct mode, added at \`DirectSessionsPanel.svelte\`. Shows project path and live/connecting status, a clickable session
+- [breadcrumbsFor — breadcrumb trail resolver](./breadcrumbsfor-breadcrumb-trail-resolver.md) - Pure module that derives the \`.crumb-bar\` trail from \`path\` + \`page.data\` for the whole app, covered by 8 unit tests.
 `,
   "pages/entities/midday-as-the-styling-reference-bar.md": `---
 type: Entity
@@ -6952,7 +7153,9 @@ Knowledge graph: concepts, entities, and artifacts that make up this project.
 - [run-chat seeded session endpoint](./entities/run-chat-seeded-session-endpoint.md) — \`POST /api/runs/[id]/chat\` seeds a fresh app-owned pi session in the project folder (~/.monster.work/pi-agent/sessions/) whose first message carries the run's f
 - [OMP — zeroshot's resumable provider](./entities/omp-zeroshot-s-resumable-provider.md) — oh-my-pi (\`omp\`) is zeroshot's one provider with full session partitions, ownership rows, and resume (\`--omp-resume\`), verified end-to-end per their notes. Swit
 - [Installers (install.ps1 / install.sh)](./artifacts/installers-install-ps1-install-sh.md) — One-line installers shipped in 0.9.7: download the app zip (~13MB) from the server, extract, write the required \`.env\` (APP_ORIGIN for pairing), register a laun
-- [DirectSessionsPanel](./entities/directsessionspanel.md) — Rail-side **Sessions** card for \`/chief\` direct mode, added at \`DirectSessionsPanel.svelte\`. Shows project path and live/connecting status, a clickable session 
+- [DirectSessionsPanel](./entities/directsessionspanel.md) — Rail-side **Sessions** card for \`/chief\` direct mode, added at \`DirectSessionsPanel.svelte\`. Shows project path and live/connecting status, a clickable session
+- [Composer attachments & @ FilePalette](./concepts/composer-attachments-filepalette.md) — All chat inputs support pasting files/images as attachments (chips via \`composer-attachments.svelte.ts\` + \`AttachmentChips.svelte\`), and an \`@\` FilePalette open
+- [breadcrumbsFor — breadcrumb trail resolver](./entities/breadcrumbsfor-breadcrumb-trail-resolver.md) — Pure module that derives the \`.crumb-bar\` trail from \`path\` + \`page.data\` for the whole app, covered by 8 unit tests.
 `,
   "pages/TEMPLATES.md": `---
 type: Concept
@@ -7225,6 +7428,20 @@ timestamp: "2026-12-10T10:18:11.939Z"
 
 The user strongly rejects look-alike or custom pickers (an in-app browser, a PowerShell dialog with custom text). They want exactly the same Windows dialog data.monster shows. Keep only one picker so users never see two different-looking dialogs.
 `,
+  "rules/align-every-surface-to-the-shared-content-line.md": `---
+type: Rule
+title: Align every surface to the shared content line (x=114)
+description: "\`<main>\` is the single page container and carries the shared left inset: \`padding-left: 58px\` (= sp-7 + 30), putting all content on one vertical line at x=114 r"
+tags: [frontend, layout, css]
+timestamp: "2026-12-16T10:28:20.813Z"
+---
+
+# Align every surface to the shared content line (x=114)
+
+\`<main>\` is the single page container and carries the shared left inset: \`padding-left: 58px\` (= sp-7 + 30), putting all content on one vertical line at x=114 regardless of surface. Pages render content blocks only — no \`.page\` wrapper, no per-page padding or grid shell.
+
+Applies whenever adding or refactoring a page region: check the region's leading edge against 114 rather than eyeballing it. The Chief transcript was flattened to that line (kicker, greeting card, empty state, message text, composer, footer all at 114; its 14px turn-bar hangs at 100 so it isn't clipped), verified by OCR at 114/115 in both managed and direct mode.
+`,
   "rules/all-icons-must-use-official-lucide-data.md": `---
 type: Rule
 title: All icons must use official Lucide data
@@ -7420,7 +7637,7 @@ Every map shipped to \`docs/maps/\` is a **self-contained HTML** file: inline SV
 
 Sub-directories group maps by family: \`mindmap/\`, \`composition/\`, \`examples/\`, \`concept/\`. Apply this whenever a new diagram is added to the docs folder.
 `,
-  "rules/direct-and-managed-chat-must-share-one-gutter-message-rule-s.md": `---
+  "rules/direct-managed-chat-share-one-gutter-rule.md": `---
 type: Rule
 title: Direct and managed chat must share one gutter/message rule set
 description: Direct mode and managed chat transcript layouts are kept in parity by sharing the same CSS rather than maintaining direct-only overrides. \`.bench-log\` is aligne
@@ -7513,6 +7730,20 @@ timestamp: "2026-12-10T07:44:11.473Z"
 When adding anything that can start a run (route, cron, queue worker, script), call the shared \`run-limits\` check rather than inventing local slot logic. The processor/manual-route split is the cautionary example: enforcement drifted because the rule lived in only one caller.
 
 Also: default the cap to 1 because a run owns the working tree — two runs on the same tree can overwrite each other and fail together.
+`,
+  "rules/gate-layout-shell-changes-with-a-route-viewport.md": `---
+type: Rule
+title: Gate layout/shell changes with a route × viewport overflow sweep
+description: For any change to the global shell, run a Playwright sweep over all 12 routes × 6 viewports (1440×900, 1440×1400, 1376×1000, 1376×700, 780×800, 400×800) asserti
+tags: [testing, playwright, frontend]
+timestamp: "2026-12-16T10:28:20.844Z"
+---
+
+# Gate layout/shell changes with a route × viewport overflow sweep
+
+For any change to the global shell, run a Playwright sweep over all 12 routes × 6 viewports (1440×900, 1440×1400, 1376×1000, 1376×700, 780×800, 400×800) asserting: no horizontal overflow, the 56px icon rail present, \`.crumb-bar\` + \`<main>\` present, and per-route crumb text. Add the closed-sidebar state (\`scrollWidth === clientWidth\`) and direct-mode checks, since edge-hugging overlays are what actually break overflow.
+
+Practical: the local servers (prod 47190, dev 47090) can die mid-session — restart both and confirm prod \`healthz\` + preflight 204 before comparing screenshots.
 `,
   "rules/gated-features-must-make-the-off-branch-a-real.md": `---
 type: Rule
@@ -7613,9 +7844,11 @@ Steering during a live managed run must always say "applies at the next run" —
 - [Never rebuild the frontend under a running local server](./never-rebuild-the-frontend-under-a-running-local.md) - When testing against a locally running server, always order it **build → stop → start**. Rebuilding the bundle while the server process is alive leaves it servi
 - [Same-project concurrency guards belong in candidates() as a skip, not a refusal](./same-project-concurrency-guards-belong-in.md) - When adding concurrency limits that serialize per project, enforce the guard inside the processor's \`candidates()\` as a *skip* — throwing there parks the item a
 - [Fallback DOM audit when vision review is unavailable](./fallback-dom-audit-when-vision-review-is.md) - When screenshot/vision review fails (harness drops image attachments, image MCP times out at 60s), don't guess from images — run a real-browser DOM audit across
-- [Match chief's gutter via .page inset, wrap all page roots](./match-chief-s-gutter-via-page-inset-wrap-all.md) - Chief's gutter = main padding + 30px extra inset inside .home-main children (14px log + 16px greeting card). Apply the equivalent inset via the shared \`.page\` c
+- [The shared content line: main carries the chief inset](./match-chief-s-gutter-via-page-inset-wrap-all.md) - Chief's gutter is structural since the 2026-12-16 shell round — main's desktop padding-left seats the shared content line (sp-7 + 30px = 58px); transcripts bleed -14px so the turn-bar gutter hangs inside the scroller. The old \`.page\` wrapper mechanism is gone.
 - [Prune providers with no credentials anywhere](./prune-providers-with-no-credentials-anywhere.md) - When cleaning up \`models.json\`, a provider is safe to remove only if it has no \`auth.json\` entry, no env var set, and no reference in shell profiles or repos. L
-- [Direct and managed chat must share one gutter/message rule set](./direct-and-managed-chat-must-share-one-gutter-message-rule-s.md) - Direct mode and managed chat transcript layouts are kept in parity by sharing the same CSS rather than maintaining direct-only overrides. \`.bench-log\` is aligne
+- [Direct and managed chat must share one gutter/message rule set](./direct-managed-chat-share-one-gutter-rule.md) - Direct mode and managed chat transcript layouts are kept in parity by sharing the same CSS rather than maintaining direct-only overrides. \`.bench-log\` is aligne
+- [Align every surface to the shared content line (x=114)](./align-every-surface-to-the-shared-content-line.md) - \`<main>\` is the single page container and carries the shared left inset: \`padding-left: 58px\` (= sp-7 + 30), putting all content on one vertical line at x=114 r
+- [Gate layout/shell changes with a route × viewport overflow sweep](./gate-layout-shell-changes-with-a-route-viewport.md) - For any change to the global shell, run a Playwright sweep over all 12 routes × 6 viewports (1440×900, 1440×1400, 1376×1000, 1376×700, 780×800, 400×800) asserti
 `,
   "rules/keep-per-project-context-artifacts-fresh-on-every.md": `---
 type: Rule
@@ -7645,15 +7878,22 @@ When restarting the dev/e2e server, kill only this run's exact PID (house rule) 
 `,
   "rules/match-chief-s-gutter-via-page-inset-wrap-all.md": `---
 type: Rule
-title: Match chief's gutter via .page inset, wrap all page roots
-description: Chief's gutter = main padding + 30px extra inset inside .home-main children (14px log + 16px greeting card). Apply the equivalent inset via the shared \`.page\` c
-tags: [frontend, design]
-timestamp: "2026-12-15T19:29:30.201Z"
+title: "The shared content line: main carries the chief inset"
+description: Chief's gutter is structural since the 2026-12-16 shell round — main's desktop padding-left seats the shared content line (sp-7 + 30px = 58px); transcripts bleed -14px so the turn-bar gutter hangs inside the scroller. The old \`.page\` wrapper mechanism is gone.
+tags: [frontend, design, layout]
+resource: app/src/app.css
+timestamp: "2026-12-16T10:27:29.233Z"
 ---
 
-# Match chief's gutter via .page inset, wrap all page roots
+# The shared content line: main carries the chief inset
 
-Chief's gutter = main padding + 30px extra inset inside .home-main children (14px log + 16px greeting card). Apply the equivalent inset via the shared \`.page\` container at desktop widths, and ensure every surface uses \`.page\` as root — work/settings/intate pages previously didn't, breaking the shared gutter rule.
+Updated 2026-12-16 — the mechanism moved from a per-page \`.page\` wrapper into \`main\` itself; the frame it lives in is [[global-shell-lives-in-layout-svelte-crumb-bar]].
+
+Chief's gutter is now structural: \`main\` is THE shared page container and its desktop \`padding-left\` seats the **shared content line** — \`--sp-7\` (28px canvas gutter) + 30px (the chief's old 14px turn-bar gutter + 16px greeting-card padding) = 58px from the canvas edge. Every surface's first column starts there, and \`.crumb-bar\` uses the same left padding so crumb text sits on the same line.
+
+Transcripts keep the turn-bar gutter **inside the scroller**: \`.home-log\` / \`.bench-log\` bleed \`margin-left: -14px; padding-left: 14px\` so the 14px turn bars hang within the scroll box and never clip, and \`.msg\`'s own −14px pull is cancelled (\`margin-left: 0\`) so message text, greeting card, empty state, composer and page heads all start on the content line.
+
+History: until 2026-12-15 the 30px inset was applied per page root via a shared \`.page\` container (\`padding-left: 30px\`), and every surface had to wrap its content in \`.page\` — work/settings/intake pages previously didn't, breaking the shared gutter. The 2026-12-16 shell round deleted the wrapper (13 route wrappers removed) and folded the inset into \`main\`. The rule's intent is unchanged: one gutter everywhere, no per-page bespoke padding.
 `,
   "rules/measure-wall-clock-before-optimizing.md": `---
 type: Rule
@@ -8163,7 +8403,7 @@ var WIKI_PAGES = [
     { path: "decisions/adopt-midday-design-language-ported-to-svelte.md", label: "Adopt Midday design language, ported to Svelte (patterns only)", group: "Decisions" },
     { path: "decisions/archetype-controls-become-work-types-feature.md", label: "Archetype controls become 'Work types' feature", group: "Decisions" },
     { path: "decisions/archetype-profiles-standalone-zeroshot-configs.md", label: "Archetype profiles ship as standalone zeroshot cluster configs", group: "Decisions" },
-    { path: "decisions/chat-attachments-server-side-file-expansion-pi-images-not-pa.md", label: "Chat attachments: server-side <file> expansion + pi images, not path references", group: "Decisions" },
+    { path: "decisions/chat-attachments-server-expansion-pi-images.md", label: "Chat attachments: server-side <file> expansion + pi images, not path references", group: "Decisions" },
     { path: "decisions/chat-first-homepage-pi-conductor-action-chips.md", label: "Chat-first homepage: pi conductor with six ledger tools and action chips", group: "Decisions" },
     { path: "decisions/chief-parity-is-the-bar-for-monster-work.md", label: "Chief parity is the bar for monster.work; 'thin manager' reinterpreted", group: "Decisions" },
     { path: "decisions/chief-sessions-and-project-registry.md", label: "Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)", group: "Decisions" },
@@ -8179,6 +8419,7 @@ var WIKI_PAGES = [
     { path: "decisions/folder-picker-native-folderpicker-exe.md", label: "Folder picker uses a native compiled FolderPicker.exe, with PowerShell only as a last resort", group: "Decisions" },
     { path: "decisions/folder-picker-ifiledialog-fos-pickfolders.md", label: "Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog", group: "Decisions" },
     { path: "decisions/gauntlet-bar-blind-critic-judgment.md", label: "Gauntlet bar: named comparable harness, blind critic judgment", group: "Decisions" },
+    { path: "decisions/global-shell-lives-in-layout-svelte-crumb-bar.md", label: "Global shell lives in +layout.svelte: crumb bar + sidebar column slot (PageRail)", group: "Decisions" },
     { path: "decisions/homepage-work-board-chief-moves.md", label: "Homepage becomes the work board; the Chief moves to /chief", group: "Decisions" },
     { path: "decisions/idle-watchdog-settles-silent-runs.md", label: "Idle watchdog in the processor tick settles silent runs from their own evidence", group: "Decisions" },
     { path: "decisions/in-app-folder-browser-over-os-dialog.md", label: "In-app folder browser over OS dialog", group: "Decisions" },
@@ -8217,16 +8458,17 @@ var WIKI_PAGES = [
     { path: "learnings/ainotate-spec-mechanics-on-windows-annotate-plugin.md", label: "AInotate spec mechanics on Windows (annotate plugin e2e)", group: "Learnings" },
     { path: "learnings/ainotate-targeting-gotchas-0-based-nth-substring.md", label: "AInotate targeting gotchas: 0-based nth, substring rects, label placement", group: "Learnings" },
     { path: "learnings/ainotate-annotate-vs-shoot-validation-and-windows.md", label: "AInotate: annotate vs shoot, validation, and Windows quirks", group: "Learnings" },
+    { path: "learnings/an-invisible-tooltip-at-the-right-edge-spawns-a.md", label: "An invisible tooltip at the right edge spawns a horizontal scrollbar", group: "Learnings" },
     { path: "learnings/annotate-plugin-spec-requires-measured-pixel-rects.md", label: "Annotate plugin spec requires measured pixel rects and read-back verification", group: "Learnings" },
     { path: "learnings/api-origin-is-baked-into-spa-chunks-not-the-entry.md", label: "API origin is baked into SPA chunks, not the entry", group: "Learnings" },
     { path: "learnings/app-css-byte-corruption-git-recovery.md", label: "app.css byte corruption recurs — recover from a pre-7a937a2 commit", group: "Learnings" },
     { path: "learnings/app-css-corruption-silently-disables-geist.md", label: "app.css corruption silently disables Geist", group: "Learnings" },
-    { path: "learnings/auth-json-keys-take-precedence-over-inline-keys-in-models-js.md", label: "auth.json keys take precedence over inline keys in models.json", group: "Learnings" },
+    { path: "learnings/auth-json-keys-beat-inline-keys-in-models-js.md", label: "auth.json keys take precedence over inline keys in models.json", group: "Learnings" },
     { path: "learnings/background-sfe-jobs-spawn-cli-per-project-coalesce.md", label: "Background SFE jobs: spawn CLI per project, coalesce, notify on map change", group: "Learnings" },
     { path: "learnings/badge-placement-planner-semantics.md", label: "Badge placement planner semantics", group: "Learnings" },
     { path: "learnings/bar-17-18-with-no-zero-laws-gates-builder-rounds.md", label: "Bar ≥17/18 with no zero laws gates builder rounds", group: "Learnings" },
     { path: "learnings/batched-edits-can-silently-fail-re-verify-applied.md", label: "Batched edits can silently fail — re-verify applied state", group: "Learnings" },
-    { path: "learnings/baudwell-deepseek-v4-1-flash-1214-is-a-separate-checkpoint-n.md", label: "Baudwell deepseek-v4.1-flash-1214 is a separate checkpoint, not an alias", group: "Learnings" },
+    { path: "learnings/baudwell-deepseek-1214-is-its-own-checkpoint.md", label: "Baudwell deepseek-v4.1-flash-1214 is a separate checkpoint, not an alias", group: "Learnings" },
     { path: "learnings/baudwell-is-the-renamed-wideband-provider.md", label: "Baudwell is the renamed Wideband provider", group: "Learnings" },
     { path: "learnings/boot-time-schema-migrations-move-direct-sessions.md", label: "Boot-time schema migrations move direct sessions into pi's native store", group: "Learnings" },
     { path: "learnings/bubbling-long-markdown-is-an-anti-pattern.md", label: "Bubbling long markdown is an anti-pattern", group: "Learnings" },
@@ -8251,12 +8493,15 @@ var WIKI_PAGES = [
     { path: "learnings/collapsible-sidebar-padding-sliver.md", label: "Collapsible sidebar padding/border leaves a sliver unless zeroed in closed state", group: "Learnings" },
     { path: "learnings/command-palette-is-direct-mode-only-by-design.md", label: "Command palette is direct-mode only by design", group: "Learnings" },
     { path: "learnings/compact-card-header-padding-is-12px.md", label: "Compact card header padding is 12px", group: "Learnings" },
+    { path: "learnings/composer-palette-state-lives-in-the-component.md", label: "Composer @-palette state must live in the component, driven by native input events", group: "Learnings" },
     { path: "learnings/composer-scrollbar-bare-textarea-overflow.md", label: "Composer scrollbar root cause: bare-textarea overflow-y auto", group: "Learnings" },
     { path: "learnings/composition-is-a-flat-typed-graph.md", label: "Composition is a flat typed graph", group: "Learnings" },
     { path: "learnings/conductor-writes-bare-ids-in-parens.md", label: "Conductor writes bare ids in parens, not markdown links", group: "Learnings" },
     { path: "learnings/cors-preflight-must-whitelist-delete-for-unlink.md", label: "CORS preflight must whitelist DELETE for unlink", group: "Learnings" },
     { path: "learnings/data-monster-repo-location.md", label: "data.monster repo location and uncommitted docs policy", group: "Learnings" },
+    { path: "learnings/deploy-verification-catch-mid-flight-reads.md", label: "Deploy verification: catch mid-flight reads, scan full dep map", group: "Learnings" },
     { path: "learnings/deployed-site-probes-vs-local-edits-on-the-doorway.md", label: "Deployed-site probes vs local edits on the Doorway/ego workbench", group: "Learnings" },
+    { path: "learnings/dev-vs-prod-sizing-diff-was-per-origin-browser.md", label: "Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build", group: "Learnings" },
     { path: "learnings/dev-prod-port-split-and-background-processor-rule.md", label: "Dev/prod port split and background processor rule", group: "Learnings" },
     { path: "learnings/developer-journey-ux-lens-for-workflow-tests.md", label: "Developer-journey UX lens for workflow tests", group: "Learnings" },
     { path: "learnings/docs-drift-query-renamed-studio.md", label: "Docs drift: /query renamed to /studio, Data hub Ingest tab gone", group: "Learnings" },
@@ -8344,7 +8589,7 @@ var WIKI_PAGES = [
     { path: "learnings/pele-diagram-inter-column-gap.md", label: "Pele diagram inter-column gap is a page-only constant, not in the .mmd source", group: "Learnings" },
     { path: "learnings/phantom-scroll-viewport-height.md", label: "Phantom scroll from viewport-height elements outside the top-level layout", group: "Learnings" },
     { path: "learnings/pi-resume-discovery-is-just-sessionmanager-list.md", label: "pi /resume discovery is just SessionManager.list(cwd)", group: "Learnings" },
-    { path: "learnings/pi-blocks-image-attachments-on-baudwell-models-due-to-models.md", label: "Pi blocks image attachments on Baudwell models due to models.json config", group: "Learnings" },
+    { path: "learnings/pi-blocks-image-attachments-on-baudwell-models.md", label: "Pi blocks image attachments on Baudwell models due to models.json config", group: "Learnings" },
     { path: "learnings/pi-cli-image-attachment-vs-tui-echo.md", label: "Pi CLI image attachment vs TUI echo", group: "Learnings" },
     { path: "learnings/pi-scans-multiple-skill-locations.md", label: "pi scans multiple skill locations", group: "Learnings" },
     { path: "learnings/pi-sdk-1-8-0-deltas-vs-the-hydra-pattern-1-6-1.md", label: "pi SDK 1.8.0 deltas vs the Hydra pattern (1.6.1) that shaped monster.work's bridge", group: "Learnings" },
@@ -8360,7 +8605,7 @@ var WIKI_PAGES = [
     { path: "learnings/pre-existing-lint-format-debt-in-repo.md", label: "Pre-existing lint/format debt in repo", group: "Learnings" },
     { path: "learnings/prettier-must-exclude-the-runtime-e2e-ledger.md", label: "Prettier must exclude the runtime e2e ledger", group: "Learnings" },
     { path: "learnings/project-hide-flag-must-cover-every-read-surface.md", label: "Project hide flag must cover every read surface", group: "Learnings" },
-    { path: "learnings/rail-modules-are-injected-per-page-via-an-optional-before-sn.md", label: "Rail modules are injected per page via an optional `before` snippet", group: "Learnings" },
+    { path: "learnings/rail-modules-inject-per-page-via-before-snippet.md", label: "Rail modules are injected per page via an optional `before` snippet", group: "Learnings" },
     { path: "learnings/rail-audit-probe-pattern.md", label: "Rail-audit probe pattern and the three horizontal-overflow gotchas", group: "Learnings" },
     { path: "learnings/railway-app-service-is-static-only-by-design.md", label: "Railway app service is static-only by design", group: "Learnings" },
     { path: "learnings/railway-deploy-verification.md", label: "Railway deploy verification via live bundle content", group: "Learnings" },
@@ -8378,7 +8623,7 @@ var WIKI_PAGES = [
     { path: "learnings/resource-frontmatter-anchoring-for-fidelity.md", label: "resource frontmatter anchoring for fidelity", group: "Learnings" },
     { path: "learnings/restart-kills-live-runs-labeled-honestly.md", label: "Restarting the prod server kills live runs — and labels them honestly", group: "Learnings" },
     { path: "learnings/right-rail-divider-uses-sticky-100vh-trick.md", label: "Right rail divider uses sticky 100vh trick", group: "Learnings" },
-    { path: "learnings/right-rail-full-height-head-in-grid.md", label: "Right-rail full height: head must live inside the workspace grid", group: "Learnings" },
+    { path: "learnings/right-rail-full-height-head-in-grid.md", label: "Right-rail full height: absorbed by the layout-owned shell", group: "Learnings" },
     { path: "learnings/run-ledger-is-the-only-durable-session-record.md", label: "Run ledger is the only durable session record", group: "Learnings" },
     { path: "learnings/run-status-lies-about-shipped-work.md", label: "Run status lies about shipped work — attribute growth from composition deltas", group: "Learnings" },
     { path: "learnings/run-transcripts-are-durable-sqlite-ledgers.md", label: "Run transcripts are durable SQLite ledgers, but stall-settled runs are orphaned", group: "Learnings" },
@@ -8404,6 +8649,7 @@ var WIKI_PAGES = [
     { path: "learnings/stale-deploys-mislead-design-requests.md", label: "Stale deploys on live site can mislead design requests", group: "Learnings" },
     { path: "learnings/stale-dev-server-breaks-playwright.md", label: "Stale manually-started dev server breaks Playwright and builds", group: "Learnings" },
     { path: "learnings/stale-ssr-servers-replay-old-builds.md", label: "Stale SSR servers replay old builds", group: "Learnings" },
+    { path: "learnings/stall-settled-runs-can-orphan-their-ledger.md", label: "Stall-settled zeroshot runs can orphan their ledger", group: "Learnings" },
     { path: "learnings/static-build-overwrites-app-build-local-server.md", label: "Static build overwrites app/build used by local node server", group: "Learnings" },
     { path: "learnings/sticky-rail-traps-tooltip-z-index.md", label: "Sticky rail traps tooltip z-index", group: "Learnings" },
     { path: "learnings/storage-demo-row-fail-was-an-unlabeled-toggle.md", label: "Storage demo row FAIL was an unlabeled toggle", group: "Learnings" },
@@ -8414,7 +8660,7 @@ var WIKI_PAGES = [
     { path: "learnings/tabs-are-url-driven-with-proper-aria.md", label: "Tabs are URL-driven with proper ARIA", group: "Learnings" },
     { path: "learnings/telemetry-gaps-zero-tokens-no-fallback.md", label: "Telemetry gaps: zero tokens counted, receipts truncated", group: "Learnings" },
     { path: "learnings/test-fixture-tx-wrapping-slow-db-inserts.md", label: "Test fixture transaction wrapping for slow DB inserts", group: "Learnings" },
-    { path: "learnings/the-panel-state-machine-must-read-the-real-textarea-never-sv.md", label: "The @-panel state machine must read the real textarea, never Svelte's bound text", group: "Learnings" },
+    { path: "learnings/panel-state-machine-reads-the-real-textarea.md", label: "The @-panel state machine must read the real textarea, never Svelte's bound text", group: "Learnings" },
     { path: "learnings/rail-shape-broke-only-at-860px.md", label: "The rail's shape broke only at the 860px breakpoint — desktop was already invariant", group: "Learnings" },
     { path: "learnings/three-playwright-specs-fail-pre-existing-projects.md", label: "Three Playwright specs fail pre-existing (projects, runs, work-types)", group: "Learnings" },
     { path: "learnings/tiny-boxes-can-t-hold-a-full-size-disc.md", label: "Tiny boxes can't hold a full-size disc", group: "Learnings" },
@@ -8475,6 +8721,7 @@ var WIKI_PAGES = [
     { path: "pages/artifacts/the-gestalt-hydra-document.md", label: "The Gestalt Hydra document", group: "Pages / Artifacts" },
     { path: "pages/artifacts/v0-6-2-release.md", label: "v0.6.2 release", group: "Pages / Artifacts" },
     { path: "pages/concepts/agent-ecosystem-map.md", label: "Agent ecosystem map: skills vs plugins vs sub-agents", group: "Pages / Concepts" },
+    { path: "pages/concepts/composer-attachments-filepalette.md", label: "Composer attachments & @ FilePalette", group: "Pages / Concepts" },
     { path: "pages/concepts/index.md", label: "Concepts", group: "Pages / Concepts" },
     { path: "pages/concepts/gestalt-gauntlet-loop.md", label: "Gestalt Gauntlet Loop", group: "Pages / Concepts" },
     { path: "pages/concepts/global-spacing-system-via-page-flex-rhythm.md", label: "Global spacing system via .page flex rhythm", group: "Pages / Concepts" },
@@ -8493,6 +8740,7 @@ var WIKI_PAGES = [
     { path: "pages/entities/audit-harness-screenshots.md", label: "Audit harness / screenshots", group: "Pages / Entities" },
     { path: "pages/entities/backlog-page-inbox-new.md", label: "Backlog page (/inbox/new)", group: "Pages / Entities" },
     { path: "pages/entities/badge-placement-convention.md", label: "Badge placement convention", group: "Pages / Entities" },
+    { path: "pages/entities/breadcrumbsfor-breadcrumb-trail-resolver.md", label: "breadcrumbsFor — breadcrumb trail resolver", group: "Pages / Entities" },
     { path: "pages/entities/data-monster-project-map.md", label: "data.monster project map", group: "Pages / Entities" },
     { path: "pages/entities/demo-project-self-seeding-sample-data.md", label: "Demo project (self-seeding sample data)", group: "Pages / Entities" },
     { path: "pages/entities/direct-managed-workbench-server-modules.md", label: "Direct | managed workbench — server modules", group: "Pages / Entities" },
@@ -8530,6 +8778,7 @@ var WIKI_PAGES = [
     { path: "preferences/specs-for-handoff-explicit-enough.md", label: "Specs for handoff must be explicit enough for a weaker model", group: "Preferences" },
     { path: "preferences/stack-preferences-live-at-e-stack-preferences-smb.md", label: "Stack preferences live at E:\\stack-preferences-smb.md", group: "Preferences" },
     { path: "preferences/user-wants-exact-native-os-folder-dialog.md", label: "User wants the exact native OS folder dialog, matching data.monster", group: "Preferences" },
+    { path: "rules/align-every-surface-to-the-shared-content-line.md", label: "Align every surface to the shared content line (x=114)", group: "Rules" },
     { path: "rules/all-icons-must-use-official-lucide-data.md", label: "All icons must use official Lucide data", group: "Rules" },
     { path: "rules/annotate-page-sections-in-splits-of-6-marks.md", label: "Annotate page sections in splits of ≤6 marks per image", group: "Rules" },
     { path: "rules/app-layout-rules-shared-page-grid-content-sized.md", label: "App layout rules: shared page grid, content-sized intake, regrouped Rail", group: "Rules" },
@@ -8546,20 +8795,20 @@ var WIKI_PAGES = [
     { path: "rules/design-consistency-reuse-patterns-across-pages.md", label: "Design-consistency rule: reuse patterns across pages, not per-page styles", group: "Rules" },
     { path: "rules/design-loop-briefs-pixel-targets-and-proof.md", label: "Design-loop briefs carry pixel targets, and the builder proves them with a DOM measurement", group: "Rules" },
     { path: "rules/diagram-map-deliverable-convention-in-docs-maps.md", label: "Diagram map deliverable convention in docs/maps", group: "Rules" },
-    { path: "rules/direct-and-managed-chat-must-share-one-gutter-message-rule-s.md", label: "Direct and managed chat must share one gutter/message rule set", group: "Rules" },
+    { path: "rules/direct-managed-chat-share-one-gutter-rule.md", label: "Direct and managed chat must share one gutter/message rule set", group: "Rules" },
     { path: "rules/exclude-grill-artifacts-from-ship.md", label: "Exclude in-flight grill artifacts from ship commits", group: "Rules" },
     { path: "rules/fallback-dom-audit-when-vision-review-is.md", label: "Fallback DOM audit when vision review is unavailable", group: "Rules" },
     { path: "rules/field-rhythm-from-gap-containers.md", label: "Field rhythm must come from gap containers, not per-element margins", group: "Rules" },
     { path: "rules/file-pills-use-mono-font-and-lucide-icons.md", label: "File pills use mono font and lucide icons, not emoji", group: "Rules" },
     { path: "rules/format-only-touched-files-not-the-repo.md", label: "Format only touched files, not the repo", group: "Rules" },
     { path: "rules/gate-every-run-spawn-path-on-run-limits.md", label: "Gate every new run-spawn path on the shared run-limits predicate", group: "Rules" },
+    { path: "rules/gate-layout-shell-changes-with-a-route-viewport.md", label: "Gate layout/shell changes with a route × viewport overflow sweep", group: "Rules" },
     { path: "rules/gated-features-must-make-the-off-branch-a-real.md", label: "Gated features must make the off-branch a real path, not a dead end", group: "Rules" },
     { path: "rules/gauntlet-fidelity-bar-90-no-zero-score-law.md", label: "Gauntlet fidelity bar: ≥90% per surface, no zero-score law", group: "Rules" },
     { path: "rules/progress-feedback-for-blocking-dialogs.md", label: "Give progress feedback for any blocking native dialog launch", group: "Rules" },
     { path: "rules/honesty-rules-for-steering-and-process-kills.md", label: "Honesty rules for steering and process kills", group: "Rules" },
     { path: "rules/keep-per-project-context-artifacts-fresh-on-every.md", label: "Keep per-project context artifacts fresh on every lifecycle event and inject them everywhere", group: "Rules" },
     { path: "rules/kill-only-the-exact-pid-during-e2e-restarts.md", label: "Kill only the exact PID during e2e restarts", group: "Rules" },
-    { path: "rules/match-chief-s-gutter-via-page-inset-wrap-all.md", label: "Match chief's gutter via .page inset, wrap all page roots", group: "Rules" },
     { path: "rules/never-annotate-an-already-annotated-image.md", label: "Never annotate an already-annotated image", group: "Rules" },
     { path: "rules/never-import-types-from-transitive-deps.md", label: "Never import types from transitive deps; use SDK re-exports", group: "Rules" },
     { path: "rules/never-rebuild-the-frontend-under-a-running-local.md", label: "Never rebuild the frontend under a running local server", group: "Rules" },
@@ -8589,6 +8838,7 @@ var WIKI_PAGES = [
     { path: "rules/stop-endpoint-required-to-kill-runaway-pi-turns.md", label: "Stop endpoint required to kill runaway pi turns", group: "Rules" },
     { path: "rules/style-change-requests-preserve-original.md", label: "Style-change requests: preserve the original design, change only the requested knob", group: "Rules" },
     { path: "rules/tag-a-restore-point-before-risky-restyle-rounds.md", label: "Tag a restore point before risky restyle rounds", group: "Rules" },
+    { path: "rules/match-chief-s-gutter-via-page-inset-wrap-all.md", label: "The shared content line: main carries the chief inset", group: "Rules" },
     { path: "rules/this-frontend-has-no-icon-or-ui-barrel-imports.md", label: "This frontend has no icon or ui-barrel imports", group: "Rules" },
     { path: "rules/three-band-composition.md", label: "Three-band composition: goals → cores → entities, layers as kinds not parents", group: "Rules" },
     { path: "rules/verify-pid-before-killing-restarting-servers.md", label: "Verify PID before killing/restarting servers", group: "Rules" },

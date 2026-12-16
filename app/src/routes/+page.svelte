@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 	import { api } from '$lib/client/api';
 	import { normalizeBoard } from '$lib/client/board';
 	import Alert from '$lib/components/ui/Alert.svelte';
@@ -9,6 +8,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Mark from '$lib/components/ui/Mark.svelte';
 	import Rail from '$lib/components/Rail.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 	import { DELIVERY_LABEL, errorLine, profileLabel, statusLabel, timeAgo, urgentLine } from '$lib/client/format';
 	import { statusBadge } from '$lib/components/ui/tones';
 	import { recapSentence } from '$lib/prose';
@@ -168,182 +168,127 @@
 	<title>Work · monster.work</title>
 </svelte:head>
 
-<div class="page">
-	{#if error}
-		<Alert variant="destructive" role="alert">Lost the local server: {error}</Alert>
-	{/if}
+{#if error}
+	<Alert variant="destructive" role="alert">Lost the local server: {error}</Alert>
+{/if}
 
-	<!-- the workspace is the whole canvas: the head lives in its first row so the rail column
-	     spans from the app's top edge down — the sidebar reads full height on every viewport -->
-	<div class="workspace" class:is-railcol-closed={!railCol.open}>
-		<!-- the head says the day in one breath: the focus line, then the two ways into work -->
-		<header class="page-head">
-			<span class="kicker">Work</span>
-			<h1 class="page-title">Board</h1>
-			<div class="page-sub">
-				{#if focus}<span>{focus}</span><span aria-hidden="true">·</span>{/if}
-				<a href={resolve('/inbox/new?tab=new')}>File a new item</a>
-				<span aria-hidden="true">·</span>
-				<a href={resolve('/chief')}>Ask the Chief</a>
+<!-- the head says the day in one breath: the focus line, then the two ways into work -->
+<header class="page-head">
+	<span class="kicker">Work</span>
+	<h1 class="page-title">Board</h1>
+	<div class="page-sub">
+		{#if focus}<span>{focus}</span><span aria-hidden="true">·</span>{/if}
+		<a href={resolve('/inbox/new?tab=new')}>File a new item</a>
+		<span aria-hidden="true">·</span>
+		<a href={resolve('/chief')}>Ask the Chief</a>
+	</div>
+</header>
+
+<!-- the region carries the arrow-key walk only; the targets are the cards, each its own link -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<div class="board-col" role="region" aria-label="Work board" tabindex="-1" bind:this={boardEl} onkeydown={listKeys}>
+	{#if items !== null && live.length === 0}
+		<div class="board-empty">
+			<h2>The board is clear.</h2>
+			<p class="muted">File the next work item — it lands here, classifies on its own, and the queue starts its run.</p>
+			<div class="board-empty-actions">
+				<a href={resolve('/inbox/new?tab=new')}><Button type="button">File a new item</Button></a>
+				<a href={resolve('/chief')}>or ask the Chief</a>
 			</div>
-		</header>
-
-		<!-- the region carries the arrow-key walk only; the targets are the cards, each its own link -->
-		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-		<div class="board-col" role="region" aria-label="Work board" tabindex="-1" bind:this={boardEl} onkeydown={listKeys}>
-			{#if items !== null && live.length === 0}
-				<div class="board-empty">
-					<h2>The board is clear.</h2>
-					<p class="muted">
-						File the next work item — it lands here, classifies on its own, and the queue starts its run.
-					</p>
-					<div class="board-empty-actions">
-						<a href={resolve('/inbox/new?tab=new')}><Button type="button">File a new item</Button></a>
-						<a href={resolve('/chief')}>or ask the Chief</a>
-					</div>
-				</div>
-			{:else}
-				<div class="board-grid">
-					{#each groups as g (g.key)}
-						<section class="board-group" aria-label={g.label}>
-							<header class="board-group-head">
-								{#if g.tone}<Mark tone={g.tone} />{/if}
-								<span class="board-group-label">{g.label}</span>
-								<span class="board-group-hint muted" title={g.hint}>{g.hint}</span>
-								<span class="board-group-count mono ui-num">{g.items.length}</span>
-							</header>
-							{#if g.items.length === 0}
-								<p class="board-group-empty muted">nothing</p>
-							{:else}
-								<div class="board-cards">
-									{#each g.items.slice(0, GROUP_CAP) as item (item.publicId)}
-										{@const badge = statusBadge(item.status)}
-										{@const why = whyOf(item)}
-										{@const project = projectOf(item)}
-										<a
-											class="work-card"
-											class:unread={item.unread}
-											class:is-running={item.phase === 'running'}
-											href={resolve(`/work/${item.publicId}`)}
-											data-id={item.publicId}
-											title={why ? `${item.title} — ${why.text}` : item.title}
-										>
-											<span class="card-top">
-												<Badge variant={badge.variant} tone={badge.tone}>{statusLabel(item.status)}</Badge>
-												{#if item.phase === 'running'}<span class="proc-dot is-working" aria-hidden="true"></span>{/if}
-												<span class="card-end">
-													{#if item.unread}<span class="unread-dot ui-tip" data-tip="unread" aria-label="unread"
-														></span>{/if}
-													<span class="mono ui-num">{timeAgo(item.updatedAt)}</span>
-												</span>
-											</span>
-											<span class="card-title">{item.title}</span>
-											{#if why}<span class="card-why" class:is-error={why.isError}>↳ {why.text}</span>{/if}
-											<span class="card-meta mono">
-												{#if project}<span title={item.targetProject ?? ''}>{project}</span><span aria-hidden="true">
-														·
-													</span>{/if}
-												<span>{profileLabel(item.profile)}</span>
-												{#if item.deliveryLevel !== 'leave-local'}
-													<span aria-hidden="true">·</span>
-													<span>{DELIVERY_LABEL[item.deliveryLevel]}</span>
-												{/if}
-											</span>
-										</a>
-									{/each}
-									{#if g.items.length > GROUP_CAP}
-										<a class="board-more" href={resolve(`/inbox?tab=${g.more}`)}>
-											{g.items.length - GROUP_CAP} more on the Inbox
-										</a>
-									{/if}
-								</div>
-							{/if}
-						</section>
-					{/each}
-				</div>
-
-				{#if doneItems.length > 0}
-					<section class="board-done" aria-label="Recently done">
-						<header class="board-group-head">
-							<Mark tone="ok" />
-							<span class="board-group-label">Recently done</span>
-							<span class="board-group-hint muted">receipts and recaps on the item page</span>
-							<span class="board-group-count mono ui-num">{doneItems.length}</span>
-							{#if doneItems.length > 8}
-								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() gives the route -->
-								<a class="board-done-more" href={resolve('/inbox?tab=done')}>all done</a>
-							{/if}
-						</header>
-						<div class="board-done-rows">
-							{#each doneItems.slice(0, 8) as item (item.publicId)}
+		</div>
+	{:else}
+		<div class="board-grid">
+			{#each groups as g (g.key)}
+				<section class="board-group" aria-label={g.label}>
+					<header class="board-group-head">
+						{#if g.tone}<Mark tone={g.tone} />{/if}
+						<span class="board-group-label">{g.label}</span>
+						<span class="board-group-hint muted" title={g.hint}>{g.hint}</span>
+						<span class="board-group-count mono ui-num">{g.items.length}</span>
+					</header>
+					{#if g.items.length === 0}
+						<p class="board-group-empty muted">nothing</p>
+					{:else}
+						<div class="board-cards">
+							{#each g.items.slice(0, GROUP_CAP) as item (item.publicId)}
+								{@const badge = statusBadge(item.status)}
+								{@const why = whyOf(item)}
+								{@const project = projectOf(item)}
 								<a
-									class="board-done-row"
+									class="work-card"
 									class:unread={item.unread}
+									class:is-running={item.phase === 'running'}
 									href={resolve(`/work/${item.publicId}`)}
 									data-id={item.publicId}
-									title={item.title}
+									title={why ? `${item.title} — ${why.text}` : item.title}
 								>
-									{#if item.unread}<span class="unread-dot ui-tip" data-tip="unread" aria-label="unread"></span>{/if}
-									<span class="row-title">{item.title}</span>
-									{#if recapOf(item.recap)}<span class="board-done-recap muted">{recapOf(item.recap)}</span>{/if}
-									<span class="mono ui-num">{timeAgo(item.latestRun?.finishedAt ?? item.updatedAt)}</span>
+									<span class="card-top">
+										<Badge variant={badge.variant} tone={badge.tone}>{statusLabel(item.status)}</Badge>
+										{#if item.phase === 'running'}<span class="proc-dot is-working" aria-hidden="true"></span>{/if}
+										<span class="card-end">
+											{#if item.unread}<span class="unread-dot ui-tip" data-tip="unread" aria-label="unread"
+												></span>{/if}
+											<span class="mono ui-num">{timeAgo(item.updatedAt)}</span>
+										</span>
+									</span>
+									<span class="card-title">{item.title}</span>
+									{#if why}<span class="card-why" class:is-error={why.isError}>↳ {why.text}</span>{/if}
+									<span class="card-meta mono">
+										{#if project}<span title={item.targetProject ?? ''}>{project}</span><span aria-hidden="true">
+												·
+											</span>{/if}
+										<span>{profileLabel(item.profile)}</span>
+										{#if item.deliveryLevel !== 'leave-local'}
+											<span aria-hidden="true">·</span>
+											<span>{DELIVERY_LABEL[item.deliveryLevel]}</span>
+										{/if}
+									</span>
 								</a>
 							{/each}
+							{#if g.items.length > GROUP_CAP}
+								<a class="board-more" href={resolve(`/inbox?tab=${g.more}`)}>
+									{g.items.length - GROUP_CAP} more on the Inbox
+								</a>
+							{/if}
 						</div>
-					</section>
-				{/if}
-			{/if}
+					{/if}
+				</section>
+			{/each}
 		</div>
 
-		<aside class="rail-col" aria-label="Board counts, runs and shortcuts">
-			<div class="rail-col-bar">
-				<button
-					class="rail-col-toggle"
-					type="button"
-					onclick={toggleRailCol}
-					aria-expanded={railCol.open}
-					aria-label={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
-					data-tip={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
-				>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.75"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						{#if railCol.open}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
-								d="m8 9 3 3-3 3"
-							/>{:else}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
-								d="m10 15-3-3 3-3"
-							/>{/if}
-					</svg>
-				</button>
-			</div>
-			{#if !railCol.open}
-				<button
-					class="rail-col-handle"
-					type="button"
-					onclick={toggleRailCol}
-					aria-label="Show the sidebar"
-					data-tip="Show the sidebar"
-				>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.75"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />
-					</svg>
-				</button>
-			{/if}
-			<Rail {board} />
-		</aside>
-	</div>
+		{#if doneItems.length > 0}
+			<section class="board-done" aria-label="Recently done">
+				<header class="board-group-head">
+					<Mark tone="ok" />
+					<span class="board-group-label">Recently done</span>
+					<span class="board-group-hint muted">receipts and recaps on the item page</span>
+					<span class="board-group-count mono ui-num">{doneItems.length}</span>
+					{#if doneItems.length > 8}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() gives the route -->
+						<a class="board-done-more" href={resolve('/inbox?tab=done')}>all done</a>
+					{/if}
+				</header>
+				<div class="board-done-rows">
+					{#each doneItems.slice(0, 8) as item (item.publicId)}
+						<a
+							class="board-done-row"
+							class:unread={item.unread}
+							href={resolve(`/work/${item.publicId}`)}
+							data-id={item.publicId}
+							title={item.title}
+						>
+							{#if item.unread}<span class="unread-dot ui-tip" data-tip="unread" aria-label="unread"></span>{/if}
+							<span class="row-title">{item.title}</span>
+							{#if recapOf(item.recap)}<span class="board-done-recap muted">{recapOf(item.recap)}</span>{/if}
+							<span class="mono ui-num">{timeAgo(item.latestRun?.finishedAt ?? item.updatedAt)}</span>
+						</a>
+					{/each}
+				</div>
+			</section>
+		{/if}
+	{/if}
 </div>
+
+<PageRail label="Board counts, runs and shortcuts">
+	<Rail {board} />
+</PageRail>

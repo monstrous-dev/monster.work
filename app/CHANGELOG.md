@@ -4,6 +4,32 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.10.1] - 2026-12-16
+
+### Added
+
+- **A breadcrumb bar** — every page now carries a header bar at the top of its content column that
+  says where you are: `Work / Board`, `Chief`, `Inbox / Urgent`, `Inbox / <item title>`,
+  `Runs / Session / <title>`, `Settings / Runtime`, and so on. Parent crumbs are links, the
+  current one is the leaf. Long titles clip to one line.
+
+### Changed
+
+- **One shared shell in the layout** — the left rail, the centred content container and the right
+  sidebar are drawn once by `+layout.svelte`; pages only render their content blocks. The right
+  sidebar's collapse toggle, its strip and its content slot live there now (the board, the Chief
+  and the Inbox hand their sidebar in through `<PageRail>`), so no page can drift off the shared
+  content column.
+- **The Chief's transcript and cards share the page content line** — the top kicker, greeting
+  card, empty state, message text, composer and footer now all start on the same column as every
+  other page's first column (the old gutter offset sat the kicker 30px left of the card).
+
+### Fixed
+
+- **Closing the sidebar no longer spawns a horizontal scrollbar** — the reopen button's tooltip
+  opened to the right of the strip at the viewport edge, leaving ~100px of invisible overflow; it
+  now opens left.
+
 ## [0.10.0] - 2026-12-16
 
 ### Added

@@ -15,6 +15,9 @@
 		type ConnectionProbe
 	} from '$lib/client/api';
 	import { normalizeBoard } from '$lib/client/board';
+	import { breadcrumbsFor, type CrumbData } from '$lib/client/breadcrumbs';
+	import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
+	import { railSlot } from '$lib/client/rail-slot.svelte';
 	import { stripFragment, takeHandoffToken } from '$lib/client/pair';
 	import PairingGate from '$lib/components/PairingGate.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
@@ -117,6 +120,15 @@
 												? '/tools'
 												: null
 	);
+
+	// ——— the layout-owned shell (2026-12-16) ———
+	// This file draws the whole frame: the left icon rail, the main content container with its
+	// breadcrumb bar, and the right sidebar column (with its collapse toggle and reopen handle).
+	// Pages only say what their page IS — the shared containers and the sidebar live here. The
+	// sidebar belongs to the three workspace routes; the page whose sidebar it is mounts <PageRail>
+	// and that snippet lands in railSlot, rendered inside the <aside class="rail-col"> below.
+	const hasRail = $derived(path === '/' || path === '/chief' || path === '/inbox');
+	const crumbs = $derived(breadcrumbsFor(path, page.data as CrumbData));
 
 	onMount(() => {
 		let alive = true;
@@ -407,9 +419,81 @@
 				<ThemeToggle compact />
 			</div>
 		</aside>
-		<main>
-			{@render children()}
-		</main>
+		<div class="canvas">
+			<!-- the shared two-column canvas: the page column (crumb bar + main) beside the right
+			     sidebar. Without a sidebar the grid is one column and the page fills it. -->
+			<div class="work-grid" class:has-rail={hasRail} class:is-railcol-closed={hasRail && !railCol.open}>
+				<div class="content-pane">
+					<header class="crumb-bar">
+						<nav class="crumbs" aria-label="Breadcrumb">
+							{#each crumbs as c, i (c.label + i)}
+								{#if i > 0}<span class="crumb-sep" aria-hidden="true">/</span>{/if}
+								{#if c.href && i < crumbs.length - 1}
+									<a class="crumb" href={resolve(c.href)}>{c.label}</a>
+								{:else}
+									<span class="crumb is-current" aria-current={i === crumbs.length - 1 ? 'page' : undefined}>
+										{c.label}
+									</span>
+								{/if}
+							{/each}
+						</nav>
+					</header>
+					<main>{@render children()}</main>
+				</div>
+				{#if hasRail}
+					<aside class="rail-col" aria-label={railSlot.label}>
+						<div class="rail-col-bar">
+							<button
+								class="rail-col-toggle"
+								type="button"
+								onclick={toggleRailCol}
+								aria-expanded={railCol.open}
+								aria-label={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
+								data-tip={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
+							>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.75"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									{#if railCol.open}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
+											d="m8 9 3 3-3 3"
+										/>{:else}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
+											d="m10 15-3-3 3-3"
+										/>{/if}
+								</svg>
+							</button>
+						</div>
+						{#if !railCol.open}
+							<button
+								class="rail-col-handle"
+								type="button"
+								onclick={toggleRailCol}
+								aria-label="Show the sidebar"
+								data-tip="Show the sidebar"
+							>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.75"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />
+								</svg>
+							</button>
+						{/if}
+						{#if railSlot.content}{@render railSlot.content()}{/if}
+					</aside>
+				{/if}
+			</div>
+		</div>
 	</div>
 	<!-- The reopen modal: the person closed the app, the server kept working — ask once on the
 	   next boot whether to keep the in-flight clusters running or stop them. It renders itself

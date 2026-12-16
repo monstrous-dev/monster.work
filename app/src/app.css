@@ -1642,22 +1642,124 @@ html[data-theme='dark'] {
 	border-color: hsl(var(--border));
 }
 
-/* every page is a column that reaches the bottom of the viewport: a short page fills it, a long
-   one simply grows past it. The canvas is bounded, the rail is not. */
-main {
+/* ——— the layout-owned shell (+layout.svelte) ———
+   The app frame lives once, in +layout.svelte: the left icon rail, the .canvas (a centred 1440px
+   work grid), the .content-pane (the breadcrumb bar over <main>) and the right sidebar column.
+   Pages only draw the blocks inside main. */
+
+.canvas {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
 	min-height: 100vh;
-	padding: var(--sp-5) var(--sp-7);
-	/* the content column is centred in the canvas (the reference's own balance) and wide enough
-	   that a desktop viewport is filled, not banded */
+}
+
+/* the work grid: one column without a sidebar; [page column | 312px sidebar] with one. The box is
+   the 1440px measure main carried before, centred in the canvas. With a sidebar the right gutter
+   (--sp-7) is the grid's own padding — the hairline lands where the old column gap put it. */
+.work-grid {
+	flex: 1 1 auto;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	min-width: 0;
 	width: 100%;
 	max-width: 1440px;
 	margin: 0 auto;
-	/* THE ruler for pages whose blocks are main's own children (item, backlog, settings): one
-	   24px step between header, tabs and panel — children carry no margins of their own */
+}
+.work-grid.has-rail {
+	grid-template-columns: minmax(0, 1fr) 312px;
+	padding-right: var(--sp-7);
+	transition: grid-template-columns 0.3s ease;
+}
+.work-grid.has-rail.is-railcol-closed {
+	/* the minimized strip mirrors the left rail: 56px hugging the canvas edge */
+	grid-template-columns: minmax(0, 1fr) 56px;
+	padding-right: 0;
+}
+
+.content-pane {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+
+/* On a wide, tall screen the workspace routes are exactly the viewport: the transcript (or the
+   list) scrolls inside itself and the composer never leaves the bottom. Elsewhere — narrow or
+   short — the page flows naturally and the document scrolls. */
+@media (min-width: 861px) and (min-height: 620px) {
+	.work-grid.has-rail {
+		height: 100vh;
+		grid-template-rows: minmax(0, 1fr);
+	}
+}
+
+/* the header bar of the main/content container: the breadcrumb trail, one line, a hairline below.
+   Its text sits on the same column as the page content beneath it. */
+.crumb-bar {
+	flex: none;
+	display: flex;
+	align-items: center;
+	height: calc(var(--topbar-h) + 1px);
+	padding: 0 var(--sp-7);
+	border-bottom: 1px solid hsl(var(--border));
+}
+.crumb-bar .crumbs {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	font-size: 12.5px;
+	line-height: 1.4;
+	color: hsl(var(--muted-foreground));
+}
+/* scoped to .crumbs — a page may use .crumb for its own back link */
+.crumbs .crumb {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 44ch;
+}
+.crumbs a.crumb {
+	color: hsl(var(--muted-foreground));
+	text-decoration: none;
+	transition: color 0.15s;
+}
+.crumbs a.crumb:hover,
+.crumbs a.crumb:focus-visible {
+	color: hsl(var(--foreground));
+}
+.crumbs .crumb.is-current {
+	color: hsl(var(--foreground));
+	font-weight: 500;
+}
+.crumb-bar .crumb-sep {
+	flex: none;
+	color: hsl(var(--muted-foreground) / 0.45);
+	user-select: none;
+}
+
+/* main — THE shared page container: every page's blocks are its children, one 24px step apart
+   (children carry no margins of their own). Its left padding seats the shared content line on
+   desktop: --sp-7 (the canvas gutter) + 30px (the chief's old 14px turn-bar gutter + 16px card
+   padding) — every surface's first column starts here. A short page fills the viewport, a long
+   one simply grows past it. */
+main {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
 	gap: var(--sp-6);
+	min-width: 0;
+	min-height: 0;
+	width: 100%;
+	padding: var(--sp-5) var(--sp-7);
+}
+
+@media (min-width: 861px) {
+	main,
+	.crumb-bar {
+		padding-left: calc(var(--sp-7) + 30px);
+	}
 }
 
 /* THE rail never changes shape: the 56px icon column is the full-height sidebar at every width —
@@ -1670,6 +1772,10 @@ main {
 
 	main {
 		padding: var(--sp-4);
+	}
+
+	.crumb-bar {
+		padding: 0 var(--sp-4);
 	}
 }
 
@@ -1727,27 +1833,6 @@ main {
 .nav a[aria-current='page']:hover {
 	color: hsl(var(--foreground));
 	background: hsl(var(--accent));
-}
-
-.page {
-	flex: 1;
-	display: flex;
-	flex-direction: column;
-	gap: var(
-		--sp-6
-	); /* THE vertical rhythm: every page's blocks sit one 24px step apart — children
-	                    add nothing; a new page gets it free by using .page + .page-head */
-	min-height: 0;
-}
-
-/* The chief gutter, everywhere (2026-12-15): the workbench's transcript column reads 30px deeper
-   than main's own padding (14px log gutter + 16px greeting card), so every .page keeps that same
-   left inset on desktop and the content column starts on one line across surfaces. Narrow
-   screens keep the compact gutter. */
-@media (min-width: 861px) {
-	.page {
-		padding-left: 30px; /* chief: 14px turn-bar gutter + 16px greeting-card padding */
-	}
 }
 
 /* the page header is three short bands: the eyebrow (11px mono, 2px above the title), the title
@@ -3004,55 +3089,12 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	white-space: nowrap;
 }
 
-/* ——— the conductor home: a two-column workspace that fills the viewport. Left: the transcript
-   as its own scrolling region with the composer pinned under it; right: the rail ——— */
-
-.home {
-	flex: 1;
-	min-height: 0;
-	display: grid;
-	/* 312px: a touch wider than the old 280 — the board's numbers and the accordion labels breathe.
-	   gap 0 + the rail's own left hairline mirror the left icon rail's border-right exactly */
-	grid-template-columns: minmax(0, 1fr) 312px;
-	/* the gutter inside main must read equal left and right: main's left padding is sp-7, so the
-	   divider keeps an sp-7 gutter on BOTH sides (content to border, border to the rail's cards) */
-	column-gap: var(--sp-7);
-	/* the sidebar's minimise slides the column and the rail in one motion, no JS */
-	transition: grid-template-columns 0.3s ease;
-}
-
-.home.is-railcol-closed {
-	/* the minimized gutter mirrors the left sidebar exactly: the closed column is 28px and the
-	   rail bleeds 28px over main's padding, so the strip's box is 56px wide and hugs the edge;
-	   it hosts the reopen button, aligned with the mode switch's row */
-	grid-template-columns: minmax(0, 1fr) 28px;
-	column-gap: 0;
-}
-
-/* On a wide, tall screen the workspace is exactly the viewport: the transcript scrolls inside
-   itself and the composer never leaves the bottom. Elsewhere it flows naturally. */
-@media (min-width: 861px) and (min-height: 620px) {
-	main:has(> .home),
-	main:has(> .page) {
-		height: calc(100vh - var(--topbar-h) - 1px);
-	}
-
-	.home {
-		grid-template-rows: minmax(0, 1fr);
-	}
-}
-
-@media (max-width: 860px) {
-	.home {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.home-main {
-		min-height: calc(100vh - var(--topbar-h) - 1px - var(--sp-8));
-	}
-}
+/* ——— the conductor home: the transcript column as its own scrolling region with the composer
+   pinned under it (the right sidebar column and the fill-viewport behaviour live in the layout
+   shell). ——— */
 
 .home-main {
+	flex: 1;
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
@@ -3290,8 +3332,12 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	gap: 24px;
 	overflow-y: auto;
 	overflow-x: hidden;
-	/* a right gutter: the mono transcript keeps clear of the scrollbar edge (2026-12-08); the
-	   left 14px is the turn-bar gutter, so pill and text left-align with the date above */
+	/* The transcript's content sits on the shared content line (main's padding-left = 58px at
+	   desktop). The scroller's own box bleeds 14px left of it (the negative margin) and pays it
+	   back as padding, so the 14px turn-bar gutter hangs INSIDE the scroll container and is never
+	   clipped — and `.msg`'s own -14px pull is cancelled below so message text starts on the
+	   content line too. The right sp-5 clears the scrollbar. */
+	margin-left: -14px;
 	padding: 0 var(--sp-5) var(--sp-4) 14px;
 	scrollbar-width: thin;
 	scroll-behavior: smooth;
@@ -3396,30 +3442,35 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	z-index: 1;
 }
 
-.home .msg {
+.home-log .msg {
+	/* the scroller already carries the 14px turn-bar gutter — the message text sits on the content line */
+	margin-left: 0;
+}
+
+.home-main .msg {
 	/* full width, the person's call — the transcript uses the whole main column */
 	max-width: none;
 }
 
-.home .m-user {
+.home-main .m-user {
 	max-width: none;
 }
 
-.home .m-assistant {
+.home-main .m-assistant {
 	max-width: 100%;
 }
 
 /* consecutive Chief turns read as one answer: the gap halves and the repeated pill disappears —
    the second turn continues the first (the copy affordance stays in the head row) */
-.home .chat-log .msg.m-assistant + .msg.m-assistant {
+.home-main .chat-log .msg.m-assistant + .msg.m-assistant {
 	margin-top: -12px;
 }
 
-.home .chat-log .msg.m-assistant + .msg.m-assistant .msg-role {
+.home-main .chat-log .msg.m-assistant + .msg.m-assistant .msg-role {
 	display: none;
 }
 
-.home .composer {
+.home-main .composer {
 	margin-top: var(--sp-3);
 	padding-bottom: 4px;
 }
@@ -3516,7 +3567,7 @@ html[data-theme='dark'] .m-assistant .msg-role {
 }
 
 @media (hover: hover) {
-	.home .msg:hover .copy {
+	.home-main .msg:hover .copy {
 		opacity: 1;
 	}
 }
@@ -3524,22 +3575,27 @@ html[data-theme='dark'] .m-assistant .msg-role {
 /* ——— the rail: bordered modules stacked down a 280px column, each under a mono kicker, the last
    one stretching so the column is filled to the bottom ——— */
 
+/* The right sidebar column — drawn once by +layout.svelte (the aside, its collapse toggle and the
+   reopen handle); pages only fill it through <PageRail>. It is the grid's second column, so it
+   starts at the very top of the viewport (top 0, bottom 100vh) with its own left hairline, while
+   the page column carries the crumb bar + main. */
 .rail-col {
 	position: sticky;
 	top: 0;
+	align-self: start;
 	height: 100vh;
-	margin-top: calc(-1 * var(--sp-5));
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
 	min-width: 0;
 	/* the hairline: the left rail rules its right edge, this rail rules its left edge — one
-	   vocabulary; the column's own padding keeps the breathing room the old gap gave */
+	   vocabulary */
 	border-left: 1px solid hsl(var(--border));
 	padding-left: var(--sp-7);
-	/* the rail's content top-aligns with the main column's first row: the greeting card and the
-	   board card start on one line, and the toggle shares the mode switch's row */
-	padding-top: var(--sp-5);
+	/* the toggle rides the crumb bar's band: 18px above + the 29px pill + 38px below = 85 — the
+	   exact y main's first row starts on (crumb bar 64 + hairline 1 + main's top padding 20), so
+	   the first rail card top-aligns with the page content */
+	padding-top: 18px;
 	/* closing delays visibility to transition-end (leaves tab order/hit-testing only once gone);
 	   opening has NO delay so the slide-in is visible from the first frame */
 	transition:
@@ -3548,37 +3604,33 @@ html[data-theme='dark'] .m-assistant .msg-role {
 		visibility 0s;
 }
 
-.is-railcol-closed .rail-col {
-	/* the strip is the minimized sidebar: empty, hairline gone, hosting only the reopen button.
-	   It flows normally (no viewport height, no pulled-up margin) and bleeds through main's
-	   right padding so it hugs the viewport edge — mirroring the left rail */
-	margin-top: 0;
-	height: auto;
-	/* no top padding in the strip: the handle centers on the mode switch's center, as in the
-	   open state */
-	padding-top: 0;
-	margin-right: calc(-1 * var(--sp-7));
+.work-grid.is-railcol-closed .rail-col {
+	/* the minimized sidebar: a 56px strip mirroring the left rail, hugging the canvas edge and
+	   hosting only the reopen button (the page column takes the freed width) */
 	padding-left: 0;
 	border-left-width: 0;
+	padding-top: 18px;
 }
 
-.is-railcol-closed .rail-col-bar,
-.is-railcol-closed .rail {
+.work-grid.is-railcol-closed .rail-col-bar,
+.work-grid.is-railcol-closed .rail {
 	display: none;
+}
+
+/* the page column takes the width the closed strip frees (content ends on the strip's edge) */
+.work-grid.is-railcol-closed main {
+	padding-right: 0;
 }
 
 /* the toggle rides the rail's top edge; the chevron flips with the state */
 .rail-col-bar {
 	display: flex;
-	/* the minimise icon lives at the rail's start, next to the border — and its row is exactly
-	   the main column's switch row (38px + the same 1px step), so the icon and the
-	   Managed/Direct switch share one baseline and the Board card top-aligns with the greeting */
+	/* the minimise icon lives at the rail's start, next to the border */
 	justify-content: flex-start;
 	align-items: center;
-	/* the pill is 29px tall, exactly the mode switch's height — its center IS the switch's
-	   center, and the Board card below top-aligns with the greeting card (20 + 29 + 10 = 59) */
 	height: 29px;
-	margin-bottom: 10px;
+	/* 18 + 29 + 38 = 85: the first rail card lands on main's first content row */
+	margin-bottom: 38px;
 }
 
 .rail-col-toggle,
@@ -3643,10 +3695,23 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	transform: translateY(-50%) translateX(0);
 }
 
-/* the reopen button lives in the strip, centered on the mode switch's center (34.5) — the same
+/* The reopen button sits at the canvas' right edge (the closed strip hugs the edge), so its
+   tooltip opens to the LEFT — a right-anchored tooltip would stick ~100px past the viewport and
+   spawn a horizontal page scrollbar even while invisible (opacity 0 still takes layout space). */
+.rail-col-handle[data-tip]::after {
+	left: auto;
+	right: calc(100% + 10px);
+	transform: translateY(-50%) translateX(4px);
+}
+.rail-col-handle[data-tip]:hover::after,
+.rail-col-handle[data-tip]:focus-visible::after {
+	transform: translateY(-50%) translateX(0);
+}
+
+/* the reopen button lives in the strip, centered horizontally on the crumb bar's band — the same
    ghost recipe as the close button: same size, no border, no card */
 .rail-col-handle {
-	margin: -1.5px auto 0;
+	margin: 0 auto;
 }
 
 .rail {
@@ -3933,41 +3998,16 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	}
 }
 
-/* ——— the mailbox: a page that fills the viewport — the list on the left, the rail on the right.
-   The whole main column is on the shell's data scale, 13px/19.5 — the same as the rail (S1) ——— */
-
-.workspace {
-	flex: 1;
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) 312px;
-	/* the head and (on the mailbox) the tabs band are grid rows, so the rail column spans from
-	   the app's top edge to its bottom — the sidebar reads full height, never mid-page */
-	grid-template-rows: auto auto minmax(0, 1fr);
-	row-gap: var(--sp-6);
-	column-gap: var(--sp-7);
-	align-items: stretch;
-	min-height: 0;
-	font-size: 13px;
-	line-height: 19.5px;
-	transition: grid-template-columns 0.3s ease;
-}
-
-.workspace.is-railcol-closed {
-	grid-template-columns: minmax(0, 1fr) 28px;
-	column-gap: 0;
-}
-
-/* the mailbox keeps the shell's data scale on the whole main column: 13px body, 19.5 line */
-.workspace {
-	line-height: 19.5px;
-}
+/* ——— the mailbox column children: the head, the tabs band and the list are the page's own blocks
+   inside the layout's <main> (one 24px rhythm). The mailbox fills the viewport through the
+   layout's fixed-height work grid (.work-grid.has-rail), so the list card shrinks and scrolls
+   inside itself. ——— */
 
 /* the list column: the table card and the processor module, one flex column. The card ends where
    its rows end — it shrinks and scrolls only when they outgrow the viewport — the module follows
    12px under it, and nothing is pinned to a floor (S5) */
 .list-col {
-	grid-column: 1;
-	grid-row: 3;
+	flex: 1 1 auto;
 	display: flex;
 	flex-direction: column;
 	gap: var(--sp-3);
@@ -3980,30 +4020,10 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	min-height: 0;
 }
 
-.workspace > .rail-col {
-	grid-column: 2;
-	grid-row: 1 / -1;
-}
-
-/* the workspace's own first-row children: the head and the tabs band are column-1 rows, so the
-   rail's hairline runs beside them too (the chief reference geometry) */
-.workspace > .page-head {
-	grid-column: 1;
-	grid-row: 1;
-}
-
-.workspace > .list-bar {
-	grid-column: 1;
-	grid-row: 2;
-	/* the workspace's row-gap is the rhythm now — the old margin would double it */
+.list-bar {
+	/* the page rhythm is main's gap now — the old margin would double it */
 	margin-bottom: 0;
-}
-
-.workspace > .board-col {
-	grid-column: 1;
-	grid-row: 2 / -1;
-	min-width: 0;
-	min-height: 0;
+	flex: none;
 }
 
 /* the Processor module keeps only what the status line above does not say: the last tick and how
@@ -4052,18 +4072,11 @@ html[data-theme='dark'] .m-assistant .msg-role {
 }
 
 @media (max-width: 860px) {
-	.workspace {
+	/* the sidebar folds under the page as a band (one column) */
+	.work-grid.has-rail,
+	.work-grid.has-rail.is-railcol-closed {
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: none;
-	}
-
-	.workspace > .page-head,
-	.workspace > .list-bar,
-	.list-col,
-	.workspace > .board-col,
-	.workspace > .rail-col {
-		grid-column: 1;
-		grid-row: auto;
+		padding-right: 0;
 	}
 
 	.rail-col-bar,
@@ -4071,23 +4084,19 @@ html[data-theme='dark'] .m-assistant .msg-role {
 		display: none;
 	}
 
-	.home.is-railcol-closed,
-	.workspace.is-railcol-closed {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.is-railcol-closed .rail-col {
-		transform: none;
-		opacity: 1;
-		visibility: visible;
-		pointer-events: auto;
-	}
-
 	.rail-col {
+		position: static;
+		height: auto;
 		border-left: 0;
 		padding-left: 0;
 		border-top: 1px solid hsl(var(--border));
 		padding-top: var(--sp-4);
+		margin-top: var(--sp-4);
+	}
+
+	/* a closed sidebar on a narrow screen shows no band at all */
+	.work-grid.is-railcol-closed .rail-col {
+		display: none;
 	}
 }
 
@@ -4754,7 +4763,7 @@ details.recap[open] > summary {
 }
 
 /* the settings page finishes its own height: the last card row sits flush with the foot */
-.page > .grid-2:last-child {
+main > .grid-2:last-child {
 	margin-bottom: 0;
 }
 
@@ -5634,6 +5643,7 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
    what needs me, what the machine is doing, and what is next. ——— */
 
 .board-col {
+	flex: 1 1 auto;
 	display: flex;
 	flex-direction: column;
 	gap: 28px;
@@ -5730,7 +5740,7 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 }
 
 .work-card.is-running::before {
-	content: "";
+	content: '';
 	position: absolute;
 	inset: -1px;
 	border-radius: inherit;
@@ -5742,9 +5752,13 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 		hsl(var(--foreground) / 0.45) 0.8turn,
 		hsl(var(--border)) 1turn
 	);
-	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
 	-webkit-mask-composite: xor;
-	mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
 	mask-composite: exclude;
 	pointer-events: none;
 	animation: card-spin 2.8s linear infinite;

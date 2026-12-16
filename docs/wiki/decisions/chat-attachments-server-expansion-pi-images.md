@@ -25,7 +25,7 @@ timestamp: "2026-12-16T08:48:36.301Z"
 
 ## The @ panel
 
-`FilePalette.svelte` — search mode (default, fuzzy over a cached capped walk of the workspace, skip-listed heavy dirs, `server/filesearch.ts` + `GET /api/files/search`) and explorer mode (`GET /api/files/list`, breadcrumbs, ↑, wanders outside the workspace with an "outside workspace" badge, typing filters the current folder). Surfaces without a single workspace (the managed conductor) open in rootless mode listing registered projects. State machine lesson: [[the-panel-state-machine-must-read-the-real-textarea-never-sv]].
+`FilePalette.svelte` — search mode (default, fuzzy over a cached capped walk of the workspace, skip-listed heavy dirs, `server/filesearch.ts` + `GET /api/files/search`) and explorer mode (`GET /api/files/list`, breadcrumbs, ↑, wanders outside the workspace with an "outside workspace" badge, typing filters the current folder). Surfaces without a single workspace (the managed conductor) open in rootless mode listing registered projects. State machine lesson: [[panel-state-machine-reads-the-real-textarea]].
 
 ## Alternatives considered
 

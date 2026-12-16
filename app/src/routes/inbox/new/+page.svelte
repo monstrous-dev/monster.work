@@ -320,7 +320,6 @@
 	<title>Backlog · monster.work</title>
 </svelte:head>
 
-<div class="page">
 <header class="page-head page-head-row">
 	<div>
 		<span class="kicker">Workspace</span>
@@ -756,5 +755,4 @@
 			</aside>
 		</div>
 	{/if}
-</div>
 </div>

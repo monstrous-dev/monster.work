@@ -57,64 +57,62 @@
 	<title>Session · {page?.item.title ?? 'monster.work'}</title>
 </svelte:head>
 
-<div class="page">
-	<header class="page-head">
-		<span class="kicker">Raw session</span>
-		<h1 class="page-title">{page?.item.title ?? 'Session'}</h1>
-		<div class="page-sub session-sub">
-			{#if page && page.runs.length > 0}
-				<label class="session-runpick">
-					<span>Run</span>
-					<select value={page.run?.id ?? ''} onchange={pickRun}>
-						{#each page.runs as r (r.id)}
-							<option value={r.id}>#{r.id} · {statusLabel(r.status as RunStatus)} · {timeAgo(r.startedAt)}</option>
-						{/each}
-					</select>
-				</label>
-				{#if page.run}
-					<Badge variant="tag" tone={statusTone(page.run.status)}>{statusLabel(page.run.status as RunStatus)}</Badge>
-					<span class="muted">started {timeAgo(page.runs.find((r) => r.id === page?.run?.id)?.startedAt ?? '')}</span>
-					{#if following}<span class="session-live">following…</span>{/if}
-				{/if}
+<header class="page-head">
+	<span class="kicker">Raw session</span>
+	<h1 class="page-title">{page?.item.title ?? 'Session'}</h1>
+	<div class="page-sub session-sub">
+		{#if page && page.runs.length > 0}
+			<label class="session-runpick">
+				<span>Run</span>
+				<select value={page.run?.id ?? ''} onchange={pickRun}>
+					{#each page.runs as r (r.id)}
+						<option value={r.id}>#{r.id} · {statusLabel(r.status as RunStatus)} · {timeAgo(r.startedAt)}</option>
+					{/each}
+				</select>
+			</label>
+			{#if page.run}
+				<Badge variant="tag" tone={statusTone(page.run.status)}>{statusLabel(page.run.status as RunStatus)}</Badge>
+				<span class="muted">started {timeAgo(page.runs.find((r) => r.id === page?.run?.id)?.startedAt ?? '')}</span>
+				{#if following}<span class="session-live">following…</span>{/if}
 			{/if}
-		</div>
-	</header>
+		{/if}
+	</div>
+</header>
 
-	{#if error}
-		<p class="session-empty">{error}</p>
-	{:else if !page}
-		<p class="session-empty">Loading…</p>
-	{:else if !page.run}
-		<p class="session-empty">
-			No transcript for this run — it never reached the engine (no zeroshot run id), or its records are gone.
-		</p>
-	{:else if messages.length === 0}
-		<p class="session-empty">This run's transcript is empty — the cluster started but said nothing yet.</p>
-	{:else}
-		<div class="session-stream" aria-label="Session transcript">
-			{#each messages as m, i (i)}
-				{#if m.kind === 'tool'}
-					<div class="session-tool mono">
-						{#if m.at}<time>{clock(m.at)}</time>{/if}
+{#if error}
+	<p class="session-empty">{error}</p>
+{:else if !page}
+	<p class="session-empty">Loading…</p>
+{:else if !page.run}
+	<p class="session-empty">
+		No transcript for this run — it never reached the engine (no zeroshot run id), or its records are gone.
+	</p>
+{:else if messages.length === 0}
+	<p class="session-empty">This run's transcript is empty — the cluster started but said nothing yet.</p>
+{:else}
+	<div class="session-stream" aria-label="Session transcript">
+		{#each messages as m, i (i)}
+			{#if m.kind === 'tool'}
+				<div class="session-tool mono">
+					{#if m.at}<time>{clock(m.at)}</time>{/if}
+					<span class="session-sender">{m.sender}</span>
+					<span class="session-tool-text">{m.text}</span>
+				</div>
+			{:else}
+				<div class="session-msg">
+					<div class="session-msg-head">
 						<span class="session-sender">{m.sender}</span>
-						<span class="session-tool-text">{m.text}</span>
+						{#if m.at}<time class="muted">{clock(m.at)}</time>{/if}
 					</div>
-				{:else}
-					<div class="session-msg">
-						<div class="session-msg-head">
-							<span class="session-sender">{m.sender}</span>
-							{#if m.at}<time class="muted">{clock(m.at)}</time>{/if}
-						</div>
-						<div class="session-msg-text">{m.text}</div>
-					</div>
-				{/if}
-			{/each}
-			{#if page.run.truncated}
-				<p class="session-note">Showing the first 800 messages of this run — the rest is in the ledger on disk.</p>
+					<div class="session-msg-text">{m.text}</div>
+				</div>
 			{/if}
-		</div>
-	{/if}
-</div>
+		{/each}
+		{#if page.run.truncated}
+			<p class="session-note">Showing the first 800 messages of this run — the rest is in the ledger on disk.</p>
+		{/if}
+	</div>
+{/if}
 
 <style>
 	.session-sub {

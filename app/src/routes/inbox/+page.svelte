@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 	import { resolve } from '$app/paths';
 	import { onMount, tick } from 'svelte';
 	import Alert from '$lib/components/ui/Alert.svelte';
@@ -11,6 +10,7 @@
 	import { eventTone, statusBadge } from '$lib/components/ui/tones';
 	import Mark from '$lib/components/ui/Mark.svelte';
 	import Rail from '$lib/components/Rail.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 	import SystemCheck from '$lib/components/SystemCheck.svelte';
 	import { api } from '$lib/client/api';
 	import { isWorkingOn, processorLine } from '$lib/client/processor-line';
@@ -165,281 +165,226 @@
 	<title>{TAB_LABEL[tab]} · Inbox · monster.work</title>
 </svelte:head>
 
-<div class="page">
-	{#if error}
-		<Alert variant="destructive" role="alert">Lost the local server: {error}</Alert>
-	{/if}
+{#if error}
+	<Alert variant="destructive" role="alert">Lost the local server: {error}</Alert>
+{/if}
 
-	<!-- the workspace is the whole canvas: head and tabs live in its first rows so the rail
-	     column spans from the app's top edge down — the sidebar reads full height everywhere -->
-	<div class="workspace" class:is-railcol-closed={!railCol.open}>
-		<!-- three short bands, 12px apart: eyebrow → "Inbox" (the tab names the state) → the count and
+<!-- three short bands, 12px apart: eyebrow → "Inbox" (the tab names the state) → the count and
 		     the way out (S3) -->
-		<header class="page-head">
-			<span class="kicker">Mailbox</span>
-			<h1 class="page-title">Inbox</h1>
-			<div class="page-sub">
-				<span title={count.unread > 0 ? unreadTitle : undefined}>{headline}</span>
-				{#if tab === 'urgent' && count.total === 0 && inbox.counts.tabs.open.total > 0}
-					<!-- calm mailbox kept: nothing needs you, but your filed work is one click away -->
-					<span aria-hidden="true">·</span>
-					<a href={resolve('/inbox?tab=open')}>Open the board — {inbox.counts.tabs.open.total}</a>
-				{/if}
-				<span aria-hidden="true">·</span>
-				<a href={resolve('/inbox/new')}>File a new item</a>
-			</div>
-		</header>
+<header class="page-head">
+	<span class="kicker">Mailbox</span>
+	<h1 class="page-title">Inbox</h1>
+	<div class="page-sub">
+		<span title={count.unread > 0 ? unreadTitle : undefined}>{headline}</span>
+		{#if tab === 'urgent' && count.total === 0 && inbox.counts.tabs.open.total > 0}
+			<!-- calm mailbox kept: nothing needs you, but your filed work is one click away -->
+			<span aria-hidden="true">·</span>
+			<a href={resolve('/inbox?tab=open')}>Open the board — {inbox.counts.tabs.open.total}</a>
+		{/if}
+		<span aria-hidden="true">·</span>
+		<a href={resolve('/inbox/new')}>File a new item</a>
+	</div>
+</header>
 
-		<!-- the list's own bar: the tabs on the left, the project scope on the right -->
-		<div class="list-bar">
-			<Tabs
-				class="inbox-tabs"
-				label="Inbox tabs"
-				controls="inbox-panel"
-				value={tab}
-				items={tabs}
-				onselect={(next) => go(withTab({ project: inbox.project }, next))}
-			/>
+<!-- the list's own bar: the tabs on the left, the project scope on the right -->
+<div class="list-bar">
+	<Tabs
+		class="inbox-tabs"
+		label="Inbox tabs"
+		controls="inbox-panel"
+		value={tab}
+		items={tabs}
+		onselect={(next) => go(withTab({ project: inbox.project }, next))}
+	/>
 
-			<div class="scope">
-				<span class="kicker">Project</span>
-				<Select
-					aria-label="Project scope"
-					value={inbox.project ?? ''}
-					onchange={(e) => go(withProject({ tab }, (e.currentTarget as HTMLSelectElement).value || null))}
-				>
-					<option value="">All projects</option>
-					{#each inbox.projects as p (p.project)}
-						<option value={p.project}>{p.project} ({p.items})</option>
-					{/each}
-					{#if inbox.project && !inbox.projects.some((p) => p.project === inbox.project)}
-						<option value={inbox.project}>{inbox.project} (0)</option>
-					{/if}
-				</Select>
-				{#if inbox.project}
-					<Button variant="outline" size="sm" type="button" onclick={() => go(withProject({ tab }, null))}>
-						Clear
-					</Button>
-				{/if}
-			</div>
-		</div>
-
-		<!-- the list column: the table card, then the processor module 12px under it. The card ends
-		     where its rows end (S5); nothing inside it is pinned to a floor -->
-		<div class="list-col">
-			<div
-				id="inbox-panel"
-				class="mail"
-				class:is-feed={inbox.tab === 'feed'}
-				role="tabpanel"
-				tabindex="-1"
-				aria-labelledby="tab-{tab}"
-				bind:this={listEl}
-				onkeydown={listKeys}
-			>
-				<!-- the table header: the column label, and the page's one status line — the processor's
-				     state word once, the system check's verdict once, unboxed, where the eye already is -->
-				<div class="mail-head">
-					<span class="mail-head-label">{inbox.tab === 'feed' ? 'Milestone' : 'Title'}</span>
-					<div class="mail-head-status" role="status" aria-live="polite">
-						<span class="proc-word" title={line?.title ?? undefined}>
-							{#if line?.state === 'off'}<Mark tone="attention" />{:else if line?.verb}<span
-									class="proc-dot is-working"
-									aria-hidden="true"
-								></span>{/if}
-							{line?.head ?? ''}
-						</span>
-						{#if proc.lastError}
-							<span class="proc-error" title={proc.lastError}>{proc.lastError}</span>
-							<span aria-hidden="true">·</span>
-						{/if}
-						<span aria-hidden="true">·</span>
-						<SystemCheck variant="line" />
-						<span aria-hidden="true">·</span>
-						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() gives the route; its query string is appended here -->
-						<a href={`${resolve('/settings')}${settingsQuery('checks')}`}>Details</a>
-					</div>
-				</div>
-				{#if inbox.tab === 'feed'}
-					{#if inbox.events.length === 0}
-						<div class="empty">
-							A run that passes, fails or reaches a gate lands here — and the notes you write.
-							<a href={resolve('/inbox?tab=open')}>See what is open</a>.
-						</div>
-					{:else}
-						{#each inbox.events as ev (ev.id)}
-							{@const tone = eventTone(ev.kind)}
-							{@const text = feedHeadline(ev.kind, ev.text)}
-							<a
-								class="row feed-row"
-								class:unread={ev.unread}
-								href={resolve(`/work/${ev.publicId}`)}
-								data-id={ev.publicId}
-								title={text}
-							>
-								<Badge variant="tag" {tone}>{EVENT_LABEL[ev.kind] ?? ev.kind}</Badge>
-								<span class="feed-main">
-									<span class="feed-text">{text}</span>
-									<span class="row-meta">
-										<span class="mono">{ev.title}</span>
-										{#if ev.targetProject}<span aria-hidden="true">·</span><span class="mono">
-												{ev.targetProject}
-											</span>{/if}
-										<span aria-hidden="true">·</span>
-										<span class="mono ui-num">{timeAgo(ev.createdAt)}</span>
-									</span>
-								</span>
-								{#if ev.unread}<span class="unread-dot ui-tip" data-tip="unread" aria-label="unread"></span>{/if}
-							</a>
-						{/each}
-					{/if}
-				{:else if rows.length === 0}
-					<div class="empty">
-						{#if tab === 'urgent'}
-							New milestones and anything that needs you land in this view.
-							<span class="empty-proc muted">
-								last tick {inbox.processor.lastTickAt ? timeAgo(inbox.processor.lastTickAt) : '—'} ·
-								{#if !inbox.processor.started}
-									Switch the processor on in Settings; then new items classify and run on their own.
-								{:else}
-									New items classify on their own; the queue starts one run at a time, newest first.
-								{/if}
-							</span>
-						{:else if tab === 'errors'}
-							A run that fails or is refused shows up here with its reason.
-						{:else if tab === 'open'}
-							Nothing has been filed yet — <a href={resolve('/inbox/new')}>file the next work item</a>.
-						{:else if tab === 'in-progress'}
-							Start a run from an item’s page, or let the processor pick the queue up.
-						{:else if tab === 'in-review'}
-							Approve or reject from an item’s page once a run pauses.
-						{:else if tab === 'done'}
-							A finished item lands here with its receipt and recap.
-						{:else}
-							A closed item stays readable here, never run.
-						{/if}
-					</div>
-				{:else}
-					{#each rows as item (item.publicId)}
-						{@const working = isWorkingOn(line, item.publicId)}
-						{@const retrying = working && item.urgent.includes('classifying-stalled')}
-						{@const urgent = retrying ? 'retrying' : urgentLine(item, titles)}
-						{@const problem = errorLine(item)}
-						{@const badge = statusBadge(item.status)}
-						{@const project = item.targetProject ? item.targetProject.split(/[\\/]/).pop() : '—'}
-						<!-- one row, two lines (S4): the status chip in its own column beside a one-line
-						     title (the full words in title), and under it why it needs the person, then the
-						     project, the profile and the time -->
-						<a
-							class="row mail-row"
-							class:unread={item.unread}
-							href={resolve(`/work/${item.publicId}`)}
-							data-id={item.publicId}
-							title={urgent || problem ? `${item.title} — ${[urgent, problem].filter(Boolean).join('; ')}` : item.title}
-						>
-							<Badge variant={badge.variant} tone={badge.tone}>{statusLabel(item.status)}</Badge>
-							<span class="mail-main">
-								<span class="mail-top">
-									<!-- common fate (B2): the item being classified or run wears the header's working dot -->
-									{#if working}<span class="proc-dot is-working" aria-hidden="true"></span>{/if}
-									<span class="row-title">{item.title}</span>
-									{#if item.unread}<span class="unread-dot ui-tip" data-tip="unread" aria-label="unread"></span>{/if}
-								</span>
-								<span class="row-meta">
-									{#if urgent}<span class="why">↳ {urgent}</span><span aria-hidden="true">·</span>{/if}
-									{#if problem}<span class="why error">↳ {problem}</span><span aria-hidden="true">·</span>{/if}
-									<span class="mono" title={item.targetProject ?? ''}>{project}</span>
-									<span aria-hidden="true">·</span>
-									<span class="mono">{profileLabel(item.profile)}</span>
-									{#if item.deliveryLevel !== 'leave-local'}
-										<span aria-hidden="true">·</span>
-										<span class="mono">{DELIVERY_LABEL[item.deliveryLevel]}</span>
-									{/if}
-									<span aria-hidden="true">·</span>
-									<span class="mono ui-num">{timeAgo(item.updatedAt)}</span>
-								</span>
-							</span>
-						</a>
-					{/each}
-				{/if}
-				<!-- the caption of the list: how many rows, 8px under the last one -->
-				<div class="mail-end" aria-hidden="true">
-					{#if inbox.tab === 'feed'}
-						{inbox.events.length} milestone{inbox.events.length === 1 ? '' : 's'}
-					{:else}
-						{rows.length} item{rows.length === 1 ? '' : 's'}
-					{/if}
-				</div>
-			</div>
-
-			<!-- the Processor module keeps only what the status line above does not say: the last tick
-			     and how the machine behaves — never the state word or the queue again. An empty list
-			     already says it inside the empty state: one quiet state, one card. -->
-			{#if !listEmpty}
-				<section class="list-foot" aria-label="Processor">
-					<div class="list-foot-head">
-						<span class="kicker">Processor</span>
-						<span class="mono ui-num">
-							last tick {inbox.processor.lastTickAt ? timeAgo(inbox.processor.lastTickAt) : '—'}
-						</span>
-					</div>
-					<!-- the on/off fact stays in the status line above; the foot says only how the machine behaves -->
-					<p class="list-foot-body muted">
-						The queue starts one run at a time, newest first — anything needing your judgement waits in Urgent.
-					</p>
-				</section>
+	<div class="scope">
+		<span class="kicker">Project</span>
+		<Select
+			aria-label="Project scope"
+			value={inbox.project ?? ''}
+			onchange={(e) => go(withProject({ tab }, (e.currentTarget as HTMLSelectElement).value || null))}
+		>
+			<option value="">All projects</option>
+			{#each inbox.projects as p (p.project)}
+				<option value={p.project}>{p.project} ({p.items})</option>
+			{/each}
+			{#if inbox.project && !inbox.projects.some((p) => p.project === inbox.project)}
+				<option value={inbox.project}>{inbox.project} (0)</option>
 			{/if}
-		</div>
-
-		<aside class="rail-col" aria-label="Runs, shortcuts and recent activity">
-			<div class="rail-col-bar">
-				<button
-					class="rail-col-toggle"
-					type="button"
-					onclick={toggleRailCol}
-					aria-expanded={railCol.open}
-					aria-label={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
-					data-tip={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
-				>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.75"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						{#if railCol.open}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
-								d="m8 9 3 3-3 3"
-							/>{:else}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
-								d="m10 15-3-3 3-3"
-							/>{/if}
-					</svg>
-				</button>
-			</div>
-			{#if !railCol.open}
-				<button
-					class="rail-col-handle"
-					type="button"
-					onclick={toggleRailCol}
-					aria-label="Show the sidebar"
-					data-tip="Show the sidebar"
-				>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.75"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />
-					</svg>
-				</button>
-			{/if}
-			<Rail active={tab} compact {recent} showBoard={false} />
-		</aside>
+		</Select>
+		{#if inbox.project}
+			<Button variant="outline" size="sm" type="button" onclick={() => go(withProject({ tab }, null))}>Clear</Button>
+		{/if}
 	</div>
 </div>
+
+<!-- the list column: the table card, then the processor module 12px under it. The card ends
+		     where its rows end (S5); nothing inside it is pinned to a floor -->
+<div class="list-col">
+	<div
+		id="inbox-panel"
+		class="mail"
+		class:is-feed={inbox.tab === 'feed'}
+		role="tabpanel"
+		tabindex="-1"
+		aria-labelledby="tab-{tab}"
+		bind:this={listEl}
+		onkeydown={listKeys}
+	>
+		<!-- the table header: the column label, and the page's one status line — the processor's
+				     state word once, the system check's verdict once, unboxed, where the eye already is -->
+		<div class="mail-head">
+			<span class="mail-head-label">{inbox.tab === 'feed' ? 'Milestone' : 'Title'}</span>
+			<div class="mail-head-status" role="status" aria-live="polite">
+				<span class="proc-word" title={line?.title ?? undefined}>
+					{#if line?.state === 'off'}<Mark tone="attention" />{:else if line?.verb}<span
+							class="proc-dot is-working"
+							aria-hidden="true"
+						></span>{/if}
+					{line?.head ?? ''}
+				</span>
+				{#if proc.lastError}
+					<span class="proc-error" title={proc.lastError}>{proc.lastError}</span>
+					<span aria-hidden="true">·</span>
+				{/if}
+				<span aria-hidden="true">·</span>
+				<SystemCheck variant="line" />
+				<span aria-hidden="true">·</span>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() gives the route; its query string is appended here -->
+				<a href={`${resolve('/settings')}${settingsQuery('checks')}`}>Details</a>
+			</div>
+		</div>
+		{#if inbox.tab === 'feed'}
+			{#if inbox.events.length === 0}
+				<div class="empty">
+					A run that passes, fails or reaches a gate lands here — and the notes you write.
+					<a href={resolve('/inbox?tab=open')}>See what is open</a>.
+				</div>
+			{:else}
+				{#each inbox.events as ev (ev.id)}
+					{@const tone = eventTone(ev.kind)}
+					{@const text = feedHeadline(ev.kind, ev.text)}
+					<a
+						class="row feed-row"
+						class:unread={ev.unread}
+						href={resolve(`/work/${ev.publicId}`)}
+						data-id={ev.publicId}
+						title={text}
+					>
+						<Badge variant="tag" {tone}>{EVENT_LABEL[ev.kind] ?? ev.kind}</Badge>
+						<span class="feed-main">
+							<span class="feed-text">{text}</span>
+							<span class="row-meta">
+								<span class="mono">{ev.title}</span>
+								{#if ev.targetProject}<span aria-hidden="true">·</span><span class="mono">
+										{ev.targetProject}
+									</span>{/if}
+								<span aria-hidden="true">·</span>
+								<span class="mono ui-num">{timeAgo(ev.createdAt)}</span>
+							</span>
+						</span>
+						{#if ev.unread}<span class="unread-dot ui-tip" data-tip="unread" aria-label="unread"></span>{/if}
+					</a>
+				{/each}
+			{/if}
+		{:else if rows.length === 0}
+			<div class="empty">
+				{#if tab === 'urgent'}
+					New milestones and anything that needs you land in this view.
+					<span class="empty-proc muted">
+						last tick {inbox.processor.lastTickAt ? timeAgo(inbox.processor.lastTickAt) : '—'} ·
+						{#if !inbox.processor.started}
+							Switch the processor on in Settings; then new items classify and run on their own.
+						{:else}
+							New items classify on their own; the queue starts one run at a time, newest first.
+						{/if}
+					</span>
+				{:else if tab === 'errors'}
+					A run that fails or is refused shows up here with its reason.
+				{:else if tab === 'open'}
+					Nothing has been filed yet — <a href={resolve('/inbox/new')}>file the next work item</a>.
+				{:else if tab === 'in-progress'}
+					Start a run from an item’s page, or let the processor pick the queue up.
+				{:else if tab === 'in-review'}
+					Approve or reject from an item’s page once a run pauses.
+				{:else if tab === 'done'}
+					A finished item lands here with its receipt and recap.
+				{:else}
+					A closed item stays readable here, never run.
+				{/if}
+			</div>
+		{:else}
+			{#each rows as item (item.publicId)}
+				{@const working = isWorkingOn(line, item.publicId)}
+				{@const retrying = working && item.urgent.includes('classifying-stalled')}
+				{@const urgent = retrying ? 'retrying' : urgentLine(item, titles)}
+				{@const problem = errorLine(item)}
+				{@const badge = statusBadge(item.status)}
+				{@const project = item.targetProject ? item.targetProject.split(/[\\/]/).pop() : '—'}
+				<!-- one row, two lines (S4): the status chip in its own column beside a one-line
+						     title (the full words in title), and under it why it needs the person, then the
+						     project, the profile and the time -->
+				<a
+					class="row mail-row"
+					class:unread={item.unread}
+					href={resolve(`/work/${item.publicId}`)}
+					data-id={item.publicId}
+					title={urgent || problem ? `${item.title} — ${[urgent, problem].filter(Boolean).join('; ')}` : item.title}
+				>
+					<Badge variant={badge.variant} tone={badge.tone}>{statusLabel(item.status)}</Badge>
+					<span class="mail-main">
+						<span class="mail-top">
+							<!-- common fate (B2): the item being classified or run wears the header's working dot -->
+							{#if working}<span class="proc-dot is-working" aria-hidden="true"></span>{/if}
+							<span class="row-title">{item.title}</span>
+							{#if item.unread}<span class="unread-dot ui-tip" data-tip="unread" aria-label="unread"></span>{/if}
+						</span>
+						<span class="row-meta">
+							{#if urgent}<span class="why">↳ {urgent}</span><span aria-hidden="true">·</span>{/if}
+							{#if problem}<span class="why error">↳ {problem}</span><span aria-hidden="true">·</span>{/if}
+							<span class="mono" title={item.targetProject ?? ''}>{project}</span>
+							<span aria-hidden="true">·</span>
+							<span class="mono">{profileLabel(item.profile)}</span>
+							{#if item.deliveryLevel !== 'leave-local'}
+								<span aria-hidden="true">·</span>
+								<span class="mono">{DELIVERY_LABEL[item.deliveryLevel]}</span>
+							{/if}
+							<span aria-hidden="true">·</span>
+							<span class="mono ui-num">{timeAgo(item.updatedAt)}</span>
+						</span>
+					</span>
+				</a>
+			{/each}
+		{/if}
+		<!-- the caption of the list: how many rows, 8px under the last one -->
+		<div class="mail-end" aria-hidden="true">
+			{#if inbox.tab === 'feed'}
+				{inbox.events.length} milestone{inbox.events.length === 1 ? '' : 's'}
+			{:else}
+				{rows.length} item{rows.length === 1 ? '' : 's'}
+			{/if}
+		</div>
+	</div>
+
+	<!-- the Processor module keeps only what the status line above does not say: the last tick
+			     and how the machine behaves — never the state word or the queue again. An empty list
+			     already says it inside the empty state: one quiet state, one card. -->
+	{#if !listEmpty}
+		<section class="list-foot" aria-label="Processor">
+			<div class="list-foot-head">
+				<span class="kicker">Processor</span>
+				<span class="mono ui-num">
+					last tick {inbox.processor.lastTickAt ? timeAgo(inbox.processor.lastTickAt) : '—'}
+				</span>
+			</div>
+			<!-- the on/off fact stays in the status line above; the foot says only how the machine behaves -->
+			<p class="list-foot-body muted">
+				The queue starts one run at a time, newest first — anything needing your judgement waits in Urgent.
+			</p>
+		</section>
+	{/if}
+</div>
+
+<PageRail label="Runs, shortcuts and recent activity">
+	<Rail active={tab} compact {recent} showBoard={false} />
+</PageRail>

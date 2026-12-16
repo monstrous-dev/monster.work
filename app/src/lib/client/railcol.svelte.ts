@@ -1,8 +1,9 @@
 import { browser } from '$app/environment';
 
-// The right rail's own state — home and inbox share it (the pages whose sidebar it is).
-// Open by default, remembered across sessions. The slide itself is CSS (grid column +
-// translateX, one transition); this module only holds the flag and its persistence.
+// The right sidebar's collapse state — +layout.svelte draws the column and its toggle for the
+// workspace routes (/, /chief, /inbox) and reads this flag; pages never touch the column itself.
+// Open by default, remembered across sessions. The slide itself is CSS (grid column + transition);
+// this module only holds the flag and its persistence.
 export const railCol = $state({ open: true });
 
 if (browser) {

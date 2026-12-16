@@ -2,7 +2,7 @@
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-15T12:10:19.942Z"
+timestamp: "2026-12-16T10:27:29.233Z"
 ---
 
 # Overview
@@ -23,6 +23,12 @@ splits into three top-level pieces:
   Start monster.work button (fires `monster://launch/hosted`, polled 30 s) and a six-step install
   wizard when the launcher is missing, and unpaired asks for the token `npm run token` prints.
   The site's Launch button and every launcher outcome open the hosted UI — never a local page.
+  The whole frame is a **global shell** drawn by `+layout.svelte` (2026-12-16): the 56px icon rail,
+  a centred 1440px content column under a breadcrumb trail (one pure `breadcrumbsFor` trail — roots
+  are the rail destinations, a tab/item/work type the leaf) and a layout-owned right sidebar on the
+  three workspace routes (`/`, `/chief`, `/inbox`; 312px, collapsible to a 56px strip — pages
+  register their sidebar through `<PageRail>`), while every page draws only its blocks inside the
+  shared `main` (padding-left seats the 58px shared content line).
   Key surfaces: the homepage is the **work board** — every ticket that is not closed, grouped by
   what it asks of you (Needs you / In flight / Filed, capped groups handing the tail to the Inbox;
   0.7.0) — intake → grill → work-item mailbox, per-item chat, a background processor

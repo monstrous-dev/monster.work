@@ -219,7 +219,6 @@
 	<title>{SETTINGS_TAB_LABEL[tab]} · Settings · monster.work</title>
 </svelte:head>
 
-<div class="page">
 <div class="settings" data-tab={tab}>
 	<!-- the eyebrow, the H1 that names the tab, and the tab bar 6px under it — no subtitle -->
 	<header class="settings-head">
@@ -526,8 +525,8 @@
 								<p class="kv-help">
 									How many runs may work at once — default 1. A run edits its project's working tree, so runs on the
 									SAME project always queue behind each other (one cluster per tree) no matter what this says; the
-									number is how many DIFFERENT projects may run in parallel. Each run is a full agent cluster — keep
-									it modest unless the machine keeps up.
+									number is how many DIFFERENT projects may run in parallel. Each run is a full agent cluster — keep it
+									modest unless the machine keeps up.
 								</p>
 								{#if concurrencyError}<p class="kv-help is-bad">{concurrencyError}</p>{/if}
 							</dd>
@@ -696,7 +695,6 @@
 	</div>
 </div>
 
-</div>
 <style>
 	/* The Changelog tab: version rows read as a quiet ledger — mono version, tag badge, date on the
 	   muted side, then the Keep-a-Changelog groups as labelled lists. Scoped here because every

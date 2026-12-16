@@ -143,129 +143,127 @@
 	<title>Projects · monster.work</title>
 </svelte:head>
 
-<div class="page">
-	<header class="page-head">
-		<div class="page-head-row">
-			<div>
-				<span class="kicker">Registry</span>
-				<h1 class="page-title">Projects</h1>
-				<div class="page-sub">
-					<span>Work only happens in registered folders. Register one, then file against it anywhere.</span>
-				</div>
+<header class="page-head">
+	<div class="page-head-row">
+		<div>
+			<span class="kicker">Registry</span>
+			<h1 class="page-title">Projects</h1>
+			<div class="page-sub">
+				<span>Work only happens in registered folders. Register one, then file against it anywhere.</span>
 			</div>
-			<Button type="button" onclick={() => (modalOpen = true)}>
-				<svg
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.75"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
+		</div>
+		<Button type="button" onclick={() => (modalOpen = true)}>
+			<svg
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.75"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M5 12h14" /><path d="M12 5v14" />
+			</svg>
+			New project
+		</Button>
+	</div>
+</header>
+
+<RegisterProjectModal
+	open={modalOpen}
+	onclose={() => (modalOpen = false)}
+	onregistered={async () => {
+		modalOpen = false;
+		await invalidateAll();
+	}}
+/>
+
+{#if error}
+	<Alert variant="destructive" role="alert">{error}</Alert>
+{/if}
+{#if notice}
+	<Alert variant={notice.ok ? 'ok' : 'destructive'} role="status">{notice.text}</Alert>
+{/if}
+
+{#if data.projects.length === 0}
+	<div class="page-sub">
+		<span>No projects registered yet — use + New project above, then file work against it anywhere.</span>
+	</div>
+{:else}
+	<Table
+		class="ui-table-compact"
+		columns={['Project', 'Work', 'Runs', 'Composition', 'Last activity', 'Status', 'Actions']}
+		caption="Registered projects with their insights"
+	>
+		{#each data.projects as p (p.id)}
+			<tr>
+				<td>
+					<strong>{p.name}</strong>
+					<span class="muted" title={p.path} style="display:block;font-size:12px">{p.path}</span>
+					<span class="dev-row" style="display:block;margin-top:6px">
+						<input
+							class="dev-input mono"
+							value={p.devCommand ?? ''}
+							placeholder="npm run dev -- --port {'{{port}}'}"
+							onchange={(e) => saveDev(p.id, e.currentTarget.value)}
+							aria-label={`Dev command for ${p.name}`}
+						/>
+					</span>
+				</td>
+				<td>
+					{p.activeItems} active · {p.totalItems} total
+					{#if p.failedItems > 0}<span class="muted"> · {p.failedItems} failed</span>{/if}
+				</td>
+				<td>
+					{p.runs} run{p.runs === 1 ? '' : 's'}
+					{#if p.failedRuns > 0}<span class="muted"> · {p.failedRuns} failed</span>{/if}
+				</td>
+				<td
+					title={p.sfe?.generatedAt
+						? `Scanned ${timeAgo(p.sfe.generatedAt)}`
+						: 'No composition map yet — run the SFE CLI for this project'}
 				>
-					<path d="M5 12h14" /><path d="M12 5v14" />
-				</svg>
-				New project
-			</Button>
-		</div>
-	</header>
-
-	<RegisterProjectModal
-		open={modalOpen}
-		onclose={() => (modalOpen = false)}
-		onregistered={async () => {
-			modalOpen = false;
-			await invalidateAll();
-		}}
-	/>
-
-	{#if error}
-		<Alert variant="destructive" role="alert">{error}</Alert>
-	{/if}
-	{#if notice}
-		<Alert variant={notice.ok ? 'ok' : 'destructive'} role="status">{notice.text}</Alert>
-	{/if}
-
-	{#if data.projects.length === 0}
-		<div class="page-sub">
-			<span>No projects registered yet — use + New project above, then file work against it anywhere.</span>
-		</div>
-	{:else}
-		<Table
-			class="ui-table-compact"
-			columns={['Project', 'Work', 'Runs', 'Composition', 'Last activity', 'Status', 'Actions']}
-			caption="Registered projects with their insights"
-		>
-			{#each data.projects as p (p.id)}
-				<tr>
-					<td>
-						<strong>{p.name}</strong>
-						<span class="muted" title={p.path} style="display:block;font-size:12px">{p.path}</span>
-						<span class="dev-row" style="display:block;margin-top:6px">
-							<input
-								class="dev-input mono"
-								value={p.devCommand ?? ''}
-								placeholder="npm run dev -- --port {'{{port}}'}"
-								onchange={(e) => saveDev(p.id, e.currentTarget.value)}
-								aria-label={`Dev command for ${p.name}`}
-							/>
+					{#if p.sfe?.exists}
+						<span class="ui-mono">{p.sfe.surfaces} S · {p.sfe.features} F · {p.sfe.entities} E</span>
+						{#if p.sfe.stale}<span class="muted"> · stale</span>{/if}
+						<span class="sfe-doc-cell">
+							<Button variant="link" size="sm" type="button" onclick={() => viewMap(p)}>View document</Button>
 						</span>
-					</td>
-					<td>
-						{p.activeItems} active · {p.totalItems} total
-						{#if p.failedItems > 0}<span class="muted"> · {p.failedItems} failed</span>{/if}
-					</td>
-					<td>
-						{p.runs} run{p.runs === 1 ? '' : 's'}
-						{#if p.failedRuns > 0}<span class="muted"> · {p.failedRuns} failed</span>{/if}
-					</td>
-					<td
-						title={p.sfe?.generatedAt
-							? `Scanned ${timeAgo(p.sfe.generatedAt)}`
-							: 'No composition map yet — run the SFE CLI for this project'}
-					>
-						{#if p.sfe?.exists}
-							<span class="ui-mono">{p.sfe.surfaces} S · {p.sfe.features} F · {p.sfe.entities} E</span>
-							{#if p.sfe.stale}<span class="muted"> · stale</span>{/if}
-							<span class="sfe-doc-cell">
-								<Button variant="link" size="sm" type="button" onclick={() => viewMap(p)}>View document</Button>
-							</span>
-						{:else}
-							<span class="muted">no map yet</span>
-						{/if}
-					</td>
-					<td>{p.lastActivity ? timeAgo(p.lastActivity) : '—'}</td>
-					<td>
-						{#if p.activeItems > 0}<Badge variant="tag" tone="warn">{p.activeItems} in flight</Badge>{:else}<span
-								class="muted"
+					{:else}
+						<span class="muted">no map yet</span>
+					{/if}
+				</td>
+				<td>{p.lastActivity ? timeAgo(p.lastActivity) : '—'}</td>
+				<td>
+					{#if p.activeItems > 0}<Badge variant="tag" tone="warn">{p.activeItems} in flight</Badge>{:else}<span
+							class="muted"
+						>
+							quiet
+						</span>{/if}
+				</td>
+				<td>
+					<div class="project-actions">
+						{#if sfeEnabled}
+							<Button
+								variant="outline"
+								size="sm"
+								type="button"
+								disabled={scanBusyId !== null}
+								onclick={() => runSfe(p)}
 							>
-								quiet
-							</span>{/if}
-					</td>
-					<td>
-						<div class="project-actions">
-							{#if sfeEnabled}
-								<Button
-									variant="outline"
-									size="sm"
-									type="button"
-									disabled={scanBusyId !== null}
-									onclick={() => runSfe(p)}
-								>
-									{scanBusyId === p.id ? 'Scanning…' : 'Run SFE'}
-									{#if scanBusyId === p.id}<Spinner variant="dots" label="Scanning" />{/if}
-								</Button>
-							{/if}
-							<Button variant="outline" size="sm" type="button" disabled={busyId !== null} onclick={() => remove(p)}>
-								{busyId === p.id ? 'Removing…' : 'Unregister'}
+								{scanBusyId === p.id ? 'Scanning…' : 'Run SFE'}
+								{#if scanBusyId === p.id}<Spinner variant="dots" label="Scanning" />{/if}
 							</Button>
-						</div>
-					</td>
-				</tr>
-			{/each}
-		</Table>
-	{/if}
-</div>
+						{/if}
+						<Button variant="outline" size="sm" type="button" disabled={busyId !== null} onclick={() => remove(p)}>
+							{busyId === p.id ? 'Removing…' : 'Unregister'}
+						</Button>
+					</div>
+				</td>
+			</tr>
+		{/each}
+	</Table>
+{/if}
 
 <SfeMapDialog
 	open={mapOpen}
