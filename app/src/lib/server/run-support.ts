@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { env } from '$lib/server/env';
@@ -157,5 +158,27 @@ export function liveRunRows(database: DatabaseSync = db()): LiveRun[] {
 		}));
 	} catch {
 		return [];
+	}
+}
+
+// ——— The pi run's durable log ———
+// Zeroshot kept its run record in ~/.zeroshot/<runId>.db; a pi run's equivalent is a plain-text
+// log beside the spec and receipt: <itemsDir>/<publicId>/run-<id>.pilog.txt, one line per bridged
+// session event, appended as the walk emits them. Durable across restarts, readable without a
+// model call — it is the /logs endpoint's source for engine 'pi' runs (emitRunLog's SSE is the
+// live view; this file is the durable one).
+
+/** The pi run log's path: <itemsDir>/<publicId>/run-<id>.pilog.txt (beside the spec and receipt). */
+export function piRunLogPath(itemsDir: string, publicId: string, runId: number): string {
+	return path.join(itemsDir, publicId, `run-${runId}.pilog.txt`);
+}
+
+/** Append one log line (newline-terminated). Never throws — a log must not break a run. */
+export function appendPiRunLog(itemsDir: string, publicId: string, runId: number, line: string): void {
+	try {
+		fs.mkdirSync(path.join(itemsDir, publicId), { recursive: true });
+		fs.appendFileSync(piRunLogPath(itemsDir, publicId, runId), `${line}\n`, 'utf8');
+	} catch {
+		/* the item dir always exists by emit time; a failed append drops a line, never a run */
 	}
 }

@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13:16:28.573Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13:27:57.138Z.
 
 ## Recent Decisions
 
@@ -30,6 +30,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 
 ## Active Rules
 
+- [Never run npm run build while the prod server is running](rules/never-run-npm-run-build-while-the-prod-server-is-running.md) — Applies to all agents/workers in this repo: builds into `build/` — the exact directory the prod server serves — corrupt live routes. Guarded… (2026-12-17)
 - [UI redesigns in this project go through te9-design-farm: Spec first, then code](rules/ui-redesigns-in-this-project-go-through-te9-design-farm-spec.md) — When asked to redesign UI, read `E:\skills.te9.dev\te9-design-farm\SKILL.md` and follow its order: ground the audit in the actual current co… (2026-12-17)
 - [Never build while a run is live](rules/never-build-while-a-run-is-live.md) — Do not run `vite build` (including via gate scripts that trigger builds) while a pi run is active in the booted server — it invalidates hash… (2026-12-17)
 - [Keep legacy zeroshot artifacts after engine removal](rules/keep-legacy-zeroshot-artifacts-after-engine-removal.md) — When removing an execution engine, deliberately keep legacy type names, receipt/ledger rendering, and format labels so historical runs stay … (2026-12-17)
@@ -54,7 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 - [Fallback DOM audit when vision review is unavailable](rules/fallback-dom-audit-when-vision-review-is.md) — When screenshot/vision review fails (harness drops image attachments, image MCP times out at 60s), don't guess from images — run a real-brow… (2026-12-15)
 - [Same-project concurrency guards belong in candidates() as a skip, not a refusal](rules/same-project-concurrency-guards-belong-in.md) — When adding concurrency limits that serialize per project, enforce the guard inside the processor's `candidates()` as a *skip* — throwing th… (2026-12-15)
 - [Never rebuild the frontend under a running local server](rules/never-rebuild-the-frontend-under-a-running-local.md) — When testing against a locally running server, always order it **build → stop → start**. Rebuilding the bundle while the server process is a… (2026-12-15)
-- ["Shipped" means verifying all three doors](rules/shipped-means-verifying-all-three-doors.md) — When asked whether a release shipped, confirm three surfaces rather than just the push: (1) `origin/main` contains the feature + wiki-sync c… (2026-12-15)
 
 ## Preferences & Conventions
 
@@ -76,6 +76,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 
 ## Recent Learnings — development patterns
 
+- [Session info endpoint lives at /api/direct/sessions/[key]](learnings/session-info-endpoint-lives-at-api-direct-sessions-key.md) — A probe guessed `/api/chat/[key]` and hit the wrong path before getting a 500 on the real route. Chat forks use the run receipt's session fi… (2026-12-17)
+- [Workers' verification builds corrupt the prod server's build/ directory](learnings/workers-verification-builds-corrupt-the-prod-server-s-build-.md) — SvelteKit adapter-node lazy-loads route chunks from `build/` after boot. Workers running `npm run build` as a 'check' rewrite that directory… (2026-12-17)
 - ['Failed to fetch' on Open session was downstream of corrupted frontend chunks (500s), cleared by a clean rebuild](learnings/failed-to-fetch-on-open-session-was-downstream-of-corrupted-.md) — Open session, Approve, and Chat all returned 500s after an interrupted run, which the UI surfaced as `Failed to fetch`. The cause was chunk/… (2026-12-17)
 - [Restart boot reconciliation replaces a parked run's receipt instead of merging it](learnings/restart-boot-reconciliation-replaces-a-parked-run-s-receipt-.md) — Restarting the server while a run is parked at the approval gate does not cleanly resume: boot reconciliation settles the parked run as *fai… (2026-12-17)
 - [`.gate` CSS class is shared by three tenants, which caused ApprovalGate's full-viewport void](learnings/gate-css-class-is-shared-by-three-tenants-which-caused-appro.md) — The gate stylesheet's `.gate` rule (`flex: 1; min-height: 100vh; display: flex; align-items: center`) is a full-viewport centered hero left … (2026-12-17)
@@ -94,8 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 - [Thinking hidden from live tail, kept in session file](learnings/thinking-hidden-from-live-tail.md) — Thinking output never hits the live tail; it remains in the session file readable via `/session` for full depth. The item page shows a terse… (2026-12-17)
 - [Work-type graph model: 5 node kinds, pass/reject edges, shared shape](learnings/work-type-graph-model-5-node-kinds.md) — All four seed graphs share one shape: worker → parallel reviewers (pass/reject labeled edges) → approval → delivery, with `maxRepairLoops: 2… (2026-12-17)
 - [500 errors masquerade as CORS failures in browser](learnings/500-errors-masquerade-as-cors-failures-in-browser.md) — When a SvelteKit server route chunk is corrupted/missing, the route returns a 500 with no CORS header. The browser then surfaces this as a g… (2026-12-17)
-- [Pi engine dispatch and receipt semantics in pirun.ts](learnings/pi-engine-receipts-in-pirun.md) — Chore work items now run as real pi sessions via `pirun.ts` (332 lines): settle time counts from the session's own turn end, and the run rec… (2026-12-17)
-- [Transcript as receipt for pi runs](learnings/transcript-as-receipt-for-pi-runs.md) — When work-type execution runs on the embedded pi runtime, the pi session itself serves as the run receipt — no synthetic completion markers … (2026-12-17)
 
 ## Architecture
 

@@ -48,6 +48,11 @@ Added / Changed / Fixed.
 
 ### Added
 
+- **A durable log for pi runs — and the /logs tail reads it** — pi runs now append their
+  session-event lines to `run-<id>.pilog.txt` beside the spec and receipt, and
+  `GET /api/runs/[id]/logs?tail=N` serves them exactly like zeroshot-era logs (the live view
+  stays on the item page's SSE tail). Runs from before this change answer with the honest
+  "no engine record" — they predate the file.
 - **Pick the model per work type — and a default for all of them** — Settings' Runtime tab is now
   the **Agent** tab (old `?tab=runtime` links still land there) with a **Default model** select
   drawn from pi's catalog; every work type gets its own **Model** select whose placeholder reads

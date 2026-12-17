@@ -317,3 +317,32 @@ describe('runLogTailResponse — the whole endpoint decision', () => {
 		expect(r).toEqual({ status: 200, body: { lines: ['fourth line'], truncated: true } });
 	});
 });
+
+describe('runLogTailResponse — engine pi (the durable pi log)', () => {
+	it('serves the pi log file tail for a run with no zeroshot run id', () => {
+		const app = freshDb();
+		addRunRow(app, 21, null);
+		const itemsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-logs-'));
+		fs.mkdirSync(path.join(itemsDir, 'WI-21'), { recursive: true });
+		fs.writeFileSync(
+			path.join(itemsDir, 'WI-21', 'run-21.pilog.txt'),
+			'[build] model: test-model\n[build] edit src/a.ts\n[review-acceptance] PASS'
+		);
+		const out = runLogTailResponse(21, '2', app, undefined, itemsDir);
+		expect(out.status).toBe(200);
+		if (out.status === 200) {
+			expect(out.body.lines).toEqual(['[build] edit src/a.ts', '[review-acceptance] PASS']);
+			expect(out.body.truncated).toBe(true);
+		}
+		fs.rmSync(itemsDir, { recursive: true, force: true });
+	});
+
+	it('without a pi log file, a pi run (null runId) answers 409 as before', () => {
+		const app = freshDb();
+		addRunRow(app, 22, null);
+		const itemsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-logs-empty-'));
+		const out = runLogTailResponse(22, null, app, undefined, itemsDir);
+		expect(out.status).toBe(409);
+		fs.rmSync(itemsDir, { recursive: true, force: true });
+	});
+});

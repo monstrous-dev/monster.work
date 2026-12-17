@@ -24,6 +24,7 @@ import { env } from '$lib/server/env';
 import { DIRECT_TOOLS, buildSession, notAuthenticatedMessage, piReady } from '$lib/server/pi';
 import { getDefaultModel, resolveRunModel } from '$lib/server/model-settings';
 import {
+	appendPiRunLog,
 	composeSpec,
 	emitRunLog,
 	currentRecapWriter,
@@ -111,6 +112,8 @@ export const defaultPiSessionFactory: PiSessionFactory = async ({ cwd, home, sys
 };
 
 export interface PiRunDeps {
+	/** The item dirs the pi run log appends into (defaults to env.itemsDir). */
+	itemsDir?: string;
 	/** Injected for tests; defaults to the embedded-runtime factory. */
 	createSession?: PiSessionFactory;
 	/** Injected for tests; defaults to the app's database. */
@@ -464,7 +467,12 @@ async function executeGraph(
 	const home = deps.home ?? env.home;
 	const walker = new GraphWalker(spec);
 	const factory = deps.createSession ?? defaultPiSessionFactory;
-	const emit = (nodeKey: string, line: string): void => emitRunLog(item.publicId, runId, `[${nodeKey}] ${line}`, logState);
+	const itemsDir = deps.itemsDir ?? env.itemsDir;
+	const emit = (nodeKey: string, line: string): void => {
+		const prefixed = `[${nodeKey}] ${line}`;
+		appendPiRunLog(itemsDir, item.publicId, runId, prefixed); // durable: the /logs tail reads it
+		emitRunLog(item.publicId, runId, prefixed, logState);
+	};
 
 	let deadline = Date.now() + ctx.timeoutMs;
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -753,6 +761,12 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 	const model = resolveRunModel(typeSettings.model, getDefaultModel(database));
 	// Live-activity rate limiting: one state object per run, reset here (emitRunLog's contract).
 	const logState = { lastAt: 0, dropped: 0 };
+	const itemsDir = deps.itemsDir ?? env.itemsDir;
+	// One seam for every log line: the durable pi log (the /logs tail) + the live SSE bridge.
+	const log = (line: string): void => {
+		appendPiRunLog(itemsDir, item.publicId, runId, line);
+		emitRunLog(item.publicId, runId, line, logState);
+	};
 	const entry: LivePiRun = { runId, session: null, abortReason: null, database };
 	live.set(runId, entry);
 	// A settled run gets its hamster recap (ADR-0014) and the workbench's outcome moment — the
@@ -786,7 +800,7 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 			);
 		}
 		// One line in the run log names the model every session of this run uses (type > settings > pi default).
-		emitRunLog(item.publicId, runId, `model: ${model ?? 'pi default'}`, logState);
+		log(`model: ${model ?? 'pi default'}`);
 
 		// The spec-driven walk is the default: every seeded type carries a GraphSpec, read at run
 		// time so /work-types edits land on the very next run. No graph → the phase-1 single session.
@@ -833,7 +847,7 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 		let next = await turn.next();
 		while (!next.done) {
 			const line = renderTurnEvent(next.value);
-			if (line) emitRunLog(item.publicId, runId, line, logState);
+			if (line) log(line);
 			next = await turn.next();
 		}
 		const result = next.value;

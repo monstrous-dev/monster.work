@@ -648,6 +648,31 @@ describe('startPiRun — failures keep their phase-1 honesty', () => {
 		expect(run?.receipt?.nodes?.[0]).toMatchObject({ key: 'build', kind: 'worker' });
 	});
 
+	it('the walk writes the durable pi log the /logs tail reads', async () => {
+		const d = freshDb();
+		const item = queuedChore(d);
+		const worker = new FakePiSession();
+		const wf = walkerFactory(worker, passReviews());
+		const itemsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pirun-pilog-'));
+		const handle = startPiRun(item, {
+			database: d,
+			home: TMP,
+			isReady: READY,
+			createSession: wf.factory,
+			itemsDir
+		});
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parked at your gate
+		const piLog = path.join(itemsDir, item.publicId, `run-${handle.run.id}.pilog.txt`);
+		const text = fs.readFileSync(piLog, 'utf8');
+		expect(text).toContain('model:');
+		// the reviewers' verdict lines carry the node prefix — the walk's scannable ledger
+		expect(text).toContain('[review-acceptance]');
+		expect(text).toContain('PASS');
+		stopAllPiRuns('test end');
+		await handle.done;
+		fs.rmSync(itemsDir, { recursive: true, force: true });
+	});
+
 	it('pi unable to answer settles failed before any session is built', async () => {
 		const d = freshDb();
 		const item = queuedChore(d);

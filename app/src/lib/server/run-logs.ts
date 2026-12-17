@@ -3,6 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { db } from '$lib/server/db';
+import { env } from '$lib/server/env';
+import { piRunLogPath } from '$lib/server/run-support';
 import { getRun } from '$lib/server/workitems';
 
 // ——— Per-run log tail (GET /api/runs/[id]/logs?tail=N) ———
@@ -47,16 +49,26 @@ export function runLogTailResponse(
 	runRowId: number,
 	tailParam: string | null,
 	database: DatabaseSync = db(),
-	zeroshotDir?: string
+	zeroshotDir?: string,
+	itemsDir?: string
 ): RunLogResponse {
 	if (!Number.isInteger(runRowId)) return { status: 404, body: { error: 'no such run' } };
 	const run = getRun(runRowId, database);
 	if (!run) return { status: 404, body: { error: 'no such run' } };
+	const tail = parseTailParam(tailParam);
+	if (tail === null) return { status: 400, body: { error: `tail must be a positive integer (1-${MAX_TAIL})` } };
+	// Engine 'pi': the durable pi log beside the spec (appendPiRunLog's file). Read before the
+	// zeroshot branch — pi runs have no zeroshot run id, and their tail is the log file itself.
+	const owner = database
+		.prepare('SELECT w.publicId AS publicId FROM runs r JOIN work_items w ON w.id = r.workItemId WHERE r.id = ?')
+		.get(runRowId) as { publicId?: string } | undefined;
+	if (owner?.publicId) {
+		const piLines = readArtifactLines(piRunLogPath(itemsDir ?? env.itemsDir, String(owner.publicId), runRowId));
+		if (piLines) return { status: 200, body: tailLines(piLines, tail) };
+	}
 	if (!run.runId) {
 		return { status: 409, body: { error: 'this run has no engine record to read logs from' } };
 	}
-	const tail = parseTailParam(tailParam);
-	if (tail === null) return { status: 400, body: { error: `tail must be a positive integer (1-${MAX_TAIL})` } };
 	const result = readRunLogTail(run.runId, tail, zeroshotDir ? { zeroshotDir } : {});
 	if (!result) return { status: 404, body: { error: `no log found for zeroshot run ${run.runId}` } };
 	return { status: 200, body: result };
