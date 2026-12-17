@@ -165,7 +165,11 @@ const PARK_WRAPPER = /The process graph reached the approval gate \([^)]*\); the
 /** A park summary boiled down to the worker's report (the pause is the status, not the summary). */
 export function workerReportFrom(text: string | null | undefined): string | null {
 	if (!text) return null;
-	const stripped = text.replace(PARK_WRAPPER, '').trim();
+	const stripped = text
+		.replace(PARK_WRAPPER, '')
+		.replace(/^#+\s*/gm, '')
+		.replace(/\*\*/g, '')
+		.trim();
 	return stripped || null;
 }
 
