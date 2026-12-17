@@ -4,6 +4,16 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.14.2] - 2026-12-17
+
+### Added
+
+- **A durable pi-run log — and the /logs tail reads it** — pi runs now append their
+  session-event lines to `run-<id>.pilog.txt` beside the spec and receipt, and
+  `GET /api/runs/[id]/logs?tail=N` serves them exactly like zeroshot-era logs (the live view
+  stays on the item page's SSE tail). Runs from before this change answer with the honest
+  "no engine record" — they predate the file.
+
 ## [0.14.1] - 2026-12-17
 
 ### Fixed
