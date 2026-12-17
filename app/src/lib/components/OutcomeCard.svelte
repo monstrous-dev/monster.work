@@ -2,6 +2,7 @@
 	import { recapSentence, recapSectionSentence } from '$lib/prose';
 	import { fmtDuration } from '$lib/client/format';
 	import { outcomeFor } from '$lib/client/next-action';
+	import WalkJourney from '$lib/components/WalkJourney.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import type { WorkItemDetail } from '$lib/types';
@@ -42,6 +43,9 @@
 	<Card class="outcome" kicker="Outcome" aria-label="Outcome">
 		{#if meta}<p class="outcome-meta ui-mono">{meta}</p>{/if}
 		<p class="outcome-text">{outcome.text}</p>
+		{#if item.latestRun?.receipt?.nodes?.length}
+			<WalkJourney nodes={item.latestRun.receipt.nodes} />
+		{/if}
 		{#if outcome.ceiling}
 			<p class="muted outcome-note">A retry runs under the same ceiling.</p>
 		{/if}

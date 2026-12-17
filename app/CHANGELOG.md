@@ -4,9 +4,36 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
-## [0.15.1] - 2026-12-17
+## [0.16.0] - 2026-12-17
+
+### Added
+
+- **The walk's journey renders on the item page** — per-node outcome chips (build / reviewers /
+  scripts, in walk sequence, repair loops noted) on the delivered, failed, and approval-gate
+  surfaces: the person sees the path, not just the status.
+- **A done item opens on a Delivered verdict card** — the run's own summary, the walk's journey,
+  and the delivery note at the top of the page, instead of burying the outcome in the ledger.
 
 ### Changed
+
+- **The spec is disclosure, not a wall** — the item page shows a quiet summary header (goal,
+  requirements & criteria) with the full spec behind it; full-open only while the spec itself is
+  being shaped.
+
+## [0.15.1] - 2026-12-17
+
+### Added
+
+- **The walk's journey renders on the item page** — per-node outcome chips (build / reviewers /
+  scripts, in walk sequence, repair loops noted) on the delivered, failed, and approval-gate
+  surfaces: the person sees the path, not just the status.
+
+### Changed
+
+- **The spec is disclosure, not a wall** — the item page shows a quiet summary header (goal,
+  requirements & criteria) with the full spec behind it; full-open only while the spec itself is
+  being shaped. A done item now opens on a **Delivered** verdict card — the run's own summary,
+  the walk's journey, and the delivery note — instead of burying the outcome in the ledger.
 
 - **The board's groups are enclosed regions** — Needs you / In flight / Filed each read as their
   own quiet place (hairline + subtle surface + the head inside), instead of floating headers over

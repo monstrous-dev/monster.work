@@ -5991,6 +5991,34 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 	flex: none;
 }
 
+/* the spec's disclosure: a quiet summary header; the full spec behind the toggle */
+.spec-disclosure summary {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	cursor: pointer;
+	list-style: none;
+	padding: 2px 0;
+}
+.spec-disclosure summary::-webkit-details-marker {
+	display: none;
+}
+.spec-disclosure .spec-summary-title {
+	font-size: 13px;
+	font-weight: 600;
+	color: hsl(var(--foreground));
+}
+.spec-disclosure .spec-summary-hint {
+	font-size: 11px;
+	color: hsl(var(--muted-foreground));
+}
+.spec-disclosure[open] .spec-summary-hint {
+	display: none;
+}
+.spec-disclosure .spec-prose {
+	margin-top: 10px;
+}
+
 /* recently done: one quiet card of compact rows — closure without noise */
 .board-done-rows {
 	border: 1px solid hsl(var(--border));

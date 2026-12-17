@@ -26,6 +26,7 @@
 	import ClassificationPanel from '$lib/components/ClassificationPanel.svelte';
 	import Dependencies from '$lib/components/Dependencies.svelte';
 	import OutcomeCard from '$lib/components/OutcomeCard.svelte';
+	import DeliveredCard from '$lib/components/DeliveredCard.svelte';
 	import RecapCard from '$lib/components/RecapCard.svelte';
 	import RunLedger from '$lib/components/RunLedger.svelte';
 	import { type BoardItem, type ChatEvent, type DeliveryLevel, type WorkItemDetail } from '$lib/types';
@@ -265,6 +266,8 @@
 	<!-- the figure first: the outcome on a failure, the gate in review, the classification before a run -->
 	{#if next.kind === 'retry'}
 		<OutcomeCard {item} {starting} onrun={run} />
+	{:else if item.status === 'done' && item.latestRun}
+		<DeliveredCard {item} />
 	{/if}
 	{#if item.steeringNote}
 		<!-- the workbench's steering chip (spec §11.5): honest words, always "the next run" -->
@@ -306,12 +309,18 @@
 		<ClassificationPanel {item} onchange={changed} />
 	{/if}
 	<Card kicker="Spec">
-		<!-- the spec renders as styled markdown: the structured Goal / Requirements / Criteria
-			     sections become real headings and lists, /work/ refs resolve, code stays code -->
-		<div class="spec-prose lite">
-			<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
-			{@html renderLite(item.spec, base, (id) => (id === item.publicId ? item.title : null))}
-		</div>
+		<!-- Advanced disclosure: the spec is reference, not headline — a summary header when the
+		     walk is the story, full-open only while the spec itself is being shaped. -->
+		<details class="spec-disclosure" open={classifying}>
+			<summary>
+				<span class="spec-summary-title">Goal, requirements &amp; criteria</span>
+				<span class="muted spec-summary-hint">expand for the full spec</span>
+			</summary>
+			<div class="spec-prose lite">
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
+				{@html renderLite(item.spec, base, (id) => (id === item.publicId ? item.title : null))}
+			</div>
+		</details>
 	</Card>
 	{#if item.recap}
 		<!-- the recap stays folded on a failure too: the outcome card IS the summary — cause, impact,
