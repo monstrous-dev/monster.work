@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13:27:57.138Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13:54:44.880Z.
 
 ## Recent Decisions
 
@@ -30,6 +30,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 
 ## Active Rules
 
+- [Changelog version edits: verify the heading you anchor on](rules/changelog-version-edits-verify-the-heading-you-anchor-on.md) — While shipping 0.14.2, a scripted changelog edit anchored on the wrong `## Added` heading and inserted the pi-log bullet into 0.14.1's secti… (2026-12-17)
+- [Assert on real signals, not empty fixtures](rules/assert-on-real-signals-not-empty-fixtures.md) — When writing tests against the graph/walk fixtures, empty reviewer replies cause the factory to return an undefined session and the walker s… (2026-12-17)
 - [Never run npm run build while the prod server is running](rules/never-run-npm-run-build-while-the-prod-server-is-running.md) — Applies to all agents/workers in this repo: builds into `build/` — the exact directory the prod server serves — corrupt live routes. Guarded… (2026-12-17)
 - [UI redesigns in this project go through te9-design-farm: Spec first, then code](rules/ui-redesigns-in-this-project-go-through-te9-design-farm-spec.md) — When asked to redesign UI, read `E:\skills.te9.dev\te9-design-farm\SKILL.md` and follow its order: ground the audit in the actual current co… (2026-12-17)
 - [Never build while a run is live](rules/never-build-while-a-run-is-live.md) — Do not run `vite build` (including via gate scripts that trigger builds) while a pi run is active in the booted server — it invalidates hash… (2026-12-17)
@@ -53,8 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 - [Direct and managed chat must share one gutter/message rule set](rules/direct-managed-chat-share-one-gutter-rule.md) — Direct mode and managed chat transcript layouts are kept in parity by sharing the same CSS rather than maintaining direct-only overrides. `.… (2026-12-16)
 - [Prune providers with no credentials anywhere](rules/prune-providers-with-no-credentials-anywhere.md) — When cleaning up `models.json`, a provider is safe to remove only if it has no `auth.json` entry, no env var set, and no reference in shell … (2026-12-16)
 - [Fallback DOM audit when vision review is unavailable](rules/fallback-dom-audit-when-vision-review-is.md) — When screenshot/vision review fails (harness drops image attachments, image MCP times out at 60s), don't guess from images — run a real-brow… (2026-12-15)
-- [Same-project concurrency guards belong in candidates() as a skip, not a refusal](rules/same-project-concurrency-guards-belong-in.md) — When adding concurrency limits that serialize per project, enforce the guard inside the processor's `candidates()` as a *skip* — throwing th… (2026-12-15)
-- [Never rebuild the frontend under a running local server](rules/never-rebuild-the-frontend-under-a-running-local.md) — When testing against a locally running server, always order it **build → stop → start**. Rebuilding the bundle while the server process is a… (2026-12-15)
 
 ## Preferences & Conventions
 
@@ -76,6 +76,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 
 ## Recent Learnings — development patterns
 
+- [Run completion waits at the gate, not the approval park](learnings/run-completion-waits-at-the-gate-not-the-approval-park.md) — In the graph walk, `.done` does not resolve when the run parks at the approval gate — tests must wait past the gate (copy the established ga… (2026-12-17)
+- [Log-append helper must mkdir before writing](learnings/log-append-helper-must-mkdir-before-writing.md) — The pirun emit helper appended to a per-run pi log file and silently swallowed ENOENT when the item directory didn't exist (as in test fixtu… (2026-12-17)
 - [Session info endpoint lives at /api/direct/sessions/[key]](learnings/session-info-endpoint-lives-at-api-direct-sessions-key.md) — A probe guessed `/api/chat/[key]` and hit the wrong path before getting a 500 on the real route. Chat forks use the run receipt's session fi… (2026-12-17)
 - [Workers' verification builds corrupt the prod server's build/ directory](learnings/workers-verification-builds-corrupt-the-prod-server-s-build-.md) — SvelteKit adapter-node lazy-loads route chunks from `build/` after boot. Workers running `npm run build` as a 'check' rewrite that directory… (2026-12-17)
 - ['Failed to fetch' on Open session was downstream of corrupted frontend chunks (500s), cleared by a clean rebuild](learnings/failed-to-fetch-on-open-session-was-downstream-of-corrupted-.md) — Open session, Approve, and Chat all returned 500s after an interrupted run, which the UI surfaced as `Failed to fetch`. The cause was chunk/… (2026-12-17)
@@ -94,8 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 - [Zeroshot-era runs have no resumable pi session](learnings/zeroshot-era-runs-have-no-resumable-pi-session.md) — Legacy zeroshot runs spawned pi with `--no-session`, so no pi session file exists to resume — the work-panel Terminal button for those runs … (2026-12-17)
 - [Settings tabs keep runtime→agent compat mapping](learnings/settings-tabs-keep-runtime-agent-compat-mapping.md) — The settings page tab previously reachable as `?tab=runtime` is renamed to `agent`, but old links keep working via a compatibility mapping r… (2026-12-17)
 - [Thinking hidden from live tail, kept in session file](learnings/thinking-hidden-from-live-tail.md) — Thinking output never hits the live tail; it remains in the session file readable via `/session` for full depth. The item page shows a terse… (2026-12-17)
-- [Work-type graph model: 5 node kinds, pass/reject edges, shared shape](learnings/work-type-graph-model-5-node-kinds.md) — All four seed graphs share one shape: worker → parallel reviewers (pass/reject labeled edges) → approval → delivery, with `maxRepairLoops: 2… (2026-12-17)
-- [500 errors masquerade as CORS failures in browser](learnings/500-errors-masquerade-as-cors-failures-in-browser.md) — When a SvelteKit server route chunk is corrupted/missing, the route returns a 500 with no CORS header. The browser then surfaces this as a g… (2026-12-17)
 
 ## Architecture
 
