@@ -4,6 +4,13 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.16.1] - 2026-12-17
+
+### Fixed
+
+- The Delivered card's summary is clean prose — the worker's markdown headings and emphasis
+  marks are stripped for the headline (the receipt keeps the original).
+
 ## [0.16.0] - 2026-12-17
 
 ### Added

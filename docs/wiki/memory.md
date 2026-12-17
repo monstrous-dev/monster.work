@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T15:12:23.432Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T16:24:37.872Z.
 
 ## Recent Decisions
 
@@ -76,6 +76,9 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T15
 
 ## Recent Learnings — development patterns
 
+- [Embedded pi runtime hardcodes extension isolation](learnings/embedded-pi-runtime-hardcodes-extension-isolation.md) — `buildSession` in `app/src/lib/server/pi.ts:363-367` always passes `noExtensions/noSkills/noContextFiles/noThemes: true`. Local `~/.pi/agent… (2026-12-17)
+- [Session forking and settings sourcing in embedded pi runtime](learnings/session-forking-and-settings-sourcing-in-embedded-pi-runtime.md) — Runs create sessions via `SessionManager.create(cwd)` or `SessionManager.forkFrom(resumeFrom, cwd)` for interrupted runs; `SettingsManager.i… (2026-12-17)
+- [pi CLI binary usage limited to version probe and human receipts](learnings/pi-cli-binary-usage-limited-to-version-probe-and-human-recei.md) — The `pi` CLI binary appears in only two code paths: `capabilities.ts` spawns it via `probeVersion('pi')` solely to display its version, and … (2026-12-17)
 - [Boot-time chunk preload immunizes server against build races](learnings/boot-time-chunk-preload-immunizes-server-against-build-races.md) — Route chunks are now preloaded at server boot, so later builds racing the live server no longer corrupt routes (the cause of 'Failed to fetc… (2026-12-17)
 - [Two agents sharing one checkout clobber each other](learnings/two-agents-sharing-one-checkout-clobber-each-other.md) — Another Orca session working in the same checkout once reverted uncommitted work (the gate redesign was lost for an hour). Uncommitted work … (2026-12-17)
 - [Parked gates do not survive server restarts](learnings/parked-gates-do-not-survive-server-restarts.md) — If a run is sitting at an approval gate when the server restarts (e.g. a Railway deploy), the walk settles as `interrupted`. The walk state … (2026-12-17)
@@ -93,9 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T15
 - [Rebuild during a live run breaks routes with 500s](learnings/rebuild-during-a-live-run-breaks-routes-with-500s.md) — Building while a pi run is live in the server process causes Vite's on-disk manifest to reference newly-hashed chunks that the still-running… (2026-12-17)
 - [pi runs missing from /logs REST endpoint](learnings/pi-runs-missing-from-logs-rest-endpoint.md) — The `/logs` REST endpoint is bound to the zeroshot ledger and does not serve pi execution runs yet. Live pi run logs are only visible via th… (2026-12-17)
 - [Engine dispatch is per work type, chore seeded to pi](learnings/engine-dispatch-per-work-type.md) — Engine selection is a per-work-type field: `engine: 'zeroshot' | 'pi'`. Since the graph migration (0.13.0) feature, bug-fix and chore all se… (2026-12-17)
-- [Sequential-prompt walker bug pattern](learnings/sequential-prompt-walker-bug-pattern.md) — The walker could fire prompts in parallel per session, causing 'already processing' failures. Fix: enforce sequential prompting per session … (2026-12-17)
-- [Walker double-prompts busy pi sessions on feature graphs](learnings/walker-double-prompts-busy-pi-sessions.md) — Bug TODO-28d8b52c: the generic graph walker sends a second prompt to a pi session that is already processing, killing runs (run #13 died of … (2026-12-17)
-- [Build-under-live-server is the recurring corruption class](learnings/build-under-live-server-corruption.md) — When any process runs a build while the server is live, Vite renames hashed chunks; the running server still holds the old manifest, so lazy… (2026-12-17)
 
 ## Architecture
 
