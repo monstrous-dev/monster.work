@@ -136,6 +136,29 @@ export function recapSentence(raw: string | null | undefined, max = SENTENCE_MAX
 	return null;
 }
 
+/**
+ * The first sentence of ONE named recap section — the outcome card's next-step line reads the
+ * recap's "## Next step" this way. Same chunk rules as recapSentence; null when the section is
+ * absent or says nothing prose-like.
+ */
+export function recapSectionSentence(
+	raw: string | null | undefined,
+	heading: RegExp,
+	max = SENTENCE_MAX
+): string | null {
+	if (!raw) return null;
+	for (const chunk of raw.split(/^#{1,6}\s+/m)) {
+		const lines = chunk.split(/\r?\n/);
+		const head = (lines.shift() ?? '').trim(); // the chunk's first line IS the heading text
+		if (!head || !heading.test(head)) continue;
+		for (const line of lines) {
+			const s = cleanProse(line.replace(/^[-*]\s*/, '').replace(/\*\*|__/g, ''), max);
+			if (s) return s;
+		}
+	}
+	return null;
+}
+
 /** The one sentence a run's row shows: its error if it failed, else its summary, else its receipt's — in plain words either way. */
 /**
  * The validator's verdict inside a run's raw output: the cluster log carries lines like

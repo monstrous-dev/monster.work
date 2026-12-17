@@ -3453,6 +3453,12 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	padding-right: var(--sp-5);
 }
 
+/* the new-session button owns the row's left edge (the switch keeps the right gutter); its left
+   edge sits on the shared content line — the same x the greeting and the turns below start on */
+.home-top > .new-session {
+	margin-right: auto;
+}
+
 /* direct mode before a project is chosen: one quiet line, not an empty canvas */
 .arm-hint {
 	font-size: 13px;
@@ -4515,6 +4521,36 @@ html[data-theme='dark'] .m-assistant .msg-role {
 .outcome-note {
 	margin: 6px 0 0;
 	font-size: 13px;
+}
+
+/* the outcome's meta row: which run failed and how long it ran — the anchor facts, one mono line
+   under the kicker, before the cause sentence */
+.outcome-meta {
+	margin: 0 0 8px;
+	font-size: 11px;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: hsl(var(--muted-foreground));
+}
+
+/* the recap's suggested continuation, said once inside the outcome card: a mono kicker, then the
+   sentence in the foreground colour — it is guidance, not log, so it reads one notch above the
+   muted notes */
+.outcome-next {
+	margin: 10px 0 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: hsl(var(--foreground));
+	max-width: 72ch;
+}
+
+.outcome-next-kicker {
+	display: inline-block;
+	margin-right: 8px;
+	font: 500 10px/1 var(--font-mono);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: hsl(var(--muted-foreground));
 }
 
 .outcome-actions {

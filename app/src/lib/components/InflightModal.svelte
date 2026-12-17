@@ -16,6 +16,12 @@
 	let runs = $state<LiveRun[] | null>(null);
 	let busy = $state(false);
 	let error = $state<string | null>(null);
+	let dismissed = $state(false);
+	// The modal owns its own visibility: every way out (keep, stop all, the last row stopped)
+	// dismisses it here. The layout renders <InflightModal /> bare — no onclose — so a callback
+	// alone could never close it, and the overlay would block the whole app behind a dead dialog
+	// (2026-12-17: exactly that, "no button does anything"). onclose stays as a signal for
+	// callers that want to know, never as the only way out.
 
 	onMount(async () => {
 		try {
@@ -31,7 +37,10 @@
 		try {
 			await api.runStop(id);
 			runs = (runs ?? []).filter((r) => r.id !== id);
-			if ((runs ?? []).length === 0) onclose?.();
+			if ((runs ?? []).length === 0) {
+				dismissed = true;
+				onclose?.();
+			}
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -46,6 +55,8 @@
 			for (const r of runs ?? []) {
 				await api.runStop(r.id).catch(() => undefined); // stop the rest even if one refuses
 			}
+			runs = [];
+			dismissed = true;
 			onclose?.();
 		} finally {
 			busy = false;
@@ -53,11 +64,12 @@
 	}
 
 	function keep() {
+		dismissed = true;
 		onclose?.();
 	}
 </script>
 
-{#if runs && runs.length > 0}
+{#if !dismissed && runs && runs.length > 0}
 	<div class="ui-overlay" role="presentation"></div>
 	<div class="ui-dialog inflight-dialog" role="dialog" aria-modal="true" aria-label="Sessions in flight">
 		<span class="inflight-kicker">In flight</span>

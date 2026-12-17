@@ -400,6 +400,21 @@
 		});
 	}
 
+	// The row button beside the mode switch (spec: new-session on the switch row's left): the
+	// drawer's "New chat" surfaced one click higher. In direct mode it walks home first — a new
+	// chief session is a managed conversation, so the canvas flips back to show it.
+	let newBusy = $state(false);
+	async function newSession() {
+		if (newBusy) return;
+		newBusy = true;
+		try {
+			if (mode !== 'managed') switchMode('managed');
+			await resumeSession(null);
+		} finally {
+			newBusy = false;
+		}
+	}
+
 	/** Point the conductor at another conversation (or a blank one); the fresh stream replays its history. */
 	async function resumeSession(path: string | null) {
 		try {
@@ -475,6 +490,17 @@
 
 <section class="home-main" aria-label="Chief">
 	<div class="home-top">
+		<Button
+			variant="outline"
+			size="sm"
+			type="button"
+			class="new-session"
+			disabled={newBusy}
+			title="Start a blank chief conversation"
+			onclick={newSession}
+		>
+			{newBusy ? 'Starting…' : 'New session'}
+		</Button>
 		<div class="switch-anchor">
 			<ModeSwitch {mode} {unreadDirect} {unreadManaged} onswitch={switchMode} />
 			{#if mode === 'direct' && !previewProject}

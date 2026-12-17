@@ -4,6 +4,25 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.11.1] - 2026-12-17
+
+### Fixed
+
+- **The in-flight modal closes again** — the "Sessions still running" dialog rendered bare
+  (`<InflightModal />`, no `onclose`), so Keep them running, Stop all and the last row's Stop
+  could never dismiss it; the full-screen overlay stayed up and every button on the page read as
+  dead. The modal now owns its own visibility and closes itself on every way out — `onclose`
+  remains a signal for callers, never the only way out.
+- **A failed item reads as a verdict, not a wall of text** — the Outcome card now carries the
+  failure story top to bottom: which run and how long it ran (a mono meta row), the cause, what
+  the run got to before it stopped (the recap's own one-liner, skipped when the card already
+  shows the run's words), and the recap's suggested next step. The full recap stays folded on a
+  failure too — the card is the summary, the recap is the evidence, one click away.
+
+### Changed
+
+- The header's "Open session in" hint is one short line (was a three-line sentence).
+
 ## [0.11.0] - 2026-12-16
 
 ### Added

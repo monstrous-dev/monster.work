@@ -75,15 +75,17 @@ test('Tools + SFE: background scan, sidebar notification, Projects run/view, aut
 	await expect(tray).toContainText(`SFE map updated — ${name}`);
 	await page.getByRole('button', { name: 'Close notifications' }).click();
 
-	// Projects: map counts, Run SFE button (tool on) and the SFE document viewer.
+	// Projects: map counts in the trimmed table, and selecting the row drives the sidebar —
+	// Run SFE (tool on) and the SFE document viewer.
 	await page.goto('/projects');
 	const row = page.getByRole('row', { name: new RegExp(name) });
 	await expect(row).toBeVisible();
 	await expect(row).toContainText(/\d+ S · \d+ F · \d+ E/);
-	const runBtn = row.getByRole('button', { name: 'Run SFE' });
+	await row.click(); // the selection drives the sidebar
+	const runBtn = page.getByRole('button', { name: 'Run SFE' });
 	await expect(runBtn).toBeVisible();
 
-	await row.getByRole('button', { name: 'View document' }).click();
+	await page.getByRole('button', { name: 'Open SFE' }).click();
 	const doc = page.getByRole('dialog', { name: `SFE document — ${name}` });
 	await expect(doc).toBeVisible();
 	await expect(doc).toContainText('Surfaces');

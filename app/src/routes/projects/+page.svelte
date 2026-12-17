@@ -4,7 +4,6 @@
 	import { timeAgo } from '$lib/client/format';
 	import type { ProjectWithInsights, SfeMap } from '$lib/types';
 	import Alert from '$lib/components/ui/Alert.svelte';
-	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import RegisterProjectModal from '$lib/components/RegisterProjectModal.svelte';
@@ -16,41 +15,45 @@
 
 	// The project registry: manage the folders work may target, and read each one's ledger facts.
 	// Registration is the gate — intake, a classification pick and the Chief all refuse unregistered
-	// folders, so this page is where "where does work happen" is decided. With the SFE tool on,
-	// each row runs the SFE CLI in the background; once a map exists, its document opens here.
+	// folders, so this page is where "where does work happens" is decided. The table stays lean —
+	// identity, counts, activity, map presence — and a selected row drives the sidebar: run the
+	// SFE, open the composition document, and the danger zone that unregisters the folder.
 
 	let { data }: { data: { projects: ProjectWithInsights[]; sfeEnabled?: boolean; error: string | null } } = $props();
 
 	const sfeEnabled = $derived(data.sfeEnabled ?? false);
 	let modalOpen = $state(false);
 	let error = $derived(data.error);
-	let busyId = $state<number | null>(null);
 	let scanBusyId = $state<number | null>(null);
 	let notice = $state<{ text: string; ok: boolean } | null>(null);
 
+	// The SFE document dialog, fed by the sidebar's open-SFE control.
 	let mapOpen = $state(false);
 	let mapProject = $state<ProjectWithInsights | null>(null);
 	let mapData = $state<SfeMap | null>(null);
 	let mapLoading = $state(false);
 	let mapError = $state<string | null>(null);
 
-	const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-	const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+	// Row selection is the sidebar's state. After an unregister the id is gone from the ledger,
+	// so `selected` falls back to null and the rail shows the plain registry note again.
+	let selectedId = $state<number | null>(null);
+	const selected = $derived(data.projects.find((p) => p.id === selectedId) ?? null);
 
-	/** The preview chip's start line per project (the workbench spec §11.7). Saved on change. */
-	async function saveDev(id: number, command: string) {
-		busyId = id;
-		try {
-			await api.updateProject(id, { devCommand: command.trim() || undefined });
-			await invalidateAll();
-		} catch (e) {
-			error = message(e);
-		} finally {
-			busyId = null;
+	function select(p: ProjectWithInsights) {
+		selectedId = p.id;
+	}
+
+	function onRowKeydown(e: KeyboardEvent, p: ProjectWithInsights) {
+		if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			select(p);
 		}
 	}
 
-	/** Queue a background SFE scan for a project, then follow the job so the row updates itself. */
+	const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+	const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+	/** Queue a background SFE scan for a project, then follow the job so the sidebar updates itself. */
 	async function runSfe(p: ProjectWithInsights) {
 		scanBusyId = p.id;
 		notice = null;
@@ -116,7 +119,8 @@
 	}
 
 	/** Unregister opens the app's own confirm dialog (2026-12-10): the words say what actually
-	 *  happens — unlink, not delete — because the browser's plain confirm() could not. */
+	 *  happens — unlink, not delete — because the browser's plain confirm() could not. It now
+	 *  lives in the sidebar's danger zone and acts on the row selected in the table. */
 	let confirmTarget = $state<ProjectWithInsights | null>(null);
 	let removing = $state(false);
 
@@ -131,6 +135,7 @@
 		error = null;
 		try {
 			await api.deleteProject(p.id);
+			if (selectedId === p.id) selectedId = null;
 			confirmTarget = null;
 			await invalidateAll();
 		} catch (err) {
@@ -189,74 +194,38 @@
 	</div>
 {:else}
 	<Table
-		class="ui-table-compact"
-		columns={['Project', 'Work', 'Runs', 'Composition', 'Last activity', 'Status', 'Actions']}
-		caption="Registered projects with their insights"
+		class="ui-table-compact projects-table"
+		columns={['Project', 'Folder', 'Active items', 'Total items', 'Runs', 'Failed runs', 'Last activity', 'SFE map']}
+		caption="Registered projects with their insights — select a row to act on it in the sidebar"
 	>
 		{#each data.projects as p (p.id)}
-			<tr>
-				<td>
-					<strong>{p.name}</strong>
-					<span class="muted" title={p.path} style="display:block;font-size:12px">{p.path}</span>
-					<span class="dev-row" style="display:block;margin-top:6px">
-						<input
-							class="dev-input mono"
-							value={p.devCommand ?? ''}
-							placeholder="npm run dev -- --port {'{{port}}'}"
-							onchange={(e) => saveDev(p.id, e.currentTarget.value)}
-							aria-label={`Dev command for ${p.name}`}
-						/>
-					</span>
-				</td>
-				<td>
-					{p.activeItems} active · {p.totalItems} total
-					{#if p.failedItems > 0}<span class="muted"> · {p.failedItems} failed</span>{/if}
-				</td>
-				<td>
-					{p.runs} run{p.runs === 1 ? '' : 's'}
-					{#if p.failedRuns > 0}<span class="muted"> · {p.failedRuns} failed</span>{/if}
-				</td>
+			<!-- the row is the selection control; keyboard and pointer select alike. The table's own
+						     semantics stay intact (no role on the tr) — the sidebar is where the actions live. -->
+			<tr
+				class="project-row"
+				class:selected={selectedId === p.id}
+				tabindex="0"
+				aria-selected={selectedId === p.id}
+				onclick={() => select(p)}
+				onkeydown={(e) => onRowKeydown(e, p)}
+			>
+				<td><strong>{p.name}</strong></td>
+				<td class="folder-cell"><span class="ui-mono" title={p.path}>{p.path}</span></td>
+				<td>{p.activeItems}</td>
+				<td>{p.totalItems}</td>
+				<td>{p.runs}</td>
+				<td>{p.failedRuns}</td>
+				<td>{p.lastActivity ? timeAgo(p.lastActivity) : '—'}</td>
 				<td
 					title={p.sfe?.generatedAt
-						? `Scanned ${timeAgo(p.sfe.generatedAt)}`
-						: 'No composition map yet — run the SFE CLI for this project'}
+						? `Map scanned ${timeAgo(p.sfe.generatedAt)}`
+						: 'No composition map yet — run the SFE for this project'}
 				>
 					{#if p.sfe?.exists}
-						<span class="ui-mono">{p.sfe.surfaces} S · {p.sfe.features} F · {p.sfe.entities} E</span>
-						{#if p.sfe.stale}<span class="muted"> · stale</span>{/if}
-						<span class="sfe-doc-cell">
-							<Button variant="link" size="sm" type="button" onclick={() => viewMap(p)}>View document</Button>
-						</span>
+						yes<span class="muted"> · {p.sfe.surfaces} S · {p.sfe.features} F · {p.sfe.entities} E</span>
 					{:else}
-						<span class="muted">no map yet</span>
+						<span class="muted">no</span>
 					{/if}
-				</td>
-				<td>{p.lastActivity ? timeAgo(p.lastActivity) : '—'}</td>
-				<td>
-					{#if p.activeItems > 0}<Badge variant="tag" tone="warn">{p.activeItems} in flight</Badge>{:else}<span
-							class="muted"
-						>
-							quiet
-						</span>{/if}
-				</td>
-				<td>
-					<div class="project-actions">
-						{#if sfeEnabled}
-							<Button
-								variant="outline"
-								size="sm"
-								type="button"
-								disabled={scanBusyId !== null}
-								onclick={() => runSfe(p)}
-							>
-								{scanBusyId === p.id ? 'Scanning…' : 'Run SFE'}
-								{#if scanBusyId === p.id}<Spinner variant="dots" label="Scanning" />{/if}
-							</Button>
-						{/if}
-						<Button variant="outline" size="sm" type="button" disabled={busyId !== null} onclick={() => remove(p)}>
-							{busyId === p.id ? 'Removing…' : 'Unregister'}
-						</Button>
-					</div>
 				</td>
 			</tr>
 		{/each}
@@ -283,26 +252,81 @@
 	oncancel={() => (confirmTarget = null)}
 />
 
-<PageRail label="Registry notes">
-	<div class="rail">
-		<Card kicker="Registry" compact>
-			<p class="muted">Work only happens in registered folders. Register one, then file against it anywhere.</p>
-		</Card>
-	</div>
+<PageRail label={selected ? selected.name : 'Registry notes'}>
+	{#if selected}
+		<div class="rail">
+			<Card kicker="Selected" title={selected.name} description={selected.path} compact />
+			<Card kicker="Composition (SFE)" compact>
+				<div class="rail-actions">
+					<Button
+						variant="outline"
+						size="sm"
+						type="button"
+						disabled={scanBusyId !== null}
+						onclick={() => runSfe(selected)}
+					>
+						{scanBusyId === selected.id ? 'Scanning…' : 'Run SFE'}
+						{#if scanBusyId === selected.id}<Spinner variant="dots" label="Scanning" />{/if}
+					</Button>
+					{#if !sfeEnabled}
+						<p class="muted rail-hint">The SFE tool is off in Tools — a manual scan like this still runs.</p>
+					{/if}
+					{#if selected.sfe?.exists}
+						<Button variant="outline" size="sm" type="button" onclick={() => viewMap(selected)}>Open SFE</Button>
+					{:else}
+						<p class="muted rail-hint">No composition map yet — run SFE to write one.</p>
+					{/if}
+				</div>
+			</Card>
+			<Card kicker="Danger zone" compact tone="danger">
+				<div class="rail-actions">
+					<Button variant="destructive" size="sm" type="button" disabled={removing} onclick={() => remove(selected)}>
+						{removing ? 'Unregistering…' : 'Unregister project'}
+					</Button>
+					<p class="muted rail-hint">
+						Unlinks the folder from the app. Its ledger data stays and comes back on re-register.
+					</p>
+				</div>
+			</Card>
+		</div>
+	{:else}
+		<div class="rail">
+			<Card kicker="Registry" compact>
+				<p class="muted">
+					Work only happens in registered folders. Select a row to run its SFE, open its map or unregister it.
+				</p>
+			</Card>
+		</div>
+	{/if}
 </PageRail>
 
 <style>
-	.project-actions {
+	/* the row is the selection control: pointer + keyboard, with the selected state readable */
+	.project-row {
+		cursor: pointer;
+	}
+	.project-row:focus-visible {
+		outline: 2px solid hsl(var(--ring));
+		outline-offset: -2px;
+	}
+	.project-row[aria-selected='true'] {
+		background: hsl(var(--accent));
+	}
+	.folder-cell {
+		max-width: 320px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.rail-actions {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
 	}
-	.sfe-doc-cell {
-		display: block;
-		margin-top: 2px;
-	}
-	.sfe-doc-cell :global(.ui-btn) {
-		height: auto;
-		padding: 0;
+	.rail-hint {
+		font-size: 12px;
+		line-height: 1.5;
+		margin: 0;
 	}
 </style>

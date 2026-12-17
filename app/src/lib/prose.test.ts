@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanProse, feedHeadline, isProse, recapSentence } from '$lib/prose';
+import { cleanProse, feedHeadline, isProse, recapSectionSentence, recapSentence } from '$lib/prose';
 
 // The render-time safety net for the feed (gauntlet r4, C5): the strings below are the ones the
 // round-3 critic read off the feed, verbatim.
@@ -61,5 +61,27 @@ describe('recapSentence — the board done rows one-line recap', () => {
 		expect(recapSentence('## Source prompt\n## Where we are\n')).toBeNull();
 		expect(recapSentence(null)).toBeNull();
 		expect(recapSentence('')).toBeNull();
+	});
+});
+
+describe('recapSectionSentence — one named recap section, one sentence', () => {
+	const recap =
+		'## Where we are\nRun #9 failed with an error mid-run; nothing was delivered.\n\n## Next step\nRe-run the item so the worker can explore the chief page, then implement the button.';
+
+	it('reads the Next step section when asked for it', () => {
+		expect(recapSectionSentence(recap, /^Next step\b/i)).toBe(
+			'Re-run the item so the worker can explore the chief page, then implement the button.'
+		);
+	});
+
+	it('answers null when the section is absent, empty or not prose', () => {
+		expect(recapSectionSentence(recap, /^Shorthand update\b/i)).toBeNull();
+		expect(recapSectionSentence('## Next step\n## Where we are\n', /^Next step\b/i)).toBeNull();
+		expect(recapSectionSentence(null, /^Next step\b/i)).toBeNull();
+	});
+
+	it('strips bullet markers and emphasis like recapSentence does', () => {
+		const bulleted = '## Next step\n- **Retry:** the cluster, under the same ceiling.';
+		expect(recapSectionSentence(bulleted, /^Next step\b/i)).toBe('Retry: the cluster, under the same ceiling.');
 	});
 });

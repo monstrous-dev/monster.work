@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T07:39:54.216Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T08:14:22.664Z.
 
 ## Recent Decisions
 
@@ -30,6 +30,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T07
 
 ## Active Rules
 
+- [Server tests that 5s-timeout in the parallel run are a known flake](rules/server-tests-that-5s-timeout-in-the-parallel-run-are-a-known.md) — `pnpm test` occasionally reports a couple of server tests hitting the 5s timeout when run in parallel; they pass solo and on an immediate fu… (2026-12-17)
+- [Verify Railway/hosted SPA deploys by grepping built chunks](rules/verify-railway-hosted-spa-deploys-by-grepping-built-chunks.md) — After a frontend release, don't trust the deploy status alone: scan the served dep chunks for content that only exists in the new code (layo… (2026-12-17)
 - [Hide new rail-col children in the collapsed 56px sidebar strip](rules/hide-rail-col-children-collapsed-strip.md) — Elements appended inside `<aside class="rail-col">` must be explicitly hidden when the sidebar is collapsed to its 56px strip, via a `.work-… (2026-12-16)
 - [Page headers carry no eyebrow labels and no breadcrumb](rules/page-headers-no-eyebrow-no-breadcrumb.md) — App-wide header rule: no eyebrow text above the page title, and no breadcrumb trail in the header. Applies to every page header, not a singl… (2026-12-16)
 - [Content gutters are equal on both sides and owned by the global layout file](rules/content-gutters-equal-both-sides-global-layout.md) — Convention: the content container's default horizontal gutter must be symmetric (same left and right), and that default is defined once in t… (2026-12-16)
@@ -53,11 +55,10 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T07
 - [App sidebar: always full height, never a different shape](rules/app-sidebar-always-full-height.md) — **The app sidebar never changes shape.** The left `.rail-shell` is always the 56px, full-viewport-height icon rail (sticky, logo top, nav ic… (2026-12-15)
 - [Exclude in-flight grill artifacts from ship commits](rules/exclude-grill-artifacts-from-ship.md) — When committing a ship, deliberately leave `CONTEXT.md` and `docs/adr/` out of the commit if they are in-flight artifacts from an active gri… (2026-12-15)
 - [Orient pages, don't list: cap groups and hand off the tail](rules/orient-pages-dont-list.md) — Any dashboard/overview view should cap each group (here 6 cards) and link the long tail to its detail page ("98 more on the Inbox") instead … (2026-12-15)
-- [Node standing precedence: active > to do > delivered > untouched](rules/node-standing-precedence.md) — When collapsing the work attached to a composition node into a single standing state, use the precedence **active > to do > delivered > unto… (2026-12-15)
-- [Chief-authored graph, human-confirmed deltas](rules/chief-authored-graph-human-confirmed-deltas.md) — Keep the composition current via the Chief proposing deltas at moments it is already active (registration, grill, post-run), with the user c… (2026-12-15)
 
 ## Preferences & Conventions
 
+- [Failure states should read as scannable verdicts](preferences/failure-states-should-read-as-scannable-verdicts.md) — User rejected a dense wall-of-text failure view. Failure UI should be a short verdict stack: meta → cause → impact → single highlighted next… (2026-12-17)
 - [Right sidebar on every page as the home for secondary content](preferences/right-sidebar-home-for-secondary-content.md) — The user wants a persistent right sidebar rendered on **every** page, not just on some routes. It is intended as the destination for seconda… (2026-12-16)
 - [Prefer pele.run/examples reference over pasted screenshots](preferences/prefer-pele-run-examples.md) — When asked for a diagram "like [screenshot]", the user preferred skipping the image entirely and just building it from the diagram types at … (2026-12-15)
 - [Prefer high-level map as default view](preferences/prefer-high-level-map-as-default-view.md) — When presenting the project map, the user wants a high-level view first. The default is now 'High level' with a toggle to 'Detailed', rather… (2026-12-15)
@@ -75,6 +76,9 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T07
 
 ## Recent Learnings — development patterns
 
+- [InflightModal had no self-dismiss path](learnings/inflightmodal-had-no-self-dismiss-path.md) — `+layout.svelte` rendered `<InflightModal />` with no `onclose`, so the full-screen overlay never went away and every page button appeared d… (2026-12-17)
+- [Sidebar footer version is parsed from CHANGELOG[0]](learnings/sidebar-footer-version-is-parsed-from-changelog-0.md) — The `work in progress · vX.Y.Z` footer string in the sidebar does not read `package.json` — it derives the version from the top entry of `CH… (2026-12-17)
+- [Topbar height is coupled to rail geometry](learnings/topbar-height-is-coupled-to-rail-geometry.md) — `--topbar-h` (now 40px, header band 41px) is not a free knob: the rail toggle is centred in the header band and the first rail card is expec… (2026-12-17)
 - [App version is sourced from CHANGELOG[0]](learnings/app-version-is-sourced-from-changelog-0.md) — The app version has a single source of truth: the first entry of `CHANGELOG` (imported into `+layout.svelte`, derived as `appVersion`). Any … (2026-12-16)
 - [Viewport-fill vs document scroll is opted in via .fills-viewport](learnings/viewport-fill-opted-in-via-fills-viewport.md) — The `height: 100vh` media rule in the layout no longer applies globally — it targets the `.fills-viewport` class instead. The three workspac… (2026-12-16)
 - [Header styling reference is the data.monster site (local copy at E:\data.monster)](learnings/header-styling-reference-data-monster-copy.md) — The user points at a local copy of the data.monster site (`E:\data.monster`) as the canonical visual reference for the app header — layout, … (2026-12-16)
@@ -92,9 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T07
 - [Pi CLI image attachment vs TUI echo](learnings/pi-cli-image-attachment-vs-tui-echo.md) — Image attachment in Pi works regardless of `settings.json` → `terminal.showImages: false` — that setting only controls whether the TUI echoe… (2026-12-16)
 - [Pi blocks image attachments on Baudwell models due to models.json config](learnings/pi-blocks-image-attachments-on-baudwell-models.md) — Although the Baudwell backend accepts images (image tokens are counted, e.g. 456 prompt tokens), Pi's `models.json` lists these models with … (2026-12-16)
 - [Baudwell deepseek-v4.1-flash-1214 is a separate checkpoint, not an alias](learnings/baudwell-deepseek-1214-is-its-own-checkpoint.md) — The Baudwell API serves `deepseek-v4.1-flash-1214` as its own deployment, while the bare alias `deepseek-v4.1-flash` silently routes to `-10… (2026-12-16)
-- [auth.json keys take precedence over inline keys in models.json](learnings/auth-json-keys-beat-inline-keys-in-models-js.md) — In `~/.pi/agent/`, a key stored in `auth.json` overrides an inline `apiKey` in `models.json` for the same provider. Convention adopted: keep… (2026-12-16)
-- [Baudwell is the renamed Wideband provider](learnings/baudwell-is-the-renamed-wideband-provider.md) — The provider previously known as `wideband` was renamed to `baudwell` around Dec 14. The base URL `https://wideband.dev/v1` still works, but… (2026-12-16)
-- [Pasted screenshots are described via Windows OCR, not vision](learnings/pasted-screenshots-described-via-windows-ocr.md) — This session's model has no image input, so screenshots pasted into an Orca session (e.g. `C:\Users\PTW\AppData\Local\Temp\orca-paste-*.png`… (2026-12-16)
 
 ## Architecture
 

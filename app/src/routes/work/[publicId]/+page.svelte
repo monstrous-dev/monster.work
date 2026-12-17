@@ -207,7 +207,7 @@
 				</Button>
 			</span>
 			<span class="muted session-panel-hint">
-				the run's pi session — the terminal resumes it, the chat seeds a continuation with the full transcript
+				the run's pi session — the terminal resumes it; the chat seeds a continuation
 			</span>
 		</div>
 	{/if}
@@ -288,8 +288,9 @@
 		</div>
 	</Card>
 	{#if item.recap}
-		<!-- a failed item opens its recap: it explains what happened -->
-		<RecapCard recap={item.recap} open={item.status === 'failed'} />
+		<!-- the recap stays folded on a failure too: the outcome card IS the summary — cause, impact,
+		     next step — and the recap is the full evidence, one click away -->
+		<RecapCard recap={item.recap} />
 	{/if}
 	<RunLedger {item} {figureRunId} onchange={changed} />
 	<!-- the conversation owns its own card: one appears when there are messages, a single muted
