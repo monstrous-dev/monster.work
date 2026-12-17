@@ -225,3 +225,93 @@ describe('runTerminalResponse', () => {
 		fs.rmSync(piAgentDir, { recursive: true, force: true });
 	});
 });
+
+// ——— pi-engine runs: the receipt names the worker's real pi session ———
+// A run that executed on the embedded pi engine settles with receipt { engine: 'pi', sessionId,
+// sessionFile }; the terminal resolves the session from that receipt and never touches the
+// zeroshot ledger (a pi run has none). The fixture rows carry runId NULL + the receipt.
+
+function addPiRunRow(
+	d: DatabaseSync,
+	id: number,
+	publicId: string,
+	receipt: unknown,
+	targetProject: string | null = null
+): void {
+	d.prepare(
+		'INSERT INTO work_items (id, publicId, title, spec, status, createdAt, updatedAt, targetProject) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+	).run(id, publicId, `item ${id}`, 'spec', 'done', '2026-12-15T01:00:00.000Z', '2026-12-15T01:00:00.000Z', targetProject);
+	d.prepare(
+		'INSERT INTO runs (id, workItemId, runId, status, receipt, startedAt, finishedAt) VALUES (?, ?, NULL, ?, ?, ?, ?)'
+	).run(id, id, 'done', JSON.stringify(receipt), '2026-12-15T01:00:00.000Z', '2026-12-15T01:05:00.000Z');
+}
+
+function cleanupRunRows(d: DatabaseSync, id: number): void {
+	d.prepare('DELETE FROM runs WHERE id = ?').run(id);
+	d.prepare('DELETE FROM work_items WHERE id = ?').run(id);
+}
+
+describe('runTerminalResponse — pi-engine runs', () => {
+	it('spawns the terminal for the session file the receipt names, no zeroshot ledger involved', () => {
+		const store = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-store-'));
+		const folder = path.join(store, 'sessions', '--fixture--');
+		fs.mkdirSync(folder, { recursive: true });
+		const sessionFile = path.join(folder, `2026-12-15T00-00-00-000Z_${SESSION_A}.jsonl`);
+		fs.writeFileSync(sessionFile, '');
+
+		const database = db();
+		addPiRunRow(database, 910, 'pi-item-910', { engine: 'pi', sessionId: SESSION_A, sessionFile });
+		const spawned: Array<{ cwd: string; ref: string }> = [];
+		const out = runTerminalResponse(910, database, {
+			spawnTerminalFn: (cwd, ref) => {
+				spawned.push({ cwd, ref });
+				return 'wt';
+			}
+		});
+		expect(out.status).toBe(200);
+		if (out.status === 200) {
+			expect(out.body.sessionId).toBe(SESSION_A);
+			expect(out.body.sessionFile).toBe(sessionFile);
+			expect(out.body.launcher).toBe('wt');
+			expect(spawned[0].ref).toBe(sessionFile);
+		}
+		cleanupRunRows(database, 910);
+		fs.rmSync(store, { recursive: true, force: true });
+	});
+
+	it('falls back to pi per-folder store by the receipt session id when the recorded file is gone', () => {
+		const agentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-agent2-'));
+		const folder = path.join(agentDir, 'sessions', '--fixture--');
+		fs.mkdirSync(folder, { recursive: true });
+		const sessionFile = path.join(folder, `2026-12-15T00-00-00-000Z_${SESSION_A}.jsonl`);
+		fs.writeFileSync(sessionFile, '');
+
+		const database = db();
+		addPiRunRow(database, 911, 'pi-item-911', {
+			engine: 'pi',
+			sessionId: SESSION_A,
+			sessionFile: path.join(os.tmpdir(), 'deleted-store', 'gone.jsonl')
+		});
+		const out = runTerminalResponse(911, database, {
+			piAgentDir: agentDir,
+			spawnTerminalFn: () => 'wt'
+		});
+		expect(out.status).toBe(200);
+		if (out.status === 200) expect(out.body.sessionFile).toBe(sessionFile);
+		cleanupRunRows(database, 911);
+		fs.rmSync(agentDir, { recursive: true, force: true });
+	});
+
+	it('answers 409 when the pi transcript is gone entirely', () => {
+		const database = db();
+		addPiRunRow(database, 912, 'pi-item-912', {
+			engine: 'pi',
+			sessionId: SESSION_A,
+			sessionFile: path.join(os.tmpdir(), 'deleted-store', 'also-gone.jsonl')
+		});
+		const out = runTerminalResponse(912, database, { piAgentDir: os.tmpdir() });
+		expect(out.status).toBe(409);
+		if (out.status === 409) expect(out.body.error).toContain('session file is gone');
+		cleanupRunRows(database, 912);
+	});
+});

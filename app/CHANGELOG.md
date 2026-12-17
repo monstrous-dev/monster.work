@@ -4,6 +4,31 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.12.0] - 2026-12-17
+
+### Added
+
+- **Work types can run on the embedded pi runtime** — the work-type controls gain an Engine
+  select: `pi` (native sessions, transcripts, resume) or `zeroshot` (the legacy CLI, still the
+  default everywhere except chore, which seeds to `pi`). A pi run executes in the server
+  process on the app's own pi runtime — its session events are the liveness signal, its
+  transcript is the receipt (`sessionId` + `sessionFile`), and its turn completion is the
+  settlement, under the work type's usual timeout ceiling. The zeroshot path is untouched.
+- **Live run tail on the work item page** — while a run is live the item's Execute card now
+  shows what the run is doing: the last ~30 lines of the item's run-log stream, quiet 12px
+  mono, auto-scrolling, cleared when the run settles. Both engines feed the same stream, so
+  the tail is engine-agnostic.
+
+### Fixed
+
+- **Terminal/Chat resolve pi-run sessions** — the item page's Open-session-in buttons and the
+  `/session` transcript page work off the run receipt's `sessionId`/`sessionFile`, so a pi
+  run's session opens in a real terminal (resumed by file) and forks into a continuable chat
+  exactly like a zeroshot run's.
+- **Work-type settings actually save** — the save button posted to a PUT-only API, so every
+  settings save (engine, delivery default, auto-run, timeout, cluster config) failed with
+  405; the client now speaks PUT.
+
 ## [0.11.2] - 2026-12-17
 
 ### Fixed

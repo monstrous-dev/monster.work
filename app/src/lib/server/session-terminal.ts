@@ -5,6 +5,7 @@ import path from 'node:path';
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import { db } from '$lib/server/db';
 import { getRun } from '$lib/server/workitems';
+import type { RunSummary } from '$lib/types';
 
 // ——— Open a run's session in a terminal (POST /api/runs/[id]/terminal) ———
 // The /session page shows a run's transcript inside the app; a terminal shows the session
@@ -180,10 +181,47 @@ export function spawnTerminal(cwd: string, sessionRef: string): string {
 export type SpawnTerminalFn = (cwd: string, sessionRef: string) => string;
 
 /**
+ * The pi-run session a receipt names, when this run executed on the embedded pi engine:
+ * the receipt carries engine 'pi' plus the worker's sessionId/sessionFile — the transcript IS
+ * the receipt, so chat and the terminal resolve the session from here instead of the zeroshot
+ * ledger. Null for zeroshot runs (their session comes from the ledger's raw events).
+ */
+export interface PiRunReceiptRef {
+	sessionId: string | null;
+	sessionFile: string | null;
+}
+
+export function piRunSessionRef(run: RunSummary): PiRunReceiptRef | null {
+	const r = run.receipt;
+	if (!r || r.engine !== 'pi') return null;
+	const sessionId = typeof r.sessionId === 'string' && r.sessionId ? r.sessionId : null;
+	const sessionFile = typeof r.sessionFile === 'string' && r.sessionFile ? r.sessionFile : null;
+	if (!sessionId && !sessionFile) return null;
+	return { sessionId, sessionFile };
+}
+
+/**
+ * Resolve a pi-run receipt ref to a session file that exists: the receipt's path when it is still
+ * on disk, else pi's per-cwd store found by the session id. Null when the transcript is gone.
+ */
+export function resolvePiRunSessionFile(
+	ref: PiRunReceiptRef,
+	opts: { piAgentDir?: string } = {}
+): string | null {
+	if (ref.sessionFile && isFile(ref.sessionFile)) return ref.sessionFile;
+	if (ref.sessionId) return findSessionFile(ref.sessionId, opts.piAgentDir ? { piAgentDir: opts.piAgentDir } : {});
+	return null;
+}
+
+/**
  * The terminal route's whole answer, decided without touching SvelteKit (unit-testable):
  * 404 for an unknown row, 409 when the run never reached the engine or its ledger records no
  * pi session, 400 when no terminal launcher answers, 200 with the session id/file/launcher
  * otherwise. The spawn is injectable so tests never open a real window.
+ *
+ * A pi-engine run (receipt engine 'pi') skips the zeroshot ledger entirely: its receipt names
+ * the worker's own pi session, and `pi --session <file>` resumes that real transcript — which
+ * is exactly what zeroshot's --no-session runs could never offer.
  */
 export function runTerminalResponse(
 	runRowId: number,
@@ -197,14 +235,6 @@ export function runTerminalResponse(
 	if (!Number.isInteger(runRowId) || runRowId < 1) return { status: 404, body: { error: 'no such run' } };
 	const run = getRun(runRowId, database);
 	if (!run) return { status: 404, body: { error: 'no such run' } };
-	if (!run.runId) {
-		return { status: 409, body: { error: 'this run never reached the engine (no zeroshot run id)' } };
-	}
-
-	const ref = pickPiSession(extractPiSessions(run.runId, opts.zeroshotDir ? { zeroshotDir: opts.zeroshotDir } : {}));
-	if (!ref) {
-		return { status: 409, body: { error: 'the run ledger records no pi session for this run' } };
-	}
 
 	// Where the worker sat: the item's target project — the same folder pi reopens in the terminal.
 	const cwdRow = database
@@ -214,6 +244,36 @@ export function runTerminalResponse(
 		.get(runRowId) as Row | undefined;
 	const target = cwdRow && typeof cwdRow.targetProject === 'string' ? cwdRow.targetProject : null;
 	const cwd = target !== null && fs.existsSync(target) ? target : os.homedir();
+
+	const spawnFn = opts.spawnTerminalFn ?? spawnTerminal;
+
+	// The pi engine: the receipt names the session, no ledger involved.
+	const piRef = piRunSessionRef(run);
+	if (piRef) {
+		const sessionFile = resolvePiRunSessionFile(piRef, opts.piAgentDir ? { piAgentDir: opts.piAgentDir } : {});
+		if (!sessionFile) {
+			return { status: 409, body: { error: 'the run\u2019s pi session file is gone — the transcript cannot be reopened' } };
+		}
+		let launcher: string;
+		try {
+			launcher = spawnFn(cwd, sessionFile);
+		} catch (e) {
+			return { status: 400, body: { error: e instanceof Error ? e.message : String(e) } };
+		}
+		return {
+			status: 200,
+			body: { sessionId: piRef.sessionId ?? path.basename(sessionFile).replace(/\.jsonl$/, ''), sessionFile, launcher }
+		};
+	}
+
+	if (!run.runId) {
+		return { status: 409, body: { error: 'this run never reached the engine (no zeroshot run id)' } };
+	}
+
+	const ref = pickPiSession(extractPiSessions(run.runId, opts.zeroshotDir ? { zeroshotDir: opts.zeroshotDir } : {}));
+	if (!ref) {
+		return { status: 409, body: { error: 'the run ledger records no pi session for this run' } };
+	}
 
 	const sessionFile = findSessionFile(ref.id, opts.piAgentDir ? { piAgentDir: opts.piAgentDir } : {});
 	// zeroshot launches pi workers with `--no-session` (its adapter's contract), so the ledger's
@@ -225,7 +285,6 @@ export function runTerminalResponse(
 			body: { error: 'zeroshot launches pi workers with --no-session — this run has no session file to resume. Use Chat to continue the work with the run\u2019s context.' }
 		};
 	}
-	const spawnFn = opts.spawnTerminalFn ?? spawnTerminal;
 	let launcher: string;
 	try {
 		launcher = spawnFn(cwd, sessionFile as string);

@@ -17,6 +17,7 @@ import type {
 	ProjectWithInsights,
 	RunLedgerEntry,
 	LiveRun,
+	RunEngine,
 	RunLogTailPayload,
 	SessionPage,
 	WorkType,
@@ -566,10 +567,11 @@ export const api = {
 		get<SessionPage>(`/api/session/${publicId}${runId ? `?run=${runId}` : ''}`, opts),
 	/** The work types with their settings, effective cluster config and graph facts. */
 	workTypes: (opts: RequestOptions = {}) => get<{ types: WorkTypeCard[] }>('/api/work-types', opts),
-	/** Save one work type's controls (settings and/or cluster config override). */
+	/** Save one work type's controls (settings and/or cluster config override). The route is PUT-only. */
 	saveWorkType: (
 		slug: string,
 		body: {
+			engine?: RunEngine;
 			deliveryLevel?: string;
 			autoRun?: boolean;
 			timeoutMinutes?: number;
@@ -578,7 +580,7 @@ export const api = {
 			resetConfig?: boolean;
 		},
 		opts: RequestOptions = {}
-	) => post<{ type: WorkType }>('/api/work-types/' + slug, body, opts),
+	) => put<{ type: WorkType }>('/api/work-types/' + slug, body, opts),
 	/** One work type's graph page payload: versions, pele SVGs, the pending draft, the chat. */
 	workTypeDetail: (slug: string, version?: number, opts: RequestOptions = {}) =>
 		get<{ detail: WorkTypeGraphDetail; type: WorkType }>(

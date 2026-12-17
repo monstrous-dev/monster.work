@@ -190,3 +190,100 @@ describe('runChatResponse', () => {
 		f.cleanup();
 	});
 });
+
+// ——— pi-engine runs: fork the worker's real session from the receipt ———
+// A run that executed on the embedded pi engine settles with receipt { engine: 'pi', sessionId,
+// sessionFile }; the chat forks that REAL transcript (seeded: false) instead of seeding from a
+// zeroshot ledger — a pi run has no ledger. The fixture rows carry runId NULL + the receipt.
+
+function piFixture() {
+	const projectPath = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'proj-pichat-')));
+	const forkDir = fs.mkdtempSync(path.join(os.tmpdir(), 'forks-pichat-'));
+	const workerFile = path.join(forkDir, 'worker-sess.jsonl');
+	fs.writeFileSync(workerFile, '{"type":"session"}\n');
+	const database = freshDb();
+	setDirectAccess('full', database);
+	registerProject({ name: 'pi-chat-proj', path: projectPath }, database);
+	database
+		.prepare(
+			`INSERT INTO work_items (id, publicId, title, spec, status, createdAt, updatedAt, targetProject)
+			 VALUES (701, 'pi-chat-item-701', 'Tidy the worker script', 'spec', 'done', '2026-12-17T01:00:00.000Z', '2026-12-17T01:00:00.000Z', ?)`
+		)
+		.run(projectPath);
+	database
+		.prepare(
+			`INSERT INTO runs (id, workItemId, runId, status, receipt, startedAt, finishedAt)
+			 VALUES (801, 701, NULL, 'done', ?, '2026-12-17T01:01:00.000Z', '2026-12-17T01:04:00.000Z')`
+		)
+		.run(JSON.stringify({ engine: 'pi', sessionId: SESSION_A, sessionFile: workerFile }));
+	const cleanup = () => {
+		fs.rmSync(projectPath, { recursive: true, force: true });
+		fs.rmSync(forkDir, { recursive: true, force: true });
+	};
+	return { database, projectPath, workerFile, forkDir, cleanup };
+}
+
+describe('runChatResponse — pi-engine runs', () => {
+	it('forks the receipt session file (seeded false) and binds the row to the project', () => {
+		const f = piFixture();
+		const forked = path.join(f.forkDir, 'forked.jsonl');
+		const sources: string[] = [];
+		const out = runChatResponse(801, f.database, {
+			forkFn: (source, projectPath) => {
+				sources.push(source);
+				void projectPath;
+				fs.writeFileSync(forked, 'fork of the worker transcript');
+				return { getSessionFile: () => forked, appendSessionInfo: () => {} };
+			}
+		});
+		expect(out.status).toBe(201);
+		if (out.status === 201) {
+			expect(out.body.sessionFile).toBe(forked);
+			expect(out.body.seeded).toBe(false); // a real fork, not a ledger seed
+			expect(sources).toEqual([f.workerFile]); // the receipt's file, read-only, was the source
+			const row = f.database.prepare('SELECT sessionFile FROM direct_sessions WHERE key = ?').get(out.body.key) as
+				| { sessionFile: string }
+				| undefined;
+			expect(row?.sessionFile).toBe(forked);
+			// a second call dedupes on the title, exactly like the zeroshot path
+			const again = runChatResponse(801, f.database, {
+				forkFn: () => ({ getSessionFile: () => null, appendSessionInfo: () => {} })
+			});
+			expect(again.status).toBe(201);
+			if (again.status === 201) expect(again.body.sessionFile).toBe(forked);
+		}
+		f.cleanup();
+	});
+
+	it('falls back to the pi store by session id when the receipt file is gone', () => {
+		const f = piFixture();
+		fs.rmSync(f.workerFile, { force: true });
+		const agentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-agent-chat-'));
+		const folder = path.join(agentDir, 'sessions', '--fixture--');
+		fs.mkdirSync(folder, { recursive: true });
+		const storeFile = path.join(folder, `2026-12-17T01-00-00-000Z_${SESSION_A}.jsonl`);
+		fs.writeFileSync(storeFile, '');
+		const forked = path.join(f.forkDir, 'from-store.jsonl');
+		const out = runChatResponse(801, f.database, {
+			piAgentDir: agentDir,
+			forkFn: (source) => {
+				expect(source).toBe(storeFile); // the store found it by the receipt's session id
+				fs.writeFileSync(forked, 'fork');
+				return { getSessionFile: () => forked, appendSessionInfo: () => {} };
+			}
+		});
+		expect(out.status).toBe(201);
+		if (out.status === 201) expect(out.body.seeded).toBe(false);
+		fs.rmSync(agentDir, { recursive: true, force: true });
+		f.cleanup();
+	});
+
+	it('answers 409 when the pi transcript is gone entirely', () => {
+		const f = piFixture();
+		fs.rmSync(f.workerFile, { force: true });
+		const out = runChatResponse(801, f.database, { piAgentDir: os.tmpdir() });
+		expect(out.status).toBe(409);
+		if (out.status === 409) expect(out.body.error).toContain('session file is gone');
+		f.cleanup();
+	});
+});

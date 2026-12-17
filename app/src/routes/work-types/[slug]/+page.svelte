@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/client/api';
 	import { timeAgo } from '$lib/client/format';
-	import type { WorkType, WorkTypeGraphDetail } from '$lib/types';
+	import type { RunEngine, WorkType, WorkTypeGraphDetail } from '$lib/types';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -42,6 +42,7 @@
 
 	// the controls (kept from this app's own work-type page, wired to the processor)
 	let deliveryLevel = $state<string>('leave-local');
+	let engine = $state<RunEngine>('zeroshot');
 	let autoRun = $state(true);
 	let autoConfirm = $state(true);
 	let timeoutMinutes = $state(20);
@@ -53,6 +54,7 @@
 	$effect(() => {
 		if (type) {
 			deliveryLevel = type.settings.deliveryLevel;
+			engine = type.settings.engine;
 			autoRun = type.settings.autoRun;
 			autoConfirm = type.settings.autoConfirm;
 			timeoutMinutes = type.settings.timeoutMinutes;
@@ -115,6 +117,7 @@
 				type.slug,
 				{
 					deliveryLevel,
+					engine,
 					autoRun,
 					autoConfirm,
 					timeoutMinutes,
@@ -344,6 +347,14 @@
 					<span class="ui-help">
 						Applied when work of this type is queued and the person never chose a delivery level.
 					</span>
+				</label>
+				<label class="ui-field">
+					<span class="ui-field-label">Engine</span>
+					<Select bind:value={engine} disabled={busy} aria-label="Run engine">
+						<option value="zeroshot">zeroshot</option>
+						<option value="pi">pi</option>
+					</Select>
+					<span class="ui-help">pi = native sessions, transcripts, resume; zeroshot = legacy CLI.</span>
 				</label>
 				<div class="ui-field">
 					<span class="ui-field-label">Processor</span>

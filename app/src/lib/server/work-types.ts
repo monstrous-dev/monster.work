@@ -4,7 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { db } from '$lib/server/db';
 import { env } from '$lib/server/env';
-import { type DeliveryLevel, type WorkType, type ZeroshotProfile } from '$lib/types';
+import { type DeliveryLevel, type RunEngine, type WorkType, type ZeroshotProfile } from '$lib/types';
 import { describeZodIssues } from '$lib/server/validation';
 import { keyForSlug, slugFor } from '$lib/client/format';
 
@@ -18,6 +18,8 @@ export { keyForSlug, slugFor };
 // exactly where zeroshot looks before falling back to the bundled config.
 
 export interface WorkTypeSettings {
+	/** What executes this type's runs: the zeroshot CLI, or the embedded pi runtime (pirun.ts). */
+	engine: RunEngine;
 	/** Applied at queue time when the person never chose a delivery level for the item. */
 	deliveryLevel: DeliveryLevel;
 	/** The processor starts a run as soon as an item of this type is queued. */
@@ -36,12 +38,17 @@ const SETTING_PREFIX = 'work-type:';
 const WIRED_DELIVERY = z.enum(['leave-local', 'push']);
 const TIMEOUT_MINUTES = z.coerce.number().int().min(5).max(120);
 
+// Migration-safe by construction: a stored settings row that predates `engine` has no engine key,
+// so readSettings' merge fills it from DEFAULTS — every type keeps 'zeroshot' except chore, whose
+// default is 'pi' (the pi-native execution decision). An explicit engine in a saved row always wins.
 const DEFAULTS: Record<ZeroshotProfile, WorkTypeSettings> = {
-	default: { deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, updatedAt: '' },
-	bugfix: { deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, updatedAt: '' },
-	feature: { deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 40, autoConfirm: true, updatedAt: '' },
-	chore: { deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 15, autoConfirm: true, updatedAt: '' }
+	default: { engine: 'zeroshot', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, updatedAt: '' },
+	bugfix: { engine: 'zeroshot', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, updatedAt: '' },
+	feature: { engine: 'zeroshot', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 40, autoConfirm: true, updatedAt: '' },
+	chore: { engine: 'pi', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 15, autoConfirm: true, updatedAt: '' }
 };
+
+const RUN_ENGINE = z.enum(['zeroshot', 'pi']);
 
 export const WORK_TYPE_LABELS: Record<ZeroshotProfile, string> = {
 	default: 'Default',
@@ -58,6 +65,7 @@ export const WORK_TYPE_DESCRIPTIONS: Record<ZeroshotProfile, string> = {
 };
 
 const SettingsInput = z.object({
+	engine: RUN_ENGINE.optional(),
 	deliveryLevel: WIRED_DELIVERY,
 	autoRun: z.boolean(),
 	timeoutMinutes: TIMEOUT_MINUTES,
@@ -82,6 +90,7 @@ export function getWorkTypeSettings(key: ZeroshotProfile, database: DatabaseSync
 }
 
 const SettingsPatch = z.object({
+	engine: RUN_ENGINE.optional(),
 	deliveryLevel: WIRED_DELIVERY.optional(),
 	autoRun: z.boolean().optional(),
 	timeoutMinutes: TIMEOUT_MINUTES.optional(),
@@ -104,7 +113,8 @@ export function saveWorkTypeSettings(
 			 ON CONFLICT(key) DO UPDATE SET value = excluded.value`
 		)
 		.run(SETTING_PREFIX + key, JSON.stringify({ ...checked.data, updatedAt: next.updatedAt }));
-	return { ok: true, settings: { ...checked.data, updatedAt: next.updatedAt } };
+	// `next` (not checked.data): the merge guarantees every field is present, engine included.
+	return { ok: true, settings: { ...next } };
 }
 
 /** The cluster config in effect: the override file when present, else the bundled profile. */

@@ -15,7 +15,7 @@ import { db } from '$lib/server/db';
 
 // One work type's page payload. GET (?v=N renders a past version): the graph detail with its
 // pele diagrams rendered server-side, the version timeline, the pending draft and the chat's
-// messages. PUT: the controls — { deliveryLevel?, autoRun?, timeoutMinutes?, autoConfirm?,
+// messages. PUT: the controls — { engine?, deliveryLevel?, autoRun?, timeoutMinutes?, autoConfirm?,
 // config?, resetConfig? }; config saves an edited cluster config (JSON object) as the
 // override file, resetConfig removes it.
 
@@ -40,7 +40,7 @@ export const PUT: RequestHandler = async ({ params, request }) => {
 	if (body.resetConfig === true) resetConfigOverride(key, env.home);
 
 	const settingsPatch: Record<string, unknown> = {};
-	for (const field of ['deliveryLevel', 'autoRun', 'timeoutMinutes', 'autoConfirm'] as const) {
+	for (const field of ['engine', 'deliveryLevel', 'autoRun', 'timeoutMinutes', 'autoConfirm'] as const) {
 		if (body[field] !== undefined) settingsPatch[field] = body[field];
 	}
 	if (Object.keys(settingsPatch).length > 0) {

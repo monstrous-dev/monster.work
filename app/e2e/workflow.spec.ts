@@ -57,6 +57,38 @@ function seedReviewRun(publicId: string, runId: string, summary: string, recap: 
 	}
 }
 
+/** Park the item and its newest run row in `running` — the shape a live engine leaves, no engine needed. */
+function seedRunningRun(publicId: string): void {
+	const db = new DatabaseSync(LEDGER);
+	try {
+		const row = db.prepare(`SELECT id FROM work_items WHERE publicId = ?`).get(publicId) as { id: number };
+		expect(row, `item ${publicId} not in ledger`).toBeTruthy();
+		const now = new Date().toISOString();
+		db.prepare(
+			`INSERT INTO runs (workItemId, runId, status, receipt, startedAt, finishedAt) VALUES (?, NULL, 'running', NULL, ?, NULL)`
+		).run(row.id, now);
+		db.prepare(`UPDATE work_items SET status = 'running', updatedAt = ? WHERE publicId = ?`).run(now, publicId);
+	} finally {
+		db.close();
+	}
+}
+
+/** Settle the seeded live run: the engine's own verdict write, so the page's poll flips the card. */
+function settleRunningRun(publicId: string): void {
+	const db = new DatabaseSync(LEDGER);
+	try {
+		const row = db.prepare(`SELECT id FROM work_items WHERE publicId = ?`).get(publicId) as { id: number };
+		expect(row, `item ${publicId} not in ledger`).toBeTruthy();
+		const now = new Date().toISOString();
+		db.prepare(
+			`UPDATE runs SET status = 'done', receipt = ?, finishedAt = ? WHERE workItemId = ? AND status = 'running'`
+		).run(JSON.stringify({ summary: 'e2e settle', engine: 'pi' }), now, row.id);
+		db.prepare(`UPDATE work_items SET status = 'done', updatedAt = ? WHERE publicId = ?`).run(now, publicId);
+	} finally {
+		db.close();
+	}
+}
+
 async function openItem(page: Page, app: MonsterApp, publicId: string) {
 	await page.goto(`/work/${publicId}`);
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -216,6 +248,32 @@ test.describe('the workflow a developer drives', () => {
 		await expect(page.getByText('the fix misses the second call site')).toBeVisible();
 		await app.gotoInbox();
 		await expect(app.row(title)).toBeVisible(); // queued → back on the Open board
+
+		await app.drop(publicId);
+	});
+
+	test('a live run shows the Execute card tail, and it leaves when the run settles', async ({ page, request }) => {
+		const app = new MonsterApp(page);
+		const title = `E2E live tail ${Date.now()}`;
+		const filed = await file(
+			request,
+			title,
+			'A chore-shaped spec parked mid-run so the live tail can be driven without an engine.'
+		);
+		const publicId = filed.publicId;
+		seedRunningRun(publicId);
+
+		await openItem(page, app, publicId);
+		// The tail rides the Execute card while the run is live — quiet before any frame lands
+		// (both engines bridge into the same run-log stream, so the element is engine-agnostic).
+		const tail = page.getByTestId('live-tail');
+		await expect(tail).toBeVisible();
+		await expect(tail).toContainText('waiting for output');
+
+		// The engine settles: the poll flips the item, and the tail leaves with the live state.
+		settleRunningRun(publicId);
+		await expect(tail).toBeHidden({ timeout: 15_000 });
+		await expect(page.getByTestId('live-tail')).toHaveCount(0);
 
 		await app.drop(publicId);
 	});

@@ -28,6 +28,14 @@ export type WorkItemStatus = (typeof STATUSES)[number];
 export const RUN_STATUSES = ['running', 'done', 'review', 'failed'] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];
 
+/**
+ * What executes a work type's runs: the zeroshot CLI subprocess, or the app's embedded pi
+ * runtime (one in-process session that walks the graph contract itself). Default 'zeroshot';
+ * chore seeds 'pi' (the pi-native execution decision, 2026-12-17).
+ */
+export const RUN_ENGINES = ['zeroshot', 'pi'] as const;
+export type RunEngine = (typeof RUN_ENGINES)[number];
+
 /** How finished work leaves the machine (ADR-0008). `leave-local` needs no approval; every other level parks the item in `review` after a passing run. */
 export const DELIVERY_LEVELS = ['leave-local', 'push', 'pr', 'ship'] as const;
 export type DeliveryLevel = (typeof DELIVERY_LEVELS)[number];
@@ -500,6 +508,8 @@ export interface WorkType {
 	configSource: 'override' | 'bundled';
 	items: number;
 	settings: {
+		/** What executes this type's runs (see RunEngine). */
+		engine: RunEngine;
 		deliveryLevel: DeliveryLevel;
 		autoRun: boolean;
 		timeoutMinutes: number;

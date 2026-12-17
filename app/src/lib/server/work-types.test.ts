@@ -117,3 +117,49 @@ describe('the runtime wiring', () => {
 		expect(getWorkItemByPublicId(silent.publicId, d)?.deliverySet).toBe(false);
 	});
 });
+
+// ——— The engine setting (pi-native execution): what executes a type's runs ———
+
+describe('the engine setting', () => {
+	it('defaults every type to zeroshot except chore, which seeds pi', () => {
+		const d = freshDb();
+		expect(getWorkTypeSettings('chore', d).engine).toBe('pi');
+		for (const key of ['default', 'bugfix', 'feature'] as const) {
+			expect(getWorkTypeSettings(key, d).engine).toBe('zeroshot');
+		}
+	});
+
+	it('a saved row that predates the engine key reads the type default, other fields preserved', () => {
+		const d = freshDb();
+		d.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(
+			'work-type:bugfix',
+			JSON.stringify({ deliveryLevel: 'push', autoRun: false, timeoutMinutes: 30, autoConfirm: false, updatedAt: '2026-12-01T00:00:00.000Z' })
+		);
+		const bugfix = getWorkTypeSettings('bugfix', d);
+		expect(bugfix.engine).toBe('zeroshot'); // the default fills the missing key
+		expect(bugfix.deliveryLevel).toBe('push'); // nothing else was lost
+		expect(bugfix.timeoutMinutes).toBe(30);
+
+		d.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(
+			'work-type:chore',
+			JSON.stringify({ deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 15, autoConfirm: true, updatedAt: '2026-12-01T00:00:00.000Z' })
+		);
+		expect(getWorkTypeSettings('chore', d).engine).toBe('pi'); // chore's seed default flips it
+	});
+
+	it('saves an explicit engine and rejects an unknown one', () => {
+		const d = freshDb();
+		expect(saveWorkTypeSettings('feature', { engine: 'pi' }, d)).toMatchObject({ ok: true });
+		expect(getWorkTypeSettings('feature', d).engine).toBe('pi');
+		// an explicit save also un-flips a default
+		expect(saveWorkTypeSettings('chore', { engine: 'zeroshot' }, d)).toMatchObject({ ok: true });
+		expect(getWorkTypeSettings('chore', d).engine).toBe('zeroshot');
+		expect(saveWorkTypeSettings('chore', { engine: 'cli' }, d)).toMatchObject({ ok: false, status: 400 });
+	});
+
+	it('listWorkTypes carries the engine on every card', () => {
+		const d = freshDb();
+		const engines = Object.fromEntries(listWorkTypes(d, HOME).map((t) => [t.key, t.settings.engine]));
+		expect(engines).toEqual({ default: 'zeroshot', bugfix: 'zeroshot', feature: 'zeroshot', chore: 'pi' });
+	});
+});

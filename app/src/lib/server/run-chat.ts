@@ -6,7 +6,7 @@ import { findRegisteredProject } from '$lib/server/projects';
 import { getDirectAccess } from '$lib/server/access';
 import { insertDirectSession, listDirectSessions, setDirectSessionFile } from '$lib/server/direct';
 import { readSession } from './session';
-import { extractPiSessions, findSessionFile, pickPiSession } from './session-terminal';
+import { extractPiSessions, findSessionFile, pickPiSession, piRunSessionRef, resolvePiRunSessionFile } from './session-terminal';
 
 // ——— Open a run's session for chat (POST /api/runs/[id]/chat) ———
 // zeroshot launches its pi workers with `--no-session` (the adapter's contract), so a run's
@@ -68,7 +68,10 @@ export function runChatResponse(
 	if (!Number.isInteger(runRowId) || runRowId < 1) return { status: 404, body: { error: 'no such run' } };
 	const run = getRun(runRowId, database);
 	if (!run) return { status: 404, body: { error: 'no such run' } };
-	if (!run.runId) {
+	// A pi-engine run resolves its session from the receipt (the transcript IS the receipt);
+	// zeroshot runs resolve it from the ledger below. A run with neither has no engine record.
+	const piRef = piRunSessionRef(run);
+	if (!piRef && !run.runId) {
 		return { status: 409, body: { error: 'this run never reached the engine (no zeroshot run id)' } };
 	}
 
@@ -95,13 +98,15 @@ export function runChatResponse(
 		return { status: 201, body: { key: existing.key, title: existing.title, sessionFile: existing.sessionFile!, seeded: false } };
 	}
 
-	// A real worker file (a future zeroshot that persists sessions) forks; the ledger seeds the
-	// sessionless workers of today.
+	// A pi-engine run FORKS the worker's real session file — the run owned its session, so the
+	// chat continues the actual transcript (no seeding, nothing re-read from a ledger).
 	let file: string | null = null;
-	const ref = pickPiSession(extractPiSessions(run.runId, opts.zeroshotDir ? { zeroshotDir: opts.zeroshotDir } : {}));
-	const workerFile = ref ? findSessionFile(ref.id, opts.piAgentDir ? { piAgentDir: opts.piAgentDir } : {}) : null;
-	if (workerFile) {
-		const source = workerFile as string;
+	let seeded: boolean;
+	if (piRef) {
+		const source = resolvePiRunSessionFile(piRef, opts.piAgentDir ? { piAgentDir: opts.piAgentDir } : {});
+		if (!source) {
+			return { status: 409, body: { error: 'the run\u2019s pi session file is gone — the transcript cannot be forked for chat' } };
+		}
 		const fork = opts.forkFn ? opts.forkFn(source, project.path) : SessionManager.forkFrom(source, project.path);
 		file = fork.getSessionFile() ?? null;
 		try {
@@ -109,22 +114,41 @@ export function runChatResponse(
 		} catch {
 			/* naming the fork is cosmetic */
 		}
+		seeded = false;
 	} else {
-		const seed = seedFromLedger(run.runId, opts.zeroshotDir);
-		if (!seed) return { status: 409, body: { error: 'the run ledger carries no transcript to seed the chat with' } };
-		const manager = opts.seedFn
-			? opts.seedFn(project.path, seed)
-			: (() => {
-					const m = SessionManager.create(project.path);
-					m.appendSessionInfo(`monster.work run #${runRowId} — ${itemTitle}`);
-					m.appendMessage({ role: 'user', content: seed, timestamp: new Date().toISOString() } as never);
-					return m;
-				})();
-		file = manager.getSessionFile() ?? null;
+		// A zeroshot worker file (a future zeroshot that persists sessions) forks; the ledger seeds
+		// the sessionless workers of today.
+		const zeroshotRunId = run.runId as string;
+		const ref = pickPiSession(extractPiSessions(zeroshotRunId, opts.zeroshotDir ? { zeroshotDir: opts.zeroshotDir } : {}));
+		const workerFile = ref ? findSessionFile(ref.id, opts.piAgentDir ? { piAgentDir: opts.piAgentDir } : {}) : null;
+		if (workerFile) {
+			const source = workerFile as string;
+			const fork = opts.forkFn ? opts.forkFn(source, project.path) : SessionManager.forkFrom(source, project.path);
+			file = fork.getSessionFile() ?? null;
+			try {
+				fork.appendSessionInfo(`monster.work run #${runRowId} — ${itemTitle}`);
+			} catch {
+				/* naming the fork is cosmetic */
+			}
+			seeded = false;
+		} else {
+			const seed = seedFromLedger(zeroshotRunId, opts.zeroshotDir);
+			if (!seed) return { status: 409, body: { error: 'the run ledger carries no transcript to seed the chat with' } };
+			const manager = opts.seedFn
+				? opts.seedFn(project.path, seed)
+				: (() => {
+						const m = SessionManager.create(project.path);
+						m.appendSessionInfo(`monster.work run #${runRowId} — ${itemTitle}`);
+						m.appendMessage({ role: 'user', content: seed, timestamp: new Date().toISOString() } as never);
+						return m;
+					})();
+			file = manager.getSessionFile() ?? null;
+			seeded = true;
+		}
 	}
 	if (!file) return { status: 400, body: { error: 'the session could not be created for chat' } };
 
 	const row = insertDirectSession(project.id, title, database);
 	setDirectSessionFile(row.key, file, database);
-	return { status: 201, body: { key: row.key, title, sessionFile: file, seeded: !workerFile } };
+	return { status: 201, body: { key: row.key, title, sessionFile: file, seeded } };
 }

@@ -13,6 +13,7 @@ import {
 } from '$lib/server/proposals';
 import { confirmClassification, readItems, refuseRun, setItemStatus } from '$lib/server/workitems';
 import { getWorkTypeSettings } from '$lib/server/work-types';
+import { engineForItem, startPiRun } from '$lib/server/pirun';
 import { probeZeroshot, resolveCwd, settleStalledRuns, startZeroshotRun } from '$lib/server/zeroshot';
 import { getMaxConcurrentRuns, hasLiveRunOnProject, runningRunCount } from '$lib/server/run-limits';
 import type { ClassificationProposal, ProcessorState, WorkItem, ZeroshotProfile } from '$lib/types';
@@ -97,9 +98,15 @@ function defaultConfirm(database: DatabaseSync): Confirm {
 	};
 }
 
-/** The real start: the CLI must be on PATH and the target must be a folder, else the item is refused — then the ledger row, then the child. */
+/** The real start: gate the item's engine (zeroshot CLI on PATH, or pi able to answer) and the target must be a folder, else the item is refused — then the ledger row, then the engine. */
 function defaultStart(database: DatabaseSync): Start {
-	return (item) => {
+	return async (item) => {
+		if (engineForItem(item, database) === 'pi') {
+			const cwd = resolveCwd(item.targetProject);
+			if ('error' in cwd) throw new Error(cwd.error);
+			if (!(await piReady())) throw new Error(notAuthenticatedMessage());
+			return startPiRun(item, { database });
+		}
 		if (!probeZeroshot()) throw new Error('zeroshot CLI not found on PATH');
 		const cwd = resolveCwd(item.targetProject);
 		if ('error' in cwd) throw new Error(cwd.error);

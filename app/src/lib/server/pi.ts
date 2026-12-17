@@ -274,7 +274,7 @@ async function bindExtensions(session: AgentSession): Promise<void> {
  * reasons about the spec, it never reads, runs or edits — a prompt hidden in pasted spec text
  * cannot turn into a tool call, and nothing loads from a target project's own .pi folder.
  */
-async function buildSession(input: {
+export async function buildSession(input: {
 	cwd: string;
 	home: string;
 	systemPrompt: string;

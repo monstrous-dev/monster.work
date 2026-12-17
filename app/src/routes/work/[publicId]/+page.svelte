@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { base, resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
-	import { api } from '$lib/client/api';
+	import { api, chatStreamUrl, pairingToken } from '$lib/client/api';
 	import {
 		DELIVERY_LABEL,
 		DELIVERY_WIRED,
@@ -28,7 +28,7 @@
 	import OutcomeCard from '$lib/components/OutcomeCard.svelte';
 	import RecapCard from '$lib/components/RecapCard.svelte';
 	import RunLedger from '$lib/components/RunLedger.svelte';
-	import { type BoardItem, type DeliveryLevel, type WorkItemDetail } from '$lib/types';
+	import { type BoardItem, type ChatEvent, type DeliveryLevel, type WorkItemDetail } from '$lib/types';
 	import ChatPanel from './ChatPanel.svelte';
 
 	// The work page: what the item is, what it waits for, what its runs amounted to. The item's
@@ -172,6 +172,54 @@
 			clearInterval(t);
 		};
 	});
+
+	// ——— the live run tail (both engines, one stream) ———
+	// While a run is live, the item's own SSE carries its output: zeroshot stdout and pi session
+	// events both bridge into run-log frames (emitRunLog → the item stream), so the tail is
+	// engine-agnostic by construction. Subscribed only while the status says running — the
+	// ChatPanel keeps its own connection for the conversation; this one feeds the Execute card's
+	// tail. The newest TAIL_CAP lines render, quiet and auto-scrolling; the tail clears when the
+	// run settles (the outcome card and the ledger take over from there).
+
+	/** Newest-at-the-bottom tail cap. */
+	const TAIL_CAP = 30;
+
+	let liveLog = $state<string[]>([]);
+	let liveTailEl = $state<HTMLElement | null>(null);
+	/** The raw EventSource; deliberately non-reactive — closing it must not retrigger the effect. */
+	let tailSource: EventSource | null = null;
+
+	$effect(() => {
+		const publicId = item.publicId;
+		if (item.status !== 'running') {
+			tailSource?.close();
+			tailSource = null;
+			liveLog = [];
+			return;
+		}
+		const es = new EventSource(chatStreamUrl(publicId, { token: pairingToken() }));
+		tailSource = es;
+		es.onmessage = (e) => {
+			try {
+				const frame = JSON.parse(e.data) as ChatEvent;
+				if (frame.type === 'run-log') liveLog = [...liveLog.slice(-(TAIL_CAP - 1)), frame.line];
+				else if (frame.type === 'run') es.close(); // settled — the poll flips the card within one tick
+			} catch {
+				/* a malformed frame is dropped; the next one carries on */
+			}
+		};
+		// A dropped stream reconnects by itself (EventSource); the poll tolerates the gap.
+		return () => {
+			es.close();
+			if (tailSource === es) tailSource = null;
+		};
+	});
+
+	// Keep the newest line in view as frames land.
+	$effect(() => {
+		void liveLog.length;
+		liveTailEl?.scrollTo({ top: liveTailEl.scrollHeight });
+	});
 </script>
 
 <svelte:head>
@@ -308,6 +356,11 @@
 				{#if item.status === 'running'}
 					<Badge variant="default">running</Badge>
 					<p class="muted exec-line">{next.execute.line}</p>
+					<pre
+						class="live-tail"
+						bind:this={liveTailEl}
+						aria-label="Live run output"
+						data-testid="live-tail">{liveLog.length ? liveLog.join('\n') : 'waiting for output…'}</pre>
 				{:else}
 					<Button type="button" onclick={run} disabled={starting}>
 						{starting ? 'Starting…' : next.execute.label}

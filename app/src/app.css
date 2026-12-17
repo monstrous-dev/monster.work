@@ -3258,6 +3258,22 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	white-space: pre-wrap;
 }
 
+/* the Execute card's live run tail: zeroshot stdout and pi session events, one run-log stream,
+   quiet by design — 12px mono, muted, newest at the bottom (the item page scrolls it) */
+.live-tail {
+	max-height: 180px;
+	overflow: auto;
+	font: 400 12px/1.5 var(--font-mono);
+	color: hsl(var(--muted-foreground));
+	background: hsl(var(--muted) / 0.4);
+	border-radius: 8px;
+	padding: 8px;
+	margin: 8px 0 0;
+	white-space: pre-wrap;
+	word-break: break-word;
+	text-align: left;
+}
+
 /* ——— the segmented switch (the workbench's direct | managed) — the design-system recipe ——— */
 .ui-segment {
 	display: inline-flex;

@@ -461,6 +461,16 @@ export function setRunEventSink(sink: RunEventSink | null): void {
 	runEventSink = sink;
 }
 
+/** The wired sink, for the sibling pi engine (pirun.ts) — it emits through the same seam. */
+export function currentRunEventSink(): RunEventSink | null {
+	return runEventSink;
+}
+
+/** The wired recap writer, for the sibling pi engine (pirun.ts) — its settles recap the same way. */
+export function currentRecapWriter(): RecapWriter | null {
+	return recapWriter;
+}
+
 /** A live stdout line for the item's activity feed: clipped, LF-split, rate-limited to ~5/s. */
 export function emitRunLog(
 	publicId: string,

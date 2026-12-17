@@ -14,6 +14,7 @@ import { seedDemo } from '$lib/server/seed-demo';
 import { writeRecapForRun } from '$lib/server/recap';
 import { resetWorkTypeChat } from '$lib/server/work-type-graphs';
 import { setRecapWriter, setRunEventSink, stopAllRuns } from '$lib/server/zeroshot';
+import { stopAllPiRuns } from '$lib/server/pirun';
 import { setSessionHandoffWriter } from '$lib/server/workitems';
 
 // ——— The W3 seam (ADR-0017): every browser-origin request is gated; same-origin local traffic is not ———
@@ -222,6 +223,11 @@ function wireShutdown(): void {
 			stopAllRuns('server shutdown');
 		} catch {
 			/* the ledger keeps whatever was written last */
+		}
+		try {
+			stopAllPiRuns('server shutdown');
+		} catch {
+			/* ditto */
 		}
 		try {
 			closeDb();
