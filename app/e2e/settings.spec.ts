@@ -60,6 +60,45 @@ test('the runtime tab renders without the recent-runs table and a clean console'
 	expect(consoleErrors, `console/page errors on the runtime tab:\n${consoleErrors.join('\n')}`).toEqual([]);
 });
 
+// The spec's link is the pre-rename one: ?tab=runtime has to land on the agent panel — same removal,
+// same rows, still no table, console clean — never a default tab or an empty section left behind.
+test('?tab=runtime lands on the agent panel without the recent-runs table', async ({ page }) => {
+	const publicId = `settings-runtime-link-${Date.now()}`;
+	seedFinishedRun(publicId);
+
+	const consoleErrors: string[] = [];
+	page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
+	page.on('console', (msg) => {
+		if (msg.type() === 'error') consoleErrors.push(`console: ${msg.text()}`);
+	});
+
+	await page.goto('/settings?tab=runtime');
+
+	// the legacy name resolves to the agent panel — the tab bar selects Agent and the panel says so
+	await expect(page).toHaveTitle('Agent · Settings · monster.work');
+	await expect(page.locator('[data-tab="agent"]')).toBeVisible();
+	const selected = page.getByRole('tab', { selected: true });
+	await expect(selected).toHaveText('Agent');
+
+	// the runtime rows are all there — no empty section replaced the removed table
+	const rows = page.locator('dl.kv dt');
+	await expect(rows.filter({ hasText: 'pi runtime' })).toBeVisible();
+	await expect(rows.filter({ hasText: 'Background processor' })).toBeVisible();
+	await expect(rows.filter({ hasText: 'Live runs' })).toBeVisible();
+	await expect(rows.filter({ hasText: 'Direct-mode access' })).toBeVisible();
+	await expect(rows.filter({ hasText: 'Runs at once' })).toBeVisible();
+
+	// the table, its section and any placeholder are gone
+	await expect(page.getByText('Recent runs')).toHaveCount(0);
+	await expect(page.locator('[aria-label="Recent runs"]')).toHaveCount(0);
+	await expect(page.locator('table')).toHaveCount(0);
+
+	// one 5 s harness poll with the legacy link open — the page stays clean
+	await page.waitForTimeout(5_500);
+
+	expect(consoleErrors, `console/page errors on ?tab=runtime:\n${consoleErrors.join('\n')}`).toEqual([]);
+});
+
 test('GET /api/harness no longer carries the recentRuns payload', async ({ request }) => {
 	const publicId = `settings-runtime-api-${Date.now()}`;
 	seedFinishedRun(publicId);

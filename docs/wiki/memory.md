@@ -8,10 +8,11 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T11:49:35.808Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13:16:28.573Z.
 
 ## Recent Decisions
 
+- [Retire the stop/keep refresh modal](decisions/retire-the-stop-keep-refresh-modal.md) — The 'clusters survived browser close — Stop or Keep?' modal was a zeroshot-era artifact; pi runs are server-owned, so refresh/close never to… (2026-12-17)
 - [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary `#18181b`, muted/border `#e… (2026-12-17)
 - [App header (data.monster-style) replaces the crumb bar; right sidebar on every page](decisions/app-header-data-monster-style.md) — **Decision (accepted, 2026-12-16, supersedes the crumb-bar version of the same day).** The layout's content header is now modelled on data.m… (2026-12-17)
 - [Archetype controls become 'Work types' feature](decisions/archetype-controls-become-work-types-feature.md) — Ported chief's archetype controls into monster.work as **work types** (user explicitly rejected the 'archetype' name): `/work-types` overvie… (2026-12-17)
@@ -26,10 +27,12 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T11
 - [Direct | managed work sessions: the main chat becomes a two-brain workbench](decisions/direct-managed-work-sessions.md) — **Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted… (2026-12-17)
 - [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](decisions/folder-picker-ifiledialog-fos-pickfolders.md) — "Projects → New project → Browse… uses the modern Windows Explorer-style picker: IFileOpenDialog (the IFileDialog family) with FOS_PICKFOLDE… (2026-12-17)
 - [Global right sidebar rail rendered on every route](decisions/global-right-sidebar-rail-rendered-on-every-route.md) — The app shell (`+layout.svelte`) renders the two-column `.work-grid.has-rail` canvas unconditionally, so every route — including Settings, t… (2026-12-17)
-- [Global shell lives in +layout.svelte: app header + sidebar column slot (PageRail)](decisions/global-shell-lives-in-layout-svelte.md) — **Decision (accepted, 2026-12-16).** `+layout.svelte` owns the entire app frame; pages only draw their content blocks inside the layout's `<… (2026-12-17)
 
 ## Active Rules
 
+- [UI redesigns in this project go through te9-design-farm: Spec first, then code](rules/ui-redesigns-in-this-project-go-through-te9-design-farm-spec.md) — When asked to redesign UI, read `E:\skills.te9.dev\te9-design-farm\SKILL.md` and follow its order: ground the audit in the actual current co… (2026-12-17)
+- [Never build while a run is live](rules/never-build-while-a-run-is-live.md) — Do not run `vite build` (including via gate scripts that trigger builds) while a pi run is active in the booted server — it invalidates hash… (2026-12-17)
+- [Keep legacy zeroshot artifacts after engine removal](rules/keep-legacy-zeroshot-artifacts-after-engine-removal.md) — When removing an execution engine, deliberately keep legacy type names, receipt/ledger rendering, and format labels so historical runs stay … (2026-12-17)
 - [Pre-flight gates must abort, not just print](rules/pre-flight-gates-must-abort-not-just-print.md) — During the 0.13.1 deploy, the pre-kill check printed `live runs: [{"id":14}]` (a live run existed) but the command chained into the restart … (2026-12-17)
 - [All spawned processes must use windowsHide: true](rules/all-spawned-processes-must-use-windowshide-true.md) — Per user request, the app must never show OS terminal/console windows. Every process spawn (capabilities probes, git commands, dev servers, … (2026-12-17)
 - [Fail-closed verdicts and capped repair loops](rules/fail-closed-verdicts-and-capped-repair-loops.md) — Walker verdicts must fail closed (no verdict = not accepted), and repair loops must be capped with a force-advance so agents can't spin fore… (2026-12-17)
@@ -52,9 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T11
 - [Same-project concurrency guards belong in candidates() as a skip, not a refusal](rules/same-project-concurrency-guards-belong-in.md) — When adding concurrency limits that serialize per project, enforce the guard inside the processor's `candidates()` as a *skip* — throwing th… (2026-12-15)
 - [Never rebuild the frontend under a running local server](rules/never-rebuild-the-frontend-under-a-running-local.md) — When testing against a locally running server, always order it **build → stop → start**. Rebuilding the bundle while the server process is a… (2026-12-15)
 - ["Shipped" means verifying all three doors](rules/shipped-means-verifying-all-three-doors.md) — When asked whether a release shipped, confirm three surfaces rather than just the push: (1) `origin/main` contains the feature + wiki-sync c… (2026-12-15)
-- [Restore test artifacts so the tree carries only intended changes](rules/restore-test-artifacts-so-the-tree-carries-only.md) — After a test pass, `test-results/` and screenshot output are regenerated noise. Restore them (checkout/discard) so the working tree contains… (2026-12-15)
-- [Run state-mutating e2e specs on a fresh ledger](rules/run-state-mutating-e2e-specs-on-a-fresh-ledger.md) — Feature e2e specs that write under `.monster/` (e.g. `tools.spec.ts` scans and writes `.monster/sfe.json`, then asserts the resulting intake… (2026-12-15)
-- [Keep per-project context artifacts fresh on every lifecycle event and inject them everywhere](rules/keep-per-project-context-artifacts-fresh-on-every.md) — A generated project artifact like `.monster/sfe.json` is only useful if it stays current and reaches every prompt path. Refresh it on regist… (2026-12-15)
 
 ## Preferences & Conventions
 
@@ -76,6 +76,11 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T11
 
 ## Recent Learnings — development patterns
 
+- ['Failed to fetch' on Open session was downstream of corrupted frontend chunks (500s), cleared by a clean rebuild](learnings/failed-to-fetch-on-open-session-was-downstream-of-corrupted-.md) — Open session, Approve, and Chat all returned 500s after an interrupted run, which the UI surfaced as `Failed to fetch`. The cause was chunk/… (2026-12-17)
+- [Restart boot reconciliation replaces a parked run's receipt instead of merging it](learnings/restart-boot-reconciliation-replaces-a-parked-run-s-receipt-.md) — Restarting the server while a run is parked at the approval gate does not cleanly resume: boot reconciliation settles the parked run as *fai… (2026-12-17)
+- [`.gate` CSS class is shared by three tenants, which caused ApprovalGate's full-viewport void](learnings/gate-css-class-is-shared-by-three-tenants-which-caused-appro.md) — The gate stylesheet's `.gate` rule (`flex: 1; min-height: 100vh; display: flex; align-items: center`) is a full-viewport centered hero left … (2026-12-17)
+- [Rebuild during a live run breaks routes with 500s](learnings/rebuild-during-a-live-run-breaks-routes-with-500s.md) — Building while a pi run is live in the server process causes Vite's on-disk manifest to reference newly-hashed chunks that the still-running… (2026-12-17)
+- [pi runs missing from /logs REST endpoint](learnings/pi-runs-missing-from-logs-rest-endpoint.md) — The `/logs` REST endpoint is bound to the zeroshot ledger and does not serve pi execution runs yet. Live pi run logs are only visible via th… (2026-12-17)
 - [Engine dispatch is per work type, chore seeded to pi](learnings/engine-dispatch-per-work-type.md) — Engine selection is a per-work-type field: `engine: 'zeroshot' | 'pi'`. Since the graph migration (0.13.0) feature, bug-fix and chore all se… (2026-12-17)
 - [Sequential-prompt walker bug pattern](learnings/sequential-prompt-walker-bug-pattern.md) — The walker could fire prompts in parallel per session, causing 'already processing' failures. Fix: enforce sequential prompting per session … (2026-12-17)
 - [Walker double-prompts busy pi sessions on feature graphs](learnings/walker-double-prompts-busy-pi-sessions.md) — Bug TODO-28d8b52c: the generic graph walker sends a second prompt to a pi session that is already processing, killing runs (run #13 died of … (2026-12-17)
@@ -91,11 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T11
 - [500 errors masquerade as CORS failures in browser](learnings/500-errors-masquerade-as-cors-failures-in-browser.md) — When a SvelteKit server route chunk is corrupted/missing, the route returns a 500 with no CORS header. The browser then surfaces this as a g… (2026-12-17)
 - [Pi engine dispatch and receipt semantics in pirun.ts](learnings/pi-engine-receipts-in-pirun.md) — Chore work items now run as real pi sessions via `pirun.ts` (332 lines): settle time counts from the session's own turn end, and the run rec… (2026-12-17)
 - [Transcript as receipt for pi runs](learnings/transcript-as-receipt-for-pi-runs.md) — When work-type execution runs on the embedded pi runtime, the pi session itself serves as the run receipt — no synthetic completion markers … (2026-12-17)
-- [Zeroshot transcripts live in its own per-cluster SQLite](learnings/zeroshot-transcripts-per-cluster-sqlite.md) — The only record of zeroshot graph runs is in `~/.zeroshot/<cluster>.db` (a `messages` table; run #9 has 519 rows), which the `/session` page… (2026-12-17)
-- [Zeroshot runs pi with --no-session and fail-closed resume](learnings/zeroshot-runs-pi-no-session-fail-closed.md) — `@the-open-engine/zeroshot`'s pi adapter (`lib/agent-cli-provider/adapters/pi.js`) spawns `pi` as a one-shot subprocess with hardcoded `--mo… (2026-12-17)
-- [Independent validation: orchestrate inside pi, not around a subprocess CLI](learnings/validation-orchestrated-inside-pi.md) — Atomic's design — moving orchestration into a pi-shaped runtime instead of wrapping an external CLI and scraping stdout — independently conf… (2026-12-17)
-- [productsear.ch is a searchable tool corpus with an LLM view](learnings/productsearch-tool-corpus-llm-view.md) — `https://productsear.ch/?view=llm&raw=1` serves a markdown-rendered corpus (~5,475 entries) that can be fetched directly and queried by prob… (2026-12-17)
-- [Svelte-scoped styles don't change CSS hash](learnings/svelte-scoped-styles-don-t-change-css-hash.md) — New Svelte component styles live in the JS chunks, so an unchanged CSS hash after deploy doesn't mean styles didn't ship — verify via conten… (2026-12-17)
 
 ## Architecture
 

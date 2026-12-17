@@ -187,6 +187,20 @@ if (invokedDirectly) {
 		console.log(
 			`[monster.work] API on http://127.0.0.1:${process.env.PORT} — no local UI; open https://app.monster.work`
 		);
+		// Eager-import every server chunk BEFORE serving: adapter-node lazy-loads route chunks from
+		// build/server/chunks at first request, so any later rewrite of build/ (a worker's
+		// verification build racing prod) renames files the in-memory manifest still wants — and
+		// unloaded routes start 500ing with no CORS header (three incidents on 2026-12-17). With
+		// every chunk in the ESM cache, the running server is immune to disk rewrites; a deploy is
+		// still stop → build → launch.
+		try {
+			const chunksDir = new URL('../build/server/chunks/', import.meta.url);
+			for (const f of fs.readdirSync(chunksDir)) {
+				if (f.endsWith('.js')) await import(new URL(f, chunksDir).href);
+			}
+		} catch (e) {
+			console.warn(`[monster.work] chunk preflight failed — serving with lazy imports: ${e?.message ?? e}`);
+		}
 		await import('../build/index.js');
 	}
 }

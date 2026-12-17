@@ -4,6 +4,29 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.14.1] - 2026-12-17
+
+### Fixed
+
+- **Refreshing the app never touches running jobs — and neither does anything else** — the
+  "Sessions still running / Stop all" reopen modal is retired: it was a zeroshot-era ask ("clusters
+  survived the browser being closed — keep or stop?"), but pi runs are server-owned; a refresh or a
+  closed tab never touches them. The modal, its endpoint and its client call are deleted; a refresh
+  during a live run just shows the board with the running card and the live tail. Explicit stops
+  stay available through the run ledger's stop route.
+
+### Changed
+
+- **The approval gate is redesigned** — it was a tiny decision box floating in a full-viewport void
+  (its styling predated the gate moving into the item's card stack). Now it reads as a decision
+  surface: headline, the walk's per-node outcomes as verdict chips (worker / reviewers, final
+  loop), repair-loop count, delivery note, and the Approve/Reject pair bound to the evidence.
+  Spec: docs/design/spec/work-item-approval-gate.md.
+- **The prod server is chunk-corruption-proof** — `start.mjs` eagerly imports every server chunk at
+  boot, so a racing build can no longer break unloaded routes mid-flight (the root cause of
+  today's three "Failed to fetch"/CORS incidents). `app/AGENTS.md` now forbids `npm run build`
+  outside the deploy flow; pi workers' check contract names lint/typecheck/tests only.
+
 ## [0.14.0] - 2026-12-17
 
 ### Added

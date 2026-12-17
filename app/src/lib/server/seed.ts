@@ -51,6 +51,9 @@ function reviewLoopGraph(o: {
 	};
 }
 
+const COMMON_CHECKS =
+	'Run the project\'s checks: lint, typecheck, tests. Never run `npm run build` — in this checkout it writes the live server\'s directory.';
+
 const COMMON_REVIEW_RULES =
 	'Review only the changes in the target project. Finish with a one-line verdict \'PASS\' or \'REJECT\' followed by concrete, actionable reasons.';
 
@@ -93,7 +96,7 @@ export const SEED_WORK_TYPE_GRAPHS: readonly WorkTypeGraphSeed[] = [
 			buildKey: 'build',
 			buildTitle: 'Do the work',
 			buildInstructions:
-				"Carry out the work described in the spec inside the target project, following its conventions and AGENTS.md. Run the project's checks (lint, types, tests) before you finish. Stay inside the target project and never push, open PRs, or ship.",
+				"Carry out the work described in the spec inside the target project, following its conventions and AGENTS.md. Run the project's checks — lint, typecheck, tests; never `npm run build` (see the repo's check contract) — before you finish. Stay inside the target project and never push, open PRs, or ship.",
 			reviewTitle: 'Acceptance review',
 			reviewInstructions: `Check ONLY whether the change satisfies the spec: walk every stated requirement against the changed code and confirm each is met, with no regression in the stated scenario. Flag scope the spec did not ask for. ${COMMON_REVIEW_RULES}`
 		})
@@ -104,7 +107,7 @@ export const SEED_WORK_TYPE_GRAPHS: readonly WorkTypeGraphSeed[] = [
 			buildKey: 'build',
 			buildTitle: 'Fix the bug',
 			buildInstructions:
-				"Reproduce the bug described in the spec, find the root cause in the target project, and fix it. Add or update a regression test that fails without the fix. Run the project's checks (lint, types, tests) before you finish. Stay inside the target project and never push, open PRs, or ship.",
+				"Reproduce the bug described in the spec, find the root cause in the target project, and fix it. Add or update a regression test that fails without the fix. Run the project's checks — lint, typecheck, tests; never `npm run build` (see the repo's check contract) — before you finish. Stay inside the target project and never push, open PRs, or ship.",
 			acceptanceTitle: 'Acceptance review',
 			acceptanceInstructions: `Check ONLY whether the change resolves the spec: reproduce the original report against the changed code and confirm the described behaviour is fixed with no regression in the stated scenario. Do not review style. ${COMMON_REVIEW_RULES}`,
 			qualityKey: 'review-code',
@@ -120,7 +123,7 @@ export const SEED_WORK_TYPE_GRAPHS: readonly WorkTypeGraphSeed[] = [
 			buildKey: 'build',
 			buildTitle: 'Implement the feature',
 			buildInstructions:
-				"Implement the feature described in the spec inside the target project, following its conventions and AGENTS.md. Cover each requirement with a test. Run the project's checks (lint, types, tests) before you finish. Stay inside the target project and never push, open PRs, or ship.",
+				"Implement the feature described in the spec inside the target project, following its conventions and AGENTS.md. Cover each requirement with a test. Run the project's checks — lint, typecheck, tests; never `npm run build` (see the repo's check contract) — before you finish. Stay inside the target project and never push, open PRs, or ship.",
 			acceptanceTitle: 'Acceptance review',
 			acceptanceInstructions: `Walk every requirement in the spec against the change and confirm each is met. Flag scope the spec did not ask for. ${COMMON_REVIEW_RULES}`,
 			qualityKey: 'review-code',
