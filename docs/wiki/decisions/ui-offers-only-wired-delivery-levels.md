@@ -22,3 +22,5 @@ Alternatives: implement a pr/ship adapter now (rejected — no GitHub/OAuth surf
 Consequences: engine untouched (types + API still accept stub levels, chief's `stub: true` precedent intact); adding a real adapter = append to DELIVERY_WIRED + one detail line. E2E asserts the picker shows exactly 2 options and that push approval runs real git against a scratch repo.
 
 **0.13.0 note:** the gate itself gained a second path — `approveItem`/`rejectItem` in delivery.ts consult `graphGateFor(item.id)` first, so a paused pi graph walk resumes and its own delivery node delivers (never the adapter twice); classic runs still go through `deliver()`. `rejectItem` is now async: rejecting a paused walk settles that run failed with the person's note. The picker-honesty rule above is unchanged and still holds (`STUB_LEVELS` = pr/ship).
+
+**0.15.1 note:** approving across a restart got a third guarantee — when the walker is gone (a run parked at `review`, server restarted, then Approve), the gate-less fallback also settles the parked run row (`status='done'`), so the ledger can't show `review` forever (run #22). Reject paths unchanged.

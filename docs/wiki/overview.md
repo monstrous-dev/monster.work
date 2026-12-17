@@ -2,22 +2,23 @@
 type: System Overview
 title: Overview
 description: What this project contains and its structure.
-timestamp: "2026-12-16T10:27:29.233Z"
+timestamp: "2026-12-17T16:23:52.262Z"
 ---
 
 # Overview
 
 This workspace is **monster.work** — a git monorepo that turns the chief
 concept into a product: a local-first work manager whose intelligence runs on
-an embedded pi runtime and whose execution runs through the zeroshot CLI. It
-splits into three top-level pieces:
+an embedded pi runtime and whose execution runs on that same embedded runtime
+(the zeroshot CLI engine was retired outright in 0.14.0 — it is no longer a
+dependency). It splits into three top-level pieces:
 
 - **`app/`** — the product. A SvelteKit app serving two ways: a **local server** on loopback
   (port **47190** — the always-up production server; `npm run dev` owns 47090 and Playwright e2e
   boots 47290, all strictPort so they can run side by side; API-only — pages 302 to
   app.monster.work, `MONSTER_LOCAL_UI=1` turns pages back on for dev/e2e, and dev never starts
   its own background processor (`MONSTER_NO_PROCESSOR=1` — the production server owns the queue); SQLite ledger under `~/.monster.work`, in-process pi runtime per
-  ADR-0020; since 0.13.0 work-type graphs are walked on that embedded runtime by the spec-driven graph interpreter (`pirun.ts`/`pirun-graph.ts`, superseding ADR-0021's zeroshot-as-engine — zeroshot remains the legacy engine for unmigrated types)) and a **hosted static SPA** (adapter-static build served
+  ADR-0020; since 0.14.0 **every** work-type graph is walked on that embedded runtime by the spec-driven graph interpreter (`pirun.ts`/`pirun-graph.ts` — the zeroshot engine, `zeroshot.ts`, the bundled cluster profiles and the idle watchdog are deleted; shared runner seams live in `run-support.ts`; runs survive restarts since 0.15.0 — a gate-parked run stays parked, a mid-walk run resumes from its saved walk state via `forkFrom`, boot reconciliation is the single source of continuity)) and a **hosted static SPA** (adapter-static build served
   by nginx on Railway) that pairs back to a user's local server with the pairing token — a
   full-canvas pairing gate until the probe says paired (gauntlet r4); server-down offers the
   Start monster.work button (fires `monster://launch/hosted`, polled 30 s) and a three-step install
@@ -35,17 +36,22 @@ splits into three top-level pieces:
   Key surfaces: the homepage is the **work board** — every ticket that is not closed, grouped by
   what it asks of you (Needs you / In flight / Filed, capped groups handing the tail to the Inbox;
   0.7.0) — intake → grill → work-item mailbox, per-item chat, a background processor
-  (classify → queue → run, gated by the `maxConcurrentRuns` setting — default 1 because a run owns the working tree, 1–8 in Settings → Agent (the Runtime tab's new name, 0.13.1) since 0.9.3 with one cluster per working tree enforced at every spawn path), approval/delivery gates, run ledger + recap — `/runs` is one line per run, a chevron opens each run's drawer (failure evidence, full reason, lazily fetched worker-log tail, per-node receipts on pi runs — each node's verdict/exit code, session file and output tail, zsresult receipt artifact served read-only from zeroshot's own records, link to the raw session transcript at `/session/<publicId>`, which renders the run's messages as a chat window — a pi run's from its own session file, a zeroshot-era run's from the message ledger); the settlement contract classifies a verified-but-unsettleable run as pass-with-warning; when the app boots with clusters still running (they live on the server, so closing the app doesn't stop them) a reopen modal asks once — keep them or stop them via the graceful `zeroshot stop`,
+  (classify → queue → run, gated by the `maxConcurrentRuns` setting — default 1 because a run owns the working tree, 1–8 in Settings → Agent (the Runtime tab's new name, 0.13.1) since 0.9.3 with one cluster per working tree enforced at every spawn path), approval/delivery gates, run ledger + recap — `/runs` is one line per run, a chevron opens each run's drawer (failure evidence, full reason, lazily fetched worker-log tail, per-node receipts on pi runs — each node's verdict/exit code, session file and output tail, the receipt artifact served read-only from the item's run dir (a pi run's own receipt; a zeroshot-era run's zsresult keeps displaying via the tolerant reader), link to the raw session transcript at `/session/<publicId>`, which renders the run's messages as a chat window — a pi run's from its own session file, a zeroshot-era run's from the message ledger); the settlement contract classifies a verified-but-unsettleable run as pass-with-warning; a refresh or a closed tab never touches running jobs — pi runs are server-owned (the zeroshot-era reopen modal is retired, 0.14.1), explicit stops stay on the run ledger's stop route,
   search, presence, tabbed settings — now eight tabs including **Changelog** (every shipped version from `app/CHANGELOG.md`, parsed at build time) and the update story (hosted SPA: build-stamp toast "running old code — reload"; local server: opt-in check → apply flow in `updates.ts`) — with the system check
-  (GET /api/capabilities) on Checks. **Work types** (`/work-types`, chief's archetype controls
-  under their honest name) give each zeroshot profile a delivery default, auto-run, auto-confirm,
-  a timeout rope in minutes (5–120; Feature 40, Chore 15) and a cluster-config override; `/runs`
-  is the cross-item run ledger. The conductor chat lives at `/chief` (moved off the homepage in
+  (GET /api/capabilities) on Checks, the durable per-run pi log (`run-<id>.pilog.txt`, 0.14.2 — the `/logs` tail serves it, and `/session/<publicId>` renders the run's transcript during and after the run, 0.14.3), and a boot-time chunk preload in `start.mjs` that immunizes the prod server against build races (0.14.1; `app/AGENTS.md` forbids `npm run build` outside the deploy flow). **Work types** (`/work-types`, chief's archetype controls
+  under their honest name) give each type a delivery default, auto-run, auto-confirm,
+  a timeout rope in minutes (5–120; Feature 40, Chore 15) and a per-type pi model override (empty inherits the Settings → Agent default); the engine select and cluster-config override are retired (0.14.0); `/runs`
+  is the cross-item run ledger. A done item opens on a **Delivered verdict card** (0.16.0 — the
+  run's own summary, the walk's journey as per-node outcome chips, and the delivery note; the
+  spec reads as a quiet summary header with the full spec behind a disclosure), and the approval
+  gate is a decision surface (headline, per-node verdict chips, repair-loop count, delivery
+  note). The conductor chat lives at `/chief` (moved off the homepage in
   0.7.0) and is the **workbench** with a Direct | Managed
   mode switch: managed is **the Chief** — the pi conductor's UI persona (chat role pill `chief`,
-  lucide tent mark; 14 tools incl. `resume_run`/`stop_run`/
-  `run_status`/`run_logs`/`add_steering`/`serve_project`/`stop_project_server`), steering notes
-  apply at the next run (zeroshot takes no stdin); direct arms a pi coding agent in the project
+  lucide tent mark; 10 tools since 0.14.0 — `ledger_summary`, `list_items`, `list_projects`,
+  `get_item`, `file_work`, `set_delivery`, `run_item`, `add_steering`, `serve_project`,
+  `stop_project_server`; the four zeroshot-conductor run tools died with the engine), steering notes
+  apply at the next run; direct arms a pi coding agent in the project
   folder (access knob: full/files/off) whose sessions live in **pi's native per-cwd session
   store**, deliberately shared with terminal pi clients (one-time boot migration from
   `~/.monster.work/direct-sessions`; the app labels each session app/handoff/terminal), and the
@@ -57,9 +63,9 @@ splits into three top-level pieces:
   (register-before-work) and its New-project **Browse…** opens the native Windows folder dialog
   via a compiled `FolderPicker.exe`; unregistering a project **flags the row, never deletes**
   (`unregisteredAt`, v11 — re-registering the folder re-arms the same id and the whole history
-  returns), and the Unregister button speaks through the app's own confirm dialog. Execution ships one bundled zeroshot
-  cluster config per work type
-  (`app/src/lib/server/profiles/{bugfix,feature,chore}.json`) so classifier choices actually run;
+  returns), and the Unregister button speaks through the app's own confirm dialog. Execution is
+  wholly the embedded pi runtime — no bundled configs, no CLI (the profiles/{bugfix,feature,chore}.json
+  era ended in 0.14.0);
   `app/scripts/install-launcher.mjs` + `launch.mjs` register the `monster://` protocol so the
   website's Launch button can start the local app and open the hosted one paired,
   `install-autostart.mjs` makes it always-up at logon, and `token.mjs` (`npm run token`) prints

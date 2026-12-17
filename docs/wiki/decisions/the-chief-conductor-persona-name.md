@@ -31,4 +31,4 @@ not the old chief app at `E:\plugins.monster\chief` (see
 learnings/port-5190-is-occupied-by-chief-not-monster-work for that one).
 Historical decisions may still say "conductor" — that is the same component;
 its user-facing name is the Chief. Architecture-level docs (tool lists, the
-14 home tools) keep "conductor" as the internal term.
+10 home tools since 0.14.0 — was 14) keep "conductor" as the internal term.

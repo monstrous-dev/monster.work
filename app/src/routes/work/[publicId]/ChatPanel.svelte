@@ -318,6 +318,6 @@
 	<p class="chat-foot">
 		<span>{connected ? 'Connected' : 'Reconnecting…'}</span>
 		<span aria-hidden="true">·</span>
-		<span>the item's Chief is pi inside this server — it reasons about the spec, it never runs anything</span>
+		<span>the assistant reads this spec and reasons locally — it never runs anything</span>
 	</p>
 </div>

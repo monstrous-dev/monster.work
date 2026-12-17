@@ -4,6 +4,23 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.16.2] - 2026-12-17
+
+### Fixed
+
+- **The ledger row speaks the same truth as the Delivered card** — a parked run's summary carried
+  the approval-park wrapper ("…the run is paused until you decide. Worker's report: …") long after
+  the run settled; the ledger row and the feed now show the worker's report without the stale
+  pause wrapper, and the park receipt carries it no more.
+- **The note composer lives beside the feed it feeds** — it sat inside the run ledger implying
+  "a note about this run"; it moved to the Updates card in the sidebar.
+- **Settled items go quiet** — the BLOCKED BY card and the SFE assignment line hide once an item
+  is done (nothing can block or assign it anymore), and the delivery select is read-only.
+- **The Delivered card links the full report** and its kicker drops the level (the head chip and
+  the rail already say it).
+- **The chat footer speaks plainly** — "the assistant reads this spec and reasons locally — it
+  never runs anything" instead of chief jargon.
+
 ## [0.16.1] - 2026-12-17
 
 ### Fixed

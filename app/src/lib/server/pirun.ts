@@ -6,7 +6,6 @@ import { cleanProse } from '$lib/prose';
 import { runTurn, type PiSessionLike, type TurnEvent, type TurnResult } from '$lib/server/chat';
 import { db } from '$lib/server/db';
 import {
-	approvalPrompt,
 	BREVITY_CONTRACT,
 	entryNodeOf,
 	GraphWalker,
@@ -640,7 +639,9 @@ async function executeGraph(
 					walker.state.currentNode = node.key; // stays set through the pause: the receipt shows where the walk is parked
 					entry.session = null;
 					if (timer) clearTimeout(timer);
-					const summary = capSummary(approvalPrompt(walker, node.title, workerSummary));
+					// The park receipt carries the worker's report only — the pause itself is the run's status.
+				const forced = walker.capped ? ` — ${walker.forcedAdvanceNote()}` : '';
+				const summary = capSummary(workerSummary ? workerSummary + forced : `the walk paused at ${node.title} for your decision`);
 					finishRun(runId, { status: 'review', runId: null, receipt: walkReceipt(walker, { summary }) }, database);
 					emit(node.key, 'paused for your approval');
 					const answer = await gate.wait();

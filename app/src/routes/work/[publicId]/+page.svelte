@@ -27,6 +27,7 @@
 	import Dependencies from '$lib/components/Dependencies.svelte';
 	import OutcomeCard from '$lib/components/OutcomeCard.svelte';
 	import DeliveredCard from '$lib/components/DeliveredCard.svelte';
+	import Input from '$lib/components/ui/Input.svelte';
 	import RecapCard from '$lib/components/RecapCard.svelte';
 	import RunLedger from '$lib/components/RunLedger.svelte';
 	import { type BoardItem, type ChatEvent, type DeliveryLevel, type WorkItemDetail } from '$lib/types';
@@ -50,6 +51,26 @@
 	let deliveryBusy = $state(false);
 	let dropBusy = $state(false);
 	let chatBusy = $state(false);
+	let note = $state('');
+	let busyNote = $state(false);
+	let noteError = $state<string | null>(null);
+
+	async function addNote(e: SubmitEvent) {
+		e.preventDefault();
+		const text = note.trim();
+		if (!text) return;
+		busyNote = true;
+		noteError = null;
+		try {
+			const r = await api.addNote(item.publicId, text);
+			note = '';
+			changed(r.item);
+		} catch (err) {
+			noteError = err instanceof Error ? err.message : String(err);
+		} finally {
+			busyNote = false;
+		}
+	}
 
 	const next = $derived(nextActionFor(item));
 	const running = $derived(item.status === 'running' || starting);
@@ -430,8 +451,9 @@
 			</p>
 		</Card>
 
-		{#if item.events.length > 0}
+		{#if item.events.length > 0 || true}
 			<Card kicker="Updates" aria-label="Updates">
+				{#if item.events.length > 0}
 				<ul class="feed">
 					{#each item.events as ev (ev.id)}
 						<li>
@@ -441,6 +463,14 @@
 						</li>
 					{/each}
 				</ul>
+				{/if}
+				<form class="inline note-form" onsubmit={addNote}>
+					<Input bind:value={note} maxlength={2000} placeholder="Add a note — it lands in the feed" aria-label="Note" />
+					<Button variant="outline" type="submit" disabled={busyNote || !note.trim()}>
+						{busyNote ? 'Adding…' : 'Add note'}
+					</Button>
+				</form>
+				{#if noteError}<Alert variant="destructive" role="alert">{noteError}</Alert>{/if}
 			</Card>
 		{/if}
 	</div>

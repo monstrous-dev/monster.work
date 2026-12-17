@@ -1,13 +1,26 @@
 ---
 type: Entity
 title: Zeroshot run launcher (src/lib/server/zeroshot.ts)
-description: The zeroshot execution core — buildZeroshotArgs (file-based input, --no-isolation, pi provider, receipt, profile precedence), writeBundledProfile, profileConfigArg, runZeroshot (blocking CLI calls), the live-run registry with kill-by-recorded-pid, the run-event sink (live stdout lines + settled cards), and the receipt parser bridging runs to the ledger.
-tags: [zeroshot, execution, adr-0019, adr-0021, windows]
-resource: app/src/lib/server/zeroshot.ts
+description: "REMOVED in 0.14.0 with the zeroshot engine — zeroshot.ts (buildZeroshotArgs, the live-run registry, resolveZeroshotEntry, the receipt parser) is deleted. The successor is the embedded pi runtime: pirun.ts (single-session runner + graph walker), pirun-graph.ts (spec-driven interpreter), run-support.ts (shared seams: composeSpec/settlement, log emitter, recap writer) and receipt.ts (the tolerant receipt reader that still displays legacy receipts)."
+tags: [zeroshot, execution, adr-0019, adr-0021, windows, removed]
+status: superseded
+resource: app/src/lib/server/pirun.ts
 timestamp: "2026-12-10T08:39:44.428Z"
 ---
 
 # Zeroshot run launcher (src/lib/server/zeroshot.ts)
+
+> **Removed in 0.14.0 (2026-12-17)** with the zeroshot engine ([[zeroshot-engine-removal-in-0-14-0]]).
+> The file is deleted. The role it played is now split across:
+>
+> - `pirun.ts` — the single-session runner and timeout ceiling (work type's `timeoutMinutes`)
+> - `pirun-graph.ts` — the spec-driven graph interpreter ([[graph-interpreter-is-spec-driven]])
+> - `run-support.ts` — the shared seams this module once owned (composeSpec + settlement head,
+>   the live log emitter, the recap writer/run-event sink wiring, the `{ run, done }` handle)
+> - `receipt.ts` — the tolerant receipt reader (legacy zeroshot shape + pi's
+>   `sessionId`/`sessionFile`/`engine` shape); historical receipts keep displaying
+>
+> Everything below is the historical record of the removed module.
 
 ## What is it?
 
@@ -69,3 +82,7 @@ a failed step — never unwinds; only recorded pids are ever killed).
   [[spawn-node-shell-false-never-cmd-exe]]); the settled outcome is stamped with per-run
   telemetry (`withRunTelemetry`); `composeSpec` opens with the settlement contract
   ([[settle-contract-marks-success-runs-failed]]).
+- Removed: 2026-12-17 (0.14.0) — engine retirement; the shared seams moved to `run-support.ts`,
+  the run-event sink and recap writer wiring stayed in `hooks.server.ts`, and per-type graph
+  execution moved wholly to the pi walker. The profile select, `PROFILE_RECIPE` and the
+  resume/inflight endpoints went with it.

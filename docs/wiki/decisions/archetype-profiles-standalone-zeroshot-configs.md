@@ -1,14 +1,22 @@
 ---
 type: Decision
 title: Archetype profiles ship as standalone zeroshot cluster configs
-description: app/src/lib/server/profiles/{bugfix,feature,chore}.json are copies of zeroshot 7.0.1's base templates (single-worker / worker-validator / debug-workflow, MIT) with task_type defaulted; buildZeroshotArgs resolves authored $MONSTER_WORK_HOME/profiles/<name>.json → bundled → bare name; default passes no flag.
-tags: [zeroshot, profiles, adr-0021, classification, execution]
-status: accepted
-resource: app/src/lib/server/zeroshot.ts
+description: "REMOVED in 0.14.0 with the zeroshot engine — the bundled profiles/{bugfix,feature,chore}.json cluster configs, their buildZeroshotArgs precedence and the settlement brackets are history; every work type now runs on the embedded pi runtime (pirun.ts), which carries the settlement contract in run-support.ts's composeSpec. Kept as the historical record.",
+tags: [zeroshot, profiles, adr-0021, classification, execution, removed]
+status: superseded
 timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Archetype profiles ship as standalone zeroshot cluster configs
+
+> **Removed in 0.14.0 (2026-12-17).** The zeroshot engine, `zeroshot.ts`, the bundled
+> `app/src/lib/server/profiles/{bugfix,feature,chore}.json` and `profiles/README.md` are deleted;
+> the per-type engine select is retired and legacy stored values are ignored, never routed
+> ([[zeroshot-engine-removal-in-0-14-0]]). Every work type now walks its graph on the embedded
+> pi runtime ([[run-work-type-graphs-on-embedded-pi]]); the settlement contract this page
+> describes for profile prompts lives on as `SETTLEMENT_HEAD` in `run-support.ts`'s
+> `composeSpec` (the pi walker consumes it at the top of every spec). Everything below is the
+> historical record.
 
 The classifier (ADR-0021) names a profile per item — `bugfix`, `feature`, `chore` — but zeroshot
 7.0.1 cannot run any of them out of the box: a bare `--config <name>` resolves only inside its own
@@ -53,9 +61,8 @@ The UI surfaces each profile's one-line recipe from `PROFILE_RECIPE` in `app/src
 - **Mapping every archetype to the default conductor** — would gut ADR-0021's classification
   promise: the person picked bugfix/feature/chore for a reason.
 
-Supersedes nothing; refines [[zeroshot-native-thin-manager-for-monster-work]] (ADR-0021), whose
-"named profiles" this makes actually runnable. Items filed before profiles existed are unaffected:
-`default` still passes no flag.
+Superseded by [[zeroshot-engine-removal-in-0-14-0]] (0.14.0); refined [[zeroshot-native-thin-manager-for-monster-work]] (ADR-0021) historically. Items filed before profiles existed were unaffected:
+`default` still passed no flag.
 
 ## Settlement contract in the prompts (2026-12-10, tail reminder 2026-12-15)
 

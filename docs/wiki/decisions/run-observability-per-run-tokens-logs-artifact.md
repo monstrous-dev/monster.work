@@ -1,55 +1,51 @@
 ---
 type: Decision
 title: "Run observability: per-run tokens, log tail, receipt artifact"
-description: "The DX-bar observability round: three read-only modules (run-telemetry, run-logs, run-artifact) serve a run's real token/cost spend, its worker log tail and its zsresult receipt artifact from zeroshot's own records — never spawning the CLI; the /runs ledger gains a Tokens column and failed runs render their full evidence."
-tags: [monster.work, observability, telemetry, runs, zeroshot]
+description: "The DX-bar observability round, updated for 0.14.x: run-telemetry died with the zeroshot engine — per-run usage now reads the receipt's stamped telemetryUsage via receipt.ts. run-logs.ts serves the /logs tail for BOTH eras (pi runs read the durable run-<id>.pilog.txt, 0.14.2; legacy zeroshot runs read their ledger); run-artifact.ts still serves the receipt artifact. Never spawning any CLI; a capture miss degrades, it does not fail the run."
+tags: [monster.work, observability, telemetry, runs, pi]
 status: accepted
-resource: app/src/lib/server/run-telemetry.ts
+resource: app/src/lib/server/run-logs.ts
 timestamp: "2026-12-10T08:39:44.428Z"
 ---
 
 # Run observability: per-run tokens, log tail, receipt artifact
 
-The DX-bar observability round (2026-12-10, AC1–AC4). Every answer lives in zeroshot's own
-records under `~/.zeroshot` (and the item's run dir) — the three new modules are read-only,
-never spawn the CLI, and never throw (a capture miss degrades, it does not fail the run).
-Diagnosing a failed run must not need a model call.
+The DX-bar observability round (2026-12-10, AC1–AC4), since reshaped by the engine removal
+(0.14.0, [[zeroshot-engine-removal-in-0-14-0]]): every answer lives in the app's own records
+(the item's run dir and the ledger) — the modules are read-only, never spawn a CLI, and never
+throw (a capture miss degrades, it does not fail the run). Diagnosing a failed run must not
+need a model call.
 
-## run-telemetry.ts — real tokens and cost per run
+## Usage now reads the receipt (run-telemetry.ts removed)
 
-zeroshot's telemetry artifact (`run-N.zsresult.json.telemetry.json`, schema
-`zeroshot-benchmark-telemetry/v1`) only publishes TOKEN_USAGE on the task-completed path, so a
-failed or settlement-missed cluster reports every counter zero (run 21: 4631 messages, 0 tokens,
-$0), and the workers' pi sessions run `--no-session` so there are no session JSONLs either. The
-durable record of what the models actually spent **is the run ledger's AGENT_OUTPUT stream**
-(`~/.zeroshot/<runId>.db`): every pi `message_update` carries that message's usage
-`{input, output, cacheRead, cacheWrite, cost.total}`.
+`run-telemetry.ts` — the zeroshot-ledger AGENT_OUTPUT aggregator that wrote corrected
+telemetry files beside zeroshot's all-zero artifacts — is **gone with the engine**. What
+survived: `RunUsage` and the receipt's stamped `telemetryUsage` field; `receipt.ts` reads it
+tolerantly (`receiptUsage`) for the ledger's Tokens column (`workitems.ts` `toRun`). Receipts
+stamped in the zeroshot era keep their numbers; runs that never got a stamp show no usage.
+Pi runs' receipts carry the same field (types.ts) plus the pi-era additions
+`sessionId`/`sessionFile`/`engine` — the transcript is the record now.
 
-`collectRunTelemetry` aggregates that stream into per-run totals, writes a **corrected telemetry
-file beside** zeroshot's all-zero artifact (schema `monster-run-telemetry/v1`; zeroshot's own file
-is never overwritten), and `withTelemetryUsage` stamps the numbers into the receipt
-(`telemetryUsage`) before the outcome settles — verdict folds (error/warning) ride on top, never
-lost. `RunUsage` (types.ts) carries `source: 'zeroshot-artifact' | 'ledger-events'` plus the
-corrected `artifact` path, because provenance is what makes the numbers trustworthy.
+## run-logs.ts — the log tail, both eras
 
-## run-logs.ts — the worker log tail
-
-`GET /api/runs/[id]/logs?tail=N` boils the run ledger's message stream down to one line per
-worker action (tool calls and results; token deltas and thinking noise skipped). When the ledger
-is gone (old runs, cleanup) a plain-text `~/.zeroshot/<runId>.log` is read instead. `tail`
-defaults to 60 and clamps to [1, 500]; unknown row/records → 404, no zeroshot run id → 409,
-malformed tail → 400 — every response decided without touching SvelteKit (unit-testable); the
-route adapter adds one guard of its own: a ledger row id that is not a positive integer 404s
-before run-logs is consulted. A
-read-only SQLite open cannot contend with a live cluster.
+`GET /api/runs/[id]/logs?tail=N` serves the worker log whichever engine ran. **Pi runs** (the
+engine since 0.14.0) read the durable pi log first — `run-<id>.pilog.txt` beside the spec and
+receipt (`piRunLogPath` from `run-support.ts`; session-event lines appended during the run,
+0.14.2). **Legacy zeroshot runs** boil the run ledger's message stream down to one line per
+worker action (tool calls and results; token deltas and thinking noise skipped) or fall back to
+a plain-text `~/.zeroshot/<runId>.log` when the ledger is gone. `tail` defaults to 60 and
+clamps to [1, 500]; unknown row → 404, no engine record at all → 409 ("this run has no engine
+record to read logs from" — true for pi runs that predate the pilog file), malformed tail →
+400 — every response decided without touching SvelteKit (unit-testable). A read-only SQLite
+open cannot contend with a live run.
 
 ## run-artifact.ts — the receipt artifact on disk
 
-`GET /api/runs/<id>/receipt` serves the run's zsresult receipt artifact
-(`items/<publicId>/run-<rowId>.zsresult.json`) exactly as zeroshot wrote it, pretty-printed when
-it parses. The ledger stores a copy, but the artifact is the ground truth a person opens when a
-run fails (run 21: the real `structured_output_invalid` code lived only in this file). Ledger
-copy as fallback; 404 when neither exists.
+`GET /api/runs/<id>/receipt` serves the run's receipt artifact
+(`items/<publicId>/run-<rowId>.*.json`) as written — pretty-printed when it parses. For zeroshot
+runs that is the zsresult; for pi runs it is the receipt the walker settled (summary, outcome,
+sessionId/sessionFile). The ledger stores a copy, but the artifact is the ground truth a person
+opens when a run fails. Ledger copy as fallback; 404 when neither exists.
 
 ## Ledger and UI
 
@@ -64,4 +60,5 @@ copy as fallback; 404 when neither exists.
   component renders on the item's outcome card.
 
 Related: [[settle-contract-marks-success-runs-failed]] (the warning a pass-with-warning verdict
-carries), [[zeroshot-native-thin-manager-for-monster-work]] (ADR-0021, the run ledger).
+carries), [[zeroshot-native-thin-manager-for-monster-work]] (ADR-0021, the run ledger — engine
+gone, ledger stays).

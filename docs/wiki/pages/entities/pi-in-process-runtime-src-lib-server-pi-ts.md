@@ -23,11 +23,12 @@ Follows the Jantje pattern doc: `createAgentSession`, app-owned `agentDir` at `~
   clients (this narrows ADR-0020's isolation; auth/models stay app-owned under `pi-agent/`) —
   and builds with `promptTemplates: true`, so the project's own `.pi` prompt templates answer to
   `/name` in direct mode (every other session type keeps `noPromptTemplates`).
-- **The manager's prompt** — `homePrompt()` now names **fourteen** tools: the original seven
+- **The manager's prompt** — `homePrompt()` names the tool set; since 0.14.0 it is **ten** tools
   (`ledger_summary`, `list_items`, `list_projects`, `get_item`, `file_work`, `set_delivery`,
-  `run_item`) plus the workbench steering/serving set (`resume_run`, `stop_run`, `run_status`,
-  `run_logs`, `add_steering`, `serve_project`, `stop_project_server`) — see
-  [[direct-managed-work-session-modes]].
+  `run_item`, `add_steering`, `serve_project`, `stop_project_server`). The workbench round (2026-12-10)
+  had grown it to fourteen with the zeroshot-conductor run tools (`resume_run`, `stop_run`,
+  `run_status`, `run_logs`) — those four died with the engine ([[zeroshot-engine-removal-in-0-14-0]],
+  [[chat-first-homepage-pi-conductor-action-chips]]) — see [[direct-managed-work-session-modes]].
 - **The done-gate hand-off** (2026-12-10, schema v10) — `itemSessionFile(publicId)` finds the
   newest `.jsonl` under `pi-sessions/<publicId>/` (null when the item was never chatted with) and
   `forkItemSessionToProject(publicId, title, projectPath)` forks that conversation into the

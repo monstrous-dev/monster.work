@@ -3,8 +3,7 @@ type: Decision
 title: "monster.work app core: zeroshot execution + in-process pi runtime, fresh start"
 description: "ADR-0019 — Refined during the grill-docs session (2026-12-03): the `app/` rebuild is a **fresh app with no history** — no migration of `~/.chief/data`. Its execution core "
 tags: [monster.work, zeroshot, pi, architecture, rebuild, adr-0019]
-status: accepted
-resource: app/src/lib/server/zeroshot.ts
+status: superseded
 timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
@@ -15,3 +14,5 @@ ADR-0019 (zeroshot core; chain continues with ADR-0020 in-process pi, ADR-0021 t
 Execution-side evolution since this ADR (each with its own concept): named per-work-type profiles ([[archetype-profiles-standalone-zeroshot-configs]]), per-run token/log/receipt observability ([[run-observability-per-run-tokens-logs-artifact]]), the idle watchdog that settles silent runs from their own evidence ([[idle-watchdog-settles-silent-runs]]), and the run-limit module — `maxConcurrentRuns` (default 1, cap 8) with **one cluster per working tree** ([[run-limits-module-and-maxconcurrentruns-setting]], 0.9.3).
 
 **The execution seam has since moved (2026-12-17, 0.12.0–0.13.0):** feature, bug-fix and chore runs execute on the app's own embedded pi runtime through the spec-driven graph interpreter (`pirun.ts` + `pirun-graph.ts`), per [[run-work-type-graphs-on-embedded-pi]] — this ADR's zeroshot-as-core is superseded for those types ([[orchestrate-graphs-on-embedded-pi-path-a]], [[migrate-execution-off-zeroshot-stdout]]). Zeroshot remains the wired engine for the `default` work type and any type not yet migrated, and its per-run records stay the source of truth for runs it executes; both engines emit through the same run-event sink and recap writer seams it owns.
+
+**Closed (2026-12-17, 0.14.0):** the zeroshot engine is removed outright ([[zeroshot-engine-removal-in-0-14-0]]) — `zeroshot.ts`, the bundled cluster profiles and the idle watchdog are deleted, the per-type engine select is retired (legacy stored values ignored), and every work type runs on the embedded pi runtime. The ADR-0019 chain ends here: ADR-0020's in-process pi runtime ([[in-process-pi-embed-jantje-pattern]]) is the sole execution core. Legacy zeroshot artifacts stay readable — the tolerant receipt reader (`receipt.ts`), prose cleaners, ledger readers and chat-from-ledger seeding — and historical receipts keep displaying; per-run logs for old runs answer the honest "no engine record" ([[run-observability-per-run-tokens-logs-artifact]]).

@@ -1,13 +1,21 @@
 ---
 type: Learning
 title: "Spawns run node + the resolved entry — never cmd.exe"
-description: "Every zeroshot spawn resolves the npm shim to the CLI's real JS entry and runs `node <entry> ...args` with shell:false. cmd.exe + quoteForCmd split a multi-word prompt into multiple argv elements — the 2026-12-09 resume bug. Shell metacharacters in prompts are inert text now."
-tags: [spawn, windows, zeroshot, gotcha, argv]
-resource: app/src/lib/server/zeroshot.ts
+description: "Windows spawn hygiene, born in the zeroshot era and still the rule: resolve npm shims to the real JS entry and run `node <entry> ...args` with shell:false — cmd.exe + quoteForCmd split a multi-word prompt into multiple argv elements (the 2026-12-09 resume bug). With the engine gone (0.14.0) the surviving spawn surface is pirun.ts's script nodes (spawnSync, explicit argv, deadline-clamped timeout)."
+tags: [spawn, windows, gotcha, argv]
+resource: app/src/lib/server/pirun.ts
 timestamp: "2026-12-11T10:55:22.504Z"
 ---
 
 # Spawns run node + the resolved entry — never cmd.exe
+
+> **Where this lives now:** the zeroshot engine was removed in 0.14.0, so `resolveZeroshotEntry`
+> and its spawn paths are gone. The rule itself survived into what remains of the spawn surface:
+> `pirun.ts`'s script nodes run `spawnSync(command, { shell: true })` **only** for a graph's own
+> script-node command line (a shell line is the feature there, deadline-clamped), while git and
+> other tool invocations use explicit argv (`spawnSync('git', ['diff', 'HEAD'])`). The
+> cmd-shim-reading recipe below is the canonical fix whenever a new spawn of an npm-shimmed CLI
+> is added — never `shell:true` for argument-carrying calls on Windows.
 
 **The 2026-12-09 resume bug:** `zeroshot.cmd` was spawned through cmd.exe (`shell:true`) with a
 hand-rolled `quoteForCmd`, so a **multi-word steering prompt arrived at zeroshot as several argv

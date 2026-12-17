@@ -8,7 +8,7 @@
 	import Input from '$lib/components/ui/Input.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
 	import { statusBadge } from '$lib/components/ui/tones';
-	import { runSentence } from '$lib/prose';
+	import { runSentence, workerReportFrom } from '$lib/prose';
 	import type { WorkItemDetail, ZeroshotReceipt } from '$lib/types';
 
 	// The run ledger: every run of the item — status, when, how long — and the receipt parsed
@@ -19,27 +19,6 @@
 		figureRunId = null,
 		onchange
 	}: { item: WorkItemDetail; figureRunId?: number | null; onchange: (item: WorkItemDetail) => void } = $props();
-
-	let note = $state('');
-	let busyNote = $state(false);
-	let error = $state<string | null>(null);
-
-	async function addNote(e: SubmitEvent) {
-		e.preventDefault();
-		const text = note.trim();
-		if (!text) return;
-		busyNote = true;
-		error = null;
-		try {
-			const r = await api.addNote(item.publicId, text);
-			note = '';
-			onchange(r.item);
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			busyNote = false;
-		}
-	}
 
 	/** The verdict in words: a finished run passed or paused for review; anything else is its status. */
 	const verdict = (run: WorkItemDetail['runs'][number]): string =>
@@ -68,7 +47,7 @@
 							<!-- One sentence in zinc prose, never a payload; the raw receipt is a collapsed detail.
 								 The figure's run says nothing here — the outcome card above already said it. -->
 							{#if run.id !== figureRunId}
-								<p class="run-sentence">{runSentence(run)}</p>
+								<p class="run-sentence">{workerReportFrom(runSentence(run)) ?? runSentence(run)}</p>
 							{/if}
 							{#if run.receipt}
 								<details class="receipt">
@@ -88,11 +67,5 @@
 		</Table>
 	{/if}
 
-	<form class="inline note-form" onsubmit={addNote} style="margin-top:14px">
-		<Input bind:value={note} maxlength={2000} placeholder="Add a note — it lands in the feed" aria-label="Note" />
-		<Button variant="outline" type="submit" disabled={busyNote || !note.trim()}>
-			{busyNote ? 'Adding…' : 'Add note'}
-		</Button>
-	</form>
-	{#if error}<Alert variant="destructive" role="alert" style="margin-top:10px">{error}</Alert>{/if}
+
 </Card>

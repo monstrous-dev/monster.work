@@ -159,6 +159,16 @@ export function recapSectionSentence(
 	return null;
 }
 
+/** The approval-park wrapper around a worker report — the pause is the run's status, not its summary. */
+const PARK_WRAPPER = /The process graph reached the approval gate \([^)]*\); the run is paused until you decide\. Worker's report:\s*/;
+
+/** A park summary boiled down to the worker's report (the pause is the status, not the summary). */
+export function workerReportFrom(text: string | null | undefined): string | null {
+	if (!text) return null;
+	const stripped = text.replace(PARK_WRAPPER, '').trim();
+	return stripped || null;
+}
+
 /** The one sentence a run's row shows: its error if it failed, else its summary, else its receipt's — in plain words either way. */
 /**
  * The validator's verdict inside a run's raw output: the cluster log carries lines like
@@ -224,6 +234,6 @@ export const FEED_FALLBACK: Record<ItemEventKind, string> = {
 export function feedHeadline(kind: ItemEventKind, text: string | null | undefined, max = SENTENCE_MAX): string {
 	const fallback = FEED_FALLBACK[kind] ?? 'A milestone — open the item';
 	if (!text) return fallback;
-	const stripped = text.replace(TRAILING_PATH, '').trim();
-	return cleanProse(stripped, max) ?? fallback;
+	const stripped = workerReportFrom(text.replace(TRAILING_PATH, '').trim()) ?? undefined;
+	return cleanProse(stripped ?? undefined, max) ?? fallback;
 }
