@@ -101,6 +101,28 @@ export type UrgentReason = (typeof URGENT_REASONS)[number];
 export const ERROR_REASONS = ['run-failed', 'run-refused'] as const;
 export type ErrorReason = (typeof ERROR_REASONS)[number];
 
+/** The app-side receipt fields for a pi graph walk (pirun.ts). The CLI never sets them. */
+export interface PiRunNodeOutcome {
+	key: string;
+	kind: string;
+	label: 'pass' | 'reject';
+	verdict?: string;
+	exitCode?: number | null;
+	sessionFile?: string | null;
+	outputTail?: string;
+	note?: string;
+	loops?: number;
+}
+
+export interface PiRunWalkState {
+	currentNode: string | null;
+	loops: number;
+	notes: string[];
+	outcomes: PiRunNodeOutcome[];
+	workerSessionId: string | null;
+	workerSessionFile: string | null;
+}
+
 /** The item's phase while work is live or parked at a gate; null otherwise. */
 export type ItemPhase = 'running' | 'awaiting-approval';
 
@@ -123,6 +145,10 @@ export interface ZeroshotReceipt {
 	warning?: string;
 	/** Set by the app, never by zeroshot: the run's real token/cost totals (run-telemetry.ts). */
 	telemetryUsage?: RunUsage;
+	/** Set by the app, never by zeroshot: the pi graph walk's per-node outcomes (pirun.ts), in execution order. */
+	nodes?: PiRunNodeOutcome[];
+	/** Set by the app, never by zeroshot: the pi graph walk's state (currentNode while parked at the approval gate, loop count, notes, worker session). */
+	graphWalk?: PiRunWalkState;
 	[key: string]: unknown;
 }
 
@@ -755,7 +781,7 @@ export type ChatEvent =
 	| { type: 'user'; message: ChatMessage }
 	| { type: 'delta'; text: string }
 	| { type: 'status'; text: string }
-	| { type: 'tool'; phase: 'start' | 'end'; toolCallId: string; toolName: string; ok: boolean; detail?: string }
+	| { type: 'tool'; phase: 'start' | 'end'; toolCallId: string; toolName: string; ok: boolean; detail?: string; args?: Record<string, unknown> }
 	| { type: 'assistant'; message: ChatMessage }
 	| { type: 'error'; message: string; code?: string }
 	| { type: 'done'; aborted: boolean }

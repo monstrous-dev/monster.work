@@ -12,7 +12,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		typeof body === 'object' && body !== null && 'note' in body && typeof body.note === 'string'
 			? body.note
 			: undefined;
-	const outcome = rejectItem(params.publicId, note);
+	const outcome = await rejectItem(params.publicId, note);
 	if (!outcome.ok) {
 		return json(
 			{ error: outcome.error, ...(outcome.item ? { item: getWorkItemDetail(params.publicId) } : {}) },

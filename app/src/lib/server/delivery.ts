@@ -1,9 +1,10 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { db } from '$lib/server/db';
+import { graphGateFor } from '$lib/server/graph-gates';
 import { recordEvent } from '$lib/server/events';
 import { getWorkItemByPublicId, handOffItemSession, setItemStatus, setLastRunNote } from '$lib/server/workitems';
-import type { DeliveryLevel, DeliveryResult, WorkItemWithRun } from '$lib/types';
+import type { DeliveryLevel, DeliveryResult, RunSummary, WorkItemWithRun } from '$lib/types';
 
 // ——— The delivery gate (ADR-0008, thin) ———
 // leave-local is the default and never gates. Every other level parks a passing run in `review`
@@ -118,7 +119,7 @@ export async function deliver(
 export type GateOutcome<T> =
 	{ ok: true; item: T; delivery: DeliveryResult | null } | { ok: false; status: number; error: string; item: T | null };
 
-/** Approve the delivery gate: deliver at the item's level, and close the item when that worked. */
+/** Approve the delivery gate: deliver at the item's level, and close the item when that worked. A paused pi graph walk (pirun.ts) resumes instead — its delivery node delivers, so this returns without running the adapter twice. */
 export async function approveItem(
 	publicId: string,
 	database = db(),
@@ -132,6 +133,19 @@ export async function approveItem(
 			status: 409,
 			error: `"${item.title}" is not waiting for an approval — it is ${item.status}`,
 			item
+		};
+	}
+	const gate = graphGateFor(item.id);
+	if (gate) {
+		gate.resolve(true);
+		const run = (await gate.done) as RunSummary | null;
+		const fresh = getWorkItemByPublicId(publicId, database);
+		if (run && run.status === 'done') return { ok: true, item: fresh!, delivery: null };
+		return {
+			ok: false,
+			status: 409,
+			error: String(run?.receipt?.error ?? 'the resumed graph walk did not finish'),
+			item: fresh
 		};
 	}
 	const delivery = await deliver(item.deliveryLevel, item.targetProject, { title: item.title, publicId }, git);
@@ -155,8 +169,12 @@ export async function approveItem(
 	return { ok: true, item: getWorkItemByPublicId(publicId, database)!, delivery };
 }
 
-/** Reject the gate: back to `queued` with the reason; the person decides the next run. */
-export function rejectItem(publicId: string, note: string | undefined, database = db()): GateOutcome<WorkItemWithRun> {
+/** Reject the gate: a paused pi graph walk settles its run failed (the person's note rides along); a classic gate sends the item back to `queued` with the reason — the person decides the next run. */
+export async function rejectItem(
+	publicId: string,
+	note: string | undefined,
+	database = db()
+): Promise<GateOutcome<WorkItemWithRun>> {
 	const item = getWorkItemByPublicId(publicId, database);
 	if (!item) return { ok: false, status: 404, error: `work item ${publicId} not found`, item: null };
 	if (item.status !== 'review') {
@@ -166,6 +184,12 @@ export function rejectItem(publicId: string, note: string | undefined, database 
 			error: `"${item.title}" is not waiting for an approval — it is ${item.status}`,
 			item
 		};
+	}
+	const gate = graphGateFor(item.id);
+	if (gate) {
+		gate.resolve(false, note?.trim() || undefined);
+		await gate.done;
+		return { ok: true, item: getWorkItemByPublicId(publicId, database)!, delivery: null };
 	}
 	const reason = note?.trim() || 'rejected at the delivery gate';
 	database.exec('BEGIN');

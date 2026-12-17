@@ -1,8 +1,25 @@
+import { spawnSync } from 'node:child_process';
 import type { DatabaseSync } from 'node:sqlite';
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 import { cleanProse } from '$lib/prose';
-import { runTurn, type PiSessionLike, type TurnEvent } from '$lib/server/chat';
+import { runTurn, type PiSessionLike, type TurnEvent, type TurnResult } from '$lib/server/chat';
 import { db } from '$lib/server/db';
+import {
+	approvalPrompt,
+	BREVITY_CONTRACT,
+	entryNodeOf,
+	GraphWalker,
+	parseVerdict,
+	reviewerPrompt,
+	REVIEWER_SYSTEM_PROMPT,
+	scriptCommand,
+	tailOf,
+	verdictReasons,
+	workerTaskPrompt,
+	type NodeOutcome
+} from '$lib/server/pirun-graph';
+import { clearGraphGate, pendingGraphGates, registerGraphGate, type GraphGate } from '$lib/server/graph-gates';
+import { deliver, GATE_PREFIX } from '$lib/server/delivery';
 import { env } from '$lib/server/env';
 import { DIRECT_TOOLS, buildSession, notAuthenticatedMessage, piReady } from '$lib/server/pi';
 import {
@@ -17,15 +34,30 @@ import {
 } from '$lib/server/zeroshot';
 import { peekSteeringById, clearSteeringById, steeringSection } from '$lib/server/steering';
 import { getWorkTypeSettings } from '$lib/server/work-types';
-import { graphForRun, graphProcessContract } from '$lib/server/work-type-graphs';
-import { finishRun, startRun, type RunOutcome } from '$lib/server/workitems';
+import { graphForRun } from '$lib/server/work-type-graphs';
+import {
+	finishRun,
+	handOffItemSession,
+	setItemStatus,
+	setLastRunNote,
+	startRun,
+	type RunOutcome
+} from '$lib/server/workitems';
+import { recordEvent } from '$lib/server/events';
+import type { GraphSpec, GraphNode } from '$lib/server/graphspec';
 import type { RunEngine, RunSummary, WorkItem, ZeroshotProfile } from '$lib/types';
 
 // ——— The pi-native execution engine (ADR: run work-type graphs on the embedded pi runtime) ———
-// Work-type graphs execute IN this process on the app's embedded pi runtime (pi.ts), starting
-// with chore. This module mirrors startZeroshotRun's contract — startRun ledger row first, then
-// the engine, a { run, done } handle, settle via finishRun, the same receipt the UI reads — but
-// owns its loop the way zeroshot never could:
+// Work-type graphs execute IN this process on the app's embedded pi runtime (pi.ts). Since the
+// spec-driven migration this is the DEFAULT path: when the item's work type carries a GraphSpec
+// (all seeded types do), executeGraph walks it data-driven — the worker is ONE continuing pi
+// session, reviewers get fresh-context sessions fed the git diff, script nodes run child
+// processes, the approval gate pauses the run at 'review' until the person's approve/reject
+// action resumes it (graph-gates.ts). The pure scheduling core lives in pirun-graph.ts; this
+// module owns the sessions, timers, ledger and settle seams. A type with NO graph falls back to
+// the phase-1 single-session runner below. This module mirrors startZeroshotRun's contract —
+// startRun ledger row first, then the engine, a { run, done } handle, settle via finishRun, the
+// same receipt the UI reads — but owns its loop the way zeroshot never could:
 //
 //   · the session events ARE the liveness signal (bridged into the run-log SSE, no stdout rope);
 //   · the transcript IS the receipt (the worker's pi session file, recorded in the receipt as
@@ -131,18 +163,49 @@ export function stopAllPiRuns(reason: string): number {
 			/* already gone */
 		}
 	}
+	// Walks parked at an approval gate are not in `live` (no session is executing) — settle them
+	// here and unblock the walker so its own settle writes the same verdict again, idempotently.
+	for (const gate of pendingGraphGates()) {
+		gate.interruptedNote = reason;
+		n++;
+		try {
+			finishRun(gate.runId, { status: 'failed', runId: null, receipt: { error: reason, engine: 'pi' } }, gate.database);
+		} catch {
+			/* the ledger keeps whatever was written last */
+		}
+		try {
+			setItemStatus(gate.workItemId, 'failed', gate.database);
+			setLastRunNote(gate.workItemId, reason, gate.database);
+		} catch {
+			/* gone */
+		}
+		gate.resolve(false);
+	}
 	return n;
 }
 
-/** One turn event as the run-log's single short line — no raw JSON dumps, no per-token noise. */
+/** One turn event as the run-log's single short line — no raw JSON dumps, no per-token noise, thinking never bridged. */
 export function renderTurnEvent(ev: TurnEvent): string | null {
 	if (ev.type === 'tool') {
 		const mark = ev.phase === 'start' ? '▶' : ev.ok ? '✓' : '✗';
-		const detail = ev.detail ? `: ${ev.detail.replace(/\s+/g, ' ').slice(0, 160)}` : '';
-		return `${mark} ${ev.toolName}${detail}`.trimEnd();
+		return `${mark} ${toolLine(ev)}`.trimEnd();
 	}
 	if (ev.type === 'status') return ev.text; // e.g. "Retrying (1/3)…"
-	return null; // text deltas are stream noise — liveness comes from tool/status lines
+	return null; // text and thinking deltas are stream noise — liveness comes from tool/status lines
+}
+
+/** A tool call as one scannable fragment: "edit src/x.ts", "check npm test", plain tool name otherwise. */
+function toolLine(ev: Extract<TurnEvent, { type: 'tool' }>): string {
+	const args = (ev.args ?? {}) as Record<string, unknown>;
+	const file = typeof args.file_path === 'string' ? args.file_path : typeof args.path === 'string' ? args.path : null;
+	if (ev.toolName === 'read') return file ? `read ${file}` : 'read';
+	if (ev.toolName === 'edit' || ev.toolName === 'write') return file ? `edit ${file}` : 'edit';
+	if (ev.toolName === 'bash' || ev.toolName === 'execute' || ev.toolName === 'task') {
+		const cmd = typeof args.command === 'string' ? args.command.replace(/\s+/g, ' ').trim() : '';
+		if (ev.phase === 'start') return cmd ? `check ${cmd.slice(0, 40)}` : 'check';
+		return ev.ok ? 'check ok' : 'check failed';
+	}
+	return ev.toolName;
 }
 
 /** The receipt's summary: the worker's final message, cleaned and capped — null when it said nothing. */
@@ -152,19 +215,439 @@ export function capSummary(text: string | null | undefined): string | null {
 	return cleanProse(raw, SUMMARY_MAX) ?? raw.slice(0, SUMMARY_MAX);
 }
 
+// ——— the spec-driven graph walker (executeGraph) ———
+
+/** Largest git diff fed to a reviewer, with a truncation marker past it. */
+const WALK_DIFF_MAX = 40_000;
+
+/** Raised when the walk must unwind: the timeout ceiling, the shutdown sweep, or a stalled graph. */
+class WalkAborted extends Error {}
+
+/** The worker's own turn failed (pi records provider failures on the reply, it does not throw). */
+class WorkerFailed extends Error {
+	constructor(message: string, readonly summary: string | null) {
+		super(message);
+	}
+}
+
+/** The person said no at the approval gate — the run settles failed with their reason. */
+class GateRejected extends Error {
+	constructor(
+		readonly nodeKey: string,
+		readonly note: string | undefined
+	) {
+		super(note?.trim() || 'rejected at the approval gate');
+	}
+}
+
+/** The delivery node's adapter failed after the person approved — the run settles failed. */
+class DeliveryFailed extends Error {}
+
+interface WalkContext {
+	database: DatabaseSync;
+	cwd: string;
+	timeoutMs: number;
+	logState: { lastAt: number; dropped: number };
+	/** The paused-walk gate, set the moment the walk reaches an approval node. */
+	gate: GraphGate | null;
+	/** The walk's own promise, hung on the gate so approveItem can await the resumed settle. */
+	walkPromise: Promise<RunSummary | null> | null;
+}
+
 /**
- * The deterministic script steps of the pinned graph, if any. The GraphSpec's script nodes carry
- * prose instructions only — no shell command field exists in the shape (graphspec.ts), so there
- * is nothing this module can execute deterministically after the worker turn; the steps ride in
- * the process contract and the worker runs them itself. Returns the honest receipt note, or null
- * when the graph has no script steps.
+ * The worker's system prompt: the item's spec in the pi-native shape — the composed spec minus
+ * zeroshot's settlement head (its closing-JSON-block demand is meaningless on the pi runtime;
+ * the worker's per-node report is the evidence) — plus the BREVITY CONTRACT. composeSpec itself
+ * is untouched: the zeroshot path composes its own spec separately and stays byte-identical.
  */
-export function scriptChecksNote(runGraph: ReturnType<typeof graphForRun>): string | null {
-	const scripts = runGraph?.spec.nodes.filter((n) => n.kind === 'script') ?? [];
-	if (scripts.length === 0) return null;
-	return `${scripts.length} script step${scripts.length === 1 ? '' : 's'} in the graph (${scripts
-		.map((s) => s.title)
-		.join(', ')}) carry no deterministic command — they ran as part of the worker turn`;
+function piWorkerSystemPrompt(item: WorkItem): string {
+	const sfe = item.sfe;
+	const sfeLine = sfe ? [sfe.surface?.name, sfe.feature?.name, sfe.entity?.name].filter(Boolean).join(' › ') : '';
+	return [
+		`# ${item.title.trim()}`,
+		'',
+		item.spec.trim(),
+		'',
+		'## Target project',
+		'',
+		item.targetProject ? item.targetProject : '(none — work in the current directory)',
+		...(sfeLine
+			? ['', '## Composition (SFE)', '', sfeLine, "The project's composition map is at .monster/sfe.json — read it if it exists.", '']
+			: []),
+		'## Instructions',
+		'',
+		"Work inside the target project. When the node's work is done and verified, finish with your compact markdown report — not a JSON block.",
+		'',
+		`<!-- monster.work work item ${item.publicId} -->`,
+		'',
+		BREVITY_CONTRACT
+	].join('\n');
+}
+
+/** git diff HEAD of the target project, capped — the fresh-context reviewer's whole view of the change. */
+function gitDiffTail(cwd: string, deadline: number): string {
+	const remaining = Math.max(1_000, deadline - Date.now());
+	try {
+		const r = spawnSync('git', ['diff', 'HEAD'], {
+			cwd,
+			encoding: 'utf8',
+			timeout: remaining,
+			windowsHide: true,
+			maxBuffer: 16 * 1024 * 1024
+		});
+		if (r.error) return `(git diff unavailable: ${r.error.message})`;
+		const out = `${r.stdout ?? ''}`.trim();
+		if (!out) return '(no uncommitted changes — the working tree is clean)';
+		return out.length > WALK_DIFF_MAX ? `${out.slice(0, WALK_DIFF_MAX)}\n… (diff truncated)` : out;
+	} catch (e) {
+		return `(git diff unavailable: ${e instanceof Error ? e.message : String(e)})`;
+	}
+}
+
+interface ScriptResult {
+	label: 'pass' | 'reject';
+	exitCode: number | null;
+	outputTail: string;
+	note?: string;
+}
+
+/** A script node: its instruction's first line runs as a shell command in the target project; exit 0 passes, anything else rejects. */
+function runScriptNode(node: GraphNode, cwd: string, deadline: number): ScriptResult {
+	const command = scriptCommand(node.instructions);
+	if (!command) {
+		return { label: 'reject', exitCode: null, outputTail: '', note: 'script node carries no command in its instructions' };
+	}
+	if (deadline - Date.now() <= 0) {
+		return { label: 'reject', exitCode: null, outputTail: '', note: "the run's time ceiling was already spent" };
+	}
+	const r = spawnSync(command, {
+		cwd,
+		shell: true,
+		encoding: 'utf8',
+		timeout: Math.max(1_000, deadline - Date.now()),
+		windowsHide: true,
+		maxBuffer: 4 * 1024 * 1024
+	});
+	const outputTail = tailOf(`${r.stdout ?? ''}\n${r.stderr ?? ''}`);
+	if (r.status === 0) return { label: 'pass', exitCode: 0, outputTail };
+	const note = r.error ? r.error.message : undefined;
+	return { label: 'reject', exitCode: r.status ?? null, outputTail, ...(note ? { note } : {}) };
+}
+
+/** The walk's receipt: engine + flat node outcomes + the serialized walk state (+ summary/error/session facts). */
+function walkReceipt(
+	walker: GraphWalker,
+	extra: { summary?: string | null; error?: string }
+): Record<string, unknown> {
+	const workerSessionId = walker.state.workerSessionId ?? undefined;
+	const workerSessionFile = walker.state.workerSessionFile ?? undefined;
+	return {
+		engine: 'pi',
+		nodes: walker.state.outcomes,
+		graphWalk: {
+			currentNode: walker.state.currentNode,
+			loops: walker.state.loops,
+			notes: walker.state.notes,
+			outcomes: walker.state.outcomes,
+			workerSessionId: walker.state.workerSessionId,
+			workerSessionFile: walker.state.workerSessionFile
+		},
+		...(extra.summary ? { summary: extra.summary } : {}),
+		...(extra.error ? { error: extra.error } : {}),
+		...(workerSessionId ? { sessionId: workerSessionId } : {}),
+		...(workerSessionFile ? { sessionFile: workerSessionFile } : {})
+	};
+}
+
+/**
+ * Walk the item's GraphSpec end to end on the embedded runtime. Data-driven: the spec is read at
+ * run time, so an edit at /work-types lands on the very next run with no code change. The worker
+ * is ONE continuing pi session; every reviewer execution is a fresh-context session fed the git
+ * diff; scripts are child processes; the approval node pauses the run at 'review' until the
+ * person's approve/reject action resolves the gate (graph-gates.ts) — an in-process await; a
+ * restart kills the pause and boot reconciliation settles the run interrupted (v1).
+ */
+async function executeGraph(
+	item: WorkItem,
+	runId: number,
+	entry: LivePiRun,
+	deps: PiRunDeps,
+	ctx: WalkContext,
+	spec: GraphSpec,
+	settled: (run: RunSummary | null) => RunSummary | null
+): Promise<RunSummary | null> {
+	const { database, cwd, logState } = ctx;
+	const home = deps.home ?? env.home;
+	const walker = new GraphWalker(spec);
+	const factory = deps.createSession ?? defaultPiSessionFactory;
+	const emit = (nodeKey: string, line: string): void => emitRunLog(item.publicId, runId, `[${nodeKey}] ${line}`, logState);
+
+	let deadline = Date.now() + ctx.timeoutMs;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let workerSession: PiRunSession | null = null;
+	const reviewerSessions: PiRunSession[] = [];
+	let workerSummary: string | null = null;
+	let workerTurns = 0;
+	let pausedOnce = false;
+	let resumedApproval = false;
+
+	const armTimer = (): void => {
+		if (timer) clearTimeout(timer);
+		const remaining = deadline - Date.now();
+		if (remaining <= 0) return; // the loop-top check settles the run on the next turn boundary
+		timer = setTimeout(() => {
+			entry.abortReason = `timed out after ${Math.round(ctx.timeoutMs / 60_000)} min`;
+			void entry.session?.abort().catch(() => {
+				/* the timeout settle below no longer depends on the abort landing */
+			});
+		}, remaining);
+	};
+
+	const settleFailed = (error: string, summary: string | null): RunSummary | null => {
+		const run = finishRun(
+			runId,
+			{ status: 'failed', runId: null, receipt: walkReceipt(walker, { error, summary }) },
+			database
+		);
+		if (pausedOnce) {
+			// the pause already moved the item to 'review'; finishRun no longer mirrors it
+			setItemStatus(item.id, 'failed', database);
+			setLastRunNote(item.id, error, database);
+		}
+		return run;
+	};
+
+	try {
+		// The worker is the PRIMARY continuing session: one context across the whole walk. The
+		// steering note rides in the system prompt and is cleared once the session exists.
+		const steering = peekSteeringById(item.id, database);
+		workerSession = await factory({ cwd, home, systemPrompt: piWorkerSystemPrompt(item) + steeringSection(steering) });
+		clearSteeringById(item.id, database);
+		entry.session = workerSession.session;
+		// the session's store facts exist the moment the session does — a mid-turn timeout or a
+		// shutdown still leaves them on the receipt (the transcript is the receipt, even truncated)
+		walker.state.workerSessionId = workerSession.sessionId();
+		walker.state.workerSessionFile = workerSession.sessionFile();
+
+		/** One session turn, its events bridged into the run log under the node's key. */
+		const drainTurn = async (session: PiSessionLike, text: string, nodeKey: string): Promise<TurnResult> => {
+			const turn = runTurn(session, text);
+			while (true) {
+				const n = await turn.next();
+				if (n.done) return n.value;
+				const line = renderTurnEvent(n.value);
+				if (line) emit(nodeKey, line);
+			}
+		};
+
+		/** Execute one node by kind; returns its outcome for the walker's advance(). */
+		const runNode = async (key: string): Promise<{ key: string; label: 'pass' | 'reject'; extra: Partial<NodeOutcome> }> => {
+			const node = walker.node(key);
+			walker.trackExecution(node);
+			switch (node.kind) {
+				case 'worker': {
+					entry.session = workerSession!.session;
+					armTimer();
+					const first = workerTurns === 0;
+					workerTurns++;
+					const repair =
+						!first && walker.loops > 0
+							? { loop: walker.loops, max: spec.bounds.maxRepairLoops, feedback: walker.repairFeedback() }
+							: null;
+					const result = await drainTurn(workerSession!.session, workerTaskPrompt(node, repair), node.key);
+				if (entry.abortReason) throw new WalkAborted(entry.abortReason);
+				if (result.error) {
+					// pi records provider failures on the reply — the failed turn is still a node outcome
+					throw new WorkerFailed(result.error, capSummary(result.text));
+				}
+					workerSummary = capSummary(result.text);
+					walker.state.workerSessionId = workerSession!.sessionId();
+					walker.state.workerSessionFile = workerSession!.sessionFile();
+					if (repair) emit(node.key, `repair loop ${walker.loops} of ${spec.bounds.maxRepairLoops} applied`);
+					return { key, label: 'pass', extra: { sessionFile: workerSession!.sessionFile() } };
+				}
+				case 'reviewer': {
+					// FRESH CONTEXT, every execution: the reviewer never inherits the worker's session.
+					const rs = await factory({ cwd, home, systemPrompt: REVIEWER_SYSTEM_PROMPT });
+					reviewerSessions.push(rs);
+					entry.session = rs.session;
+					armTimer();
+					const result = await drainTurn(
+						rs.session,
+						reviewerPrompt(node, gitDiffTail(cwd, deadline), { title: item.title, spec: item.spec }),
+						node.key
+					);
+					if (entry.abortReason) throw new WalkAborted(entry.abortReason);
+					let verdict = parseVerdict(result.text);
+					let rejectNote: string | undefined;
+					if (!verdict) {
+						verdict = 'REJECT'; // fail-closed
+						rejectNote = result.error
+							? `review failed (${result.error}) — routed as REJECT (fail-closed)`
+							: 'no PASS/REJECT verdict line found — routed as REJECT (fail-closed)';
+					} else if (verdict === 'REJECT') {
+						const reasons = verdictReasons(result.text);
+						if (reasons) rejectNote = reasons; // the verbatim material repair feedback quotes
+					}
+					const sessionFile = rs.sessionFile();
+					if (verdict === 'REJECT' && walker.capped) {
+						// rejections past maxRepairLoops no longer loop — force-advance along the pass edges
+						const reasons = verdictReasons(result.text);
+						const forced = walker.forcedAdvanceNote(reasons ? [`REJECT — ${reasons}`] : []);
+						walker.state.notes.push(forced);
+						emit(node.key, forced);
+						return { key, label: 'pass', extra: { verdict: 'REJECT (forced advance)', note: forced, sessionFile } };
+					}
+					emit(node.key, verdict);
+					if (rejectNote) emit(node.key, rejectNote);
+					return {
+						key,
+						label: verdict === 'PASS' ? 'pass' : 'reject',
+						extra: { verdict, ...(rejectNote ? { note: rejectNote } : {}), sessionFile }
+					};
+				}
+				case 'script': {
+					const command = scriptCommand(node.instructions);
+					emit(node.key, command ? `running: ${command}` : 'no command in the script node');
+					const r = runScriptNode(node, cwd, deadline);
+					emit(node.key, r.label === 'pass' ? 'exit 0' : `exit ${r.exitCode ?? '—'}${r.note ? ` — ${r.note}` : ''}`);
+					const extra: Partial<NodeOutcome> = {
+						exitCode: r.exitCode,
+						outputTail: r.outputTail,
+						...(r.label === 'reject' ? { verdict: `exit ${r.exitCode ?? '—'}` } : {}),
+						...(r.note ? { note: r.note } : {})
+					};
+					if (r.label === 'reject' && walker.capped) {
+						const forced = walker.forcedAdvanceNote();
+						walker.state.notes.push(forced);
+						emit(node.key, forced);
+						return { key, label: 'pass', extra: { ...extra, verdict: 'REJECT (forced advance)' } };
+					}
+					return { key, label: r.label, extra };
+				}
+				case 'approval': {
+					// PAUSE: settle nothing; the run parks at 'review' with the walk state in its receipt,
+					// and the person's approve/reject action resolves the gate. In-process await — a
+					// restart kills the pause; boot reconciliation settles the run interrupted (v1).
+					const gate = registerGraphGate({ workItemId: item.id, runId, database });
+					ctx.gate = gate;
+					gate.done = ctx.walkPromise;
+					const remaining = deadline - Date.now();
+					pausedOnce = true;
+					walker.state.currentNode = node.key; // stays set through the pause: the receipt shows where the walk is parked
+					entry.session = null;
+					if (timer) clearTimeout(timer);
+					const summary = capSummary(approvalPrompt(walker, node.title, workerSummary));
+					finishRun(runId, { status: 'review', runId: null, receipt: walkReceipt(walker, { summary }) }, database);
+					emit(node.key, 'paused for your approval');
+					const answer = await gate.wait();
+					clearGraphGate(item.id);
+					ctx.gate = null;
+					if (gate.interruptedNote) throw new WalkAborted(gate.interruptedNote);
+					// the pause is exempt from the time budget: the walk keeps whatever ceiling it had
+					deadline = Date.now() + Math.max(1_000, remaining);
+					walker.state.currentNode = null;
+					if (!answer.approved) throw new GateRejected(node.key, answer.note);
+					resumedApproval = true;
+					emit(node.key, 'approved — resuming the walk');
+					return { key, label: 'pass', extra: { verdict: 'approved' } };
+				}
+				case 'delivery': {
+					// The delivery node performs the existing delivery contract when it owns the hand-off:
+					// leave-local always, and any level after the graph's own approval gate. A non-leave-local
+					// level with no approval node in the graph still lands at the classic delivery gate —
+					// approveItem delivers there, so the walk must not deliver twice.
+					const level = item.deliveryLevel;
+					if (level === 'leave-local' || resumedApproval) {
+						const delivery = await deliver(level, item.targetProject, { title: item.title, publicId: item.publicId });
+						if (!delivery.ok) throw new DeliveryFailed(delivery.summary);
+						emit(node.key, delivery.summary);
+						return { key, label: 'pass', extra: { note: delivery.summary } };
+					}
+					emit(node.key, `delivery ${level} waits at the delivery gate`);
+					return { key, label: 'pass', extra: { note: `delivery ${level} is applied at the delivery gate` } };
+				}
+			}
+		};
+
+		let ready = walker.start();
+		while (true) {
+			if (entry.abortReason) throw new WalkAborted(entry.abortReason);
+			if (ready.length === 0) throw new Error('the graph walk stalled — no node became ready');
+			// unlabeled out-edges fire in parallel: the seed's two reviewers review CONCURRENTLY
+			const results = await Promise.all(ready.map((key) => runNode(key)));
+			const finished = results.some((r) => walker.node(r.key).kind === 'delivery');
+			const nexts = results.flatMap((r) => walker.advance(walker.node(r.key), r.label, r.extra));
+			if (finished) break;
+			ready = nexts;
+		}
+
+		// The delivery contract ran; settle 'done' — the recap and the outcome moment fire exactly
+		// like the phase-1 path, through the same settled() seam.
+		const summary = workerSummary ?? 'the graph walk finished';
+		const run = finishRun(runId, { status: 'done', runId: null, receipt: walkReceipt(walker, { summary }) }, database);
+		if (pausedOnce) {
+			// finishRun only mirrors the item while the run row was live; after a gate pause the walk settles the item itself
+			setItemStatus(item.id, 'done', database);
+			setLastRunNote(item.id, null, database);
+			recordEvent(item.id, 'passed', `run #${runId} passed — ${summary}`, { database });
+			handOffItemSession(item.id, database);
+		}
+		return settled(run);
+	} catch (e) {
+		if (timer) clearTimeout(timer);
+		clearGraphGate(item.id);
+		ctx.gate = null;
+		if (e instanceof WalkAborted) {
+			return settled(settleFailed(entry.abortReason ?? e.message, workerSummary));
+		}
+		if (e instanceof WorkerFailed) {
+			const nodeKey = walker.state.currentNode;
+			if (nodeKey) {
+				walker.state.outcomes.push({ key: nodeKey, kind: 'worker', label: 'reject', note: e.message, loops: walker.loops });
+			}
+			return settled(settleFailed(e.message, e.summary));
+		}
+		if (e instanceof GateRejected) {
+			walker.state.outcomes.push({
+				key: e.nodeKey,
+				kind: 'approval',
+				label: 'reject',
+				verdict: 'rejected',
+				...(e.note ? { note: e.note } : {}),
+				loops: walker.loops
+			});
+			const run = finishRun(runId, { status: 'failed', runId: null, receipt: walkReceipt(walker, { error: e.message }) }, database);
+			setItemStatus(item.id, 'failed', database);
+			setLastRunNote(item.id, e.message, database);
+			recordEvent(item.id, 'failed', `run #${runId} rejected at the approval gate${e.note ? `: ${e.note}` : ''}`, { database });
+			return settled(run);
+		}
+		if (e instanceof DeliveryFailed) {
+			const run = finishRun(runId, { status: 'failed', runId: null, receipt: walkReceipt(walker, { error: e.message }) }, database);
+			setItemStatus(item.id, 'failed', database);
+			setLastRunNote(item.id, `${GATE_PREFIX} ${e.message}`, database);
+			recordEvent(item.id, 'failed', `delivery failed — ${e.message}`, { database });
+			return settled(run);
+		}
+		const message = e instanceof Error ? e.message : String(e);
+		return settled(settleFailed(message, workerSummary));
+	} finally {
+		if (timer) clearTimeout(timer);
+		entry.session = null;
+		for (const rs of reviewerSessions) {
+			try {
+				rs.session.dispose();
+			} catch {
+				/* already gone */
+			}
+		}
+		try {
+			workerSession?.session.dispose();
+		} catch {
+			/* already gone */
+		}
+	}
 }
 
 /** The run body, once the ledger row exists. Mirrors zeroshot.execute's shape and settle path. */
@@ -208,10 +691,18 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 			);
 		}
 
-		// The same run input zeroshot composes: spec + graph process contract + steering, verbatim.
+		// The spec-driven walk is the default: every seeded type carries a GraphSpec, read at run
+		// time so /work-types edits land on the very next run. No graph → the phase-1 single session.
 		const runGraph = graphForRun(item.profile ?? null, item.graphVersionId ?? null, database);
+		if (runGraph) {
+			const ctx: WalkContext = { database, cwd: cwd.cwd, timeoutMs, logState, gate: null, walkPromise: null };
+			const walk = executeGraph(item, runId, entry, deps, ctx, runGraph.spec, settled);
+			ctx.walkPromise = walk;
+			return await walk;
+		}
+		// The same run input zeroshot composes: spec + steering, verbatim (the phase-1 fallback).
 		const note = peekSteeringById(item.id, database);
-		const specText = composeSpec(item, runGraph ? graphProcessContract(runGraph.spec) : null) + steeringSection(note);
+		const specText = composeSpec(item, null) + steeringSection(note);
 
 		const pi = await (deps.createSession ?? defaultPiSessionFactory)({
 			cwd: cwd.cwd,
@@ -245,7 +736,6 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 		const sessionId = pi.sessionId();
 		const sessionFile = pi.sessionFile();
 		const summary = capSummary(result.text);
-		const scriptChecks = scriptChecksNote(runGraph);
 
 		let outcome: RunOutcome;
 		if (entry.abortReason) {
@@ -270,8 +760,7 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 					summary,
 					sessionId,
 					sessionFile,
-					engine: 'pi',
-					...(scriptChecks ? { checks: scriptChecks } : {})
+					engine: 'pi'
 				}
 			};
 		}

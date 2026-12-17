@@ -4,6 +4,27 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.13.0] - 2026-12-17
+
+### Added
+
+- **The graph interpreter — every work type now runs on the embedded pi runtime** — `pirun.ts`
+  gained a generic, spec-driven walker: entry node, labeled `pass`/`reject` routing, unlabeled
+  out-edges firing in parallel, join-on-all-predecessors, repair loops bounded by the spec's
+  `maxRepairLoops` (past the cap: forced advance to your approval with the rejections attached),
+  script nodes via exit codes, the approval gate pausing a run mid-walk, and delivery through the
+  existing contract. A graph authored at /work-types that was never seeded runs unchanged —
+  proven by a custom worker → script → reviewer test. Feature and bug-fix are now `engine: pi`.
+- **Per-node receipts** — a run's receipt carries `nodes[]`: each node's key, kind, verdict or
+  exit code, session file, and output tail — every head's transcript is one click away.
+
+### Changed
+
+- **The brevity contract** — pi runs now carry an explicit output style in their system prompt:
+  act first, narrate only decisions worth recording, one-line progress, and a compact final
+  report (`What changed / Verified how / Notes`). Reviewers end with their verdict plus at most
+  three one-line reasons; thinking never reaches the live tail — it stays in the session file.
+
 ## [0.12.0] - 2026-12-17
 
 ### Added

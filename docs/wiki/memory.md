@@ -8,10 +8,11 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T09:36:31.733Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T10:23:48.410Z.
 
 ## Recent Decisions
 
+- [Brevity contract across three layers](decisions/brevity-contract-across-three-layers.md) — Adopted a concise-transcript requirement that lands at three layers: (1) a brevity contract in the runner's system prompt (pi runs only — ze… (2026-12-17)
 - [Graph interpreter will be spec-driven, not seed-shaped](decisions/graph-interpreter-will-be-spec-driven-not-seed-shaped.md) — The pi runtime's graph walker reads the `GraphSpec` via `graphForRun(item)` at run time, so any graph authored/edited at `/work-types` is au… (2026-12-17)
 - [Run work-type graphs on the embedded pi runtime; retire the zeroshot execution seam](decisions/run-work-type-graphs-on-the-embedded-pi-runtime-retire-the-z.md) — **Decision (accepted, 2026-12-17, supersedes the zeroshot-as-engine decisions incl. ADR-0021).** Monster.work runs work-type graphs on its o… (2026-12-17)
 - [Orchestrate work-graphs on embedded pi instead of zeroshot (Path A)](decisions/orchestrate-work-graphs-on-embedded-pi-instead-of-zeroshot-p.md) — Using zeroshot's approach while keeping pi sessions is impossible by design (`--no-session` + resume fail-close are hardcoded, not configura… (2026-12-17)
@@ -26,10 +27,10 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T09
 - [Open in terminal: resume a run's pi session](decisions/open-in-terminal-resume-a-run-s-pi-session.md) — The work item page gains Open chat + Open in terminal: the /session chat window follows a live run and, since 0.9.5, seeds a continuable ses… (2026-12-15)
 - [SFE composition tool: CLI-derived map, auto-assigns when switched on](decisions/sfe-composition-tool-cli-derived-map-auto-assigns.md) — **Decision (accepted, 2026-12-15).** Project composition (Surfaces · Core Features · Entities) is mapped by a real CLI, the **SFE compositio… (2026-12-15)
 - [SFE scans run in the background; sidebar notifications + Projects SFE controls](decisions/sfe-scans-run-in-the-background-sidebar.md) — **Decision (accepted, 2026-12-15).** SFE maps are kept fresh by a background job system instead of blocking requests or requiring the person… (2026-12-15)
-- [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary `#18181b`, muted/border `#e… (2026-12-15)
 
 ## Active Rules
 
+- [Queue edits to files an in-flight worker owns](rules/queue-edits-to-files-an-in-flight-worker-owns.md) — When a request touches files currently being edited by an active worker (here graph-interpreter worker on `work-types.ts`, `types.ts`, work-… (2026-12-17)
 - [Don't edit server files while another worker is mid-flight](rules/don-t-edit-server-files-while-another-worker-is-mid-flight.md) — When a Phase worker is still running (e.g. committing + shipping 0.12.0), restrict yourself to read-only recon until it lands — otherwise it… (2026-12-17)
 - [Never build monster.work while the 47190 prod server is running](rules/never-build-monster-work-while-the-47190-prod-server-is-runn.md) — **Guideline:** On this Windows machine, never run `npm run build` in `app/` while the production server (port 47190) is running — not even f… (2026-12-17)
 - [Stop prod server before rebuilding build/](rules/stop-prod-server-before-rebuilding-build.md) — On this project, running a build into `build/` while the local prod server is running corrupts the output — every lazy API route starts retu… (2026-12-17)
@@ -54,7 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T09
 - [Gated features must make the off-branch a real path, not a dead end](rules/gated-features-must-make-the-off-branch-a-real.md) — When a tool/flag is user-switchable, implement the disabled branch as an explicit, first-class workflow rather than leaving the caller stuck… (2026-12-15)
 - [Diagram map deliverable convention in docs/maps](rules/diagram-map-deliverable-convention-in-docs-maps.md) — Every map shipped to `docs/maps/` is a **self-contained HTML** file: inline SVG of the diagram plus a `<details>` block holding the raw Merm… (2026-12-15)
 - [Style-change requests: preserve the original design, change only the requested knob](rules/style-change-requests-preserve-original.md) — When asked for a small visual adjustment, change only the named dimension and leave structure, labels and interactions untouched. In this tu… (2026-12-15)
-- [Three-band composition: goals → cores → entities, layers as kinds not parents](rules/three-band-composition.md) — When mapping a project's goals/cores/entities, containment bands represent *kinds*, not parent-child ownership; relationships are drawn as t… (2026-12-15)
 
 ## Preferences & Conventions
 
@@ -76,6 +76,11 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T09
 
 ## Recent Learnings — development patterns
 
+- [zeroshot removal is coupled to legacy run history rendering](learnings/zeroshot-removal-is-coupled-to-legacy-run-history-rendering.md) — `pirun.ts` deliberately imports shared helpers (`composeSpec`, `emitRunLog`, `resolveCwd`, sink/recap getters) from `zeroshot.ts`, so deleti… (2026-12-17)
+- [Terminal-resume of a live pi session would double-write](learnings/terminal-resume-of-a-live-pi-session-would-double-write.md) — Opening a terminal `pi --session` resume while a pi run is still live would put two writers on one session file. Terminal must only be enabl… (2026-12-17)
+- [Zeroshot-era runs have no resumable pi session](learnings/zeroshot-era-runs-have-no-resumable-pi-session.md) — Legacy zeroshot runs spawned pi with `--no-session`, so no pi session file exists to resume — the work-panel Terminal button for those runs … (2026-12-17)
+- [Settings tabs keep runtime→agent compat mapping](learnings/settings-tabs-keep-runtime-agent-compat-mapping.md) — The settings page tab previously reachable as `?tab=runtime` is renamed to `agent`, but old links keep working via a compatibility mapping r… (2026-12-17)
+- [Thinking hidden from live tail, kept in session file](learnings/thinking-hidden-from-live-tail-kept-in-session-file.md) — Thinking output never hits the live tail; it remains in the session file readable via `/session` for full depth. The item page shows a terse… (2026-12-17)
 - [Work-type graph model: 5 node kinds, pass/reject edges, shared shape](learnings/work-type-graph-model-5-node-kinds-pass-reject-edges-shared-.md) — All four seed graphs share one shape: worker → parallel reviewers (pass/reject labeled edges) → approval → delivery, with `maxRepairLoops: 2… (2026-12-17)
 - [500 errors masquerade as CORS failures in browser](learnings/500-errors-masquerade-as-cors-failures-in-browser.md) — When a SvelteKit server route chunk is corrupted/missing, the route returns a 500 with no CORS header. The browser then surfaces this as a g… (2026-12-17)
 - [Engine dispatch is per work type, chore seeded to pi](learnings/engine-dispatch-is-per-work-type-chore-seeded-to-pi.md) — Engine selection is a per-work-type field: `engine: 'zeroshot' | 'pi'`. New chore work types are seeded to `pi`; all other types remain on z… (2026-12-17)
@@ -91,11 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T09
 - [Verify Railway deploys by content, not status alone](learnings/verify-railway-deploys-by-content-not-status-alone.md) — After a Railway deploy reports SUCCESS, confirm the live bundle actually contains the new code — e.g. check that the served CSS hash file (l… (2026-12-17)
 - [InflightModal had no self-dismiss path](learnings/inflightmodal-had-no-self-dismiss-path.md) — `+layout.svelte` rendered `<InflightModal />` with no `onclose`, so the full-screen overlay never went away and every page button appeared d… (2026-12-17)
 - [Sidebar footer version is parsed from CHANGELOG[0]](learnings/sidebar-footer-version-is-parsed-from-changelog-0.md) — The `work in progress · vX.Y.Z` footer string in the sidebar does not read `package.json` — it derives the version from the top entry of `CH… (2026-12-17)
-- [Topbar height is coupled to rail geometry](learnings/topbar-height-is-coupled-to-rail-geometry.md) — `--topbar-h` (now 40px, header band 41px) is not a free knob: the rail toggle is centred in the header band and the first rail card is expec… (2026-12-17)
-- [App version is sourced from CHANGELOG[0]](learnings/app-version-is-sourced-from-changelog-0.md) — The app version has a single source of truth: the first entry of `CHANGELOG` (imported into `+layout.svelte`, derived as `appVersion`). Any … (2026-12-16)
-- [Viewport-fill vs document scroll is opted in via .fills-viewport](learnings/viewport-fill-opted-in-via-fills-viewport.md) — The `height: 100vh` media rule in the layout no longer applies globally — it targets the `.fills-viewport` class instead. The three workspac… (2026-12-16)
-- [Header styling reference is the data.monster site (local copy at E:\data.monster)](learnings/header-styling-reference-data-monster-copy.md) — The user points at a local copy of the data.monster site (`E:\data.monster`) as the canonical visual reference for the app header — layout, … (2026-12-16)
-- [/inbox/new?tab=new blocks on project selection with a modal](learnings/inbox-new-blocks-on-project-selection-modal.md) — The new-item intake form (`/inbox/new?tab=new`) gates on project selection: entering the tab with no project selected fires a \"Pick a proje… (2026-12-16)
 
 ## Architecture
 
@@ -103,6 +103,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T09
 
 ## Global Patterns
 
+- [Model selection precedence chain](pages/concepts/model-selection-precedence-chain.md) — Agent runs select a model by precedence: work-type model → settings (Agent tab) default → pi's own default. Work-type model select is empty … (2026-12-17)
 - [Headless pi JSON mode](pages/concepts/headless-pi-json-mode.md) — `pi --mode json` provides a headless JSON event stream (the same events pi streams in-process) — the mechanism zeroshot depends on and a via… (2026-12-17)
 - [Composer attachments & @ FilePalette](pages/concepts/composer-attachments-filepalette.md) — All chat inputs support pasting files/images as attachments (chips via `composer-attachments.svelte.ts` + `AttachmentChips.svelte`), and an … (2026-12-16)
 - [Surfaces band in the full composition model](pages/concepts/surfaces-band-in-the-full-composition-model.md) — In the full model, a surface is a place a core *spans*. When a core serves several screens, add a fourth band between goals and cores with *… (2026-12-15)

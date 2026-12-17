@@ -39,12 +39,13 @@ const WIRED_DELIVERY = z.enum(['leave-local', 'push']);
 const TIMEOUT_MINUTES = z.coerce.number().int().min(5).max(120);
 
 // Migration-safe by construction: a stored settings row that predates `engine` has no engine key,
-// so readSettings' merge fills it from DEFAULTS — every type keeps 'zeroshot' except chore, whose
-// default is 'pi' (the pi-native execution decision). An explicit engine in a saved row always wins.
+// so readSettings' merge fills it from DEFAULTS — every type now seeds 'pi' (the graph migration:
+// feature and bugfix joined chore on the embedded pi runtime, 2026-12-17; `default` stays
+// zeroshot until its graph earns trust). An explicit engine in a saved row always wins.
 const DEFAULTS: Record<ZeroshotProfile, WorkTypeSettings> = {
 	default: { engine: 'zeroshot', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, updatedAt: '' },
-	bugfix: { engine: 'zeroshot', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, updatedAt: '' },
-	feature: { engine: 'zeroshot', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 40, autoConfirm: true, updatedAt: '' },
+	bugfix: { engine: 'pi', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, updatedAt: '' },
+	feature: { engine: 'pi', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 40, autoConfirm: true, updatedAt: '' },
 	chore: { engine: 'pi', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 15, autoConfirm: true, updatedAt: '' }
 };
 

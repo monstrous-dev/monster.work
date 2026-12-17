@@ -179,7 +179,7 @@ export async function* runTurn(
 		} else if (event.type === 'auto_retry_start') {
 			queue.push({ type: 'status', text: `Retrying (${event.attempt}/${event.maxAttempts})…` });
 		} else if (event.type === 'tool_execution_start') {
-			queue.push({ type: 'tool', phase: 'start', toolCallId: event.toolCallId, toolName: event.toolName, ok: true });
+			queue.push({ type: 'tool', phase: 'start', toolCallId: event.toolCallId, toolName: event.toolName, ok: true, args: event.args as Record<string, unknown> | undefined });
 		} else if (event.type === 'tool_execution_end') {
 			queue.push({
 				type: 'tool',

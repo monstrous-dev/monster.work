@@ -143,10 +143,10 @@ describe('approveItem', () => {
 });
 
 describe('rejectItem', () => {
-	it('sends the item back to the queue with the reason, and the processor will not restart it', () => {
+	it('sends the item back to the queue with the reason, and the processor will not restart it', async () => {
 		const d = freshDb();
 		const item = atTheGate(d);
-		const outcome = rejectItem(item.publicId, 'the branch name is wrong', d);
+		const outcome = await rejectItem(item.publicId, 'the branch name is wrong', d);
 		expect(outcome.ok).toBe(true);
 		if (!outcome.ok) return;
 		expect(outcome.item).toMatchObject({ status: 'queued', lastRunNote: 'the branch name is wrong' });
@@ -154,14 +154,14 @@ describe('rejectItem', () => {
 		expect(listEventsForItem(item.id, d)[0]).toMatchObject({ kind: 'note', text: 'the branch name is wrong' });
 	});
 
-	it('the default reason when none is given; refuses an item not at the gate', () => {
+	it('the default reason when none is given; refuses an item not at the gate', async () => {
 		const d = freshDb();
 		const item = atTheGate(d);
-		expect(rejectItem(item.publicId, undefined, d)).toMatchObject({
+		expect(await rejectItem(item.publicId, undefined, d)).toMatchObject({
 			ok: true,
 			item: { status: 'queued', lastRunNote: 'rejected at the delivery gate' }
 		});
 		const other = createWorkItem({ title: 'Queued', spec: SPEC }, d);
-		expect(rejectItem(other.publicId, undefined, d)).toMatchObject({ ok: false, status: 409 });
+		expect(await rejectItem(other.publicId, undefined, d)).toMatchObject({ ok: false, status: 409 });
 	});
 });

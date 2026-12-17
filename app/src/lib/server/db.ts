@@ -377,7 +377,10 @@ export function closeDb(): void {
  */
 export function reconcileOrphanRuns(d: DatabaseSync): number {
 	const orphans = d.prepare(`SELECT id FROM runs WHERE status = 'running'`).all();
-	if (orphans.length === 0) return 0;
+	const pauses = d
+		.prepare(`SELECT id, workItemId FROM runs WHERE status = 'review' AND receipt LIKE '%graphWalk%'`)
+		.all();
+	if (orphans.length === 0 && pauses.length === 0) return 0;
 	const now = new Date().toISOString();
 	d.exec('BEGIN');
 	try {
@@ -389,10 +392,26 @@ export function reconcileOrphanRuns(d: DatabaseSync): number {
 		d.prepare(
 			`UPDATE work_items SET status = 'failed', lastRunNote = 'interrupted by a restart', readAt = NULL, updatedAt = ? WHERE status = 'running'`
 		).run(now);
+		// Graph-walk pauses park runs at 'review' with a graphWalk receipt; no walker is alive at
+		// boot, so any such row is a pause the restart killed — settle it interrupted. The item is
+		// failed only when this run is still its latest: a classic delivery gate ('review' from a
+		// done run with no graphWalk) keeps its own review untouched.
+		const latest = d.prepare(`SELECT id FROM runs WHERE workItemId = ? ORDER BY id DESC LIMIT 1`);
+		for (const p of pauses) {
+			const id = Number((p as Record<string, SQLOutputValue>).id);
+			const workItemId = Number((p as Record<string, SQLOutputValue>).workItemId);
+			failRun.run(now, JSON.stringify({ error: 'interrupted at the approval gate by a restart', engine: 'pi' }), id);
+			const last = latest.get(workItemId) as Record<string, SQLOutputValue> | undefined;
+			if (last && Number(last.id) === id) {
+				d.prepare(
+					`UPDATE work_items SET status = 'failed', lastRunNote = 'interrupted at the approval gate by a restart', readAt = NULL, updatedAt = ? WHERE id = ?`
+				).run(now, workItemId);
+			}
+		}
 		d.exec('COMMIT');
 	} catch (e) {
 		d.exec('ROLLBACK');
 		throw e;
 	}
-	return orphans.length;
+	return orphans.length + pauses.length;
 }
