@@ -161,6 +161,11 @@ export async function approveItem(
 		recordEvent(item.id, 'note', `approved — ${delivery.summary}`, { database });
 		// The done gate's gift: the item's conversation lands in pi's native project store (2026-12-10).
 		handOffItemSession(item.id, database);
+		// The parked run row settles too: a gate-less approve (no walker alive — e.g. after a
+		// restart) must not leave the ledger showing 'review' forever (run #22, 2026-12-17).
+		database
+			.prepare(`UPDATE runs SET status = 'done', finishedAt = ? WHERE id = (SELECT MAX(id) FROM runs WHERE workItemId = ? AND status = 'review')`)
+			.run(new Date().toISOString(), item.id);
 		database.exec('COMMIT');
 	} catch (e) {
 		database.exec('ROLLBACK');

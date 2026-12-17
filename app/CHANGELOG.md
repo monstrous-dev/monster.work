@@ -4,6 +4,21 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.15.1] - 2026-12-17
+
+### Changed
+
+- **The board's groups are enclosed regions** — Needs you / In flight / Filed each read as their
+  own quiet place (hairline + subtle surface + the head inside), instead of floating headers over
+  an undivided surface. The Recently done card keeps its enclosure; the board divides by region.
+
+### Fixed
+
+- **Approving across a restart settles the ledger too** — the gate-less approve fallback (a run
+  parked at the approval gate, the server restarted, then you approve) updated the item to `done`
+  but left its run row stuck at `review` forever (run #22). The fallback now settles the parked
+  run row with the item.
+
 ## [0.15.0] - 2026-12-17
 
 ### Added
