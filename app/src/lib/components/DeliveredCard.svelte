@@ -10,7 +10,12 @@
 
 	const run = $derived(item.latestRun);
 	const receipt = $derived((run?.receipt ?? {}) as { summary?: string; nodes?: PiRunNodeOutcome[] });
-	const summary = $derived(cleanProse(receipt.summary ?? run?.summary) ?? 'The walk finished — the receipt has the details.');
+	// The park's summary wrapped the worker's report ("…paused until you decide. Worker's report:
+	// …") — on a DONE card that wrapper is stale; lead with the worker's own report.
+	const summary = $derived.by(() => {
+		const raw = (receipt.summary ?? run?.summary ?? '').replace(/^[\s\S]*?Worker's report:\s*/, '').trim();
+		return cleanProse(raw) ?? cleanProse(receipt.summary ?? run?.summary) ?? 'The walk finished — the receipt has the details.';
+	});
 	const loops = $derived.by(() => (receipt.nodes ?? []).reduce((max, n) => Math.max(max, n.loops ?? 0), 0));
 </script>
 
