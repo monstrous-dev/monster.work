@@ -5,7 +5,7 @@ description: "The app shell (`+layout.svelte`) renders the two-column `.work-gri
 tags: [layout, shell, sidebar, svelte, sveltekit]
 status: accepted
 resource: app/src/routes/+layout.svelte
-timestamp: "2026-12-16T12:07:34.725Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Global right sidebar rail rendered on every route

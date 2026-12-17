@@ -183,7 +183,7 @@
 									<a
 										class="run-detail-link mono"
 										href={apiUrl(`/api/runs/${r.id}/receipt`)}
-										title="Open the receipt artifact zeroshot wrote"
+										title="Open the run's receipt artifact"
 									>
 										{r.artifactPath}
 									</a>

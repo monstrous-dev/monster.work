@@ -461,7 +461,7 @@
 			<li>
 				<span class="ui-num">04</span>
 				<div>
-					<b>Run</b><span>zeroshot executes it in the target folder; the receipt lands on the item.</span>
+					<b>Run</b><span>a run executes it in the target folder; the receipt lands on the item.</span>
 				</div>
 			</li>
 		</ol>
@@ -620,7 +620,7 @@
 									</button>
 								{/each}
 							</div>
-							<span class="ui-help">The zeroshot cluster config. <code>default</code> lets the classifier choose.</span>
+							<span class="ui-help">The work type. <code>default</code> lets the classifier choose.</span>
 						</div>
 						<div class="ui-field">
 							<span class="ui-field-label">Delivery</span>

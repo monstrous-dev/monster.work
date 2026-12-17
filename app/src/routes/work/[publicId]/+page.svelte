@@ -62,7 +62,7 @@
 
 	const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-	// POST /api/items/:id/run — spawns one zeroshot cluster; the ledger row exists before the child does.
+	// POST /api/items/:id/run — starts one run; the ledger row exists before the engine does.
 	async function run() {
 		starting = true;
 		error = null;
@@ -155,8 +155,8 @@
 	});
 
 	// ——— the live run tail (both engines, one stream) ———
-	// While a run is live, the item's own SSE carries its output: zeroshot stdout and pi session
-	// events both bridge into run-log frames (emitRunLog → the item stream), so the tail is
+	// While a run is live, the item's own SSE carries its output: the engine's log lines
+	// bridge into run-log frames (emitRunLog → the item stream), so the tail is
 	// engine-agnostic by construction. Subscribed only while the status says running — the
 	// ChatPanel keeps its own connection for the conversation; this one feeds the Execute card's
 	// tail. The newest TAIL_CAP lines render, quiet and auto-scrolling; the tail clears when the

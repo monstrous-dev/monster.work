@@ -207,7 +207,7 @@
 		</div>
 	</div>
 
-	<p class="chat-foot mono">the seed carries the run's full history — turns here never touch zeroshot's record</p>
+	<p class="chat-foot mono">the seed carries the run's full history — turns here never touch the run's own record</p>
 </div>
 
 <PageRail label="Session">

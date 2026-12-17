@@ -39,7 +39,9 @@ export class FakePiSession implements PiSessionLike {
 	messages: Array<{ role: string; content: unknown; stopReason?: string; errorMessage?: string }> = [];
 	/** 'subscribe' / 'prompt' / 'abort' in the order they happened. */
 	calls: string[] = [];
-	prompts: Array<[string, { expandPromptTemplates?: boolean } | undefined]> = [];
+	prompts: Array<
+		[string, { expandPromptTemplates?: boolean; streamingBehavior?: 'steer' | 'followUp' } | undefined]
+	> = [];
 	unsubscribed = 0;
 	aborted = 0;
 	dispose = vi.fn();
@@ -59,7 +61,10 @@ export class FakePiSession implements PiSessionLike {
 		};
 	}
 
-	async prompt(text: string, options?: { expandPromptTemplates?: boolean }): Promise<void> {
+	async prompt(
+		text: string,
+		options?: { expandPromptTemplates?: boolean; streamingBehavior?: 'steer' | 'followUp' }
+	): Promise<void> {
 		this.calls.push('prompt');
 		this.prompts.push([text, options]);
 		await this.run((event) => this.listener?.(event));
@@ -96,5 +101,30 @@ export class FakePiSession implements PiSessionLike {
 	async abort(): Promise<void> {
 		this.calls.push('abort');
 		this.aborted++;
+	}
+}
+
+/**
+ * A fake that mirrors pi's real prompt contract: a prompt that lands while another turn is still
+ * in flight REJECTS with the exact error the runner must never settle a run with. Where plain
+ * FakePiSession accepts overlapping prompts silently, this one makes a double-prompt visible —
+ * the regression test for the graph walk's concurrent worker executions hangs off it.
+ */
+export class BusyAwarePiSession extends FakePiSession {
+	private inFlight = 0;
+
+	async prompt(
+		text: string,
+		options?: { expandPromptTemplates?: boolean; streamingBehavior?: 'steer' | 'followUp' }
+	): Promise<void> {
+		if (this.inFlight > 0) {
+			throw new Error("Agent is already processing. Specify streamingBehavior ('steer' or 'followUp') to queue the message.");
+		}
+		this.inFlight++;
+		try {
+			await super.prompt(text, options);
+		} finally {
+			this.inFlight--;
+		}
 	}
 }

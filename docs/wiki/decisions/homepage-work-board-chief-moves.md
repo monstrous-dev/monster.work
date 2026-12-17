@@ -5,7 +5,7 @@ description: **Decision (accepted, 2026-12-15).** The homepage `/` is now the **
 tags: [homepage, work-board, frontend, design, chief]
 status: accepted
 resource: app/src/routes/+page.svelte
-timestamp: "2026-12-16T10:27:29.233Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Homepage becomes the work board; the Chief moves to /chief

@@ -11,7 +11,7 @@
 	import type { RunStatus } from '$lib/types';
 
 	// The raw session transcript (2026-12-10): what a run's workers actually said and did, in order,
-	// from zeroshot's own message ledger — rendered as a chat window. Nothing here is boiled down:
+	// from the legacy engine's own message ledger — rendered as a chat window. Nothing here is boiled down:
 	// the runs ledger's accordion holds the one-line evidence, this page holds the whole truth.
 
 	let { data }: { data: { page: SessionPage | null; error: string | null } } = $props();
@@ -69,7 +69,7 @@
 	<p class="session-empty">Loading…</p>
 {:else if !page.run}
 	<p class="session-empty">
-		No transcript for this run — it never reached the engine (no zeroshot run id), or its records are gone.
+		No transcript for this run — it never reached the engine, or its records are gone.
 	</p>
 {:else if messages.length === 0}
 	<p class="session-empty">This run's transcript is empty — the cluster started but said nothing yet.</p>

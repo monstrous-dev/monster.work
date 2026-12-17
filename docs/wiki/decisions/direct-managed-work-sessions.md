@@ -5,7 +5,7 @@ description: "**Decision (accepted, 2026-12-08).** One canvas, two brains, a swi
 tags: [workbench, direct-mode, managed, steering, preview, adr]
 status: accepted
 resource: app/src/lib/server/direct.ts
-timestamp: "2026-12-14T13:21:45.078Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Direct | managed work sessions: the main chat becomes a two-brain workbench
@@ -15,7 +15,7 @@ conductor: file → classify → zeroshot → gates) and **direct** (a full pi c
 the project folder). Managed is the default on every visit. Switching to direct is a deliberate
 act: a project must be chosen, and the first entry per project shows the arm card ("read, edit
 and run code in <path> … without approval gates. Enable?"). One global setting,
-Settings → Runtime → direct-mode access (`full | files | off`), restricts every project.
+Settings → Agent → direct-mode access (the renamed Runtime tab) (`full | files | off`), restricts every project.
 
 This is the deliberate reversal of "work runs through zeroshot, never through this session":
 direct sessions get the builtins (read/edit/write, bash — `buildSession`'s first caller with a

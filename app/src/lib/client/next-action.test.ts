@@ -34,7 +34,7 @@ describe('nextActionFor — one primary per decision', () => {
 			expect(nextActionFor({ status }).execute, status).toBeNull();
 		}
 		// and where it exists, it is the run button or the live state — never a disabled restatement of a gate
-		expect(nextActionFor({ status: 'queued' }).execute?.label).toBe('Run with zeroshot');
+		expect(nextActionFor({ status: 'queued' }).execute?.label).toBe('Run');
 		expect(nextActionFor({ status: 'running' }).execute?.label).toBe('A run is live');
 	});
 
@@ -56,7 +56,7 @@ describe('nextActionFor — one primary per decision', () => {
 		expect(next.execute).toBeNull();
 	});
 
-	it('failed: the figure is Retry run, owned by the outcome card — never "Run with zeroshot"', () => {
+	it('failed: the figure is Retry run, owned by the outcome card — never "Run" on the rail', () => {
 		const next = nextActionFor({ status: 'failed' });
 		expect(next.kind).toBe('retry');
 		expect(next.owner).toBe('outcome');
@@ -64,12 +64,12 @@ describe('nextActionFor — one primary per decision', () => {
 		expect(next.execute).toBeNull();
 	});
 
-	it('queued: Run with zeroshot on the Execute card is the one primary', () => {
+	it('queued: Run on the Execute card is the one primary', () => {
 		const next = nextActionFor({ status: 'queued' });
 		expect(next.kind).toBe('run');
 		expect(next.owner).toBe('execute');
-		expect(next.label).toBe('Run with zeroshot');
-		expect(next.execute).toMatchObject({ primary: true, disabled: false, label: 'Run with zeroshot' });
+		expect(next.label).toBe('Run');
+		expect(next.execute).toMatchObject({ primary: true, disabled: false, label: 'Run' });
 		expect(next.again).toBe(false);
 	});
 
@@ -122,8 +122,8 @@ describe('outcomeFor — the failure is the figure', () => {
 	});
 
 	it('passes a non-timeout failure through as it is', () => {
-		const o = outcomeFor({ status: 'failed', lastRunNote: 'zeroshot CLI not found on PATH', latestRun: null });
-		expect(o).toEqual({ text: 'zeroshot CLI not found on PATH', ceiling: false, detail: null });
+		const o = outcomeFor({ status: 'failed', lastRunNote: 'the engine is not reachable', latestRun: null });
+		expect(o).toEqual({ text: 'the engine is not reachable', ceiling: false, detail: null });
 	});
 
 	it('falls back to the run’s sentence when the item has no note', () => {

@@ -26,7 +26,7 @@
 {/if}
 
 {#if data.types.length === 0}
-	<div class="page-sub"><span>No work types — the zeroshot profiles are missing from the install.</span></div>
+	<div class="page-sub"><span>No work types — the catalogue is missing from the install.</span></div>
 {:else}
 	<ul class="cards">
 		{#each data.types as t (t.key)}
@@ -58,9 +58,6 @@
 							{t.items === 1 ? 'item' : 'items'}
 						</span>
 						<span class="fact muted">{t.versionCount} {t.versionCount === 1 ? 'version' : 'versions'}</span>
-						<span class="fact muted" title="The cluster config this type runs with">
-							config · {t.configSource === 'override' ? 'edited' : 'bundled'}
-						</span>
 						{#if t.settings.updatedAt}
 							<span class="fact muted">updated {timeAgo(t.settings.updatedAt)}</span>
 						{/if}

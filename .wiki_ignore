@@ -51,3 +51,6 @@ nul
 # one-shot patch/verify scripts from shell rounds (ephemeral)
 app/_*.tmp.cjs
 app/_*.tmp.mjs
+
+# Scratch probe script (committed once, ephemeral by nature) — not a doc gap
+app/probe.tmp.mjs

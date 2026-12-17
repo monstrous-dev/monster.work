@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/client/api';
 	import { timeAgo } from '$lib/client/format';
-	import type { RunEngine, WorkType, WorkTypeGraphDetail } from '$lib/types';
+	import type { WorkType, WorkTypeGraphDetail } from '$lib/types';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -12,13 +12,12 @@
 	import PageRail from '$lib/components/PageRail.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Switch from '$lib/components/ui/Switch.svelte';
-	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import ChatDock from '$lib/components/work-type-chat-dock.svelte';
 
 	// One work type's page (chief's archetype page, ported): the pending draft with its
 	// node-level diff and the current/draft compare, the process graph with its version tabs,
-	// the timeline — and this app's own controls (delivery default, processing, cluster config)
-	// beneath, then the docked chat on the right.
+	// the timeline — and this app's own controls (delivery default, processing) beneath, then
+	// the docked chat on the right.
 	let { data }: { data: { detail: WorkTypeGraphDetail | null; type: WorkType | null; defaultModel: string | null; error: string | null } } =
 		$props();
 
@@ -42,11 +41,9 @@
 
 	// the controls (kept from this app's own work-type page, wired to the processor)
 	let deliveryLevel = $state<string>('leave-local');
-	let engine = $state<RunEngine>('zeroshot');
 	let autoRun = $state(true);
 	let autoConfirm = $state(true);
 	let timeoutMinutes = $state(20);
-	let configText = $state('');
 	let busy = $state(false);
 	let saveError = $state<string | null>(null);
 	let saved = $state<string | null>(null);
@@ -68,12 +65,10 @@
 	$effect(() => {
 		if (type) {
 			deliveryLevel = type.settings.deliveryLevel;
-			engine = type.settings.engine;
 			autoRun = type.settings.autoRun;
 			autoConfirm = type.settings.autoConfirm;
 			timeoutMinutes = type.settings.timeoutMinutes;
 			model = type.settings.model ?? '';
-			configText = JSON.stringify(type.config, null, '\t');
 		}
 	});
 
@@ -112,36 +107,24 @@
 		await goto(resolve(`/work-types/${detail.slug}`), { invalidateAll: true, noScroll: true, keepFocus: true });
 	}
 
-	async function save(resetConfig = false): Promise<void> {
+	async function save(): Promise<void> {
 		if (!type) return;
 		busy = true;
 		saveError = null;
 		saved = null;
 		try {
-			let config: unknown | undefined;
-			if (resetConfig) config = undefined;
-			else {
-				try {
-					config = JSON.parse(configText);
-				} catch {
-					saveError = 'the cluster config is not valid JSON';
-					return;
-				}
-			}
 			await api.saveWorkType(
 				type.slug,
 				{
 					deliveryLevel,
-					engine,
 					autoRun,
 					autoConfirm,
 					timeoutMinutes,
-					model: model === '' ? null : model,
-					...(resetConfig ? { resetConfig: true } : { config })
+					model: model === '' ? null : model
 				},
 				{ fetch: globalThis.fetch }
 			);
-			saved = resetConfig ? 'Reset — the bundled config is back in charge.' : 'Saved.';
+			saved = 'Saved.';
 			await invalidateAll();
 		} catch (e) {
 			saveError = e instanceof Error ? e.message : String(e);
@@ -365,14 +348,6 @@
 					</span>
 				</label>
 				<label class="ui-field">
-					<span class="ui-field-label">Engine</span>
-					<Select bind:value={engine} disabled={busy} aria-label="Run engine">
-						<option value="zeroshot">zeroshot</option>
-						<option value="pi">pi</option>
-					</Select>
-					<span class="ui-help">pi = native sessions, transcripts, resume; zeroshot = legacy CLI.</span>
-				</label>
-				<label class="ui-field">
 					<span class="ui-field-label">Model</span>
 					<Select bind:value={model} disabled={busy} aria-label="pi model">
 						<option value="">Default ({settingsDefault ?? 'pi default'})</option>
@@ -384,11 +359,7 @@
 						{/each}
 					</Select>
 					<span class="ui-help">
-						{#if engine === 'zeroshot'}
-							models apply to pi runs — this type runs on zeroshot
-						{:else}
-							The model this type's pi sessions run on; "Default" is the Agent tab's pick (Settings → Agent).
-						{/if}
+						The model this type's pi sessions run on; "Default" is the Agent tab's pick (Settings → Agent).
 					</span>
 				</label>
 				<div class="ui-field">
@@ -414,43 +385,12 @@
 						/>
 						<span class="ui-help-inline">minutes</span>
 					</div>
-					<span class="ui-help">The rope one cluster gets for a run before it is stopped (5–120 minutes).</span>
+					<span class="ui-help">The rope one run gets before it is stopped (5–120 minutes).</span>
 				</label>
 			</div>
-		</section>
-
-		<section class="card card-pad cluster" aria-labelledby="cluster-title">
-			<header class="panel-head">
-				<div>
-					<span class="kicker" id="cluster-title">Cluster config</span>
-					<h2 class="panel-title">
-						The zeroshot recipe <Badge variant="tag" tone={type.configSource === 'override' ? 'warn' : 'neutral'}>
-							{type.configSource === 'override' ? 'edited' : 'bundled'}
-						</Badge>
-					</h2>
-				</div>
-			</header>
-			<Textarea
-				variant="bare"
-				class="ui-textarea-mono config-editor"
-				bind:value={configText}
-				rows={16}
-				aria-label="Cluster config JSON"
-			></Textarea>
-			<span class="ui-help">
-				Saved as the override in <code>~/.monster.work/profiles</code> — zeroshot reads it before the bundled copy.
-			</span>
 			<div class="inline cluster-actions">
-				<Button type="button" disabled={busy} onclick={() => save(false)}>
+				<Button type="button" disabled={busy} onclick={() => save()}>
 					{busy ? 'Saving…' : 'Save changes'}
-				</Button>
-				<Button
-					variant="outline"
-					type="button"
-					disabled={busy || type.configSource !== 'override'}
-					onclick={() => save(true)}
-				>
-					Reset to bundled
 				</Button>
 				{#if saved}<span class="saved-note" role="status">{saved}</span>{/if}
 				{#if saveError}<span class="saved-note error" role="alert">{saveError}</span>{/if}
@@ -779,9 +719,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-	}
-	.config-editor {
-		font-size: 12px;
 	}
 	.cluster-actions {
 		display: flex;

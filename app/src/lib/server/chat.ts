@@ -100,7 +100,12 @@ export interface PiSessionLike {
 	subscribe(listener: (event: AgentSessionEvent) => void): () => void;
 	prompt(
 		text: string,
-		options?: { expandPromptTemplates?: boolean; images?: Array<{ type: 'image'; data: string; mimeType: string }> }
+		options?: {
+			expandPromptTemplates?: boolean;
+			images?: Array<{ type: 'image'; data: string; mimeType: string }>;
+			/** pi's queueing instruction: when the session is somehow still streaming, 'followUp' queues the message instead of failing — pirun's last-resort net. */
+			streamingBehavior?: 'steer' | 'followUp';
+		}
 	): Promise<void>;
 	getLastAssistantText(): string | undefined;
 	/** pi's message shape, as far as the bridge reads it: an assistant reply is text blocks plus an optional error. */

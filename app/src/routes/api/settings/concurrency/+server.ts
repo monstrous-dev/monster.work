@@ -8,7 +8,7 @@ import {
 	setMaxConcurrentRuns
 } from '$lib/server/run-limits';
 
-// How many zeroshot clusters may run at once — Settings → Agent's concurrency knob.
+// How many runs may run at once — Settings → Agent's concurrency knob.
 // GET = the cap in force plus how many slots are taken right now.
 // PUT = the person's choice, a whole number 1..4 (1 is the serial default; a run owns the tree).
 

@@ -1,14 +1,16 @@
 ---
 type: Decision
 title: Open in terminal: resume a run's pi session
-description: "The work item page gains Open chat + Open in terminal: the /session chat window follows a live run and, since 0.9.5, seeds a continuable session from the run's ledger, while Open in terminal spawns a real terminal (wt.exe first, cmd start fallback) running `pi --session` on the worker's actual session file — resolved read-only from zeroshot's own per-run ledger (raw \"type\":\"session\" events; the worker's last session wins)."
+description: "Superseded 2026-12-17 (0.13.1, no-terminal-windows): the Open-in-terminal button and POST /api/runs/[id]/terminal are gone — the app must never show a terminal window. Sessions now open silently via Chat, which forks the pi-receipt-named session or seeds a fresh one from a zeroshot-era run's ledger transcript. This concept remains for the session-resolution helpers (ledger → session id → pi store) chat still uses."
 tags: [runs, pi, sessions, terminal, frontend]
-status: accepted
+status: superseded
 resource: app/src/lib/server/session-terminal.ts
-timestamp: "2026-12-15T15:46:42.463Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Open in terminal: resume a run's pi session
+
+> **Superseded (0.13.1, 2026-12-17):** the terminal surface this decision introduced is **removed** — the "Open session in Terminal" button and `POST /api/runs/[id]/terminal` no longer exist, per [[no-terminal-windows-chat-only-surface]]. Every spawn site is audited to `windowsHide: true`. What survives: the read-only session resolution below (now in service of Chat — [[run-chat-seeded-session-endpoint]]) and the 0.9.5 chat seeding. The terminal sections are kept for the record.
 
 **Decision (0.9.2, 2026-12-15).** A run's session now has two surfaces, both reachable from the work item page's header (next to the badges): **Open chat** — the `/session/<publicId>?run=<id>` chat window, which follows a live run but can't steer it — and **Open in terminal** — a real terminal on this machine running `pi --session` on the worker's actual session, so a person can read the run live and take the wheel by hand. The chat follows a run; the terminal resumes it.
 

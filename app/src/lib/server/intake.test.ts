@@ -90,7 +90,7 @@ describe('acceptIntake — THE intake contract', () => {
 		expect(acceptIntake(ok(), d)).toMatchObject({ ok: true, item: { targetProject: null } });
 	});
 
-	it('takes a named zeroshot profile, stores it, and leaves it null when none is given', () => {
+	it('takes a named work type, stores it, and leaves it null when none is given', () => {
 		const d = freshDb();
 		const withProfile = acceptIntake(ok({ profile: 'bugfix' }), d);
 		expect(withProfile).toMatchObject({ ok: true, item: { profile: 'bugfix' } });

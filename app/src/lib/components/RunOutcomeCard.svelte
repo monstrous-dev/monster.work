@@ -31,20 +31,6 @@
 	const done = $derived(run.status === 'done');
 	const reason = $derived(run.error ?? run.summary ?? '');
 
-	async function resume() {
-		if (busy) return;
-		busy = true;
-		error = null;
-		try {
-			await api.resumeRun(run.id, 'Continue from here — fix what the last run got wrong.');
-			ongate?.();
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			busy = false;
-		}
-	}
-
 	// Gate decisions are per ITEM, not per run — the same approve/reject the item page's gate uses.
 	async function decide(kind: 'approve' | 'reject') {
 		if (busy) return;
@@ -84,9 +70,7 @@
 		<p class="outcome-error" role="alert">{error}</p>
 	{/if}
 	<div class="outcome-actions">
-		{#if failed}
-			<Button size="sm" type="button" disabled={busy} onclick={resume}>Resume with note</Button>
-		{:else if done}
+		{#if done}
 			<Button size="sm" type="button" disabled={busy} onclick={() => decide('approve')}>Approve</Button>
 			<Button size="sm" variant="outline" type="button" disabled={busy} onclick={() => decide('reject')}>Reject</Button>
 		{/if}

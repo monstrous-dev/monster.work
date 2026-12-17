@@ -13,8 +13,8 @@ import {
 } from '$lib/server/proposals';
 import { confirmClassification, readItems, refuseRun, setItemStatus } from '$lib/server/workitems';
 import { getWorkTypeSettings } from '$lib/server/work-types';
-import { engineForItem, startPiRun } from '$lib/server/pirun';
-import { probeZeroshot, resolveCwd, settleStalledRuns, startZeroshotRun } from '$lib/server/zeroshot';
+import { startPiRun } from '$lib/server/pirun';
+import { resolveCwd } from '$lib/server/run-support';
 import { getMaxConcurrentRuns, hasLiveRunOnProject, runningRunCount } from '$lib/server/run-limits';
 import type { ClassificationProposal, ProcessorState, WorkItem, ZeroshotProfile } from '$lib/types';
 
@@ -50,7 +50,7 @@ export interface ProcessorOptions {
 	kick?: Kick;
 	/** The confirming call; defaults to confirmClassification on the row's publicId. */
 	confirm?: Confirm;
-	/** What starts runs; defaults to the zeroshot adapter over the same database. */
+	/** What starts runs; defaults to the embedded pi runtime over the same database. */
 	start?: Start;
 	/** Injected for tests: the clock behind the state's timestamps. */
 	now?: () => string;
@@ -98,19 +98,13 @@ function defaultConfirm(database: DatabaseSync): Confirm {
 	};
 }
 
-/** The real start: gate the item's engine (zeroshot CLI on PATH, or pi able to answer) and the target must be a folder, else the item is refused — then the ledger row, then the engine. */
+/** The real start: pi must be able to answer and the target must be a folder, else the item is refused — then the ledger row, then the run. */
 function defaultStart(database: DatabaseSync): Start {
 	return async (item) => {
-		if (engineForItem(item, database) === 'pi') {
-			const cwd = resolveCwd(item.targetProject);
-			if ('error' in cwd) throw new Error(cwd.error);
-			if (!(await piReady())) throw new Error(notAuthenticatedMessage());
-			return startPiRun(item, { database });
-		}
-		if (!probeZeroshot()) throw new Error('zeroshot CLI not found on PATH');
 		const cwd = resolveCwd(item.targetProject);
 		if ('error' in cwd) throw new Error(cwd.error);
-		return startZeroshotRun(item, { database });
+		if (!(await piReady())) throw new Error(notAuthenticatedMessage());
+		return startPiRun(item, { database });
 	};
 }
 
@@ -150,7 +144,7 @@ export class InboxProcessor {
 
 	/**
 	 * Disarm the tick. Idempotent; leaves no timer behind. What is already running keeps running —
-	 * the zeroshot adapter owns that. The state goes back to idle but keeps its ticks, lastTickAt
+	 * the run's own executor owns that. The state goes back to idle but keeps its ticks, lastTickAt
 	 * and lastError, so the page still shows what happened.
 	 */
 	stop(): void {
@@ -190,14 +184,6 @@ export class InboxProcessor {
 	private async loop(): Promise<void> {
 		this.current.ticks++;
 		this.current.lastTickAt = this.now();
-		// Before anything else: a run whose cluster went quiet is settled from its own evidence, so a
-		// silent cluster cannot hold a slot for the whole rope (run 35: finished at 3.5 min, reported
-		// "running" for 45 more because the CLI never exited). Never throws; 0 when nothing stalled.
-		try {
-			settleStalledRuns(this.database);
-		} catch {
-			/* a settle miss must never stop the tick */
-		}
 		// The board as it is right now: one read, both candidate sets, the depth the page shows.
 		const { classify, start } = this.candidates();
 		const queueDepth = classify.length + start.length;

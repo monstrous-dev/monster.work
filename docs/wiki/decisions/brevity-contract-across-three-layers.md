@@ -3,7 +3,8 @@ type: Decision
 title: Brevity contract across three layers
 description: "Adopted a concise-transcript requirement that lands at three layers: (1) a brevity contract in the runner's system prompt (pi runs only — zeroshot stays byte-id"
 tags: [prompts, transcript-format, runner]
-timestamp: "2026-12-17T09:47:59.997Z"
+resource: app/src/lib/server/pirun-graph.ts
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Brevity contract across three layers

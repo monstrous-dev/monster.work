@@ -35,7 +35,6 @@ function healthy(over: Partial<CapabilityDeps> = {}) {
 		home: 'E:/home',
 		dbPath: 'E:/home/monster.db',
 		gitVersion: vi.fn(async () => 'git version 2.54.0.windows.1'),
-		zeroshotVersion: vi.fn(async () => '7.0.1'),
 		piCliVersion: vi.fn(async () => '1.8.0'),
 		pi: vi.fn(async (): Promise<PiStatus> => pi),
 		ledger: vi.fn(() => ({ ok: true, workItems: 12 })),
@@ -58,7 +57,6 @@ describe('buildCapabilityReport — the table', () => {
 			'node',
 			'platform',
 			'git',
-			'zeroshot',
 			'pi',
 			'pi-cli',
 			'db',
@@ -69,7 +67,6 @@ describe('buildCapabilityReport — the table', () => {
 		expect(r.checks.every((c) => c.ok)).toBe(true);
 		for (const probe of [
 			'gitVersion',
-			'zeroshotVersion',
 			'piCliVersion',
 			'pi',
 			'ledger',
@@ -88,7 +85,6 @@ describe('buildCapabilityReport — the table', () => {
 			healthy({
 				nodeVersion: 'v20.11.0',
 				gitVersion: vi.fn(async () => null),
-				zeroshotVersion: vi.fn(async () => null),
 				piCliVersion: vi.fn(async () => null),
 				appOrigin: null,
 				ledger: vi.fn(() => ({ ok: false, workItems: 0, error: 'database is locked' })),
@@ -99,7 +95,6 @@ describe('buildCapabilityReport — the table', () => {
 		expect(byKey(r, 'node').ok).toBe(false);
 		expect(byKey(r, 'node').detail).toBe('v20.11.0 — needs 22 or newer');
 		expect(byKey(r, 'git')).toMatchObject({ ok: false, detail: 'not on PATH' });
-		expect(byKey(r, 'zeroshot')).toMatchObject({ ok: false, detail: expect.stringContaining('npm i -g') });
 		expect(byKey(r, 'pi-cli')).toMatchObject({ ok: false, detail: expect.stringContaining('optional') });
 		expect(byKey(r, 'db')).toMatchObject({ ok: false, detail: 'database is locked' });
 		expect(byKey(r, 'app-origin')).toMatchObject({ ok: false, detail: expect.stringContaining('not set') });
@@ -133,9 +128,9 @@ describe('buildCapabilityReport — the table', () => {
 		expect(byKey(r, 'pairing').ok).toBe(false);
 	});
 
-	it('sync probes (the real zeroshot one) are accepted too', async () => {
-		const r = await buildCapabilityReport(healthy({ zeroshotVersion: vi.fn(() => '7.0.1') }));
-		expect(byKey(r, 'zeroshot')).toMatchObject({ ok: true, detail: '7.0.1 on PATH' });
+	it('sync probes are accepted too', async () => {
+		const r = await buildCapabilityReport(healthy({ gitVersion: vi.fn(() => 'git version 2.50.0') }));
+		expect(byKey(r, 'git')).toMatchObject({ ok: true, detail: 'git version 2.50.0 on PATH' });
 	});
 
 	it('never carries the pairing token — only whether one exists', async () => {

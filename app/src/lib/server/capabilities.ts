@@ -5,7 +5,6 @@ import { db } from '$lib/server/db';
 import { env } from '$lib/server/env';
 import { hasPairingToken } from '$lib/server/pairing';
 import { piPaths, piStatus } from '$lib/server/pi';
-import { probeZeroshot } from '$lib/server/zeroshot';
 import type { CapabilityCheck, CapabilityReport, PiStatus } from '$lib/types';
 
 // ——— The system check: "is everything installed?" (GET /api/capabilities) ———
@@ -37,8 +36,6 @@ export interface CapabilityDeps {
 	dbPath?: string;
 	/** `git --version` on PATH, or null. */
 	gitVersion?: () => string | null | Promise<string | null>;
-	/** The zeroshot CLI's version, or null. */
-	zeroshotVersion?: () => string | null | Promise<string | null>;
 	/** `pi --version` on PATH (best-effort), or null. */
 	piCliVersion?: () => string | null | Promise<string | null>;
 	/** The in-process pi runtime's credential state. */
@@ -58,16 +55,15 @@ function killRecorded(pid: number | undefined): void {
 	}
 }
 
-/** cmd.exe does not quote for us: a path with a space must be quoted, a quote doubled (as zeroshot.ts does for argv). */
+/** cmd.exe does not quote for us: a path with a space must be quoted, a quote doubled (argv-exact spawns). */
 function quoteForCmd(a: string): string {
 	return /\s/.test(a) ? `"${a.replace(/"/g, '""')}"` : a;
 }
 
 /**
  * `<bin> --version` on PATH, timeboxed. Null when the binary is missing, fails, prints nothing
- * or hangs past the deadline. Same Windows hygiene as zeroshot.ts: the npm `.cmd` shims
- * (zeroshot.cmd, pi.cmd) go through cmd.exe (shell:true), the window stays hidden, and only the
- * recorded pid is ever killed.
+ * or hangs past the deadline. Windows hygiene: npm `.cmd` shims (pi.cmd) go through cmd.exe
+ * (shell:true), the window stays hidden, and only the recorded pid is ever killed.
  */
 export function probeVersion(
 	bin: string,
@@ -134,7 +130,6 @@ function defaults(): Required<CapabilityDeps> {
 		home: env.home,
 		dbPath: env.dbPath,
 		gitVersion: () => probeVersion('git'),
-		zeroshotVersion: () => probeZeroshot(),
 		piCliVersion: () => probeVersion('pi'),
 		pi: () => piStatus(),
 		ledger: () => ledgerState(),
@@ -152,18 +147,14 @@ function settle<T>(probe: () => T | Promise<T>, fallback: (e: unknown) => T): Pr
 }
 
 /**
- * Build the report. Probes that can run together do (git · zeroshot · pi CLI · pi runtime), so
- * the worst case is one 2 s timeout, not four. Never throws: a failing probe is a red row.
+ * Build the report. Probes that can run together do (git · pi CLI · pi runtime), so
+ * the worst case is one 2 s timeout, not three. Never throws: a failing probe is a red row.
  */
 export async function buildCapabilityReport(deps: CapabilityDeps = {}): Promise<CapabilityReport> {
 	const d: Required<CapabilityDeps> = { ...defaults(), ...defined(deps) };
-	const [git, zeroshot, piCli, pi] = await Promise.all([
+	const [git, piCli, pi] = await Promise.all([
 		settle(
 			() => d.gitVersion(),
-			() => null
-		),
-		settle(
-			() => d.zeroshotVersion(),
 			() => null
 		),
 		settle(
@@ -184,14 +175,6 @@ export async function buildCapabilityReport(deps: CapabilityDeps = {}): Promise<
 		{ key: 'node', label: 'Node.js', ok: nodeMajor >= 22, detail: `${d.nodeVersion} — needs 22 or newer` },
 		{ key: 'platform', label: 'Platform', ok: true, detail: `${d.platform} ${d.arch}` },
 		{ key: 'git', label: 'git', ok: git !== null, detail: git ? `${git} on PATH` : 'not on PATH' },
-		{
-			key: 'zeroshot',
-			label: 'zeroshot CLI',
-			ok: zeroshot !== null,
-			detail: zeroshot
-				? `${zeroshot} on PATH`
-				: 'not on PATH — npm i -g @the-open-engine/zeroshot (work items cannot run without it)'
-		},
 		{
 			key: 'pi',
 			label: 'pi credentials',

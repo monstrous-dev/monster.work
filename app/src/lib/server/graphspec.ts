@@ -5,7 +5,7 @@ import { z } from 'zod';
 // workers do the building, reviewers judge, an approval gate asks the person, a delivery
 // node ends the walk. Stored as JSON in graph_versions.spec (immutable, versioned) and
 // pinned per work item in work_items.graphVersionId. This module defines, validates, diffs
-// and renders the shape; the zeroshot run reads the compiled contract (see work-type-graphs.ts).
+// and renders the shape; the run reads the compiled contract (see work-type-graphs.ts).
 //
 // Conventions validation enforces:
 //   • The FIRST node in `nodes` is the entry node.

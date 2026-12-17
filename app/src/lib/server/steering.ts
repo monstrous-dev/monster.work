@@ -6,7 +6,7 @@ import { describeZodIssues } from '$lib/server/validation';
 // ——— Steering notes (the workbench spec §7) ———
 // A note captured while a run is live (or after a failure) that the NEXT run's input carries as
 // "## Steering notes (from the person)". The honesty rule of the whole workbench: a message NEVER
-// reaches a running cluster — zeroshot takes no stdin — so steering is always explicitly
+// reaches a live run — sessions take no outside input mid-turn — so steering is always explicitly
 // "applies at the next run". The note is cleared once the run has actually spawned.
 
 const SteeringInput = z.object({ note: z.string().trim().min(1).max(2000) });

@@ -4,7 +4,7 @@ title: "The Chief: the conductor's UI persona name"
 description: "**Decision (2026-12-08/09, chat-restyle round).** The managed-mode conductor is named **the Chief** in the UI — chat role pill `chief` (with live status), aria-labels `Chief`, the rail accordion kicker `The Chief`, and the lucide `tent` icon as its mark. This is monster.work's own persona, distinct from the old chief app in E:\\plugins.monster\\chief."
 tags: [naming, ui-copy, chief, conductor]
 resource: app/src/routes/chief/+page.svelte
-timestamp: "2026-12-15T12:10:19.942Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # The Chief: the conductor's UI persona name

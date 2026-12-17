@@ -29,10 +29,8 @@ import {
 	currentRecapWriter,
 	currentRunEventSink,
 	resolveCwd,
-	startZeroshotRun,
-	type RunDeps,
 	type RunHandle
-} from '$lib/server/zeroshot';
+} from '$lib/server/run-support';
 import { peekSteeringById, clearSteeringById, steeringSection } from '$lib/server/steering';
 import { getWorkTypeSettings } from '$lib/server/work-types';
 import { graphForRun } from '$lib/server/work-type-graphs';
@@ -46,19 +44,17 @@ import {
 } from '$lib/server/workitems';
 import { recordEvent } from '$lib/server/events';
 import type { GraphSpec, GraphNode } from '$lib/server/graphspec';
-import type { RunEngine, RunSummary, WorkItem, ZeroshotProfile } from '$lib/types';
+import type { RunSummary, WorkItem, ZeroshotProfile } from '$lib/types';
 
 // ——— The pi-native execution engine (ADR: run work-type graphs on the embedded pi runtime) ———
-// Work-type graphs execute IN this process on the app's embedded pi runtime (pi.ts). Since the
-// spec-driven migration this is the DEFAULT path: when the item's work type carries a GraphSpec
-// (all seeded types do), executeGraph walks it data-driven — the worker is ONE continuing pi
-// session, reviewers get fresh-context sessions fed the git diff, script nodes run child
-// processes, the approval gate pauses the run at 'review' until the person's approve/reject
-// action resumes it (graph-gates.ts). The pure scheduling core lives in pirun-graph.ts; this
-// module owns the sessions, timers, ledger and settle seams. A type with NO graph falls back to
-// the phase-1 single-session runner below. This module mirrors startZeroshotRun's contract —
-// startRun ledger row first, then the engine, a { run, done } handle, settle via finishRun, the
-// same receipt the UI reads — but owns its loop the way zeroshot never could:
+// Work-type graphs execute IN this process on the app's embedded pi runtime (pi.ts). This is the
+// ONLY execution engine (the zeroshot CLI engine was removed, 2026-12-17): when the item's work
+// type carries a GraphSpec (all seeded types do), executeGraph walks it data-driven — the worker
+// is ONE continuing pi session, reviewers get fresh-context sessions fed the git diff, script
+// nodes run child processes, the approval gate pauses the run at 'review' until the person's
+// approve/reject action resumes it (graph-gates.ts). A type with NO graph falls back to the
+// phase-1 single-session runner below. This module owns the sessions, timers, ledger and settle
+// seams (the shared ones live in run-support.ts):
 //
 //   · the session events ARE the liveness signal (bridged into the run-log SSE, no stdout rope);
 //   · the transcript IS the receipt (the worker's pi session file, recorded in the receipt as
@@ -67,11 +63,8 @@ import type { RunEngine, RunSummary, WorkItem, ZeroshotProfile } from '$lib/type
 //     message is the summary, capped cleanProse-style;
 //   · the timeout ceiling is the work type's timeoutMinutes; on exceed the session is aborted
 //     (the chat stop endpoints' pattern) and the run settles failed — no stall watchdog needed.
-//
-// The zeroshot path (zeroshot.ts) is untouched; the processor and the manual run route dispatch
-// on the work type's engine setting.
 
-/** Longest receipt summary kept from the worker's final message (zeroshot's stdout tail cap). */
+/** Longest receipt summary kept from the worker's final message. */
 const SUMMARY_MAX = 400;
 
 /** What a pi-run session hands back: the bridgeable session plus its store facts, read at settle time. */
@@ -192,6 +185,88 @@ export function stopAllPiRuns(reason: string): number {
 	return n;
 }
 
+// ——— the sequential-prompt guarantee ———
+
+/** How long the gate waits between checks of pi's processing flag. */
+const IDLE_POLL_MS = 25;
+
+/**
+ * Serialize every prompt to one pi session. The runner's contract with a session is strict:
+ * prompts are strictly sequential, so pi is never asked to run two turns at once — it would
+ * refuse with "Agent is already processing. Specify streamingBehavior ('steer' or 'followUp')
+ * to queue the message.", and a run would settle failed on its own scheduling bug. Three
+ * layers, in order:
+ *   1. CHAIN — a prompt call issued while an earlier one is in flight queues behind it, in
+ *      call order. The walker executes a node once per round, so this never actually queues;
+ *      it exists so a shared session stays safe even if scheduling ever regresses.
+ *   2. GATE — before prompting, pi's own processing state is awaited (isStreaming must
+ *      clear: post-run continuations, an external prompter). A re-entry — the worker's
+ *      repair re-prompt — aborts a still-active turn first, then awaits idle.
+ *   3. QUEUE — if pi still refuses because it is somehow mid-run, the prompt is re-sent with
+ *      streamingBehavior 'followUp' (pi queues it) instead of failing the run. The last-
+ *      resort net; layers 1–2 are the real fix, queueing alone is not acceptable.
+ *
+ * The wrap is structural: fakes without pi's isStreaming/isIdle flag are treated as always
+ * idle (their prompts resolve only after the turn finishes, so the chain alone orders them).
+ * abort() and dispose() pass straight through — the timeout and shutdown paths reach the
+ * real session unchanged.
+ */
+export function serializeSession(session: PiSessionLike): PiSessionLike {
+	const busy = (): boolean => {
+		const s = session as PiSessionLike & { isStreaming?: boolean; isIdle?: boolean };
+		if (typeof s.isStreaming === 'boolean') return s.isStreaming;
+		if (typeof s.isIdle === 'boolean') return !s.isIdle;
+		return false;
+	};
+	const awaitIdle = async (): Promise<void> => {
+		while (busy()) await new Promise((r) => setTimeout(r, IDLE_POLL_MS));
+	};
+	let tail: Promise<unknown> = Promise.resolve();
+	let turns = 0;
+	const guarded: PiSessionLike = {
+		subscribe: (listener) => session.subscribe(listener),
+		prompt: (text, options) => {
+			const run = tail.then(async () => {
+				turns++;
+				if (busy()) {
+					if (turns > 1) {
+						// A re-entry (repair re-prompt) must not prompt into a live turn: abort it,
+						// then wait for idle — abort-then-await before re-prompting.
+						try {
+							await session.abort();
+						} catch {
+							/* already gone — the await below settles as soon as pi reports idle */
+						}
+					}
+					await awaitIdle();
+				}
+				try {
+					await session.prompt(text, options);
+				} catch (e) {
+					const message = e instanceof Error ? e.message : String(e);
+					if (!message.includes('already processing')) throw e;
+					// The flag lied or raced: pi says the session is mid-run right now. Queue the
+					// message instead of failing the run — the safety net, not the fix.
+					await session.prompt(text, { ...options, streamingBehavior: 'followUp' });
+				}
+			});
+			// the chain survives a failed prompt — the next one still runs serialized
+			tail = run.then(
+				() => undefined,
+				() => undefined
+			);
+			return run;
+		},
+		getLastAssistantText: () => session.getLastAssistantText(),
+		get messages() {
+			return session.messages;
+		},
+		abort: () => session.abort(),
+		dispose: () => session.dispose()
+	};
+	return guarded;
+}
+
 /** One turn event as the run-log's single short line — no raw JSON dumps, no per-token noise, thinking never bridged. */
 export function renderTurnEvent(ev: TurnEvent): string | null {
 	if (ev.type === 'tool') {
@@ -265,10 +340,9 @@ interface WalkContext {
 }
 
 /**
- * The worker's system prompt: the item's spec in the pi-native shape — the composed spec minus
- * zeroshot's settlement head (its closing-JSON-block demand is meaningless on the pi runtime;
- * the worker's per-node report is the evidence) — plus the BREVITY CONTRACT. composeSpec itself
- * is untouched: the zeroshot path composes its own spec separately and stays byte-identical.
+ * The worker's system prompt: the item's spec in the pi-native shape — no settlement head (its
+ * closing-JSON-block demand is meaningless here; the worker's per-node report is the evidence) —
+ * plus the BREVITY CONTRACT.
  */
 function piWorkerSystemPrompt(item: WorkItem): string {
 	const sfe = item.sfe;
@@ -433,7 +507,10 @@ async function executeGraph(
 		const steering = peekSteeringById(item.id, database);
 		workerSession = await factory({ cwd, home, systemPrompt: piWorkerSystemPrompt(item) + steeringSection(steering), model: ctx.model });
 		clearSteeringById(item.id, database);
-		entry.session = workerSession.session;
+		// ONE session per node, prompts strictly sequential: every turn to the worker goes through
+		// the guard (chain → idle gate → followUp net) — pi never sees two turns at once.
+		const workerGuarded = serializeSession(workerSession.session);
+		entry.session = workerGuarded;
 		// the session's store facts exist the moment the session does — a mid-turn timeout or a
 		// shutdown still leaves them on the receipt (the transcript is the receipt, even truncated)
 		walker.state.workerSessionId = workerSession.sessionId();
@@ -456,7 +533,7 @@ async function executeGraph(
 			walker.trackExecution(node);
 			switch (node.kind) {
 				case 'worker': {
-					entry.session = workerSession!.session;
+					entry.session = workerGuarded;
 					armTimer();
 					const first = workerTurns === 0;
 					workerTurns++;
@@ -464,7 +541,7 @@ async function executeGraph(
 						!first && walker.loops > 0
 							? { loop: walker.loops, max: spec.bounds.maxRepairLoops, feedback: walker.repairFeedback() }
 							: null;
-					const result = await drainTurn(workerSession!.session, workerTaskPrompt(node, repair), node.key);
+					const result = await drainTurn(workerGuarded, workerTaskPrompt(node, repair), node.key);
 				if (entry.abortReason) throw new WalkAborted(entry.abortReason);
 				if (result.error) {
 					// pi records provider failures on the reply — the failed turn is still a node outcome
@@ -477,13 +554,15 @@ async function executeGraph(
 					return { key, label: 'pass', extra: { sessionFile: workerSession!.sessionFile() } };
 				}
 				case 'reviewer': {
-					// FRESH CONTEXT, every execution: the reviewer never inherits the worker's session.
+					// FRESH CONTEXT, every execution: the reviewer never inherits the worker's session —
+					// and never shares one with a concurrently executing node (factory per execution).
 					const rs = await factory({ cwd, home, systemPrompt: REVIEWER_SYSTEM_PROMPT, model: ctx.model });
 					reviewerSessions.push(rs);
-					entry.session = rs.session;
+					const reviewerGuarded = serializeSession(rs.session);
+					entry.session = reviewerGuarded;
 					armTimer();
 					const result = await drainTurn(
-						rs.session,
+						reviewerGuarded,
 						reviewerPrompt(node, gitDiffTail(cwd, deadline), { title: item.title, spec: item.spec }),
 						node.key
 					);
@@ -589,7 +668,11 @@ async function executeGraph(
 			const finished = results.some((r) => walker.node(r.key).kind === 'delivery');
 			const nexts = results.flatMap((r) => walker.advance(walker.node(r.key), r.label, r.extra));
 			if (finished) break;
-			ready = nexts;
+			// ONE execution per node per round: each advance() drains the walker's queue
+			// independently, so two same-round rejections both fire the worker's reject in-edge and
+			// each reports the repair sink — an undeduped ready list would execute the worker twice
+			// CONCURRENTLY and prompt one session twice (pi: "Agent is already processing").
+			ready = [...new Set(nexts)];
 		}
 
 		// The delivery contract ran; settle 'done' — the recap and the outcome moment fire exactly
@@ -660,7 +743,7 @@ async function executeGraph(
 	}
 }
 
-/** The run body, once the ledger row exists. Mirrors zeroshot.execute's shape and settle path. */
+/** The run body, once the ledger row exists. The ledger row first, then the engine, settle via finishRun. */
 async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<RunSummary | null> {
 	const database = deps.database ?? db();
 	const home = deps.home ?? env.home;
@@ -673,7 +756,7 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 	const entry: LivePiRun = { runId, session: null, abortReason: null, database };
 	live.set(runId, entry);
 	// A settled run gets its hamster recap (ADR-0014) and the workbench's outcome moment — the
-	// exact seams zeroshot settles through, read via the getters so the wiring stays single-source.
+	// shared settle seams (run-support.ts), one wiring for every engine.
 	const settled = (run: RunSummary | null): RunSummary | null => {
 		const recap = currentRecapWriter();
 		if (run && recap) {
@@ -722,7 +805,7 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 			ctx.walkPromise = walk;
 			return await walk;
 		}
-		// The same run input zeroshot composes: spec + steering, verbatim (the phase-1 fallback).
+		// The phase-1 fallback's run input: spec + steering, verbatim.
 		const note = peekSteeringById(item.id, database);
 		const specText = composeSpec(item, null) + steeringSection(note);
 
@@ -814,31 +897,68 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 export interface StartDispatchDeps {
 	/** Injected for tests; defaults to the app's database. */
 	database?: DatabaseSync;
-	/** Injected for tests — the zeroshot starter. */
-	startZeroshot?: (item: WorkItem, deps?: RunDeps) => RunHandle;
 	/** Injected for tests — the pi starter. */
 	startPi?: (item: WorkItem, deps?: PiRunDeps) => RunHandle;
 }
 
-/** The engine a work item runs on: its work type's setting, `default` when the item has no profile. */
-export function engineForItem(item: Pick<WorkItem, 'profile'>, database?: DatabaseSync): RunEngine {
-	return getWorkTypeSettings((item.profile ?? 'default') as ZeroshotProfile, database ?? db()).engine;
-}
-
 /**
- * Start the item's run on its work type's engine: the ledger row first (startRun inside either
- * starter), then the child. The engine pre-gates (probeZeroshot / piReady / resolveCwd) stay at
- * the call sites — the processor and the manual run route phrase their refusals differently.
+ * Start the item's run on the embedded pi runtime: the ledger row first (startRun inside the
+ * starter), then the engine. The pre-gates (piReady / resolveCwd) stay at the call sites — the
+ * processor and the manual run route phrase their refusals differently.
  */
 export function startRunForItem(item: WorkItem, deps: StartDispatchDeps = {}): RunHandle {
 	const database = deps.database ?? db();
-	return engineForItem(item, database) === 'pi'
-		? (deps.startPi ?? startPiRun)(item, { database })
-		: (deps.startZeroshot ?? startZeroshotRun)(item, { database });
+	return (deps.startPi ?? startPiRun)(item, { database });
 }
 
 /** Start one pi-session run for the item: the ledger row first, then the session. Never awaits the turn. */
 export function startPiRun(item: WorkItem, deps: PiRunDeps = {}): RunHandle {
 	const run = startRun(item.id, deps.database ?? db());
 	return { run, done: execute(item, run.id, deps) };
+}
+
+/**
+ * Stop one live run (POST /api/runs/<id>/stop, the reopen modal's Stop): same shape as the
+ * shutdown sweep, scoped to one ledger row — the session is aborted, the walk settles failed
+ * with the reason, and a walk parked at an approval gate is resolved false so its own settle
+ * writes the same verdict idempotently. True when the run was stopped (or was a parked gate);
+ * false when nothing here is executing it.
+ */
+export function stopPiRun(runId: number, reason: string, database: DatabaseSync = db()): boolean {
+	let stopped = false;
+	const entry = live.get(runId);
+	if (entry) {
+		entry.abortReason ??= reason;
+		stopped = true;
+		try {
+			finishRun(runId, { status: 'failed', runId: null, receipt: { error: reason, engine: 'pi' } }, database);
+		} catch {
+			/* the executor's own settle writes the same verdict again, idempotently */
+		}
+		try {
+			void entry.session?.abort();
+		} catch {
+			/* already gone */
+		}
+	}
+	// A walk parked at its approval gate is not in `live` (no session is executing) — find it by
+	// ledger run id and interrupt it the way the shutdown sweep does.
+	for (const gate of pendingGraphGates()) {
+		if (gate.runId !== runId) continue;
+		gate.interruptedNote = reason;
+		stopped = true;
+		try {
+			finishRun(gate.runId, { status: 'failed', runId: null, receipt: { error: reason, engine: 'pi' } }, gate.database);
+		} catch {
+			/* the resumed walk's settle is idempotent */
+		}
+		try {
+			setItemStatus(gate.workItemId, 'failed', gate.database);
+			setLastRunNote(gate.workItemId, reason, gate.database);
+		} catch {
+			/* gone */
+		}
+		gate.resolve(false);
+	}
+	return stopped;
 }

@@ -4,7 +4,7 @@ import type { RunSummary, WorkItem } from '$lib/types';
 // ——— One primary per decision (gauntlet r1, A; said once, r3 P1) ———
 // The work page has ONE figure, and the item's status alone decides it: the panel that owns the
 // next action and the words on its primary. The rail's Execute card exists only where a run action
-// lives there — queued (Run with zeroshot) and running (the live state); everywhere else the card
+// lives there — queued (Run) and running (the live state); everywhere else the card
 // is not rendered at all, because the action is the panel's (Confirm / Approve / Retry) or the
 // Item card's (Run again). Never two solid primaries on one screen, and never a disabled button
 // restating a gate the chip already names.
@@ -35,7 +35,7 @@ export interface NextAction {
 	again: boolean;
 }
 
-/** The default run ceiling in minutes, when the run's own words do not name it — RUN_TIMEOUT_MS in zeroshot.ts. */
+/** The default run ceiling in minutes, when the run's own words do not name it. */
 export const RUN_CEILING_MINUTES = 20;
 
 /**
@@ -43,7 +43,7 @@ export const RUN_CEILING_MINUTES = 20;
  *   captured / classifying → the Classification panel's Confirm (no Execute card)
  *   review                 → the Approval gate's Approve   (no Execute card)
  *   failed                 → Retry run, inside the outcome card (no Execute card)
- *   queued                 → Run with zeroshot, on the Execute card itself
+ *   queued                 → Run, on the Execute card itself
  *   running                → the live state on the Execute card (no button is the figure)
  *   done                   → no primary; "Run again" as outline inside the Item card
  *   dropped                → nothing; closed items never run
@@ -79,12 +79,12 @@ export function nextActionFor(item: Pick<WorkItem, 'status'>): NextAction {
 			return {
 				kind: 'run',
 				owner: 'execute',
-				label: 'Run with zeroshot',
+				label: 'Run',
 				execute: {
-					label: 'Run with zeroshot',
+					label: 'Run',
 					primary: true,
 					disabled: false,
-					line: 'One click starts a zeroshot cluster on this spec under a 20-minute ceiling; the outcome lands in the run ledger and the feed.'
+					line: 'One click starts a run on this spec under the work type\'s ceiling; the outcome lands in the run ledger and the feed.'
 				},
 				again: false
 			};

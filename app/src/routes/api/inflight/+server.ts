@@ -1,9 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { db } from '$lib/server/db';
-import { liveRuns } from '$lib/server/zeroshot';
+import { liveRunRows } from '$lib/server/run-support';
 
-// The clusters actually running right now (GET /api/inflight) — the reopen modal's data. This is
-// process truth: a run the ledger still calls "running" but whose cluster died is the idle
-// watchdog's business, not in-flight work.
-export const GET: RequestHandler = () => json({ runs: liveRuns(db()) });
+// The runs actually running right now (GET /api/inflight) — the reopen modal's data. This is
+// ledger truth: the boot reconciliation settles run rows orphaned by a crash at startup, so
+// between boots a "running" row is the honest in-flight set.
+export const GET: RequestHandler = () => json({ runs: liveRunRows() });

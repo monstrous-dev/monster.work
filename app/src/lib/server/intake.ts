@@ -21,7 +21,7 @@ export const IntakeInput = z.object({
 	title: z.string().trim().min(3, 'title needs at least 3 characters').max(200),
 	spec: z.string().min(10, 'spec needs at least 10 characters').max(20_000),
 	targetProject: z.string().trim().min(1).optional(),
-	/** A named zeroshot profile (ADR-0021); omitted or `default` = the classifier may choose. */
+	/** A named work type (ADR-0021); omitted or `default` = the classifier may choose. */
 	profile: z.enum(ZEROSHOT_PROFILES).optional(),
 	/** How the finished work leaves the machine; `leave-local` (the default) needs no approval. */
 	deliveryLevel: z.enum(DELIVERY_LEVELS).optional(),

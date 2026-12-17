@@ -6,14 +6,14 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { AgentSessionEvent } from '@earendil-works/pi-coding-agent'; // types only — erased at runtime
 import { approveItem, rejectItem } from './delivery';
 import { setDefaultModel } from './model-settings';
-import { setRunEventSink, type RunEventSink, type RunHandle } from './zeroshot';
-import { engineForItem, startPiRun, startRunForItem, stopAllPiRuns, type PiRunDeps, type PiSessionFactory } from './pirun';
+import { setRunEventSink, type RunEventSink, type RunHandle } from './run-support';
+import { serializeSession, startPiRun, startRunForItem, stopAllPiRuns, type PiRunDeps, type PiSessionFactory } from './pirun';
 import { saveWorkTypeSettings } from './work-types';
 import { InboxProcessor } from './processor';
 import { confirmClassification, createWorkItem, getRun, getWorkItemByPublicId } from './workitems';
 import { registerProject } from './projects';
 import { seedWorkTypeGraphs } from './seed';
-import { freshDb, deltaEvent, FakePiSession } from './testing';
+import { freshDb, deltaEvent, BusyAwarePiSession, FakePiSession } from './testing';
 import type { RunSummary, WorkItem, WorkItemWithRun } from '$lib/types';
 import { vi as viCore } from 'vitest';
 
@@ -23,8 +23,8 @@ import { vi as viCore } from 'vitest';
 // continuing session; every reviewer is a fresh-context session. The approval gate pauses the
 // run at 'review'; the tests resume it through the REAL approve/reject API path (delivery.ts),
 // which resolves the graph-gates registry the walker awaits. Everything settles from the walk's
-// own evidence — the transcript is the receipt — and streams through the same run-event sink
-// zeroshot uses (captured here, restored after each test).
+// own evidence — the transcript is the receipt — and streams through the run-event sink
+// (captured here, restored after each test).
 
 describe('model resolution — type pick, then app default, then pi chooses', () => {
 	/** A factory that records the model input every session build receives; the worker finishes one
@@ -189,6 +189,18 @@ function passReviews(texts: string[] = ['PASS\nspec satisfied', 'PASS\nconventio
 	});
 }
 
+/** passReviews on busy-aware fakes: an overlapping prompt on any of these sessions fails the turn, exactly like pi. */
+function busyReviews(texts: string[] = ['PASS\nspec satisfied', 'PASS\nconventions respected']): BusyAwarePiSession[] {
+	return texts.map((t, i) => {
+		const s = new BusyAwarePiSession();
+		s.run = async () => {
+			await new Promise((r) => setTimeout(r, 220 + i * 250));
+			s.finish(t);
+		};
+		return s;
+	});
+}
+
 describe('startPiRun — the graph walk (feature seed shape: worker → 2 reviewers → gate → delivery)', () => {
 	it('walks to the approval pause, then approve → delivery → done; receipt carries the per-node ledger', async () => {
 		const d = freshDb();
@@ -261,7 +273,7 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		expect(system).toContain('## Target project');
 		expect(system).toContain(`<!-- monster.work work item ${item.publicId} -->`);
 		expect(system).toContain('Brevity contract'); // the user's brevity requirement lives in the pi prompt ONLY
-		expect(system).not.toContain('closing JSON result block'); // zeroshot's settlement head is gone from the pi prompt
+		expect(system).not.toContain('closing JSON result block'); // the settlement head is gone from the pi prompt
 		expect(system).not.toContain('Settlement contract');
 		// the first turn is the entry node's task, not the whole spec again
 		expect(worker.prompts[0][0]).toContain('== TASK: Do the chore / refactor ==');
@@ -332,6 +344,66 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		expect(forced).toMatchObject({ kind: 'reviewer', label: 'pass' });
 	});
 
+	it('two same-round rejections prompt the worker ONCE, sequentially — the "already processing" regression', async () => {
+		const d = freshDb();
+		const item = queuedChore(d);
+		// BusyAware: an overlapping prompt on this session rejects, exactly like pi — the old walker
+		// composed [build, build] here (each same-round advance reports the repair sink) and the
+		// second concurrent prompt failed the run with "Agent is already processing".
+		const worker = new BusyAwarePiSession();
+		worker.run = () => worker.finish('work text');
+		const rejectA = new FakePiSession();
+		rejectA.run = () => rejectA.finish('REJECT\nthe edge case is unhandled');
+		const rejectB = new FakePiSession();
+		rejectB.run = () => rejectB.finish('REJECT\nnaming breaks the convention');
+		// round 1: BOTH reviewers REJECT (the bug's exact trigger); round 2: both PASS
+		const wf = walkerFactory(worker, [rejectA, rejectB, ...busyReviews(['PASS\nfixed', 'PASS\nverified'])]);
+		captureSink();
+		const handle = startPiRun(item, { database: d, home: TMP, isReady: READY, createSession: wf.factory });
+		await until(() => {
+			const status = getRun(handle.run.id, d)?.status;
+			if (status === 'failed') throw new Error('the walk double-prompted the worker and settled failed');
+			return status === 'review';
+		});
+
+		// exactly ONE re-prompt, carrying BOTH same-round rejections — not two concurrent prompts
+		expect(worker.prompts).toHaveLength(2);
+		expect(worker.prompts[1][0]).toContain('== REPAIR REQUEST (repair loop 1 of 2) ==');
+		expect(worker.prompts[1][0]).toContain('the edge case is unhandled');
+		expect(worker.prompts[1][0]).toContain('naming breaks the convention');
+
+		await approveItem(item.publicId, d);
+		const run = await handle.done;
+		expect(run?.status).toBe('done');
+		expect(String(run?.receipt?.error ?? '')).not.toContain('already processing');
+		expect(worker.calls.filter((c) => c === 'prompt')).toEqual(['prompt', 'prompt']); // sequential turns, no overlap
+	});
+
+	it('the feature walk prompts every session strictly sequentially: worker → both reviewers PASS → approve → deliver', async () => {
+		const d = freshDb();
+		const item = queuedChore(d);
+		// every session is busy-aware: any overlapping prompt anywhere in the walk fails the run
+		const worker = new BusyAwarePiSession();
+		worker.run = () => worker.finish('worked the spec');
+		const reviewers = busyReviews();
+		const wf = walkerFactory(worker, reviewers);
+		captureSink();
+		const handle = startPiRun(item, { database: d, home: TMP, isReady: READY, createSession: wf.factory });
+		await until(() => getRun(handle.run.id, d)?.status === 'review');
+		expect(worker.prompts).toHaveLength(1); // the worker session saw exactly one turn
+
+		await approveItem(item.publicId, d);
+		const run = await handle.done;
+		expect(run?.status).toBe('done');
+		expect((run?.receipt?.nodes ?? []).map((n) => n.key)).toEqual(['build', 'review-acceptance', 'review-code', 'approve', 'deliver']);
+		// each reviewer session received exactly its one prompt — no session was shared or re-prompted
+		for (const [i, s] of reviewers.entries()) {
+			expect(s.prompts).toHaveLength(1);
+			expect(s.calls.filter((c) => c === 'prompt')).toEqual(['prompt']);
+			void i;
+		}
+	});
+
 	it('a rejection at the gate settles the run failed with the person\'s note', async () => {
 		const d = freshDb();
 		const item = queuedChore(d);
@@ -387,6 +459,99 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		await approveItem(item.publicId, d);
 		await handle.done;
 		expect(logs.some((l) => l.includes('SECRET-THOUGHT-TEXT'))).toBe(false);
+	});
+});
+
+describe('serializeSession — the sequential-prompt guarantee', () => {
+	it('a prompt issued while another is in flight queues behind it — never rejected with "already processing"', async () => {
+		const fake = new BusyAwarePiSession(); // rejects overlapping prompts, exactly like pi
+		let release!: () => void;
+		let released = false;
+		fake.run = () => {
+			if (released) return void fake.finish('second answer'); // the queued turn finishes instantly
+			return new Promise<void>((resolve) => {
+				release = () => {
+					released = true;
+					resolve();
+				};
+			});
+		};
+		const guarded = serializeSession(fake);
+		const p1 = guarded.prompt('first');
+		await until(() => fake.prompts.length === 1); // the first turn is live
+		const p2 = guarded.prompt('second'); // issued mid-turn: must queue, not overlap
+		expect(fake.prompts).toHaveLength(1); // only the first turn is live
+		release();
+		await Promise.all([p1, p2]);
+		expect(fake.prompts.map((p) => p[0])).toEqual(['first', 'second']); // both ran, strictly in order
+		expect(fake.prompts[0][1]?.streamingBehavior).toBeUndefined(); // the happy path queues nothing
+	});
+
+	it('pi reporting busy gates the prompt until the session is idle', async () => {
+		const fake = new FakePiSession();
+		fake.run = () => fake.finish('ok');
+		let streaming = true;
+		Object.defineProperty(fake, 'isStreaming', { get: () => streaming });
+		const guarded = serializeSession(fake);
+		const p = guarded.prompt('first turn');
+		expect(fake.prompts).toHaveLength(0); // gated — pi still shows an active run
+		streaming = false;
+		await p;
+		expect(fake.prompts).toHaveLength(1);
+	});
+
+	it('a re-entry into a still-active turn aborts first, then awaits idle', async () => {
+		const fake = new FakePiSession();
+		let streaming = false;
+		Object.defineProperty(fake, 'isStreaming', { get: () => streaming });
+		let release!: () => void;
+		let released = false;
+		fake.run = () => {
+			if (released) return void fake.finish('repair done'); // a later prompt finishes instantly
+			return new Promise<void>((resolve) => {
+				release = () => {
+					released = true;
+					resolve();
+				};
+			});
+		};
+		const guarded = serializeSession(fake);
+		const p1 = guarded.prompt('first turn');
+		await until(() => fake.prompts.length === 1);
+		const p2 = guarded.prompt('repair turn'); // the worker's re-prompt
+		streaming = true; // pi still shows the previous run active when the re-entry is due
+		release();
+		await until(() => fake.aborted === 1); // abort-then-await, never prompt into a live turn
+		expect(fake.prompts).toHaveLength(1); // the re-prompt has not gone out mid-turn
+		streaming = false;
+		await Promise.all([p1, p2]);
+		expect(fake.prompts.map((p) => p[0])).toEqual(['first turn', 'repair turn']);
+	});
+
+	it('pi refusing mid-run queues the prompt as a followUp instead of failing the run', async () => {
+		const fake = new FakePiSession();
+		fake.run = () => fake.finish('queued answer');
+		// the flag lied: no isStreaming observable, yet pi refuses as mid-run — the gate could not know
+		const realPrompt = fake.prompt.bind(fake);
+		fake.prompt = async (text, options) => {
+			if (!options?.streamingBehavior) {
+				throw new Error("Agent is already processing. Specify streamingBehavior ('steer' or 'followUp') to queue the message.");
+			}
+			await realPrompt(text, options);
+		};
+		const guarded = serializeSession(fake);
+		await guarded.prompt('first turn'); // must resolve — queued as a followUp, not failed
+		expect(fake.prompts).toHaveLength(1);
+		expect(fake.prompts[0][1]?.streamingBehavior).toBe('followUp');
+	});
+
+	it('abort and dispose pass through to the real session', async () => {
+		const fake = new FakePiSession();
+		const guarded = serializeSession(fake);
+		await guarded.abort();
+		guarded.dispose();
+		expect(fake.aborted).toBe(1);
+		expect(fake.dispose).toHaveBeenCalledTimes(1);
 	});
 });
 
@@ -590,18 +755,7 @@ describe('startPiRun — the timeout ceiling', () => {
 });
 
 describe('engine dispatch', () => {
-	it('engineForItem: bugfix/feature/chore seed pi, default stays zeroshot, a saved engine wins', () => {
-		const d = freshDb();
-		expect(engineForItem({ profile: 'chore' }, d)).toBe('pi');
-		expect(engineForItem({ profile: 'bugfix' }, d)).toBe('pi');
-		expect(engineForItem({ profile: 'feature' }, d)).toBe('pi');
-		expect(engineForItem({ profile: 'default' }, d)).toBe('zeroshot');
-		expect(engineForItem({ profile: null }, d)).toBe('zeroshot');
-		saveWorkTypeSettings('default', { engine: 'pi' }, d);
-		expect(engineForItem({ profile: 'default' }, d)).toBe('pi');
-	});
-
-	it('startRunForItem dispatches by the work type engine, faking both runners', () => {
+	it('startRunForItem always starts the pi run, whatever the work type', () => {
 		const d = freshDb();
 		const chore = queuedChore(d);
 		const defaultItem = (() => {
@@ -614,20 +768,14 @@ describe('engine dispatch', () => {
 			void deps;
 			return { run: { id: 1 } as RunSummary, done: Promise.resolve(null) };
 		});
-		const startZeroshot = vi.fn((item: WorkItem, deps?: unknown): RunHandle => {
-			void item;
-			void deps;
-			return { run: { id: 2 } as RunSummary, done: Promise.resolve(null) };
-		});
 
-		startRunForItem(chore, { database: d, startPi, startZeroshot });
+		startRunForItem(chore, { database: d, startPi });
 		expect(startPi).toHaveBeenCalledTimes(1);
-		expect(startZeroshot).not.toHaveBeenCalled();
 		expect(startPi.mock.calls[0][0].publicId).toBe(chore.publicId);
 
-		startRunForItem(defaultItem, { database: d, startPi, startZeroshot });
-		expect(startZeroshot).toHaveBeenCalledTimes(1);
-		expect(startZeroshot.mock.calls[0][0].publicId).toBe(defaultItem.publicId);
+		startRunForItem(defaultItem, { database: d, startPi });
+		expect(startPi).toHaveBeenCalledTimes(2);
+		expect(startPi.mock.calls[1][0].publicId).toBe(defaultItem.publicId);
 	});
 
 	it('the real processor dispatches a queued chore item to the pi engine gate: pi unable to answer refuses the run', async () => {
@@ -639,7 +787,7 @@ describe('engine dispatch', () => {
 				throw new Error('no kick in this test');
 			}
 		});
-		// engineForItem(chore) === 'pi', so defaultStart takes the pi branch, asks piReady — which
+		// defaultStart takes the pi branch, asks piReady — which
 		// answers false on an empty test home — and the refusal lands on the item, not a run row.
 		await processor.tick();
 		const after = getWorkItemByPublicId(item.publicId, d);

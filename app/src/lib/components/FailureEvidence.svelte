@@ -38,7 +38,7 @@
 		{#if run.artifactPath}
 			{@const artifactHref = apiUrl(`/api/runs/${run.id}/receipt`)}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an api route, not an app route -->
-			<a class="evidence-artifact mono" href={artifactHref} title="Open the receipt artifact zeroshot wrote">
+			<a class="evidence-artifact mono" href={artifactHref} title="Open the run's receipt artifact">
 				{run.artifactPath}
 			</a>
 		{/if}

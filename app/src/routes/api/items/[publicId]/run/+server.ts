@@ -3,13 +3,12 @@ import type { RequestHandler } from './$types';
 import { getWorkItemByPublicId, getWorkItemDetail, hasLiveRun } from '$lib/server/workitems';
 import { isRegisteredProject } from '$lib/server/projects';
 import { canStartAnotherRun, capRefusalMessage, hasLiveRunOnProject } from '$lib/server/run-limits';
-import { engineForItem, startRunForItem } from '$lib/server/pirun';
+import { startRunForItem } from '$lib/server/pirun';
 import { notAuthenticatedMessage, piReady } from '$lib/server/pi';
-import { probeZeroshot } from '$lib/server/zeroshot';
 
-// Spawn one run for the item, on its work type's engine (zeroshot CLI, or the embedded pi
-// runtime — pirun.ts). The ledger row is written before the engine starts and the work runs
-// detached from this request; the UI follows the run by polling.
+// Spawn one run for the item on the embedded pi runtime (pirun.ts — the only engine). The ledger
+// row is written before the engine starts and the work runs detached from this request; the UI
+// follows the run by polling.
 // The registry gates runs too: a disconnected project's queued work never leaves the machine.
 // The concurrency cap gates runs as well (run-limits.ts): this route used to bypass the processor's
 // own single-slot rule, and five clusters once edited one working tree at the same time.
@@ -31,14 +30,7 @@ export const POST: RequestHandler = async ({ params }) => {
 			{ status: 409 }
 		);
 	}
-	if (engineForItem(item) === 'pi') {
-		if (!(await piReady())) return json({ error: notAuthenticatedMessage() }, { status: 503 });
-	} else if (!probeZeroshot()) {
-		return json(
-			{ error: 'zeroshot CLI not found on PATH — install @the-open-engine/zeroshot (v7.x)' },
-			{ status: 503 }
-		);
-	}
+	if (!(await piReady())) return json({ error: notAuthenticatedMessage() }, { status: 503 });
 	const { run } = startRunForItem(item);
 	return json({ run, item: getWorkItemDetail(params.publicId) }, { status: 202 });
 };

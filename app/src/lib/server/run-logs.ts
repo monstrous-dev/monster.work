@@ -40,7 +40,7 @@ export function parseTailParam(raw: string | null): number | null {
 /**
  * The last `tail` lines of a run's log, resolved from the run ROW (the ledger's runs.id):
  * 404 when the row is unknown (AC3) or its records are gone, 409 when it never reached the
- * engine (no zeroshot run id — the resume route's wording), 400 for a malformed tail,
+ * engine (no engine record), 400 for a malformed tail,
  * 200 with { lines, truncated } otherwise.
  */
 export function runLogTailResponse(
@@ -53,7 +53,7 @@ export function runLogTailResponse(
 	const run = getRun(runRowId, database);
 	if (!run) return { status: 404, body: { error: 'no such run' } };
 	if (!run.runId) {
-		return { status: 409, body: { error: 'this run never reached the engine (no zeroshot run id)' } };
+		return { status: 409, body: { error: 'this run has no engine record to read logs from' } };
 	}
 	const tail = parseTailParam(tailParam);
 	if (tail === null) return { status: 400, body: { error: `tail must be a positive integer (1-${MAX_TAIL})` } };

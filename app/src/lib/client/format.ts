@@ -111,12 +111,11 @@ export function errorLine(item: Pick<BoardItem, 'errors' | 'lastRunNote'>): stri
 export const profileLabel = (profile: string | null): string => profile ?? 'default';
 
 /**
- * What each named profile runs, in one line — engine truth from the cluster configs in
- * src/lib/server/profiles (ADR-0021). Shown where the profile is chosen and shown, so a developer
- * knows what will run before it runs.
+ * What each named work type runs, in one line — the type's process graph, in plain words. Shown
+ * where the type is chosen and shown, so a developer knows what will run before it runs.
  */
 export const PROFILE_RECIPE: Record<string, string> = {
-	default: "zeroshot's own default cluster config — no profile flag is passed",
+	default: 'The general process graph — plan, build, verify',
 	bugfix: 'Debug Workflow — a planner scopes the fix, a worker implements it, a validator checks the result',
 	feature: 'Worker + Validator — one worker builds it, a validator can reject and loop the work',
 	chore: 'Single Worker — one worker, one pass, a small token budget'

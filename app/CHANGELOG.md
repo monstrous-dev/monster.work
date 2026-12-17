@@ -4,6 +4,23 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.14.0] - 2026-12-17
+
+### Added
+
+- **Sequential-prompt guarantee in the pi runner** — a node's session is prompted only when idle
+  (repair/re-entry aborts and awaits first), with pi's `streamingBehavior` queueing as a last-resort
+  safety net. Fixes run #13's "Agent is already processing" failure on feature graphs; a regression
+  test proves the walker catches the bug.
+
+### Removed
+
+- **The zeroshot engine** — `zeroshot.ts`, the bundled cluster profiles, the idle watchdog, and the
+  processor's engine dispatch are gone: every work type runs on the embedded pi runtime, and the
+  per-type engine select is retired (legacy stored values are ignored, never routed). Shared runner
+  helpers moved to `run-support.ts`. Legacy-run rendering is preserved: prose cleaners, ledger
+  readers, and chat-from-ledger seeding stay, and historical receipts keep displaying.
+
 ## [0.13.1] - 2026-12-17
 
 ### Added

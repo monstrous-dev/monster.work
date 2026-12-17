@@ -10,7 +10,7 @@ import { parseReceipt, receiptError, receiptSummary } from '$lib/server/receipt'
 import { parseSfeAssignment, serializeSfeAssignment } from '$lib/server/sfe';
 import { assignSfeInBackground, enqueueSfeScan } from '$lib/server/sfe-jobs';
 import { isSfeToolEnabled } from '$lib/server/tools';
-import { receiptUsage } from '$lib/server/run-telemetry';
+import { receiptUsage } from '$lib/server/receipt';
 import { receiptArtifactPath } from '$lib/server/run-artifact';
 import {
 	DELIVERY_LEVELS,
@@ -641,7 +641,7 @@ export function startRun(workItemId: number, database: DatabaseSync = db()): Run
 
 export interface RunOutcome {
 	status: RunStatus;
-	/** zeroshot's own run id, once the receipt named it. */
+	/** The engine's own run id (the legacy CLI's cluster id; pi leaves it null — its session facts live in the receipt). */
 	runId: string | null;
 	/** The receipt (plus an `error` field when things went wrong); stored as JSON text. */
 	receipt: unknown;
@@ -683,8 +683,7 @@ export function finishRun(runId: number, outcome: RunOutcome, database: Database
 			const level = deliveryLevelOf(row.deliveryLevel);
 			const itemStatus = statusForRun(outcome.status, level);
 			const summary = receiptSummary(receipt);
-			const error =
-				receiptError(receipt) ?? 'zeroshot reported a failure without a plain summary — see the raw receipt';
+			const error = receiptError(receipt) ?? 'the run failed without a plain summary — see the raw receipt';
 			const label = `run #${runId}`;
 			const note =
 				outcome.status === 'failed' ? error : outcome.status === 'review' ? 'the run paused for a review' : null;

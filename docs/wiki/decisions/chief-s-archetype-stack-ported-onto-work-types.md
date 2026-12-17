@@ -6,7 +6,7 @@ tags: [work-types, process-graphs, chief-parity, chat, pele]
 status: accepted
 supersedes: decisions/archetype-controls-become-work-types-feature
 resource: app/src/lib/server/work-type-graphs.ts
-timestamp: "2026-12-15T09:23:20.061Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Chief's archetype stack ported onto work types (versioned graphs + process chat + pele diagrams)

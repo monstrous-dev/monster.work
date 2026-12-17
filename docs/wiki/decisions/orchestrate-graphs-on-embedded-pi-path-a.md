@@ -3,7 +3,8 @@ type: Decision
 title: Orchestrate work-graphs on embedded pi instead of zeroshot (Path A)
 description: Using zeroshot's approach while keeping pi sessions is impossible by design (`--no-session` + resume fail-close are hardcoded, not configurable). Chosen directi
 tags: [architecture, pi, zeroshot]
-timestamp: "2026-12-17T08:56:41.477Z"
+resource: app/src/lib/server/pirun.ts
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Orchestrate work-graphs on embedded pi instead of zeroshot (Path A)

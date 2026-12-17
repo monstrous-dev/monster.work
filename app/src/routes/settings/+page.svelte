@@ -450,20 +450,6 @@
 								{#if modelError}<p class="kv-help is-bad">{modelError}</p>{/if}
 							</dd>
 						</div>
-						<!-- the version lives here; whether zeroshot is on PATH is a check's sentence, not this row's -->
-						<div class="kv-row">
-							<dt>zeroshot</dt>
-							<dd class="kv-line">
-								{#if harness.zeroshot.onPath}
-									<span class="mono">{harness.zeroshot.version}</span>
-								{:else}
-									<Mark tone="danger" />
-									<span>not found.</span>
-									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() gives the route; its query string is appended here -->
-									<a href={`${resolve('/settings')}${settingsQuery('checks')}`}>The fix is in Checks</a>
-								{/if}
-							</dd>
-						</div>
 						<!-- the control and its state on the value line; its explanation one 12px muted line under its own row -->
 						<div class="kv-row">
 							<dt>Background processor</dt>

@@ -181,7 +181,7 @@ export function deterministicRecap(facts: RecapFacts): string {
 						? `Run #${facts.runId} passed and the item is done.`
 						: `Run #${facts.runId} passed; the ${facts.deliveryLevel} delivery waits for your approval.`;
 	const duration = describeDuration(facts.startedAt, facts.finishedAt);
-	const how = facts.profile ? `${facts.profile} profile` : "zeroshot's default config";
+	const how = facts.profile ? `the ${facts.profile} work type` : 'the default work type';
 	const next =
 		facts.runStatus === 'failed'
 			? 'Read the failure reason on the item page, then run it again or file a follow-up.'
@@ -196,7 +196,7 @@ export function deterministicRecap(facts: RecapFacts): string {
 		where,
 		'',
 		'## Shorthand update',
-		`- **What was done:** one zeroshot cluster run at ${facts.deliveryLevel} delivery${duration ? ` in ${duration}` : ''}.`,
+		`- **What was done:** one run at ${facts.deliveryLevel} delivery${duration ? ` in ${duration}` : ''}.`,
 		`- **How it was done:** ${how} on ${facts.targetProject ?? 'the app home'}.`,
 		`- **Why it was done:** ${firstSentence(facts.ask) || facts.title}`,
 		'',
@@ -282,7 +282,7 @@ export async function generateRecap(
 
 // ——— Wiring ———
 
-/** What the zeroshot adapter calls when a run settles — the shape writeRecapForRun has. */
+/** What a run settle calls when a run settles — the shape writeRecapForRun has. */
 export type RecapWriter = (runId: number, database: DatabaseSync) => Promise<string | null>;
 
 type RecapItem = Pick<WorkItem, 'id' | 'publicId' | 'title' | 'spec' | 'profile' | 'targetProject' | 'deliveryLevel'>;

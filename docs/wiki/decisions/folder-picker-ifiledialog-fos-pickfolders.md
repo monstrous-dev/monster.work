@@ -4,7 +4,7 @@ title: Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog
 description: "Projects → New project → Browse… uses the modern Windows Explorer-style picker: IFileOpenDialog (the IFileDialog family) with FOS_PICKFOLDERS — rfd's exact option set, no custom title or button label (Windows says Select Folder), owned by the foreground browser window. The compiled FolderPicker.exe makes only modern calls; the legacy tree dialog survives only in the PowerShell last-resort script.",
 tags: [picker, windows, com, frontend]
 resource: app/native/FolderPicker.cs
-timestamp: "2026-12-11T10:53:25.252Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog

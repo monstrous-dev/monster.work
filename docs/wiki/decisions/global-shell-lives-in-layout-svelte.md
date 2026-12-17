@@ -5,7 +5,7 @@ description: "**Decision (accepted, 2026-12-16).** `+layout.svelte` owns the ent
 tags: [layout, shell, sidebar, app-header, svelte, sveltekit, adr]
 status: accepted
 resource: app/src/routes/+layout.svelte
-timestamp: "2026-12-16T10:27:16.288Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Global shell lives in +layout.svelte: app header + sidebar column slot (PageRail)

@@ -17,7 +17,7 @@
 	// stacked down a 280px column; the last one stretches so the column is filled to the bottom.
 	// The home, which owns the whole viewport, also carries what the conductor can do and the keys;
 	// `compact` (the inbox, where the list is the point) leaves those out. The RUNS module says one
-	// thing: the live zeroshot runs, or that none is — in the processor's own vocabulary
+	// thing: the live runs, or that none is — in the processor's own vocabulary
 	// (processorLine), the same words the inbox header uses. The counts arrive as a seed (the home's
 	// SSR load) and the rail's own poll keeps them honest — every figure through normalizeBoard.
 
@@ -213,7 +213,7 @@
 						</tr>
 						<tr>
 							<th scope="row">starts a run</th>
-							<td>zeroshot cluster</td>
+							<td>a work-type run (pi sessions)</td>
 						</tr>
 						<tr>
 							<th scope="row">edits files</th>
@@ -283,12 +283,12 @@
 					{/each}
 				</ul>
 			{:else if harness}
-				<!-- no zeroshot run is live; while the classifier is out, the same line the inbox header
+				<!-- no run is live; while the classifier is out, the same line the inbox header
 				     says — never a second word for the same state -->
 				<p class="rail-note" class:is-working={line?.state === 'classifying'}>
 					<span class="rail-note-line">
 						{#if line?.state === 'classifying'}<span class="proc-dot is-working" aria-hidden="true"></span>{/if}
-						No zeroshot run live
+						No run live
 					</span>
 					{#if line?.state === 'classifying'}<span class="muted rail-note-sub" title={line.text}>{line.text}</span>{/if}
 				</p>

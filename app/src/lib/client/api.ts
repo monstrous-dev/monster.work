@@ -17,7 +17,6 @@ import type {
 	ProjectWithInsights,
 	RunLedgerEntry,
 	LiveRun,
-	RunEngine,
 	RunLogTailPayload,
 	SessionPage,
 	WorkType,
@@ -182,7 +181,6 @@ export interface SettingsInfo {
 	itemsDir: string;
 	port: number;
 	appOrigin: string | null;
-	zeroshotVersion: string | null;
 	/** The in-process pi runtime's credential state (ADR-0020). */
 	pi: PiStatus;
 }
@@ -558,28 +556,25 @@ export const api = {
 	/** A run's worker log tail (the accordion's log section; one line per worker action). */
 	runLogs: (id: number, tail = 60, opts: RequestOptions = {}) =>
 		get<RunLogTailPayload>(`/api/runs/${id}/logs?tail=${tail}`, opts),
-	/** Gracefully stop one run (`zeroshot stop <runId>` — the Chief's own stop path). */
+	/** Stop one live run — abort its session and settle it failed (the reopen modal's Stop). */
 	runStop: (id: number, opts: RequestOptions = {}) => post<{ stopped: boolean }>(`/api/runs/${id}/stop`, {}, opts),
-	/** The clusters actually running right now — the reopen modal's data. */
+	/** The runs actually running right now — the reopen modal's data. */
 	inflight: (opts: RequestOptions = {}) => get<{ runs: LiveRun[] }>('/api/inflight', opts),
 	/** A work item's run list plus the selected run's raw session transcript. */
 	session: (publicId: string, runId?: number, opts: RequestOptions = {}) =>
 		get<SessionPage>(`/api/session/${publicId}${runId ? `?run=${runId}` : ''}`, opts),
-	/** The work types with their settings, effective cluster config and graph facts. */
+	/** The work types with their settings and graph facts. */
 	workTypes: (opts: RequestOptions = {}) => get<{ types: WorkTypeCard[] }>('/api/work-types', opts),
-	/** Save one work type's controls (settings and/or cluster config override). The route is PUT-only. */
+	/** Save one work type's controls (its settings). The route is PUT-only. */
 	saveWorkType: (
 		slug: string,
 		body: {
-			engine?: RunEngine;
 			deliveryLevel?: string;
 			autoRun?: boolean;
 			timeoutMinutes?: number;
 			autoConfirm?: boolean;
 			/** This type's pi model (`provider/id`) — null is the "Default (…)" option, inherits. */
 			model?: string | null;
-			config?: unknown;
-			resetConfig?: boolean;
 		},
 		opts: RequestOptions = {}
 	) => put<{ type: WorkType }>('/api/work-types/' + slug, body, opts),
@@ -663,7 +658,7 @@ export const api = {
 		get<{ directModeAccess: 'full' | 'files' | 'off' }>('/api/settings/access', opts),
 	setDirectModeAccess: (directModeAccess: 'full' | 'files' | 'off', opts: RequestOptions = {}) =>
 		patch<{ directModeAccess: 'full' | 'files' | 'off' }>('/api/settings/access', { directModeAccess }, opts),
-	/** How many zeroshot clusters may run at once (Settings → Agent). 1 = one run owns the tree. */
+	/** How many runs may run at once (Settings → Agent). 1 = one run owns the tree. */
 	concurrency: (opts: RequestOptions = {}) =>
 		get<{ maxConcurrentRuns: number; running: number }>('/api/settings/concurrency', opts),
 	setConcurrency: (maxConcurrentRuns: number, opts: RequestOptions = {}) =>
@@ -679,8 +674,6 @@ export const api = {
 	/** Store the default — null is the "pi default (no override)" empty option. */
 	setAgentModel: (defaultModel: string | null, opts: RequestOptions = {}) =>
 		put<{ defaultModel: string | null }>('/api/settings/model', { defaultModel }, opts),
-	resumeRun: (runId: number, prompt: string, opts: RequestOptions = {}) =>
-		post<{ ok: boolean; runId: string }>(`/api/runs/${runId}/resume`, { prompt }, opts),
 	steer: (publicId: string, body: { note: string } | { clear: true }, opts: RequestOptions = {}) =>
 		post<{ ok: boolean; note: string | null }>(`${itemPath(publicId)}/steer`, body, opts),
 	settings: (opts: RequestOptions = {}) => get<SettingsInfo>('/api/settings', opts),

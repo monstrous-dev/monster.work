@@ -3,7 +3,8 @@ type: Decision
 title: Recommend migrating cluster execution off zeroshot stdout seam
 description: "Three incidents (finished-run-no-exit, settled-while-done, live-runs-killed) share one root: execution runs in a subprocess whose only signals are stdout chunks"
 tags: [adr, architecture, pi, zeroshot]
-timestamp: "2026-12-17T08:41:35.962Z"
+resource: app/src/lib/server/zeroshot.ts
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Recommend migrating cluster execution off zeroshot stdout seam

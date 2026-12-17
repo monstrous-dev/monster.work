@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { MonsterApp } from './pages/MonsterApp';
 
 // The whole dev-work workflow, driven end to end on the isolated server: the safe
-// transitions through the real API (no pi, no zeroshot — MONSTER_NO_PROCESSOR=1), then the
+// transitions through the real API (no engine sessions — MONSTER_NO_PROCESSOR=1), then the
 // approval gate on a seeded `review` run, proven against a scratch git repository. This is
 // the developer-persona walk: how each type of work moves, and what the UI claims at each step.
 
@@ -171,7 +171,7 @@ test.describe('the workflow a developer drives', () => {
 		const filed = await file(
 			request,
 			title,
-			'Feature work seeded to review so the gate can be driven without a zeroshot run.'
+			'Feature work seeded to review so the gate can be driven without a real run.'
 		);
 		publicId = filed.publicId;
 		// The registry gates targets: the scratch repo must be registered before classify can pin it.

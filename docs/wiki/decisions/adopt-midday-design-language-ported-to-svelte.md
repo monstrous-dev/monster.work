@@ -4,7 +4,7 @@ title: Adopt Midday design language, ported to Svelte (patterns only)
 description: "Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary `#18181b`, muted/border `#e4e4e7`, tag backgrou"
 tags: [design-system, frontend, licensing]
 resource: app/src/app.css
-timestamp: "2026-12-15T12:10:19.942Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Adopt Midday design language, ported to Svelte (patterns only)

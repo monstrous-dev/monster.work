@@ -52,7 +52,7 @@ spec `docs/specs/2026-12-08-direct-managed-work-sessions.md`; the shared-store s
   a 20-line log tail for the chip's popover. Lifetime: **runs until explicitly stopped** —
   survives tab closes, mode switches and app restarts (row persists; port range 47000–47099,
   60 s start timeout).
-- **`app/src/lib/server/access.ts`** — the direct-mode access knob (Settings → Runtime):
+- **`app/src/lib/server/access.ts`** — the direct-mode access knob (Settings → Agent, the renamed Runtime tab):
   `full` (read/edit/write/bash), `files` (bash stripped), `off` (no direct sessions). Stored in
   `settings`, defaults to `full`; managed mode is never touched.
 

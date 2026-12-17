@@ -11,7 +11,7 @@
 	import { runSentence } from '$lib/prose';
 	import type { WorkItemDetail, ZeroshotReceipt } from '$lib/types';
 
-	// The run ledger: every zeroshot run of the item — status, when, how long — and the receipt parsed
+	// The run ledger: every run of the item — status, when, how long — and the receipt parsed
 	// into a readable block. Operator notes land here too. A run whose sentence is the page's figure
 	// (the failed one, on the outcome card) keeps a quiet row: the outcome is said once.
 	let {
@@ -48,9 +48,9 @@
 
 <Card kicker="Run ledger" aria-label="Run ledger">
 	{#if item.runs.length === 0}
-		<p class="muted" style="margin:0">No zeroshot run yet.</p>
+		<p class="muted" style="margin:0">No run yet.</p>
 	{:else}
-		<Table caption="Zeroshot runs" columns={['Run', 'Status', 'Started', 'Duration']}>
+		<Table caption="Runs" columns={['Run', 'Status', 'Started', 'Duration']}>
 			{#each item.runs as run (run.id)}
 				{@const badge = statusBadge(run.status)}
 				<tr class:run-live={run.status === 'running'}>

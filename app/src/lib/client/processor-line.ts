@@ -4,7 +4,7 @@ import type { BoardItem, HarnessInfo } from '$lib/types';
 // "Is it working?" had three answers: the inbox header said "working <title>", the RUNS card said
 // "No run live", the row said "classifying-stalled". The processor line names WHAT works —
 // "Classifying <title>…" while the classifier is on an item, "Running <title>…" only while a
-// zeroshot run is live, "Queue clear" when idle — and the inbox header and the home rail's RUNS
+// run is live, "Queue clear" when idle — and the inbox header and the home rail's RUNS
 // card both read it from here. Pure: the harness (its processor state and live runs) and, for a
 // title the state does not carry, the board.
 

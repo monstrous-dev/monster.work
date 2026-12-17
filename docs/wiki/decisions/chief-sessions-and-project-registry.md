@@ -5,7 +5,7 @@ description: "**Decision (accepted, 2026-12-05).** Three connected changes to th
 tags: [sessions, chief, projects, architecture]
 status: accepted
 resource: app/src/lib/server/pi.ts
-timestamp: "2026-12-15T09:23:20.061Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)

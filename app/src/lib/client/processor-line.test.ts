@@ -31,7 +31,7 @@ describe('processorLine — names WHAT works', () => {
 		expect(isWorkingOn(line, 'b2')).toBe(false);
 	});
 
-	it('"Running <title>…" only while a zeroshot run is live — never for a classification', () => {
+	it('"Running <title>…" only while a run is live — never for a classification', () => {
 		const line = processorLine(harness(proc({ active: true, phase: 'running', currentPublicId: 'r', currentTitle: 'Night sky fix' })));
 		expect(line).toMatchObject({ state: 'running', verb: 'Running', text: 'Running Night sky fix…', head: 'Running 1' });
 		expect(processorLine(harness(proc({ active: true, phase: 'classifying', currentTitle: 'x' })))?.text).not.toMatch(/^Running/);

@@ -163,7 +163,7 @@
 			case 'run_item':
 				return (
 					first
-						.replace(/^Started a zeroshot run for\s+/, '')
+						.replace(/^Started a run for\s+/, '')
 						.replace(/\s*→.*$/, '')
 						.slice(0, 60) || undefined
 				);
@@ -534,7 +534,7 @@
 					<h2 class="home-ask">What is on your mind?</h2>
 					<p>
 						Describe the work once. The Chief reads your ledger, files work with you, chooses how it is delivered and
-						starts zeroshot runs — pi running inside this server, with tools for exactly that and nothing else.
+						starts runs — pi running inside this server, with tools for exactly that and nothing else.
 					</p>
 					<div class="starters">
 						{#each STARTERS as s (s.label)}
@@ -764,7 +764,7 @@
 			<span aria-hidden="true">·</span>
 			<span>Enter to send, Shift+Enter for a line</span>
 			<span aria-hidden="true">·</span>
-			<span>the Chief never edits files — work runs in zeroshot clusters</span>
+			<span>the Chief never edits files — work runs in pi sessions</span>
 		</p>
 	{/if}
 </section>

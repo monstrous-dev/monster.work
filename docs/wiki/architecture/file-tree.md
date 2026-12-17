@@ -2,10 +2,10 @@
 type: Artifact
 title: File tree
 description: Complete project file listing with per-file descriptions.
-timestamp: "2026-12-15T15:46:42.463Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
-# File tree — generated 2026-12-04 (Midday pass), refreshed 2026-12-08 (hosted-only UI + port 47190), 2026-12-15 (session-terminal + SFE jobs/notifications), 2026-12-16 (chat attachments + layout shell)
+# File tree — generated 2026-12-04 (Midday pass), refreshed 2026-12-08 (hosted-only UI + port 47190), 2026-12-15 (session-terminal + SFE jobs/notifications), 2026-12-16 (chat attachments + layout shell), 2026-12-17 (graph interpreter, engine + model settings, terminal spawn removed)
 # Respects .wiki_ignore exclusions (docs/wiki/, node_modules/, build/, dist/, caches).
 # [description] — shorthand summary of each file's function
 
@@ -48,13 +48,18 @@ timestamp: "2026-12-15T15:46:42.463Z"
 │   │   │       ├── intake.ts / workitems.ts [intake contract + work-item CRUD, runs, verdicts, gates]
 │   │   │       ├── grill.ts [pi-grilled spec questions for a rough request]
 │   │   │       ├── chat.ts / home.ts / home-tools.ts [work-item chats + the home conductor session + its 14 ledger/steering/serving tools]
-│   │   │       ├── pi.ts [in-process pi embed: paths, status, sessions; + direct sessions (tools allowlist, DIRECT_TOOLS)]
+│   │   │       ├── pi.ts [in-process pi embed: paths, status, sessions, model selection (modelFromRef + piModelCatalog credential-backed shortlist); + direct sessions (tools allowlist, DIRECT_TOOLS)]
 │   │   │       ├── direct.ts / steering.ts / devserver.ts / access.ts [the workbench: named direct sessions + project_events ledger; steering notes applied at next run; per-project dev servers (pid in DB, port range 47000–47099); direct-mode access knob (full/files/off)]
-│   │   │       ├── work-types.ts / work-type-graphs.ts / graphspec.ts / pele-svg.ts / seed.ts [work types (chief archetypes): settings, versioned process graphs, GraphSpec model, pele SVG render, chief's seed graphs]
+│   │   │       ├── work-types.ts / work-type-graphs.ts / graphspec.ts / pele-svg.ts / seed.ts [work types: settings per type (delivery default, auto-run, auto-confirm, timeout, engine, model override), versioned process graphs, GraphSpec model, pele SVG render, chief's seed graphs]
 │   │   │       ├── classify.ts / proposals.ts [pi one-shot classification; remembered proposals confirmed by person or processor]
 │   │   │       ├── processor.ts [background processor: 5 s tick, one action — classify → queue → run (ADR-0010)]
-│   │   │       ├── zeroshot.ts [zeroshot CLI runner; bundled archetype profiles, buildZeroshotArgs (ADR-0021)]
+│   │   │       ├── zeroshot.ts [zeroshot CLI runner — the legacy engine (ADR-0019/0021); bundled archetype profiles, buildZeroshotArgs; owns the run-event sink + recap writer seams the pi engine shares]
 │   │   │       ├── profiles/ [bugfix/feature/chore.json + README — standalone cluster configs copied from zeroshot 7.0.1, task_type defaulted]
+│   │       ├── pirun.ts / pirun-graph.ts [+ tests — the embedded pi execution engine: spec-driven graph interpreter (entry / pass-reject routing / parallel reviewers / join / capped repair loops / script nodes / approval gate pause / delivery), per-node receipts, brevity contract in the system prompt (0.13.0)]
+│   │       ├── model-settings.ts [+ test — the Agent-tab default model + per-work-type model refs, resolved against pi's catalog]
+│   │       ├── graph-gates.ts [+ test — the approval-gate seam a paused graph walk parks on; approve/reject resume or settle it]
+│   │       ├── run-chat.ts [+ test — the /session chat: forks a pi run's receipt-named session or seeds a fresh app-owned session from a zeroshot-era ledger transcript]
+│   │       ├── attachments.ts [chat composer attachments: pasted files/images + @-panel picks inlined as pi <file> blocks]
 │   │   │       ├── receipt.ts [+ __fixtures__/receipt-v7.json — run receipts]
 │   │   │       ├── delivery.ts [the delivery gate: deliver / approve / reject a run beyond leave-local]
 │   │   │       ├── recap.ts [hamster recap for settled runs over the pi runtime (ADR-0014)]
@@ -63,20 +68,20 @@ timestamp: "2026-12-15T15:46:42.463Z"
 │   │   │       ├── presence.ts [x-monster-ui heartbeat → is a browser tab open?]
 │   │   │       ├── search.ts [search across work items]
 │   │   │       ├── pairing.ts [pairing token get/regenerate/hasPairingToken]
-│   │   │       ├── session.ts / session-store.ts / session-terminal.ts [+ .test.ts — the /session raw transcript page's reader; the shared pi session store reader; opens a run's pi session in a real terminal (zeroshot ledger → session id → pi store → wt/cmd spawn)]
+│   │   │       ├── session.ts / session-store.ts / session-terminal.ts [+ .test.ts — the /session raw transcript page's reader; the shared pi session store reader; resolves a run's pi session for Chat (pi receipt → session file; zeroshot ledger → session id → pi store) — the OS-terminal spawn was removed in 0.13.1]
 │       ├── sfe.ts / sfe-jobs.ts / grill-sfe.ts [the composition engine server side (.monster/sfe.json read/freshness/scan); the background scan job queue + sidebar notifications; SFE-aware grilling]
 │       ├── capabilities.ts [GET /api/capabilities probes: 2 s timebox, 30 s cache]
 │   │   │       └── testing.ts [test helpers]
 │   │   └── routes/
-│   │       ├── api/ [REST surface: board, capabilities, direct/sessions(+chat/stop), devserver, grill, harness(+processor), home/chat(+stop), inbox(+processor), intake, items (+approve/blocked-by/chat(+stop)/classify/delivery/drop/note/propose/reject/run), presence, projects (+docs), runs (+resume, [id] stop/logs/receipt/terminal), search, settings(+access/+token), work-types]
+│   │       ├── api/ [REST surface: board, capabilities, direct/sessions(+chat/stop), devserver, grill, harness(+processor), home/chat(+stop), inbox(+processor), intake, items (+approve/blocked-by/chat(+stop)/classify/delivery/drop/note/propose/reject/run), presence, projects (+docs), runs (+resume, [id] stop/logs/receipt/chat), search, settings(+access/+model/+token), work-types]
 │   │       ├── healthz/+server.ts [liveness for the launcher's probe]
 │   │       ├── inbox/ [+ new/ — work-item mailbox + strip + intake form]
 │   │       ├── work/[publicId]/ [work-item detail + ChatPanel]
 │   │       ├── work-types/ [+ [slug]/ — work-type catalogue + detail controls, versioned graphs, process chat]
 │   │       ├── runs/ / sessions/ / projects/ [cross-item run ledger; conductor session drawer/page; register + insights]
-│   │       └── settings/ [Connection/Checks/Runtime/Storage tabs; token page removed — npm run token]
-│   ├── e2e/ [Playwright suite (16 tests, 9 specs) on the isolated 47290 server + pages/ page objects + screenshots/ visual evidence]
-│   └── (tests colocated per module — 33 .test.ts files)
+│   │       └── settings/ [Connection/Checks/Agent/Storage tabs — Agent is the renamed Runtime tab (default model, engine rows, direct-mode access, concurrency); token page removed — npm run token]
+│   ├── e2e/ [Playwright suite on the isolated 47290 server + pages/ page objects + screenshots/ visual evidence]
+│   └── (tests colocated per module)
 ├── site/ [Doorway marketing site — static index.html served by nginx (Railway site service)]
 │   ├── index.html [the landing page with the Launch monster.work button (monster://)]
 │   └── Dockerfile / nginx.conf [hosting for the apex deploy]

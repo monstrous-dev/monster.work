@@ -4,7 +4,7 @@ title: Compile window picker into a standalone .exe
 description: Rather than invoking a PowerShell script with `Add-Type` on every click (10s window), compile the picker once into a small (~7 KB) native .exe and spawn that di
 tags: [architecture, performance, picker]
 resource: app/native/FolderPicker.cs
-timestamp: "2026-12-11T10:55:22.504Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Compile window picker into a standalone .exe

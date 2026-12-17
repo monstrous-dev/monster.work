@@ -3,8 +3,8 @@ import { ChatError, type PiSessionLike } from '$lib/server/chat';
 import { ZEROSHOT_PROFILES, type ClassificationProposal, type WorkItem, type ZeroshotProfile } from '$lib/types';
 
 // ——— Classification (chief parity): proposed by the model, confirmed by the person or the processor ———
-// One classification is one short-lived pi session over the item's text: it names the zeroshot
-// profile (= chief's archetype here) and, only when the text states one, the target project.
+// One classification is one short-lived pi session over the item's text: it names the work type
+// (= chief's archetype here) and, only when the text states one, the target project.
 // proposeClassification RETURNS the proposal; nothing binds until it is confirmed. Same shape as
 // grilling: synchronous, in-memory, disposed as soon as it answered, never persisted.
 
@@ -22,7 +22,7 @@ export const CLASSIFY_TIMEOUT_MS = 60_000;
 
 /** The catalogue the classifier picks from, in words. */
 export const PROFILE_BLURBS: Record<ZeroshotProfile, string> = {
-	default: "zeroshot's own default cluster config — anything that fits no other profile",
+	default: 'the general work type — anything that fits no other type',
 	bugfix: 'something is broken and needs a fix',
 	feature: 'new behaviour, or a change a user would notice',
 	chore: 'maintenance, docs, dependencies, config, tooling'
@@ -33,7 +33,7 @@ export function classifyPrompt(): string {
 	return [
 		'You are the classification step of monster.work, a local dev-work intake app. Classify ONE work item. You have no tools; judge the text alone.',
 		'',
-		'Profiles — choose exactly one key:',
+		'Work types — choose exactly one key:',
 		catalogue,
 		'',
 		'Target project: the local folder the work belongs to. Return a path ONLY when the text states it',

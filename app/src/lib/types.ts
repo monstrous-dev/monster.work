@@ -7,7 +7,7 @@
  *   captured     filed, not classified yet
  *   classifying  a classification proposal is out, or waits for a manual pick
  *   queued       classified, waiting for a run slot
- *   running      a zeroshot run is live
+ *   running      a run is live
  *   review       awaiting the person's yes — a delivery beyond leave-local, or a run that paused for review
  *   done/failed  the run's verdict
  *   dropped      closed by hand
@@ -29,21 +29,16 @@ export const RUN_STATUSES = ['running', 'done', 'review', 'failed'] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];
 
 /**
- * What executes a work type's runs: the zeroshot CLI subprocess, or the app's embedded pi
- * runtime (one in-process session that walks the graph contract itself). Default 'zeroshot';
- * chore seeds 'pi' (the pi-native execution decision, 2026-12-17).
+ * How finished work leaves the machine (ADR-0008). `leave-local` needs no approval; every other level parks the item in `review` after a passing run.
  */
-export const RUN_ENGINES = ['zeroshot', 'pi'] as const;
-export type RunEngine = (typeof RUN_ENGINES)[number];
-
-/** How finished work leaves the machine (ADR-0008). `leave-local` needs no approval; every other level parks the item in `review` after a passing run. */
 export const DELIVERY_LEVELS = ['leave-local', 'push', 'pr', 'ship'] as const;
 export type DeliveryLevel = (typeof DELIVERY_LEVELS)[number];
 
 /**
- * Named zeroshot profiles offered at intake (ADR-0021) — and the taxonomy the classifier picks
- * from, so one field is both chief's "archetype" and its zeroshot profile. `default` is zeroshot's
- * own default cluster config (no flag passed); the other names are the extension point — see zeroshot.ts.
+ * The work-type taxonomy the classifier picks from (chief's "archetypes"). The name is
+ * historical — it was the zeroshot profile name when the zeroshot CLI was the engine — but the
+ * keys are live: every work type's key, the work_items.profile column, and the classifier's
+ * catalogue. Runs execute on the embedded pi runtime (pirun.ts).
  */
 export const ZEROSHOT_PROFILES = ['default', 'bugfix', 'feature', 'chore'] as const;
 export type ZeroshotProfile = (typeof ZEROSHOT_PROFILES)[number];
@@ -159,11 +154,11 @@ export interface RunUsage {
 	cacheReadInputTokens: number;
 	cacheCreationInputTokens: number;
 	totalCostUsd: number;
-	/** Counted provider calls (zeroshot TOKEN_USAGE records, or message windows in the run's pi event stream). */
+	/** Counted provider calls (legacy TOKEN_USAGE records, or message windows in the run's pi event stream). */
 	count: number;
-	/** 'zeroshot-artifact': zeroshot's own telemetry totals; 'ledger-events': the app's aggregation of the run's pi event stream. */
+	/** 'zeroshot-artifact': a legacy run's own telemetry totals; 'ledger-events': the app's aggregation of the run's pi event stream. */
 	source: 'zeroshot-artifact' | 'ledger-events';
-	/** The corrected telemetry file the app wrote beside zeroshot's all-zero artifact (ledger-events path only). */
+	/** A legacy run's corrected telemetry file, written beside the all-zero artifact (ledger-events path only). */
 	artifact?: string;
 }
 
@@ -173,7 +168,7 @@ export interface WorkItem {
 	title: string;
 	spec: string;
 	targetProject: string | null;
-	/** The named zeroshot profile the item runs with; null (or `default`) = zeroshot's own default. */
+	/** The named work type the item runs with; null (or `default`) = the default type. */
 	profile: ZeroshotProfile | null;
 	status: WorkItemStatus;
 	runId: string | null;
@@ -440,7 +435,6 @@ export interface SessionPage {
 
 /** GET /api/harness — what runs the work, as the settings page shows it. */
 export interface HarnessInfo {
-	zeroshot: { version: string | null; onPath: boolean };
 	pi: PiStatus;
 	processor: ProcessorState;
 	/** True when the boot environment keeps the processor off (MONSTER_NO_PROCESSOR); the toggle is then inert. */
@@ -510,18 +504,14 @@ export interface RegisteredProject {
 
 /** A registered project plus its ledger-derived insights (the /projects table's row). */
 
-/** One work type (a zeroshot profile) with its controls — shared by the server module and the UI. */
+/** One work type with its controls — shared by the server module and the UI. */
 export interface WorkType {
 	key: ZeroshotProfile;
 	slug: string;
 	label: string;
 	description: string;
-	config: unknown;
-	configSource: 'override' | 'bundled';
 	items: number;
 	settings: {
-		/** What executes this type's runs (see RunEngine). */
-		engine: RunEngine;
 		deliveryLevel: DeliveryLevel;
 		autoRun: boolean;
 		timeoutMinutes: number;

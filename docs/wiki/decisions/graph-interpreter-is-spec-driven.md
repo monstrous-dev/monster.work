@@ -3,7 +3,8 @@ type: Decision
 title: Graph interpreter will be spec-driven, not seed-shaped
 description: The pi runtime's graph walker reads the `GraphSpec` via `graphForRun(item)` at run time, so any graph authored/edited at `/work-types` is auto-picked up — no pe
 tags: [pi-runtime, architecture]
-timestamp: "2026-12-17T09:33:20.600Z"
+resource: app/src/lib/server/pirun-graph.ts
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Graph interpreter will be spec-driven, not seed-shaped

@@ -3,9 +3,10 @@ type: Decision
 title: App header (data.monster-style) replaces the crumb bar; right sidebar on every page
 description: **Decision (accepted, 2026-12-16, supersedes the crumb-bar version of the same day).** The layout's content header is now modelled on data.monster's app header 
 tags: [layout, header, sidebar, breadcrumb, data.monster, adr]
+resource: app/src/routes/+layout.svelte
 status: accepted
 supersedes: decisions/global-shell-lives-in-layout-svelte-crumb-bar-sidebar-column
-timestamp: "2026-12-17T07:39:43.766Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # App header (data.monster-style) replaces the crumb bar; right sidebar on every page

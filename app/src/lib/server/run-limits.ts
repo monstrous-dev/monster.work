@@ -1,4 +1,4 @@
-// How many zeroshot clusters may run at once.
+// How many runs may run at once.
 //
 // Why this exists (2026-12-09): five clusters ran concurrently against ONE working tree because the
 // manual POST /api/items/:id/run skipped the processor's own single-slot rule. Five agents editing

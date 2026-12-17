@@ -72,7 +72,7 @@ export function runChatResponse(
 	// zeroshot runs resolve it from the ledger below. A run with neither has no engine record.
 	const piRef = piRunSessionRef(run);
 	if (!piRef && !run.runId) {
-		return { status: 409, body: { error: 'this run never reached the engine (no zeroshot run id)' } };
+		return { status: 409, body: { error: 'this run has no engine record to continue from' } };
 	}
 
 	const meta = database

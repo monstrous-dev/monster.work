@@ -15,7 +15,7 @@ import type { GraphEdge, GraphNode, GraphSpec } from '$lib/server/graphspec';
 //   · reject cycles are bounded by bounds.maxRepairLoops — once the loop count reaches the
 //     bound, further rejections force-advance along the pass edges with a receipt note.
 
-/** The brevity contract — appended to the pi runner's worker system prompt ONLY (never composeSpec; the zeroshot path stays byte-identical). */
+/** The brevity contract — appended to the pi runner's worker system prompt ONLY (never composeSpec). */
 export const BREVITY_CONTRACT = [
 	'## Brevity contract',
 	'',

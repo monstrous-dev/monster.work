@@ -45,7 +45,6 @@ test('the runtime tab renders without the recent-runs table and a clean console'
 	// the runtime rows are all still there — the tab did not lose its content with the table
 	const rows = page.locator('dl.kv dt');
 	await expect(rows.filter({ hasText: 'pi runtime' })).toBeVisible();
-	await expect(rows.filter({ hasText: 'zeroshot' })).toBeVisible();
 	await expect(rows.filter({ hasText: 'Background processor' })).toBeVisible();
 	await expect(rows.filter({ hasText: 'Live runs' })).toBeVisible();
 	await expect(rows.filter({ hasText: 'Direct-mode access' })).toBeVisible();

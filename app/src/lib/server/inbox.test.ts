@@ -52,15 +52,15 @@ describe('readBoard — urgency and errors', () => {
 		const d = freshDb();
 		const failed = createWorkItem({ title: 'Broke', spec: SPEC }, d);
 		const run = startRun(failed.id, d);
-		finishRun(run.id, { status: 'failed', runId: null, receipt: { error: 'zeroshot exited with code 1' } }, d);
+		finishRun(run.id, { status: 'failed', runId: null, receipt: { error: 'the engine exited with code 1' } }, d);
 		const refused = createWorkItem({ title: 'Refused', spec: SPEC }, d);
-		refuseRun(refused.id, 'zeroshot CLI not found on PATH', d);
+		refuseRun(refused.id, 'the engine could not start', d);
 		const by = new Map(readBoard({ database: d }).map((i) => [i.publicId, i]));
 		expect(by.get(failed.publicId)).toMatchObject({
 			status: 'failed',
 			errors: ['run-failed'],
 			urgent: [],
-			lastRunNote: 'zeroshot exited with code 1'
+			lastRunNote: 'the engine exited with code 1'
 		});
 		expect(by.get(refused.publicId)).toMatchObject({ status: 'captured', errors: ['run-refused'], urgent: [] });
 	});

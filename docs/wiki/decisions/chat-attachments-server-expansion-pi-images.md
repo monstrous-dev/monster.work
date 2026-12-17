@@ -5,7 +5,7 @@ description: **Decision (accepted, 2026-12-16).** Every chat composer (managed c
 tags: [attachments, chat, composer, file-panel, adr]
 status: accepted
 resource: app/src/lib/server/attachments.ts
-timestamp: "2026-12-16T08:48:36.301Z"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Chat attachments: server-side <file> expansion + pi images, not path references

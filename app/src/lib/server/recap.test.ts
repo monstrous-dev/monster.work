@@ -182,8 +182,8 @@ describe('deterministicRecap', () => {
 		expect(inOrder(recap)).toBe(true);
 		expect(recap).toContain('Fix the login button — The login button never submits on Safari 17. Make it submit');
 		expect(recap).toContain('Run #1 passed and the item is done.');
-		expect(recap).toContain('- **What was done:** one zeroshot cluster run at leave-local delivery in 3m 05s.');
-		expect(recap).toContain('- **How it was done:** bugfix profile on E:/monster.work/app.');
+		expect(recap).toContain('- **What was done:** one run at leave-local delivery in 3m 05s.');
+		expect(recap).toContain('- **How it was done:** the bugfix work type on E:/monster.work/app.');
 		expect(recap).toContain('- **Why it was done:** The login button never submits on Safari 17.'); // the ask's first sentence
 		expect(recap).toContain('Nothing left to do — drop a note if something was learned.');
 		expect(recap.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(RECAP_WORD_BUDGET);
@@ -222,8 +222,8 @@ describe('deterministicRecap', () => {
 			finishedAt: null,
 			ask: 'Fix v1.2 now\nand nothing else'
 		});
-		expect(recap).toContain("- **How it was done:** zeroshot's default config on the app home.");
-		expect(recap).toContain('- **What was done:** one zeroshot cluster run at leave-local delivery.');
+		expect(recap).toContain("- **How it was done:** the default work type on the app home.");
+		expect(recap).toContain('- **What was done:** one run at leave-local delivery.');
 		expect(recap).toContain('- **Why it was done:** Fix v1.2 now'); // no sentence end — the first line
 	});
 });

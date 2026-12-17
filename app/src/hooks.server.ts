@@ -13,7 +13,7 @@ import { startSfeSweep, stopSfeSweep } from '$lib/server/sfe-jobs';
 import { seedDemo } from '$lib/server/seed-demo';
 import { writeRecapForRun } from '$lib/server/recap';
 import { resetWorkTypeChat } from '$lib/server/work-type-graphs';
-import { setRecapWriter, setRunEventSink, stopAllRuns } from '$lib/server/zeroshot';
+import { setRecapWriter, setRunEventSink } from '$lib/server/run-support';
 import { stopAllPiRuns } from '$lib/server/pirun';
 import { setSessionHandoffWriter } from '$lib/server/workitems';
 
@@ -162,8 +162,8 @@ if (!building && !dev) {
 	wireShutdown();
 }
 
-// A settled run gets its hamster recap (ADR-0014). Wired here, at module load, so zeroshot.ts
-// never imports the pi runtime; in tests the writer stays unset and runs simply get no recap.
+// A settled run gets its hamster recap (ADR-0014). Wired here, at module load, so the engines
+// never import the pi runtime; in tests the writer stays unset and runs simply get no recap.
 if (!building) setRecapWriter((runId, database) => writeRecapForRun(runId, database));
 
 // The session hand-off writer (2026-12-10): when a work item lands done, its conversation forks
@@ -171,9 +171,9 @@ if (!building) setRecapWriter((runId, database) => writeRecapForRun(runId, datab
 // same pattern as the recap writer above.
 if (!building) setSessionHandoffWriter(forkItemSessionToProject);
 
-// The workbench's run-event sink (spec §9): live stdout lines and settled outcome cards flow
+// The workbench's run-event sink (spec §9): live log lines and settled outcome cards flow
 // into the item conversation, and the settle also lands on the home canvas. Wired at module
-// load with the recap writer, so zeroshot.ts never imports the hubs.
+// load with the recap writer, so the engine never imports the hubs.
 if (!building) {
 	setRunEventSink({
 		onRunLog: (publicId, runId, line) => publish(publicId, { type: 'run-log', runId, line }),
@@ -220,14 +220,9 @@ function wireShutdown(): void {
 			/* ditto */
 		}
 		try {
-			stopAllRuns('server shutdown');
-		} catch {
-			/* the ledger keeps whatever was written last */
-		}
-		try {
 			stopAllPiRuns('server shutdown');
 		} catch {
-			/* ditto */
+			/* the ledger keeps whatever was written last */
 		}
 		try {
 			closeDb();

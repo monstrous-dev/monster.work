@@ -143,7 +143,7 @@ describe('runChatResponse', () => {
 			.run(noId.id, 'failed', '2026-12-15T01:00:00.000Z');
 		const noIdOut = runChatResponse(602, f.database);
 		expect(noIdOut.status).toBe(409);
-		if (noIdOut.status === 409) expect(noIdOut.body.error).toContain('never reached the engine');
+		if (noIdOut.status === 409) expect(noIdOut.body.error).toContain('no engine record');
 
 		const empty = runChatResponse(601, f.database, { zeroshotDir: os.tmpdir(), seedFn: seedInto(seedDir) });
 		expect(empty.status).toBe(409);

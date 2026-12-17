@@ -8,20 +8,18 @@ import { FakePiSession, deltaEvent, freshDb } from '$lib/server/testing';
 import { createWorkItem, getWorkItemByPublicId } from '$lib/server/workitems';
 import { homeTools } from '$lib/server/home-tools';
 
-// zeroshot is never really probed or spawned in these tests.
-vi.mock('$lib/server/zeroshot', async (orig) => {
-	const actual = await orig<typeof import('$lib/server/zeroshot')>();
+// pi is never really started in these tests; the conductor's pi gate is mocked.
+vi.mock('$lib/server/pi', async (orig) => {
+	const actual = await orig<typeof import('$lib/server/pi')>();
 	return {
 		...actual,
-		probeZeroshot: vi.fn(() => null),
-		startZeroshotRun: vi.fn(() => {
-			throw new Error('not in tests');
-		})
+		piReady: vi.fn(async () => false),
+		notAuthenticatedMessage: actual.notAuthenticatedMessage
 	};
 });
 import { PI_NOT_AUTHENTICATED, type ChatEvent } from '$lib/types';
 
-// ——— the home conversation and the conductor's tools — no SDK, no pi, no zeroshot ———
+// ——— the home conversation and the conductor's tools — no SDK, no pi ———
 
 const toolStart = (id: string, name: string): AgentSessionEvent =>
 	({ type: 'tool_execution_start', toolCallId: id, toolName: name, args: {} }) as unknown as AgentSessionEvent;
@@ -142,7 +140,7 @@ describe('home conversation', () => {
 });
 
 describe('the conductor tools', () => {
-	it('are exactly fourteen, with the names the prompt promises', () => {
+	it('are exactly ten, with the names the prompt promises', () => {
 		expect(homeTools.map((t) => t.name).sort()).toEqual([
 			'add_steering',
 			'file_work',
@@ -150,14 +148,10 @@ describe('the conductor tools', () => {
 			'ledger_summary',
 			'list_items',
 			'list_projects',
-			'resume_run',
 			'run_item',
-			'run_logs',
-			'run_status',
 			'serve_project',
 			'set_delivery',
-			'stop_project_server',
-			'stop_run'
+			'stop_project_server'
 		]);
 	});
 
@@ -209,12 +203,12 @@ describe('the conductor tools', () => {
 		expect(getWorkItemByPublicId(real.publicId)).toMatchObject({ deliveryLevel: 'pr' });
 	});
 
-	it('run_item refuses without the zeroshot CLI', async () => {
+	it('run_item refuses when pi cannot answer', async () => {
 		const item = createWorkItem({ title: 't', spec: 'a spec long enough for the test' });
 		const tool = homeTools.find((t) => t.name === 'run_item')!;
 		const r = await tool.execute('x', { publicId: item.publicId }, undefined, undefined, {} as never);
 		expect(r.isError).toBe(true);
-		expect((r.content[0] as { text: string }).text).toMatch(/zeroshot CLI not on PATH/);
+		expect((r.content[0] as { text: string }).text).toMatch(/not authenticated/);
 	});
 });
 

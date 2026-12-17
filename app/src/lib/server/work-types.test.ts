@@ -9,14 +9,12 @@ import {
 	getWorkTypeSettings,
 	keyForSlug,
 	listWorkTypes,
-	resetConfigOverride,
-	saveConfigOverride,
 	saveWorkTypeSettings,
 	slugFor
 } from '$lib/server/work-types';
 
-// Work types: the per-profile control surface. Defaults are honest (leave-local, auto everything);
-// saves round-trip through the settings table; the cluster override is a real file the runner reads.
+// Work types: the per-type control surface. Defaults are honest (leave-local, auto everything);
+// saves round-trip through the settings table.
 
 let HOME = '';
 let TMP = '';
@@ -33,7 +31,7 @@ afterEach(() => {
 
 describe('work type identities', () => {
 	it('four types, stable slugs (bugfix says bug-fix)', () => {
-		const types = listWorkTypes(freshDb(), HOME);
+		const types = listWorkTypes(freshDb());
 		expect(types.map((t) => t.slug).sort()).toEqual(['bug-fix', 'chore', 'default', 'feature']);
 		expect(slugFor('bugfix')).toBe('bug-fix');
 		expect(slugFor('feature')).toBe('feature');
@@ -41,11 +39,10 @@ describe('work type identities', () => {
 		expect(keyForSlug('nope')).toBeNull();
 	});
 
-	it('defaults are honest: leave-local delivery, auto-run, auto-confirm, bundled config', () => {
-		const types = listWorkTypes(freshDb(), HOME);
+	it('defaults are honest: leave-local delivery, auto-run, auto-confirm', () => {
+		const types = listWorkTypes(freshDb());
 		for (const t of types) {
 			expect(t.settings).toMatchObject({ deliveryLevel: 'leave-local', autoRun: true, autoConfirm: true });
-			expect(t.configSource).toBe('bundled');
 			expect(t.items).toBe(0);
 		}
 	});
@@ -69,7 +66,7 @@ describe('work type settings', () => {
 
 	it('every type inherits the model by default', () => {
 		const d = freshDb();
-		for (const t of listWorkTypes(d, HOME)) expect(t.settings.model).toBeNull();
+		for (const t of listWorkTypes(d)) expect(t.settings.model).toBeNull();
 	});
 
 	it('saves and reads back a pi model, and null is the inherit option', () => {
@@ -88,24 +85,6 @@ describe('work type settings', () => {
 		expect(saveWorkTypeSettings('chore', { model: 'no-slash' }, d)).toMatchObject({ ok: false, status: 400 });
 		expect(saveWorkTypeSettings('chore', { model: '/leading' }, d)).toMatchObject({ ok: false, status: 400 });
 		expect(getWorkTypeSettings('chore', d).model).toBeNull(); // the refused patch changed nothing
-	});
-});
-
-describe('the cluster config override', () => {
-	it('saves a JSON object as the override and resets to bundled', () => {
-		const out = saveConfigOverride('chore', { nodes: [{ key: 'worker' }] }, HOME);
-		expect(out).toEqual({ ok: true });
-		const file = path.join(HOME, 'profiles', 'chore.json');
-		expect(fs.existsSync(file)).toBe(true);
-		const types = listWorkTypes(freshDb(), HOME);
-		void types;
-		expect(resetConfigOverride('chore', HOME)).toEqual({ ok: true });
-		expect(fs.existsSync(file)).toBe(false);
-	});
-
-	it('refuses a non-object config', () => {
-		expect(saveConfigOverride('chore', [1, 2], HOME)).toMatchObject({ ok: false, status: 400 });
-		expect(saveConfigOverride('chore', 'nope', HOME)).toMatchObject({ ok: false, status: 400 });
 	});
 });
 
@@ -141,48 +120,41 @@ describe('the runtime wiring', () => {
 	});
 });
 
-// ——— The engine setting (pi-native execution): what executes a type's runs ———
+// ——— The engine question is settled: every run dispatches pi (the zeroshot engine was removed) ———
 
-describe('the engine setting', () => {
-	it('seeds pi for bugfix/feature/chore (the graph migration); default stays zeroshot', () => {
-		const d = freshDb();
-		expect(getWorkTypeSettings('chore', d).engine).toBe('pi');
-		expect(getWorkTypeSettings('bugfix', d).engine).toBe('pi');
-		expect(getWorkTypeSettings('feature', d).engine).toBe('pi');
-		expect(getWorkTypeSettings('default', d).engine).toBe('zeroshot');
-	});
-
-	it('a saved row that predates the engine key reads the type default, other fields preserved', () => {
+describe('legacy settings rows', () => {
+	it('a stored row with no engine key reads the defaults, other fields preserved', () => {
 		const d = freshDb();
 		d.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(
 			'work-type:bugfix',
 			JSON.stringify({ deliveryLevel: 'push', autoRun: false, timeoutMinutes: 30, autoConfirm: false, updatedAt: '2026-12-01T00:00:00.000Z' })
 		);
 		const bugfix = getWorkTypeSettings('bugfix', d);
-		expect(bugfix.engine).toBe('pi'); // the default fills the missing key — bugfix seeds pi now
-		expect(bugfix.deliveryLevel).toBe('push'); // nothing else was lost
+		expect(bugfix.deliveryLevel).toBe('push');
 		expect(bugfix.timeoutMinutes).toBe(30);
+	});
 
+	it('a legacy row that stored an engine key has it stripped — nothing routes on it anymore', () => {
+		const d = freshDb();
 		d.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(
 			'work-type:chore',
-			JSON.stringify({ deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 15, autoConfirm: true, updatedAt: '2026-12-01T00:00:00.000Z' })
+			JSON.stringify({ engine: 'zeroshot', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 15, autoConfirm: true, updatedAt: '2026-12-01T00:00:00.000Z' })
 		);
-		expect(getWorkTypeSettings('chore', d).engine).toBe('pi'); // chore's seed default flips it
+		const chore = getWorkTypeSettings('chore', d);
+		expect('engine' in chore).toBe(false);
+		expect(chore.timeoutMinutes).toBe(15); // everything else survived
+		// and a save persists a clean row without the legacy key
+		const saved = saveWorkTypeSettings('chore', { autoConfirm: false }, d);
+		expect(saved.ok).toBe(true);
+		const stored = JSON.parse(d.prepare("SELECT value FROM settings WHERE key = 'work-type:chore'").get()!.value as string) as Record<string, unknown>;
+		expect('engine' in stored).toBe(false);
 	});
 
-	it('saves an explicit engine and rejects an unknown one', () => {
+	it('listWorkTypes carries the settings on every card, no engine field anywhere', () => {
 		const d = freshDb();
-		expect(saveWorkTypeSettings('feature', { engine: 'pi' }, d)).toMatchObject({ ok: true });
-		expect(getWorkTypeSettings('feature', d).engine).toBe('pi');
-		// an explicit save also un-flips a default
-		expect(saveWorkTypeSettings('chore', { engine: 'zeroshot' }, d)).toMatchObject({ ok: true });
-		expect(getWorkTypeSettings('chore', d).engine).toBe('zeroshot');
-		expect(saveWorkTypeSettings('chore', { engine: 'cli' }, d)).toMatchObject({ ok: false, status: 400 });
-	});
-
-	it('listWorkTypes carries the engine on every card', () => {
-		const d = freshDb();
-		const engines = Object.fromEntries(listWorkTypes(d, HOME).map((t) => [t.key, t.settings.engine]));
-		expect(engines).toEqual({ default: 'zeroshot', bugfix: 'pi', feature: 'pi', chore: 'pi' });
+		for (const t of listWorkTypes(d)) {
+			expect('engine' in t.settings).toBe(false);
+			expect('configSource' in t).toBe(false);
+		}
 	});
 });

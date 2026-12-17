@@ -15,15 +15,16 @@ import { acceptIntake } from '$lib/server/intake';
 import { listTab, readBoard } from '$lib/server/inbox';
 import { INBOX_TABS, type ItemTab } from '$lib/tabs';
 import { boardCounts, getWorkItemDetail, setDeliveryLevel } from '$lib/server/workitems';
-import { probeZeroshot, runZeroshot, startZeroshotRun } from '$lib/server/zeroshot';
+import { startRunForItem } from '$lib/server/pirun';
+import { notAuthenticatedMessage, piReady } from '$lib/server/pi';
 import { addSteering } from '$lib/server/steering';
 import { startDevServer, stopDevServer, type DevServerRow } from '$lib/server/devserver';
 
 // ——— The home chat's tools (ADR-0020 + ADR-0021): the conductor's reach ———
 // pi can see the ledger, read and file work, choose how it is delivered and launch runs — and
-// nothing else. No filesystem, no shell: work runs through zeroshot, never through this session.
-// Each tool returns a one-line `content` (what pi sees and the action chip shows) plus `details`
-// for anything richer.
+// nothing else. No filesystem, no shell: work runs on the embedded pi runtime, never through
+// this session. Each tool returns a one-line `content` (what pi sees and the action chip shows)
+// plus `details` for anything richer.
 
 /** The model-facing text; the UI's action chip reads the same line from the `tool` event. */
 const say = (text: string) => [{ type: 'text' as const, text }];
@@ -52,22 +53,9 @@ type Listed = { publicId: string; title: string; status: string; urgent: string[
 
 const known = (v: string, list: ReadonlyArray<string>): boolean => list.includes(v);
 
-/** The run-id parameters every steering tool shares. */
-const RunIdParams = Type.Object({ runId: Type.String() });
-const ResumeParams = Type.Object({ runId: Type.String(), prompt: Type.String() });
-const LogParams = Type.Object({ runId: Type.String(), tail: Type.Optional(Type.Number()) });
+/** The steering-note parameters. */
 const SteerParams = Type.Object({ publicId: Type.String(), note: Type.String() });
 const ServeParams = Type.Object({ projectId: Type.Number() });
-
-/** What one blocking zeroshot CLI call returns (runZeroshot's shape). */
-interface CliResult {
-	ok: boolean;
-	stdout: string;
-	stderr: string;
-}
-
-/** `zeroshot resume` returns promptly (the resumed cluster runs detached) — but never hang the conductor. */
-const RESUME_TIMEOUT_MS = 15_000;
 
 export const HOME_TOOL_NAMES = [
 	'ledger_summary',
@@ -77,10 +65,6 @@ export const HOME_TOOL_NAMES = [
 	'file_work',
 	'set_delivery',
 	'run_item',
-	'resume_run',
-	'stop_run',
-	'run_status',
-	'run_logs',
 	'add_steering',
 	'serve_project',
 	'stop_project_server'
@@ -210,7 +194,7 @@ export const homeTools: ToolDefinition[] = [
 		name: 'file_work',
 		label: 'File a work item',
 		description:
-			'Create a work item from a title, a spec (the work in plain words), and optional target project, zeroshot profile (default, bugfix, feature, chore), delivery level (leave-local, push, pr, ship) and blockedBy (publicIds of items it waits on). Use it once the person has said enough to file — ask first if the spec is too thin.',
+			'Create a work item from a title, a spec (the work in plain words), and optional target project, work type (default, bugfix, feature, chore), delivery level (leave-local, push, pr, ship) and blockedBy (publicIds of items it waits on). Use it once the person has said enough to file — ask first if the spec is too thin.',
 		parameters: FileParams,
 		async execute(_id, params) {
 			const outcome = acceptIntake({
@@ -254,121 +238,35 @@ export const homeTools: ToolDefinition[] = [
 		name: 'run_item',
 		label: 'Run a work item',
 		description:
-			'Launch a zeroshot run for a work item by its publicId. Needs the zeroshot CLI on PATH. One run at a time per item. The processor starts queued items by itself — use this to run something now, or to retry a failed item.',
+			'Launch a run for a work item by its publicId on the embedded pi runtime. One run at a time per item. The processor starts queued items by itself — use this to run something now, or to retry a failed item.',
 		parameters: IdParams,
 		async execute(_id, params) {
 			const item = getWorkItemDetail(params.publicId);
 			if (!item) return { content: say(`no item with publicId "${params.publicId}"`), details: null, isError: true };
-			if (!probeZeroshot()) {
-				return {
-					content: say('zeroshot CLI not on PATH — install @the-open-engine/zeroshot (v7.x)'),
-					details: null,
-					isError: true
-				};
+			if (!(await piReady())) {
+				return { content: say(notAuthenticatedMessage()), details: null, isError: true };
 			}
-			const { run } = startZeroshotRun(item);
+			const { run } = startRunForItem(item);
 			return {
-				content: say(`Started a zeroshot run for "${item.title}" → /work/${item.publicId}`),
+				content: say(`Started a run for "${item.title}" → /work/${item.publicId}`),
 				details: run,
-				structuredContent: { publicId: item.publicId, runId: run.runId }
+				structuredContent: { publicId: item.publicId, runId: run.id }
 			};
 		}
 	}),
 	// ——— The workbench's steering tools (spec §8): iterate on runs and previews ———
-	defineTool<typeof ResumeParams, CliResult | null>({
-		name: 'resume_run',
-		label: 'Resume a run with a note',
-		description:
-			'Resume a failed or settled zeroshot run with the person\'s prompt: `zeroshot resume <runId> "<prompt>"`. This is how a message reaches a settled run — a RUNNING cluster cannot be messaged (it takes no stdin); say so and offer add_steering instead.',
-		parameters: ResumeParams,
-		async execute(_id, params) {
-			if (!probeZeroshot()) {
-				return {
-					content: say('zeroshot CLI not on PATH — install @the-open-engine/zeroshot (v7.x)'),
-					details: null,
-					isError: true
-				};
-			}
-			const r = runZeroshot(['resume', params.runId, params.prompt], RESUME_TIMEOUT_MS);
-			if (!r.ok) {
-				return {
-					content: say(
-						`resume failed: ${r.stderr.trim().slice(-300) || r.stdout.trim().slice(-300) || 'unknown error'}`
-					),
-					details: r,
-					isError: true
-				};
-			}
-			return { content: say(`Resumed run ${params.runId} with your note.`), details: r };
-		}
-	}),
-	defineTool<typeof RunIdParams, CliResult>({
-		name: 'stop_run',
-		label: 'Stop a run',
-		description:
-			'Gracefully stop a running zeroshot cluster (`zeroshot stop <runId>`). Use when the person wants steering applied now instead of at the next run.',
-		parameters: RunIdParams,
-		async execute(_id, params) {
-			const r = runZeroshot(['stop', params.runId]);
-			return {
-				content: say(
-					r.ok ? `Stopped run ${params.runId}.` : `stop failed: ${r.stderr.trim().slice(-300) || 'unknown error'}`
-				),
-				details: r,
-				isError: !r.ok
-			};
-		}
-	}),
-	defineTool<typeof RunIdParams, unknown>({
-		name: 'run_status',
-		label: 'Run status',
-		description:
-			'Live status of a zeroshot run (`zeroshot status <runId> --json`): cluster state and per-node progress. Look before claiming anything about a run.',
-		parameters: RunIdParams,
-		async execute(_id, params) {
-			const r = runZeroshot(['status', params.runId, '--json']);
-			if (!r.ok)
-				return {
-					content: say(`status failed: ${r.stderr.trim().slice(-300) || 'unknown error'}`),
-					details: r,
-					isError: true
-				};
-			let parsed: unknown = r.stdout;
-			try {
-				parsed = JSON.parse(r.stdout);
-			} catch {
-				/* the CLI printed something else — pass it through */
-			}
-			return { content: say(r.stdout.trim().slice(-400) || '(no output)'), details: parsed };
-		}
-	}),
-	defineTool<typeof LogParams, { lines: string[] }>({
-		name: 'run_logs',
-		label: 'Run logs',
-		description:
-			"The last lines of a zeroshot run's output (`zeroshot logs <runId>`). Use to see what a run actually did or why it failed.",
-		parameters: LogParams,
-		async execute(_id, params) {
-			const r = runZeroshot(['logs', params.runId]);
-			const lines = r.stdout
-				.split(/\r?\n/)
-				.filter(Boolean)
-				.slice(-Math.max(1, Math.min(100, Math.round(params.tail ?? 20))));
-			return { content: say(lines.join('\n') || '(no log lines)'), details: { lines } };
-		}
-	}),
 	defineTool<typeof SteerParams, { note: string } | null>({
 		name: 'add_steering',
 		label: 'Add a steering note',
 		description:
-			'Attach the person\'s note to a work item so the NEXT run\'s input carries it as "## Steering notes (from the person)". Honest semantics: a running cluster cannot receive messages — the note applies at the next run. Say that in your reply.',
+			'Attach the person\'s note to a work item so the NEXT run\'s input carries it as "## Steering notes (from the person)". Honest semantics: a running session cannot receive messages — the note applies at the next run. Say that in your reply.',
 		parameters: SteerParams,
 		async execute(_id, params) {
 			const outcome = addSteering(params.publicId, { note: params.note });
 			if (!outcome.ok) return { content: say(outcome.error), details: null, isError: true };
 			return {
 				content: say(
-					`Steering note saved for /work/${params.publicId} — it applies at the next run, not to a live cluster.`
+					`Steering note saved for /work/${params.publicId} — it applies at the next run, not to a live run.`
 				),
 				details: { note: outcome.note }
 			};

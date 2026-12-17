@@ -23,7 +23,7 @@ import type { ClassificationProposal, WorkItemWithRun } from '$lib/types';
 // ——— The background processor (ADR-0010) with a fake kick, a fake confirm and a fake start ———
 // The fakes do to the ledger what the real ones do (classifying → a remembered proposal; a
 // running run row, the item `running`); a helper settles the run the way finishRun does. No pi,
-// no zeroshot, and no timer except in the start/stop test.
+// no engine, and no timer except in the start/stop test.
 
 const T = Date.parse('2026-12-02T12:00:00.000Z');
 const at = (offsetMs: number): string => new Date(T + offsetMs).toISOString();

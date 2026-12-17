@@ -290,7 +290,7 @@ describe('runLogTailResponse — the whole endpoint decision', () => {
 		addRunRow(app, 8, null);
 		expect(runLogTailResponse(8, null, app, dir)).toEqual({
 			status: 409,
-			body: { error: 'this run never reached the engine (no zeroshot run id)' }
+			body: { error: 'this run has no engine record to read logs from' }
 		});
 	});
 

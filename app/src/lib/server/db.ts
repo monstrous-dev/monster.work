@@ -56,7 +56,7 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
 		`
 	},
 	{
-		// Phase 2: named zeroshot profiles (ADR-0021) and work-item conversations (ADR-0020).
+		// Phase 2: named work types (ADR-0021) and work-item conversations (ADR-0020).
 		// Appended, never edited: rows that predate it read profile NULL, which the runner takes as
 		// "no flag".
 		version: 2,

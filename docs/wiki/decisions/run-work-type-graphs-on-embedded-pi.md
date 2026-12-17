@@ -3,9 +3,10 @@ type: Decision
 title: Run work-type graphs on the embedded pi runtime; retire the zeroshot execution seam
 description: **Decision (accepted, 2026-12-17, supersedes the zeroshot-as-engine decisions incl. ADR-0021).** Monster.work runs work-type graphs on its own embedded pi runti
 tags: [execution-engine, pi, zeroshot, architecture]
+resource: app/src/lib/server/pirun.ts
 status: accepted
-supersedes: "["decisions/orchestrate-work-graphs-on-embedded-pi-instead-of-zeroshot-p"]"
-timestamp: "2026-12-17T09:01:51.825Z"
+supersedes: "["decisions/orchestrate-graphs-on-embedded-pi-path-a"]"
+timestamp: "2026-12-17T11:46:48.864Z"
 ---
 
 # Run work-type graphs on the embedded pi runtime; retire the zeroshot execution seam

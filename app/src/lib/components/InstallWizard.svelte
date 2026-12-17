@@ -31,7 +31,7 @@
 			title: 'Check what you need',
 			why: 'monster.work runs on your machine and needs Node 22 or newer. That is all — no git, no repository, no app folder to find.',
 			commands: ['node -v'],
-			note: 'If node -v prints less than v22 — or nothing — install Node from nodejs.org first. Optional, for running work items: npm i -g @the-open-engine/zeroshot'
+			note: 'If node -v prints less than v22 — or nothing — install Node from nodejs.org first. Work items run on the embedded pi runtime — no extra CLI needed'
 		},
 		{
 			title: 'Install it — one line',
