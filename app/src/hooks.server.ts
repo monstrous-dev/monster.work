@@ -14,7 +14,7 @@ import { seedDemo } from '$lib/server/seed-demo';
 import { writeRecapForRun } from '$lib/server/recap';
 import { resetWorkTypeChat } from '$lib/server/work-type-graphs';
 import { setRecapWriter, setRunEventSink } from '$lib/server/run-support';
-import { stopAllPiRuns } from '$lib/server/pirun';
+import { resumeInterruptedPiRuns, stopAllPiRuns } from '$lib/server/pirun';
 import { setSessionHandoffWriter } from '$lib/server/workitems';
 
 // ——— The W3 seam (ADR-0017): every browser-origin request is gated; same-origin local traffic is not ———
@@ -146,6 +146,10 @@ if (!building && !dev) {
 	// the tests/e2e asked for a bare ledger via MONSTER_NO_DEMO.
 	if (!env.noDemo) seedDemo(database);
 	const orphans = reconcileOrphanRuns(database);
+	// Interrupted pi graph walks whose session files survived continue exactly where they stopped
+	// (the walker is restored from the receipt; the worker session continues via forkFrom).
+	const resumed = resumeInterruptedPiRuns(database);
+	if (resumed > 0) console.log(`[monster.work] resumed ${resumed} interrupted pi walk${resumed === 1 ? '' : 's'}`);
 	if (orphans > 0) console.warn(`[monster.work] ${orphans} run(s) were interrupted by a restart and have been failed.`);
 	// The shared pi session store (2026-12-10): legacy direct-session files move into pi's native
 	// per-project store once, on boot, before anything can open a session.

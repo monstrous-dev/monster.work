@@ -29,7 +29,7 @@ vi.mock('$lib/server/pairing', async (importOriginal) => ({
 	getPairingToken: () => 'secret-token'
 }));
 vi.mock('$lib/server/run-support', () => ({ setRecapWriter: () => {}, setRunEventSink: () => {} }));
-vi.mock('$lib/server/pirun', () => ({ stopAllPiRuns: () => 0 }));
+vi.mock('$lib/server/pirun', () => ({ stopAllPiRuns: () => 0, resumeInterruptedPiRuns: vi.fn() }));
 // The processor and the recap writer are wired at boot; here they only need to exist.
 vi.mock('$lib/server/processor', () => ({ startProcessor: () => {}, stopProcessor: () => {} }));
 vi.mock('$lib/server/recap', () => ({ writeRecapForRun: async () => null }));

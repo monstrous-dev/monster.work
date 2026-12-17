@@ -7,7 +7,8 @@ import type { AgentSessionEvent } from '@earendil-works/pi-coding-agent'; // typ
 import { approveItem, rejectItem } from './delivery';
 import { setDefaultModel } from './model-settings';
 import { setRunEventSink, type RunEventSink, type RunHandle } from './run-support';
-import { serializeSession, startPiRun, startRunForItem, stopAllPiRuns, type PiRunDeps, type PiSessionFactory } from './pirun';
+import { resumeInterruptedPiRuns, serializeSession, startPiRun, startRunForItem, stopAllPiRuns, type PiRunDeps, type PiSessionFactory } from './pirun';
+import { reconcileOrphanRuns } from './db';
 import { saveWorkTypeSettings } from './work-types';
 import { InboxProcessor } from './processor';
 import { confirmClassification, createWorkItem, getRun, getWorkItemByPublicId } from './workitems';
@@ -54,7 +55,9 @@ describe('model resolution — type pick, then app default, then pi chooses', ()
 		expect(models.length).toBeGreaterThanOrEqual(3); // worker + both reviewers
 		expect(models.every((m) => m === 'prov/type-model')).toBe(true);
 		expect(logs[0]).toBe('model: prov/type-model');
-		stopAllPiRuns('test end');
+		// park → assert happens above; now approve across the (in-process) gate → delivery → done
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parks before the decision means anything
+		await approveItem(item.publicId, d);
 		await handle.done;
 	});
 
@@ -68,7 +71,9 @@ describe('model resolution — type pick, then app default, then pi chooses', ()
 		await until(() => getRun(handle.run.id, d)?.status === 'review');
 		expect(models.every((m) => m === 'prov/settings-model')).toBe(true);
 		expect(logs[0]).toBe('model: prov/settings-model');
-		stopAllPiRuns('test end');
+		// park → assert happens above; now approve across the (in-process) gate → delivery → done
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parks before the decision means anything
+		await approveItem(item.publicId, d);
 		await handle.done;
 	});
 
@@ -81,7 +86,9 @@ describe('model resolution — type pick, then app default, then pi chooses', ()
 		await until(() => getRun(handle.run.id, d)?.status === 'review');
 		expect(models.every((m) => m === null)).toBe(true);
 		expect(logs[0]).toBe('model: pi default');
-		stopAllPiRuns('test end');
+		// park → assert happens above; now approve across the (in-process) gate → delivery → done
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parks before the decision means anything
+		await approveItem(item.publicId, d);
 		await handle.done;
 	});
 });
@@ -279,7 +286,9 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		expect(worker.prompts[0][0]).toContain('== TASK: Do the chore / refactor ==');
 		expect(worker.prompts[0][0]).not.toContain('Settlement contract');
 		// clean up: the walk would otherwise sit parked at the gate forever
-		stopAllPiRuns('test end');
+		// park → assert happens above; now approve across the (in-process) gate → delivery → done
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parks before the decision means anything
+		await approveItem(item.publicId, d);
 		await handle.done;
 	});
 
@@ -307,6 +316,7 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		expect(worker.prompts[1][0]).toContain('Fix the issues and re-run your checks.');
 		expect(logs.some((l) => l.includes('[review-acceptance] REJECT'))).toBe(true);
 
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parks before the decision means anything
 		await approveItem(item.publicId, d);
 		const run = await handle.done;
 		expect(run?.status).toBe('done');
@@ -337,6 +347,7 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		expect(parked.receipt?.graphWalk?.notes?.[0]).toContain('still broken');
 		expect(parked.receipt?.summary).toContain('forced advance after 2 repair loops'); // the approval prompt carries it too
 
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parks before the decision means anything
 		await approveItem(item.publicId, d);
 		const run = await handle.done;
 		expect(run?.status).toBe('done');
@@ -372,6 +383,7 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		expect(worker.prompts[1][0]).toContain('the edge case is unhandled');
 		expect(worker.prompts[1][0]).toContain('naming breaks the convention');
 
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parks before the decision means anything
 		await approveItem(item.publicId, d);
 		const run = await handle.done;
 		expect(run?.status).toBe('done');
@@ -392,6 +404,7 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		await until(() => getRun(handle.run.id, d)?.status === 'review');
 		expect(worker.prompts).toHaveLength(1); // the worker session saw exactly one turn
 
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parks before the decision means anything
 		await approveItem(item.publicId, d);
 		const run = await handle.done;
 		expect(run?.status).toBe('done');
@@ -434,6 +447,7 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		captureSink();
 		const handle = startPiRun(item, { database: d, home: TMP, isReady: READY, createSession: wf.factory });
 		await until(() => getRun(handle.run.id, d)?.status === 'review');
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parks before the decision means anything
 		await approveItem(item.publicId, d);
 		const run = await handle.done;
 		const silentNode = (run?.receipt?.nodes ?? [])[1];
@@ -456,6 +470,7 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		const { logs } = captureSink();
 		const handle = startPiRun(item, { database: d, home: TMP, isReady: READY, createSession: wf.factory });
 		await until(() => getRun(handle.run.id, d)?.status === 'review');
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parks before the decision means anything
 		await approveItem(item.publicId, d);
 		await handle.done;
 		expect(logs.some((l) => l.includes('SECRET-THOUGHT-TEXT'))).toBe(false);
@@ -668,7 +683,9 @@ describe('startPiRun — failures keep their phase-1 honesty', () => {
 		// the reviewers' verdict lines carry the node prefix — the walk's scannable ledger
 		expect(text).toContain('[review-acceptance]');
 		expect(text).toContain('PASS');
-		stopAllPiRuns('test end');
+		// park → assert happens above; now approve across the (in-process) gate → delivery → done
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // the walk parks before the decision means anything
+		await approveItem(item.publicId, d);
 		await handle.done;
 		fs.rmSync(itemsDir, { recursive: true, force: true });
 	});
@@ -734,48 +751,60 @@ describe('startPiRun — the timeout ceiling', () => {
 		expect(getWorkItemByPublicId(item.publicId, d)?.status).toBe('failed');
 	});
 
-	it('stopAllPiRuns settles every live run failed, aborts its session, and interrupts a parked gate', async () => {
+	it('stopAllPiRuns settles nothing — a parked gate survives the restart and approves across it', async () => {
 		const d = freshDb();
 		const item = queuedChore(d);
 		const worker = new FakePiSession();
-		let release!: () => void;
-		worker.run = () =>
-			new Promise<void>((resolve) => {
-				release = resolve;
-			});
+		worker.run = () => worker.finish('work text');
 		const handle = startPiRun(item, {
 			database: d,
 			home: TMP,
 			isReady: READY,
 			timeoutMs: 60_000,
-			createSession: walkerFactory(worker, [], 'sess-shutdown').factory
+			createSession: walkerFactory(worker, passReviews()).factory
 		});
-		await until(() => worker.calls.includes('prompt')); // the walk reached its first turn
-		expect(stopAllPiRuns('server shutdown')).toBeGreaterThanOrEqual(1);
-		release();
-		await handle.done;
-		const row = getRun(handle.run.id, d);
-		expect(row?.status).toBe('failed');
-		expect(String(row?.receipt?.error)).toBe('server shutdown');
+		await until(() => getRun(handle.run.id, d)?.status === 'review'); // parked at the gate
+		stopAllPiRuns('server shutdown'); // aborts sessions, settles NOTHING
+		expect(getRun(handle.run.id, d)?.status).toBe('review'); // the parked gate survives
+		expect(reconcileOrphanRuns(d)).toBe(0); // the boot leaves it parked for the person
+		await approveItem(item.publicId, d); // the person approves across the restart
+		await handle.done; // the walk resumes at delivery and settles done
+		expect(getRun(handle.run.id, d)?.status).toBe('done');
+		expect(getWorkItemByPublicId(item.publicId, d)?.status).toBe('done');
+	});
 
-		// now a run parked AT the gate gets the same sweep
-		const d2 = freshDb();
-		const item2 = queuedChore(d2);
-		const worker2 = new FakePiSession();
-		worker2.run = () => worker2.finish('work text');
-		const handle2 = startPiRun(item2, {
-			database: d2,
+	it('the boot resume continues a pi walk interrupted mid-work', async () => {
+		const d = freshDb();
+		const item = queuedChore(d, path.join(TMP, 'resume-proj'));
+		fs.mkdirSync(path.join(TMP, 'resume-proj'), { recursive: true });
+		const worker = new FakePiSession();
+		worker.sessionFile = path.join(TMP, 'resume-proj', 'worker.jsonl');
+		fs.writeFileSync(worker.sessionFile, '{}');
+		const sessionFile = worker.sessionFile;
+		const outcomes = [{ key: 'build', kind: 'worker', label: 'pass', loops: 0 }];
+		const receipt = JSON.stringify({
+			engine: 'pi',
+			nodes: outcomes,
+			graphWalk: { currentNode: 'build', loops: 0, notes: [], outcomes, workerSessionId: 'w1', workerSessionFile: sessionFile }
+		});
+		d.prepare(
+			`INSERT INTO runs (id, workItemId, runId, status, receipt, startedAt) VALUES (19, ?, NULL, 'running', ?, ?)`
+		).run(item.id, receipt, new Date().toISOString());
+
+		const resumed = resumeInterruptedPiRuns(d, {
+			database: d,
 			home: TMP,
 			isReady: READY,
-			timeoutMs: 60_000,
-			createSession: walkerFactory(worker2, passReviews()).factory
+			createSession: walkerFactory(worker, passReviews()).factory
 		});
-		await until(() => getRun(handle2.run.id, d2)?.status === 'review');
-		stopAllPiRuns('server shutdown');
-		const run2 = await handle2.done;
-		expect(run2?.status).toBe('failed');
-		expect(String(run2?.receipt?.error)).toBe('server shutdown');
-		expect(getWorkItemByPublicId(item2.publicId, d2)?.status).toBe('failed');
+		expect(resumed).toBe(1);
+		await until(() => {
+			const s = String(d.prepare('SELECT status FROM runs WHERE id = 19').get()?.status);
+			return s === 'review' || s === 'done';
+		}, 10_000);
+		await approveItem(item.publicId, d);
+		await until(() => String(d.prepare('SELECT status FROM runs WHERE id = 19').get()?.status) === 'done', 10_000);
+		expect(getWorkItemByPublicId(item.publicId, d)?.status).toBe('done');
 	});
 });
 

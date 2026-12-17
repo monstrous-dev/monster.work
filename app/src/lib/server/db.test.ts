@@ -202,7 +202,7 @@ describe('reconcileOrphanRuns', () => {
 		expect(reconcileOrphanRuns(d)).toBe(0);
 	});
 
-	it('settles a graph walk parked at its approval gate as interrupted, failing the item only when the run is still its latest', () => {
+	it('leaves a graph walk parked at its approval gate alone — approve/reject work across restarts', () => {
 		const d = freshDb();
 		const parked = createWorkItem({ title: 'Parked', spec: 'Paused at the approval gate when the process died.' }, d);
 		const gateRun = startRun(parked.id, d);
@@ -213,14 +213,11 @@ describe('reconcileOrphanRuns', () => {
 		finishRun(classicRun.id, { status: 'review', runId: 'r-9', receipt: { note: 'awaiting a decision' } }, d);
 		expect(getWorkItemByPublicId(classic.publicId, d)?.status).toBe('review');
 
-		expect(reconcileOrphanRuns(d)).toBe(1);
-		expect(getRun(gateRun.id, d)).toMatchObject({ status: 'failed', error: 'interrupted at the approval gate by a restart' });
-		expect(getWorkItemByPublicId(parked.publicId, d)).toMatchObject({
-			status: 'failed',
-			lastRunNote: 'interrupted at the approval gate by a restart'
-		});
+		expect(reconcileOrphanRuns(d)).toBe(0); // nothing failed — the parked gate survives the restart
+		expect(getRun(gateRun.id, d)).toMatchObject({ status: 'review' }); // still parked, still waiting
+		expect(getWorkItemByPublicId(parked.publicId, d)?.status).toBe('review'); // the gate still asks
 		expect(getWorkItemByPublicId(classic.publicId, d)?.status).toBe('review'); // the classic gate keeps its review
-		expect(getRun(classicRun.id, d)?.status).toBe('review'); // untouched — it was never a graph pause
+		expect(getRun(classicRun.id, d)?.status).toBe('review');
 		expect(reconcileOrphanRuns(d)).toBe(0);
 	});
 });

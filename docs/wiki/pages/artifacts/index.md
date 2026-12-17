@@ -36,3 +36,4 @@ _Documents, diagrams, and deliverables will be listed here._
 - [0.13.1 release](./0-13-1-release.md) - Shipped Railway SUCCESS 12:12, content-verified; local rebuilt + verified; gate 0/0, 804/804 tests. Contains: Terminal removal (Chat-only sessions), Settings →
 - [Boot-time chunk preload (start.mjs)](./boot-time-chunk-preload-start-mjs.md) - `start.mjs` eagerly imports every server chunk at boot into the ESM cache, making the running adapter-node server immune to later `build/` rewrites. Shipped in
 - [Durable pi-run log (v0.14.2)](./durable-pi-run-log-v0-14-2.md) - `/api/runs/[id]/logs` now serves pi runs the same way zeroshot-era logs were served: pirun's emit appends to a durable per-run pi log file (write side in pirun,
+- [Pi durable log + /logs tail](./pi-durable-log-logs-tail.md) - Every run writes a durable pi log (JSONL); the `/logs` tail serves real walk lines from it (e.g. `[review-code] ✓ check ok`, `[approve] paused for your approval

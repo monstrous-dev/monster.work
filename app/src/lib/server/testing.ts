@@ -45,6 +45,8 @@ export class FakePiSession implements PiSessionLike {
 	unsubscribed = 0;
 	aborted = 0;
 	dispose = vi.fn();
+	/** The session file the walk's receipt should name (tests point it at a fixture). */
+	sessionFile = '';
 	/** What prompt() does. Default: one complete answer. */
 	run: (emit: (event: AgentSessionEvent) => void) => void | Promise<void> = (emit) => {
 		emit(deltaEvent('Hello.'));

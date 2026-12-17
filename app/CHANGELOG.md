@@ -4,6 +4,25 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.15.0] - 2026-12-17
+
+### Added
+
+- **Everything survives restarts and closures** — the process graph walks no longer die when the
+  server restarts:
+  - A run parked at your approval gate **stays parked** — the boot reconciliation leaves it for
+    you, and Approve/Reject work across the restart (the gate-less delivery fallback settles it).
+  - A run interrupted **mid-work resumes**: the walker is restored from the receipt's saved state
+    (current node, loop count, notes, per-node outcomes), the worker session continues via
+    `forkFrom` (the whole history rides along), and a continuation prompt tells it exactly where
+    it left off. The walk state persists after every node, so a crash loses only the node in
+    flight.
+  - The shutdown sweep aborts sessions for hygiene but **settles nothing** — the boot sequence
+    (skip resumable walks → resume them) is the single source of continuity. Explicit per-run
+    stops still settle failed immediately.
+- Verified in the browser: an item walked, parked, survived a full server rebuild + restart, and
+  was approved through the UI afterwards.
+
 ## [0.14.3] - 2026-12-17
 
 ### Fixed

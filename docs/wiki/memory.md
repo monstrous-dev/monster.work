@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13:54:44.880Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T15:12:23.432Z.
 
 ## Recent Decisions
 
@@ -30,6 +30,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 
 ## Active Rules
 
+- [Don't deploy while runs are parked at gates](rules/don-t-deploy-while-runs-are-parked-at-gates.md) — Until a parked-gate resume feature exists, avoid deploying/restarting the server when a walk is waiting at an approval gate — evidence: a de… (2026-12-17)
 - [Changelog version edits: verify the heading you anchor on](rules/changelog-version-edits-verify-the-heading-you-anchor-on.md) — While shipping 0.14.2, a scripted changelog edit anchored on the wrong `## Added` heading and inserted the pi-log bullet into 0.14.1's secti… (2026-12-17)
 - [Assert on real signals, not empty fixtures](rules/assert-on-real-signals-not-empty-fixtures.md) — When writing tests against the graph/walk fixtures, empty reviewer replies cause the factory to return an undefined session and the walker s… (2026-12-17)
 - [Never run npm run build while the prod server is running](rules/never-run-npm-run-build-while-the-prod-server-is-running.md) — Applies to all agents/workers in this repo: builds into `build/` — the exact directory the prod server serves — corrupt live routes. Guarded… (2026-12-17)
@@ -54,7 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 - [The content gutter: owned by the layout, equal on both sides](rules/match-chief-s-gutter-via-page-inset-wrap-all.md) — Chief's turn-bar gutter survives as a scroller-internal bleed: transcripts margin/pad -14px/+14px so the 14px turn bars hang inside the scro… (2026-12-16)
 - [Direct and managed chat must share one gutter/message rule set](rules/direct-managed-chat-share-one-gutter-rule.md) — Direct mode and managed chat transcript layouts are kept in parity by sharing the same CSS rather than maintaining direct-only overrides. `.… (2026-12-16)
 - [Prune providers with no credentials anywhere](rules/prune-providers-with-no-credentials-anywhere.md) — When cleaning up `models.json`, a provider is safe to remove only if it has no `auth.json` entry, no env var set, and no reference in shell … (2026-12-16)
-- [Fallback DOM audit when vision review is unavailable](rules/fallback-dom-audit-when-vision-review-is.md) — When screenshot/vision review fails (harness drops image attachments, image MCP times out at 60s), don't guess from images — run a real-brow… (2026-12-15)
 
 ## Preferences & Conventions
 
@@ -76,6 +76,13 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 
 ## Recent Learnings — development patterns
 
+- [Boot-time chunk preload immunizes server against build races](learnings/boot-time-chunk-preload-immunizes-server-against-build-races.md) — Route chunks are now preloaded at server boot, so later builds racing the live server no longer corrupt routes (the cause of 'Failed to fetc… (2026-12-17)
+- [Two agents sharing one checkout clobber each other](learnings/two-agents-sharing-one-checkout-clobber-each-other.md) — Another Orca session working in the same checkout once reverted uncommitted work (the gate redesign was lost for an hour). Uncommitted work … (2026-12-17)
+- [Parked gates do not survive server restarts](learnings/parked-gates-do-not-survive-server-restarts.md) — If a run is sitting at an approval gate when the server restarts (e.g. a Railway deploy), the walk settles as `interrupted`. The walk state … (2026-12-17)
+- [Pairing in OpenBase Chromium: token-fragment handoff is the reliable path](learnings/pairing-in-openbase-chromium-token-fragment-handoff-is-the-r.md) — The `monster://` handshake gets auto-suppressed in the automation browser, and OpenBase's Chromium enforces **Private Network Access** for p… (2026-12-17)
+- [Session transcript needs a live resolver; receipt only exists at settle](learnings/session-transcript-needs-a-live-resolver-receipt-only-exists.md) — `/session` was zeroshot-bound: the run receipt (containing the session file path) only exists after settle, so no transcript rendered during… (2026-12-17)
+- [Parallel Orca sessions sharing a git checkout can revert uncommitted work](learnings/parallel-orca-sessions-sharing-a-git-checkout-can-revert-unc.md) — Another "dev-work intake" Orca session ran `git checkout .`-class revert + rebuild against the shared checkout, silently wiping tracked-but-… (2026-12-17)
+- [Parked approval gates don't survive server restarts](learnings/parked-approval-gates-don-t-survive-server-restarts.md) — A run parked at the review/approval gate is settled as **failed** by boot reconciliation on restart (`interrupted at the approval gate`, the… (2026-12-17)
 - [Run completion waits at the gate, not the approval park](learnings/run-completion-waits-at-the-gate-not-the-approval-park.md) — In the graph walk, `.done` does not resolve when the run parks at the approval gate — tests must wait past the gate (copy the established ga… (2026-12-17)
 - [Log-append helper must mkdir before writing](learnings/log-append-helper-must-mkdir-before-writing.md) — The pirun emit helper appended to a per-run pi log file and silently swallowed ENOENT when the item directory didn't exist (as in test fixtu… (2026-12-17)
 - [Session info endpoint lives at /api/direct/sessions/[key]](learnings/session-info-endpoint-lives-at-api-direct-sessions-key.md) — A probe guessed `/api/chat/[key]` and hit the wrong path before getting a 500 on the real route. Chat forks use the run receipt's session fi… (2026-12-17)
@@ -89,13 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T13
 - [Sequential-prompt walker bug pattern](learnings/sequential-prompt-walker-bug-pattern.md) — The walker could fire prompts in parallel per session, causing 'already processing' failures. Fix: enforce sequential prompting per session … (2026-12-17)
 - [Walker double-prompts busy pi sessions on feature graphs](learnings/walker-double-prompts-busy-pi-sessions.md) — Bug TODO-28d8b52c: the generic graph walker sends a second prompt to a pi session that is already processing, killing runs (run #13 died of … (2026-12-17)
 - [Build-under-live-server is the recurring corruption class](learnings/build-under-live-server-corruption.md) — When any process runs a build while the server is live, Vite renames hashed chunks; the running server still holds the old manifest, so lazy… (2026-12-17)
-- [Content verification after deploy](learnings/content-verification-after-deploy.md) — Railway deploys are confirmed by checking the version string (e.g. `0.13.0`) appears in the live bundle, not just by build SUCCESS status. D… (2026-12-17)
-- [Safe local prod deploy order](learnings/safe-local-prod-deploy-order.md) — Local production rebuilds must follow stop → build → launch. Deploying 0.13.0 used this order and verified healthz, preflight 204, and an au… (2026-12-17)
-- [zeroshot removal is coupled to legacy run history rendering](learnings/zeroshot-removal-coupled-to-run-history.md) — `pirun.ts` deliberately imports shared helpers (`composeSpec`, `emitRunLog`, `resolveCwd`, sink/recap getters) from `zeroshot.ts`, so deleti… (2026-12-17)
-- [Terminal-resume of a live pi session would double-write](learnings/terminal-resume-would-double-write.md) — Opening a terminal `pi --session` resume while a pi run is still live would put two writers on one session file. Terminal must only be enabl… (2026-12-17)
-- [Zeroshot-era runs have no resumable pi session](learnings/zeroshot-era-runs-have-no-resumable-pi-session.md) — Legacy zeroshot runs spawned pi with `--no-session`, so no pi session file exists to resume — the work-panel Terminal button for those runs … (2026-12-17)
-- [Settings tabs keep runtime→agent compat mapping](learnings/settings-tabs-keep-runtime-agent-compat-mapping.md) — The settings page tab previously reachable as `?tab=runtime` is renamed to `agent`, but old links keep working via a compatibility mapping r… (2026-12-17)
-- [Thinking hidden from live tail, kept in session file](learnings/thinking-hidden-from-live-tail.md) — Thinking output never hits the live tail; it remains in the session file readable via `/session` for full depth. The item page shows a terse… (2026-12-17)
 
 ## Architecture
 

@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import type { DatabaseSync } from 'node:sqlite';
 import { SessionManager } from '@earendil-works/pi-coding-agent';
@@ -38,6 +39,8 @@ import { getWorkTypeSettings } from '$lib/server/work-types';
 import { graphForRun } from '$lib/server/work-type-graphs';
 import {
 	finishRun,
+	getRun,
+	getWorkItemByPublicId,
 	handOffItemSession,
 	setItemStatus,
 	setLastRunNote,
@@ -85,6 +88,8 @@ export type PiSessionFactory = (input: {
 	systemPrompt: string;
 	/** The resolved model reference (`provider/id`) for this run — null/absent means pi chooses. */
 	model?: string | null;
+	/** Set on boot resume: continue this pi session file instead of a fresh one (forkFrom carries the history). */
+	resumeFrom?: string | null;
 }) => Promise<PiRunSession>;
 
 /**
@@ -94,9 +99,11 @@ export type PiSessionFactory = (input: {
  * pi's NATIVE per-cwd store (~/.pi/agent/sessions/<munged-cwd>/), the direct-session placement:
  * a terminal `pi --session <file>` and the app both read the same store back.
  */
-export const defaultPiSessionFactory: PiSessionFactory = async ({ cwd, home, systemPrompt, model }) => {
+export const defaultPiSessionFactory: PiSessionFactory = async ({ cwd, home, systemPrompt, model, resumeFrom }) => {
 	// No custom session dir: the SDK default IS the native per-cwd store — that placement is the feature.
-	const manager = SessionManager.create(cwd);
+	// Boot resume continues the interrupted session: forkFrom carries the whole history into a fresh
+	// file, so the resumed session appends its own record from the first new message.
+	const manager = resumeFrom ? SessionManager.forkFrom(resumeFrom, cwd) : SessionManager.create(cwd);
 	const session = await buildSession({
 		cwd,
 		home,
@@ -148,44 +155,28 @@ export function livePiRunCount(): number {
  * shutdown (hooks.server.ts); the aborted executor's own settle writes the same verdict again,
  * idempotently — the ledger keeps whatever was written first.
  */
-export function stopAllPiRuns(reason: string): number {
+/**
+ * Shutdown semantics (0.15.0): pi graph walks SURVIVE. This aborts the in-flight sessions for
+ * hygiene but settles nothing — every walk's state was persisted to its receipt after each node,
+ * its session file lives in pi's store, and the boot sequence (reconcileOrphanRuns skips
+ * resumable walks → resumeInterruptedPiRuns continues them) brings each walk back exactly where
+ * it stopped. The person's parked approval gates re-park and keep waiting. Returns how many
+ * sessions were aborted.
+ */
+export function stopAllPiRuns(reason: string, database: DatabaseSync = db()): number {
 	let n = 0;
 	for (const [, entry] of live) {
-		entry.abortReason ??= reason;
 		n++;
-		try {
-			finishRun(
-				entry.runId,
-				{ status: 'failed', runId: null, receipt: { error: reason, engine: 'pi' } },
-				entry.database
-			);
-		} catch {
-			/* the ledger keeps whatever was written last */
-		}
 		try {
 			void entry.session?.abort();
 		} catch {
 			/* already gone */
 		}
 	}
-	// Walks parked at an approval gate are not in `live` (no session is executing) — settle them
-	// here and unblock the walker so its own settle writes the same verdict again, idempotently.
-	for (const gate of pendingGraphGates()) {
-		gate.interruptedNote = reason;
-		n++;
-		try {
-			finishRun(gate.runId, { status: 'failed', runId: null, receipt: { error: reason, engine: 'pi' } }, gate.database);
-		} catch {
-			/* the ledger keeps whatever was written last */
-		}
-		try {
-			setItemStatus(gate.workItemId, 'failed', gate.database);
-			setLastRunNote(gate.workItemId, reason, gate.database);
-		} catch {
-			/* gone */
-		}
-		gate.resolve(false);
-	}
+	// Walks parked at an approval gate hold no session — they are left parked; the boot resume
+	// re-registers their gate and the person decides (their pause predates this call).
+	void reason;
+	void database;
 	return n;
 }
 
@@ -341,6 +332,9 @@ interface WalkContext {
 	gate: GraphGate | null;
 	/** The walk's own promise, hung on the gate so approveItem can await the resumed settle. */
 	walkPromise: Promise<RunSummary | null> | null;
+	/** Set when this walk continues an interrupted one (boot resume): restore the walker from the
+	    saved state, continue the worker session via forkFrom, and re-enter at the saved node. */
+	resume?: { walkState: Record<string, unknown>; workerSessionFile: string; parked?: boolean };
 }
 
 /**
@@ -466,7 +460,9 @@ async function executeGraph(
 ): Promise<RunSummary | null> {
 	const { database, cwd, logState } = ctx;
 	const home = deps.home ?? env.home;
-	const walker = new GraphWalker(spec);
+	// Boot resume: restore the walker from the persisted walk state — currentNode, loop count,
+	// notes and per-node outcomes all come back, so the walk re-enters exactly where it stopped.
+	const walker = ctx.resume ? new GraphWalker(spec, ctx.resume.walkState) : new GraphWalker(spec);
 	const factory = deps.createSession ?? defaultPiSessionFactory;
 	const itemsDir = deps.itemsDir ?? env.itemsDir;
 	const emit = (nodeKey: string, line: string): void => {
@@ -480,8 +476,8 @@ async function executeGraph(
 	let workerSession: PiRunSession | null = null;
 	const reviewerSessions: PiRunSession[] = [];
 	let workerSummary: string | null = null;
-	let workerTurns = 0;
-	let pausedOnce = false;
+	let workerTurns = ctx.resume ? 1 : 0; // the resume's first worker turn is a continuation, not a first pass
+	let pausedOnce = ctx.resume?.parked === true;
 	let resumedApproval = false;
 
 	const armTimer = (): void => {
@@ -514,7 +510,7 @@ async function executeGraph(
 		// The worker is the PRIMARY continuing session: one context across the whole walk. The
 		// steering note rides in the system prompt and is cleared once the session exists.
 		const steering = peekSteeringById(item.id, database);
-		workerSession = await factory({ cwd, home, systemPrompt: piWorkerSystemPrompt(item) + steeringSection(steering), model: ctx.model });
+		workerSession = await factory({ cwd, home, systemPrompt: piWorkerSystemPrompt(item) + steeringSection(steering), model: ctx.model, resumeFrom: ctx.resume?.workerSessionFile });
 		clearSteeringById(item.id, database);
 		// ONE session per node, prompts strictly sequential: every turn to the worker goes through
 		// the guard (chain → idle gate → followUp net) — pi never sees two turns at once.
@@ -524,6 +520,9 @@ async function executeGraph(
 		// shutdown still leaves them on the receipt (the transcript is the receipt, even truncated)
 		walker.state.workerSessionId = workerSession.sessionId();
 		walker.state.workerSessionFile = workerSession.sessionFile();
+		// The walk state persists from the moment the session exists — a crash before the first
+		// node completes is still resumable (the receipt is the boot resume's source of truth).
+		database.prepare('UPDATE runs SET receipt = ? WHERE id = ?').run(JSON.stringify(walkReceipt(walker, {})), runId);
 
 		/** One session turn, its events bridged into the run log under the node's key. */
 		const drainTurn = async (session: PiSessionLike, text: string, nodeKey: string): Promise<TurnResult> => {
@@ -540,6 +539,10 @@ async function executeGraph(
 		const runNode = async (key: string): Promise<{ key: string; label: 'pass' | 'reject'; extra: Partial<NodeOutcome> }> => {
 			const node = walker.node(key);
 			walker.trackExecution(node);
+			// Persist the moment currentNode is claimed — the state on disk must always name the
+			// node a resume would re-enter (the session-existence persist runs before this and
+			// records currentNode null).
+			database.prepare('UPDATE runs SET receipt = ? WHERE id = ?').run(JSON.stringify(walkReceipt(walker, {})), runId);
 			switch (node.kind) {
 				case 'worker': {
 					entry.session = workerGuarded;
@@ -549,7 +552,9 @@ async function executeGraph(
 					const repair =
 						!first && walker.loops > 0
 							? { loop: walker.loops, max: spec.bounds.maxRepairLoops, feedback: walker.repairFeedback() }
-							: null;
+							: ctx.resume && first
+								? { loop: 0, max: spec.bounds.maxRepairLoops, feedback: 'You were interrupted by a server restart — your session was resumed. Continue the task from where you left off.' }
+								: null;
 					const result = await drainTurn(workerGuarded, workerTaskPrompt(node, repair), node.key);
 				if (entry.abortReason) throw new WalkAborted(entry.abortReason);
 				if (result.error) {
@@ -668,7 +673,9 @@ async function executeGraph(
 			}
 		};
 
-		let ready = walker.start();
+		// Re-entry rule: a resumed walk continues at its saved node (a parked approval re-parks
+		// until the person answers; a mid-work worker node re-runs with the continuation note).
+		let ready = ctx.resume && walker.state.currentNode ? [walker.state.currentNode] : walker.start();
 		while (true) {
 			if (entry.abortReason) throw new WalkAborted(entry.abortReason);
 			if (ready.length === 0) throw new Error('the graph walk stalled — no node became ready');
@@ -676,6 +683,9 @@ async function executeGraph(
 			const results = await Promise.all(ready.map((key) => runNode(key)));
 			const finished = results.some((r) => walker.node(r.key).kind === 'delivery');
 			const nexts = results.flatMap((r) => walker.advance(walker.node(r.key), r.label, r.extra));
+			// The walk state persists after EVERY round — a crash or restart mid-node loses only
+			// that node; the boot resume continues from the receipt's saved walker state.
+			database.prepare('UPDATE runs SET receipt = ? WHERE id = ?').run(JSON.stringify(walkReceipt(walker, {})), runId);
 			if (finished) break;
 			// ONE execution per node per round: each advance() drains the walker's queue
 			// independently, so two same-round rejections both fire the worker's reject in-edge and
@@ -753,7 +763,12 @@ async function executeGraph(
 }
 
 /** The run body, once the ledger row exists. The ledger row first, then the engine, settle via finishRun. */
-async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<RunSummary | null> {
+async function execute(
+	item: WorkItem,
+	runId: number,
+	deps: PiRunDeps,
+	resume?: { walkState: Record<string, unknown>; workerSessionFile: string; parked?: boolean }
+): Promise<RunSummary | null> {
 	const database = deps.database ?? db();
 	const home = deps.home ?? env.home;
 	const typeSettings = getWorkTypeSettings((item.profile ?? 'default') as ZeroshotProfile, database);
@@ -814,7 +829,8 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 				logState,
 				model,
 				gate: null,
-				walkPromise: null
+				walkPromise: null,
+				resume
 			};
 			const walk = executeGraph(item, runId, entry, deps, ctx, runGraph.spec, settled);
 			ctx.walkPromise = walk;
@@ -927,6 +943,52 @@ export function startRunForItem(item: WorkItem, deps: StartDispatchDeps = {}): R
 }
 
 /** Start one pi-session run for the item: the ledger row first, then the session. Never awaits the turn. */
+/**
+ * Boot resume: every interrupted pi graph walk whose receipt names a worker session file on disk
+ * continues exactly where it stopped — the walker is restored from the persisted state and the
+ * worker session continues via forkFrom (the whole history rides along). Parked approval gates
+ * re-park and wait for the person again. Runs without resumable state are left to the boot
+ * reconciliation (which failed them honestly). Fire-and-forget: called once at boot.
+ */
+export function resumeInterruptedPiRuns(database: DatabaseSync = db(), deps: PiRunDeps = {}): number {
+	// 'running' walks only: a run parked at 'review' needs NO resume — its walk reached the human
+	// gate, and approve/reject work across restarts via delivery.ts's gate-less fallback. A boot
+	// resume of a parked walk would create a second walk racing the gate decision.
+	const rows = database.prepare(`SELECT id, workItemId FROM runs WHERE status = 'running'`).all();
+	let resumed = 0;
+	for (const row of rows) {
+		const rec = row as Record<string, unknown>;
+		const runRowId = Number(rec.id);
+		const workItemId = Number(rec.workItemId);
+		try {
+			const run = getRun(runRowId, database);
+			if (!run) continue;
+			const receipt = run.receipt as {
+				engine?: string;
+				graphWalk?: { currentNode?: string | null; loops?: number; notes?: string[]; outcomes?: unknown[]; workerSessionId?: string | null; workerSessionFile?: string | null };
+			} | null | undefined;
+			const gw = receipt?.engine === 'pi' ? receipt?.graphWalk : undefined;
+			if (!gw?.currentNode || !gw.workerSessionFile) continue;
+			if (!fs.existsSync(gw.workerSessionFile)) continue;
+			const itemRow = database.prepare('SELECT publicId FROM work_items WHERE id = ?').get(workItemId) as
+				| { publicId?: string }
+				| undefined;
+			if (!itemRow?.publicId) continue;
+			const item = getWorkItemByPublicId(String(itemRow.publicId), database);
+			if (!item) continue;
+			execute(item, runRowId, deps, {
+				walkState: gw as Record<string, unknown>,
+				workerSessionFile: gw.workerSessionFile
+			});
+			resumed++;
+			emitRunLog(item.publicId, runRowId, 'resumed after a restart — continuing the walk', { lastAt: 0, dropped: 0 });
+		} catch (e) {
+			console.warn(`[monster.work] could not resume run #${runRowId}: ${e instanceof Error ? e.message : String(e)}`);
+		}
+	}
+	return resumed;
+}
+
 export function startPiRun(item: WorkItem, deps: PiRunDeps = {}): RunHandle {
 	const run = startRun(item.id, deps.database ?? db());
 	return { run, done: execute(item, run.id, deps) };

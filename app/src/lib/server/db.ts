@@ -376,42 +376,57 @@ export function closeDb(): void {
  * Called once at boot. Returns how many were interrupted.
  */
 export function reconcileOrphanRuns(d: DatabaseSync): number {
-	const orphans = d.prepare(`SELECT id FROM runs WHERE status = 'running'`).all();
+	// Survival semantics (0.15.0): pi graph walks survive restarts. A run whose receipt carries a
+	// graph walk with a worker session file on disk is LEFT AS-IS — the boot resume pass
+	// (resumeInterruptedPiRuns in pirun.ts) continues it after this reconciliation. Parked
+	// approval gates (status 'review' + graphWalk) are also left: the walk reached its human
+	// gate, and approve/reject work across restarts (delivery.ts's gate-less fallback settles
+	// them without any walker alive). Everything else — zeroshot-era children, pi runs with no
+	// resumable state — is failed honestly, and their items come back as failed.
+	const resumable = (receiptText: string | null | undefined): boolean => {
+		if (!receiptText || !receiptText.includes('graphWalk')) return false;
+		try {
+			const receipt = JSON.parse(receiptText) as {
+				engine?: string;
+				graphWalk?: { workerSessionFile?: string | null };
+			};
+			if (receipt.engine !== 'pi') return false;
+			const file = receipt.graphWalk?.workerSessionFile;
+			return typeof file === 'string' && file.length > 0 && fs.existsSync(file);
+		} catch {
+			return false;
+		}
+	};
+
+	const orphans = d.prepare(`SELECT id, receipt FROM runs WHERE status = 'running'`).all();
 	const pauses = d
 		.prepare(`SELECT id, workItemId FROM runs WHERE status = 'review' AND receipt LIKE '%graphWalk%'`)
 		.all();
-	if (orphans.length === 0 && pauses.length === 0) return 0;
+	const plain = d.prepare(`SELECT id FROM runs WHERE status = 'review' AND receipt NOT LIKE '%graphWalk%'`).all();
+	if (orphans.length === 0 && pauses.length === 0 && plain.length === 0) return 0;
 	const now = new Date().toISOString();
+	let kept = 0;
 	d.exec('BEGIN');
 	try {
 		const failRun = d.prepare(`UPDATE runs SET status = 'failed', finishedAt = ?, receipt = ? WHERE id = ?`);
 		for (const o of orphans) {
-			const id = Number((o as Record<string, SQLOutputValue>).id);
-			failRun.run(now, JSON.stringify({ error: 'interrupted by a restart' }), id);
-		}
-		d.prepare(
-			`UPDATE work_items SET status = 'failed', lastRunNote = 'interrupted by a restart', readAt = NULL, updatedAt = ? WHERE status = 'running'`
-		).run(now);
-		// Graph-walk pauses park runs at 'review' with a graphWalk receipt; no walker is alive at
-		// boot, so any such row is a pause the restart killed — settle it interrupted. The item is
-		// failed only when this run is still its latest: a classic delivery gate ('review' from a
-		// done run with no graphWalk) keeps its own review untouched.
-		const latest = d.prepare(`SELECT id FROM runs WHERE workItemId = ? ORDER BY id DESC LIMIT 1`);
-		for (const p of pauses) {
-			const id = Number((p as Record<string, SQLOutputValue>).id);
-			const workItemId = Number((p as Record<string, SQLOutputValue>).workItemId);
-			failRun.run(now, JSON.stringify({ error: 'interrupted at the approval gate by a restart', engine: 'pi' }), id);
-			const last = latest.get(workItemId) as Record<string, SQLOutputValue> | undefined;
-			if (last && Number(last.id) === id) {
-				d.prepare(
-					`UPDATE work_items SET status = 'failed', lastRunNote = 'interrupted at the approval gate by a restart', readAt = NULL, updatedAt = ? WHERE id = ?`
-				).run(now, workItemId);
+			const rec = o as Record<string, SQLOutputValue>;
+			const id = Number(rec.id);
+			if (resumable(rec.receipt as string)) {
+				kept++;
+				continue; // the boot resume pass continues this walk
 			}
+			failRun.run(now, JSON.stringify({ error: 'interrupted by a restart' }), id);
+			d.prepare(
+				`UPDATE work_items SET status = 'failed', lastRunNote = 'interrupted by a restart', readAt = NULL, updatedAt = ? WHERE id = (SELECT workItemId FROM runs WHERE id = ?) AND status = 'running'`
+			).run(now, id);
 		}
+		// Parked graph walks stay parked — approve/reject work across restarts.
+		void pauses;
 		d.exec('COMMIT');
 	} catch (e) {
 		d.exec('ROLLBACK');
 		throw e;
 	}
-	return orphans.length + pauses.length;
+	return orphans.length - kept;
 }
