@@ -19,7 +19,7 @@
 	// node-level diff and the current/draft compare, the process graph with its version tabs,
 	// the timeline — and this app's own controls (delivery default, processing, cluster config)
 	// beneath, then the docked chat on the right.
-	let { data }: { data: { detail: WorkTypeGraphDetail | null; type: WorkType | null; error: string | null } } =
+	let { data }: { data: { detail: WorkTypeGraphDetail | null; type: WorkType | null; defaultModel: string | null; error: string | null } } =
 		$props();
 
 	let view = $state<'current' | 'draft'>('draft');
@@ -51,6 +51,20 @@
 	let saveError = $state<string | null>(null);
 	let saved = $state<string | null>(null);
 
+	/** The type's pi model; '' is the inherit option — the settings' null. */
+	let model = $state('');
+	/** The app-wide default (piggybacked on the page GET) — the "Default (…)" label's source. */
+	const settingsDefault = $derived(data.defaultModel);
+	/** The picker's options: the models pi can run on this machine (the Agent tab's list). */
+	let modelOptions = $state<{ id: string; available: boolean }[]>([]);
+
+	$effect(() => {
+		void api
+			.agentModel()
+			.then((out) => (modelOptions = out.models))
+			.catch(() => {}); // read-only mode: the select keeps its Default option and the stored pick
+	});
+
 	$effect(() => {
 		if (type) {
 			deliveryLevel = type.settings.deliveryLevel;
@@ -58,6 +72,7 @@
 			autoRun = type.settings.autoRun;
 			autoConfirm = type.settings.autoConfirm;
 			timeoutMinutes = type.settings.timeoutMinutes;
+			model = type.settings.model ?? '';
 			configText = JSON.stringify(type.config, null, '\t');
 		}
 	});
@@ -121,6 +136,7 @@
 					autoRun,
 					autoConfirm,
 					timeoutMinutes,
+					model: model === '' ? null : model,
 					...(resetConfig ? { resetConfig: true } : { config })
 				},
 				{ fetch: globalThis.fetch }
@@ -355,6 +371,25 @@
 						<option value="pi">pi</option>
 					</Select>
 					<span class="ui-help">pi = native sessions, transcripts, resume; zeroshot = legacy CLI.</span>
+				</label>
+				<label class="ui-field">
+					<span class="ui-field-label">Model</span>
+					<Select bind:value={model} disabled={busy} aria-label="pi model">
+						<option value="">Default ({settingsDefault ?? 'pi default'})</option>
+						{#if model && !modelOptions.some((m) => m.id === model)}
+							<option value={model}>{model} — stored, no credentials right now</option>
+						{/if}
+						{#each modelOptions as m (m.id)}
+							<option value={m.id}>{m.id}</option>
+						{/each}
+					</Select>
+					<span class="ui-help">
+						{#if engine === 'zeroshot'}
+							models apply to pi runs — this type runs on zeroshot
+						{:else}
+							The model this type's pi sessions run on; "Default" is the Agent tab's pick (Settings → Agent).
+						{/if}
+					</span>
 				</label>
 				<div class="ui-field">
 					<span class="ui-field-label">Processor</span>

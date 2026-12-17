@@ -21,7 +21,7 @@ function contentTypeFor(file: string): string {
 
 export const GET: RequestHandler = ({ params, url }) => {
 	if (getDirectAccess() === 'off') {
-		return json({ error: 'direct mode is off — enable it in Settings → Runtime' }, { status: 403 });
+		return json({ error: 'direct mode is off — enable it in Settings → Agent' }, { status: 403 });
 	}
 	const relative = url.searchParams.get('path') ?? '';
 	if (!relative || relative.includes('..') || path.isAbsolute(relative)) {

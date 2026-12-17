@@ -7,7 +7,7 @@
 //
 // So the cap lives here, in one place, and BOTH paths read it: the processor's tick and the manual
 // run route. Default 1 (a serial queue; each run owns the tree). A person who knows their work items
-// touch disjoint files may raise it to 2-4 in Settings → Runtime.
+// touch disjoint files may raise it to 2-4 in Settings → Agent.
 
 import type { DatabaseSync } from 'node:sqlite';
 import { db } from '$lib/server/db';
@@ -94,5 +94,5 @@ export function hasLiveRunOnProject(targetProject: string | null, database: Data
 export function capRefusalMessage(database: DatabaseSync = db()): string {
 	const cap = getMaxConcurrentRuns(database);
 	const slots = cap === 1 ? '1 run slot is' : `${cap} run slots are`;
-	return `${slots} taken — a run owns the working tree while it works. Wait for one to finish, or raise the limit in Settings → Runtime.`;
+	return `${slots} taken — a run owns the working tree while it works. Wait for one to finish, or raise the limit in Settings → Agent.`;
 }

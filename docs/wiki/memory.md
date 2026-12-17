@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T10:23:48.410Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T10:57:05.672Z.
 
 ## Recent Decisions
 
@@ -30,6 +30,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T10
 
 ## Active Rules
 
+- [All spawned processes must use windowsHide: true](rules/all-spawned-processes-must-use-windowshide-true.md) — Per user request, the app must never show OS terminal/console windows. Every process spawn (capabilities probes, git commands, dev servers, … (2026-12-17)
+- [Fail-closed verdicts and capped repair loops](rules/fail-closed-verdicts-and-capped-repair-loops.md) — Walker verdicts must fail closed (no verdict = not accepted), and repair loops must be capped with a force-advance so agents can't spin fore… (2026-12-17)
 - [Queue edits to files an in-flight worker owns](rules/queue-edits-to-files-an-in-flight-worker-owns.md) — When a request touches files currently being edited by an active worker (here graph-interpreter worker on `work-types.ts`, `types.ts`, work-… (2026-12-17)
 - [Don't edit server files while another worker is mid-flight](rules/don-t-edit-server-files-while-another-worker-is-mid-flight.md) — When a Phase worker is still running (e.g. committing + shipping 0.12.0), restrict yourself to read-only recon until it lands — otherwise it… (2026-12-17)
 - [Never build monster.work while the 47190 prod server is running](rules/never-build-monster-work-while-the-47190-prod-server-is-runn.md) — **Guideline:** On this Windows machine, never run `npm run build` in `app/` while the production server (port 47190) is running — not even f… (2026-12-17)
@@ -53,8 +55,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T10
 - [Run state-mutating e2e specs on a fresh ledger](rules/run-state-mutating-e2e-specs-on-a-fresh-ledger.md) — Feature e2e specs that write under `.monster/` (e.g. `tools.spec.ts` scans and writes `.monster/sfe.json`, then asserts the resulting intake… (2026-12-15)
 - [Keep per-project context artifacts fresh on every lifecycle event and inject them everywhere](rules/keep-per-project-context-artifacts-fresh-on-every.md) — A generated project artifact like `.monster/sfe.json` is only useful if it stays current and reaches every prompt path. Refresh it on regist… (2026-12-15)
 - [Gated features must make the off-branch a real path, not a dead end](rules/gated-features-must-make-the-off-branch-a-real.md) — When a tool/flag is user-switchable, implement the disabled branch as an explicit, first-class workflow rather than leaving the caller stuck… (2026-12-15)
-- [Diagram map deliverable convention in docs/maps](rules/diagram-map-deliverable-convention-in-docs-maps.md) — Every map shipped to `docs/maps/` is a **self-contained HTML** file: inline SVG of the diagram plus a `<details>` block holding the raw Merm… (2026-12-15)
-- [Style-change requests: preserve the original design, change only the requested knob](rules/style-change-requests-preserve-original.md) — When asked for a small visual adjustment, change only the named dimension and leave structure, labels and interactions untouched. In this tu… (2026-12-15)
 
 ## Preferences & Conventions
 
@@ -76,6 +76,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T10
 
 ## Recent Learnings — development patterns
 
+- [Content verification after deploy](learnings/content-verification-after-deploy.md) — Railway deploys are confirmed by checking the version string (e.g. `0.13.0`) appears in the live bundle, not just by build SUCCESS status. D… (2026-12-17)
+- [Safe local prod deploy order](learnings/safe-local-prod-deploy-order.md) — Local production rebuilds must follow stop → build → launch. Deploying 0.13.0 used this order and verified healthz, preflight 204, and an au… (2026-12-17)
 - [zeroshot removal is coupled to legacy run history rendering](learnings/zeroshot-removal-is-coupled-to-legacy-run-history-rendering.md) — `pirun.ts` deliberately imports shared helpers (`composeSpec`, `emitRunLog`, `resolveCwd`, sink/recap getters) from `zeroshot.ts`, so deleti… (2026-12-17)
 - [Terminal-resume of a live pi session would double-write](learnings/terminal-resume-of-a-live-pi-session-would-double-write.md) — Opening a terminal `pi --session` resume while a pi run is still live would put two writers on one session file. Terminal must only be enabl… (2026-12-17)
 - [Zeroshot-era runs have no resumable pi session](learnings/zeroshot-era-runs-have-no-resumable-pi-session.md) — Legacy zeroshot runs spawned pi with `--no-session`, so no pi session file exists to resume — the work-panel Terminal button for those runs … (2026-12-17)
@@ -94,8 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T10
 - [nohup does not detach on Windows/MSYS](learnings/nohup-does-not-detach-on-windows-msys.md) — A nohup'd server died silently when its parent bash session was reaped — nohup doesn't truly detach in MSYS on Windows. Use the app's blesse… (2026-12-17)
 - [Stall watchdog kills live workers because liveness = stdout only](learnings/stall-watchdog-kills-live-workers-because-liveness-stdout-on.md) — zeroshot.ts's stall rope (STALL_MS = 5 min) bumps last-activity only on CLI stdout. A slow model turn (large file reads) can stay stdout-sil… (2026-12-17)
 - [Verify Railway deploys by content, not status alone](learnings/verify-railway-deploys-by-content-not-status-alone.md) — After a Railway deploy reports SUCCESS, confirm the live bundle actually contains the new code — e.g. check that the served CSS hash file (l… (2026-12-17)
-- [InflightModal had no self-dismiss path](learnings/inflightmodal-had-no-self-dismiss-path.md) — `+layout.svelte` rendered `<InflightModal />` with no `onclose`, so the full-screen overlay never went away and every page button appeared d… (2026-12-17)
-- [Sidebar footer version is parsed from CHANGELOG[0]](learnings/sidebar-footer-version-is-parsed-from-changelog-0.md) — The `work in progress · vX.Y.Z` footer string in the sidebar does not read `package.json` — it derives the version from the top entry of `CH… (2026-12-17)
 
 ## Architecture
 

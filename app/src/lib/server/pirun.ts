@@ -22,6 +22,7 @@ import { clearGraphGate, pendingGraphGates, registerGraphGate, type GraphGate } 
 import { deliver, GATE_PREFIX } from '$lib/server/delivery';
 import { env } from '$lib/server/env';
 import { DIRECT_TOOLS, buildSession, notAuthenticatedMessage, piReady } from '$lib/server/pi';
+import { getDefaultModel, resolveRunModel } from '$lib/server/model-settings';
 import {
 	composeSpec,
 	emitRunLog,
@@ -83,7 +84,13 @@ export interface PiRunSession {
 }
 
 /** The session factory seam: tests inject fakes; production builds a real embedded-runtime session. */
-export type PiSessionFactory = (input: { cwd: string; home: string; systemPrompt: string }) => Promise<PiRunSession>;
+export type PiSessionFactory = (input: {
+	cwd: string;
+	home: string;
+	systemPrompt: string;
+	/** The resolved model reference (`provider/id`) for this run — null/absent means pi chooses. */
+	model?: string | null;
+}) => Promise<PiRunSession>;
 
 /**
  * The production factory: one pi session per run, cwd = the item's target project, the app-owned
@@ -92,7 +99,7 @@ export type PiSessionFactory = (input: { cwd: string; home: string; systemPrompt
  * pi's NATIVE per-cwd store (~/.pi/agent/sessions/<munged-cwd>/), the direct-session placement:
  * a terminal `pi --session <file>` and the app both read the same store back.
  */
-export const defaultPiSessionFactory: PiSessionFactory = async ({ cwd, home, systemPrompt }) => {
+export const defaultPiSessionFactory: PiSessionFactory = async ({ cwd, home, systemPrompt, model }) => {
 	// No custom session dir: the SDK default IS the native per-cwd store — that placement is the feature.
 	const manager = SessionManager.create(cwd);
 	const session = await buildSession({
@@ -100,7 +107,8 @@ export const defaultPiSessionFactory: PiSessionFactory = async ({ cwd, home, sys
 		home,
 		systemPrompt,
 		sessionManager: manager,
-		tools: [...DIRECT_TOOLS.full]
+		tools: [...DIRECT_TOOLS.full],
+		modelRef: model ?? null
 	});
 	return {
 		session,
@@ -248,6 +256,8 @@ interface WalkContext {
 	cwd: string;
 	timeoutMs: number;
 	logState: { lastAt: number; dropped: number };
+	/** The resolved model reference for every session this walk builds (worker + reviewers). */
+	model: string | null;
 	/** The paused-walk gate, set the moment the walk reaches an approval node. */
 	gate: GraphGate | null;
 	/** The walk's own promise, hung on the gate so approveItem can await the resumed settle. */
@@ -421,7 +431,7 @@ async function executeGraph(
 		// The worker is the PRIMARY continuing session: one context across the whole walk. The
 		// steering note rides in the system prompt and is cleared once the session exists.
 		const steering = peekSteeringById(item.id, database);
-		workerSession = await factory({ cwd, home, systemPrompt: piWorkerSystemPrompt(item) + steeringSection(steering) });
+		workerSession = await factory({ cwd, home, systemPrompt: piWorkerSystemPrompt(item) + steeringSection(steering), model: ctx.model });
 		clearSteeringById(item.id, database);
 		entry.session = workerSession.session;
 		// the session's store facts exist the moment the session does — a mid-turn timeout or a
@@ -468,7 +478,7 @@ async function executeGraph(
 				}
 				case 'reviewer': {
 					// FRESH CONTEXT, every execution: the reviewer never inherits the worker's session.
-					const rs = await factory({ cwd, home, systemPrompt: REVIEWER_SYSTEM_PROMPT });
+					const rs = await factory({ cwd, home, systemPrompt: REVIEWER_SYSTEM_PROMPT, model: ctx.model });
 					reviewerSessions.push(rs);
 					entry.session = rs.session;
 					armTimer();
@@ -656,6 +666,8 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 	const home = deps.home ?? env.home;
 	const typeSettings = getWorkTypeSettings((item.profile ?? 'default') as ZeroshotProfile, database);
 	const timeoutMs = deps.timeoutMs ?? typeSettings.timeoutMinutes * 60_000;
+	// The model this run's sessions use: the type's pick, else the app-wide default, else pi chooses.
+	const model = resolveRunModel(typeSettings.model, getDefaultModel(database));
 	// Live-activity rate limiting: one state object per run, reset here (emitRunLog's contract).
 	const logState = { lastAt: 0, dropped: 0 };
 	const entry: LivePiRun = { runId, session: null, abortReason: null, database };
@@ -690,12 +702,22 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 				)
 			);
 		}
+		// One line in the run log names the model every session of this run uses (type > settings > pi default).
+		emitRunLog(item.publicId, runId, `model: ${model ?? 'pi default'}`, logState);
 
 		// The spec-driven walk is the default: every seeded type carries a GraphSpec, read at run
 		// time so /work-types edits land on the very next run. No graph → the phase-1 single session.
 		const runGraph = graphForRun(item.profile ?? null, item.graphVersionId ?? null, database);
 		if (runGraph) {
-			const ctx: WalkContext = { database, cwd: cwd.cwd, timeoutMs, logState, gate: null, walkPromise: null };
+			const ctx: WalkContext = {
+				database,
+				cwd: cwd.cwd,
+				timeoutMs,
+				logState,
+				model,
+				gate: null,
+				walkPromise: null
+			};
 			const walk = executeGraph(item, runId, entry, deps, ctx, runGraph.spec, settled);
 			ctx.walkPromise = walk;
 			return await walk;
@@ -707,7 +729,8 @@ async function execute(item: WorkItem, runId: number, deps: PiRunDeps): Promise<
 		const pi = await (deps.createSession ?? defaultPiSessionFactory)({
 			cwd: cwd.cwd,
 			home,
-			systemPrompt: specText
+			systemPrompt: specText,
+			model
 		});
 		entry.session = pi.session;
 		// The note has been delivered (it is in the prompt). Clearing after the session exists —

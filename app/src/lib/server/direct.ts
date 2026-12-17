@@ -465,7 +465,7 @@ export async function sendDirectMessage(key: string, body: unknown, deps: Direct
 	if (!row) return { ok: false, status: 404, error: 'no such session' };
 	const access = getDirectAccess(database);
 	if (access === 'off') {
-		return { ok: false, status: 403, error: 'direct mode is off — enable it in Settings → Runtime' };
+		return { ok: false, status: 403, error: 'direct mode is off — enable it in Settings → Agent' };
 	}
 	if (running.has(key)) {
 		return { ok: false, status: 409, error: 'this session is still working — wait for it or stop it' };

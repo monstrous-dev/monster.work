@@ -539,7 +539,10 @@ export const api = {
 	projects: (opts: RequestOptions = {}) => get<{ projects: ProjectWithInsights[] }>('/api/projects', opts),
 	/** The @ panel's fuzzy search over a workspace: ?root=&q=. */
 	searchFiles: (root: string, q: string, opts: RequestOptions = {}) =>
-		get<{ root: string; hits: FileHit[] }>(`/api/files/search?root=${encodeURIComponent(root)}&q=${encodeURIComponent(q)}`, opts),
+		get<{ root: string; hits: FileHit[] }>(
+			`/api/files/search?root=${encodeURIComponent(root)}&q=${encodeURIComponent(q)}`,
+			opts
+		),
 	/** The @ panel's file explorer: one directory listing, dirs first. */
 	listFiles: (path: string, opts: RequestOptions = {}) =>
 		get<{ path: string; entries: DirEntryPayload[] }>(`/api/files/list?path=${encodeURIComponent(path)}`, opts),
@@ -557,9 +560,6 @@ export const api = {
 		get<RunLogTailPayload>(`/api/runs/${id}/logs?tail=${tail}`, opts),
 	/** Gracefully stop one run (`zeroshot stop <runId>` — the Chief's own stop path). */
 	runStop: (id: number, opts: RequestOptions = {}) => post<{ stopped: boolean }>(`/api/runs/${id}/stop`, {}, opts),
-	/** Open the run's pi session in a terminal on this machine (wt first, cmd start as fallback). */
-	runTerminal: (id: number, opts: RequestOptions = {}) =>
-		post<{ sessionId: string; sessionFile: string | null; launcher: string }>(`/api/runs/${id}/terminal`, {}, opts),
 	/** The clusters actually running right now — the reopen modal's data. */
 	inflight: (opts: RequestOptions = {}) => get<{ runs: LiveRun[] }>('/api/inflight', opts),
 	/** A work item's run list plus the selected run's raw session transcript. */
@@ -576,6 +576,8 @@ export const api = {
 			autoRun?: boolean;
 			timeoutMinutes?: number;
 			autoConfirm?: boolean;
+			/** This type's pi model (`provider/id`) — null is the "Default (…)" option, inherits. */
+			model?: string | null;
 			config?: unknown;
 			resetConfig?: boolean;
 		},
@@ -583,7 +585,7 @@ export const api = {
 	) => put<{ type: WorkType }>('/api/work-types/' + slug, body, opts),
 	/** One work type's graph page payload: versions, pele SVGs, the pending draft, the chat. */
 	workTypeDetail: (slug: string, version?: number, opts: RequestOptions = {}) =>
-		get<{ detail: WorkTypeGraphDetail; type: WorkType }>(
+		get<{ detail: WorkTypeGraphDetail; type: WorkType; defaultModel: string | null }>(
 			`/api/work-types/${slug}${version ? `?v=${version}` : ''}`,
 			opts
 		),
@@ -627,7 +629,10 @@ export const api = {
 	listDirectSessions: (projectId: number, opts: RequestOptions = {}) =>
 		get<{ sessions: DirectSessionRow[] }>(`/api/direct/sessions?projectId=${projectId}`, opts),
 	directSession: (key: string, opts: RequestOptions = {}) =>
-		get<{ session: { key: string; title: string; sessionFile: string | null } }>(`/api/direct/sessions/${encodeURIComponent(key)}`, opts),
+		get<{ session: { key: string; title: string; sessionFile: string | null } }>(
+			`/api/direct/sessions/${encodeURIComponent(key)}`,
+			opts
+		),
 	createDirectSession: (body: { projectId: number; title?: string }, opts: RequestOptions = {}) =>
 		post<{ session: DirectSessionRow }>('/api/direct/sessions', body, opts),
 	renameDirectSession: (body: { key: string; title: string }, opts: RequestOptions = {}) =>
@@ -658,11 +663,22 @@ export const api = {
 		get<{ directModeAccess: 'full' | 'files' | 'off' }>('/api/settings/access', opts),
 	setDirectModeAccess: (directModeAccess: 'full' | 'files' | 'off', opts: RequestOptions = {}) =>
 		patch<{ directModeAccess: 'full' | 'files' | 'off' }>('/api/settings/access', { directModeAccess }, opts),
-	/** How many zeroshot clusters may run at once (Settings → Runtime). 1 = one run owns the tree. */
+	/** How many zeroshot clusters may run at once (Settings → Agent). 1 = one run owns the tree. */
 	concurrency: (opts: RequestOptions = {}) =>
 		get<{ maxConcurrentRuns: number; running: number }>('/api/settings/concurrency', opts),
 	setConcurrency: (maxConcurrentRuns: number, opts: RequestOptions = {}) =>
 		put<{ maxConcurrentRuns: number; running: number }>('/api/settings/concurrency', { maxConcurrentRuns }, opts),
+	/** The agent's default model: the stored pick plus the models pi can run on this machine. */
+	agentModel: (opts: RequestOptions = {}) =>
+		get<{
+			defaultModel: string | null;
+			models: { id: string; available: boolean }[];
+			known: number;
+			error: string | null;
+		}>('/api/settings/model', opts),
+	/** Store the default — null is the "pi default (no override)" empty option. */
+	setAgentModel: (defaultModel: string | null, opts: RequestOptions = {}) =>
+		put<{ defaultModel: string | null }>('/api/settings/model', { defaultModel }, opts),
 	resumeRun: (runId: number, prompt: string, opts: RequestOptions = {}) =>
 		post<{ ok: boolean; runId: string }>(`/api/runs/${runId}/resume`, { prompt }, opts),
 	steer: (publicId: string, body: { note: string } | { clear: true }, opts: RequestOptions = {}) =>

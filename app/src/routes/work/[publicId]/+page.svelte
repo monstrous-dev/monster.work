@@ -48,7 +48,6 @@
 	let starting = $state(false);
 	let deliveryBusy = $state(false);
 	let dropBusy = $state(false);
-	let terminalBusy = $state(false);
 	let chatBusy = $state(false);
 
 	const next = $derived(nextActionFor(item));
@@ -89,24 +88,6 @@
 			error = message(e);
 		} finally {
 			chatBusy = false;
-		}
-	}
-
-	// POST /api/runs/:id/terminal — open the run's pi session in a real terminal on this machine.
-	async function openTerminal() {
-		if (!item.latestRun) return;
-		terminalBusy = true;
-		error = null;
-		try {
-			const r = await api.runTerminal(item.latestRun.id);
-			notice = {
-				text: `Terminal opened (${r.launcher}) — pi is resuming this run's session${r.sessionFile ? '' : ' by id'}.`,
-				ok: true
-			};
-		} catch (e) {
-			error = message(e);
-		} finally {
-			terminalBusy = false;
 		}
 	}
 
@@ -245,17 +226,14 @@
 	</div>
 	{#if item.latestRun}
 		<div class="session-panel">
-			<span class="session-panel-label">Open session in</span>
+			<span class="session-panel-label">Open session</span>
 			<span class="session-panel-actions">
-				<Button variant="outline" size="sm" onclick={openTerminal} disabled={terminalBusy}>
-					{terminalBusy ? 'Opening…' : 'Terminal'}
-				</Button>
 				<Button variant="outline" size="sm" onclick={openChat} disabled={chatBusy}>
-					{chatBusy ? 'Forking…' : 'Chat'}
+					{chatBusy ? 'Opening…' : 'Chat'}
 				</Button>
 			</span>
 			<span class="muted session-panel-hint">
-				the run's pi session — the terminal resumes it; the chat seeds a continuation
+				the run's pi session — opens silently in the app; the chat continues the work
 			</span>
 		</div>
 	{/if}

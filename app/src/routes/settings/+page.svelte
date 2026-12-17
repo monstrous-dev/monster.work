@@ -6,10 +6,8 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Mark from '$lib/components/ui/Mark.svelte';
 	import Switch from '$lib/components/ui/Switch.svelte';
-	import Table from '$lib/components/ui/Table.svelte';
 	import Tabs from '$lib/components/ui/Tabs.svelte';
 	import PageRail from '$lib/components/PageRail.svelte';
-	import { statusBadge } from '$lib/components/ui/tones';
 	import type { DemoState } from '$lib/types';
 	import SystemCheck from '$lib/components/SystemCheck.svelte';
 	import { ApiError, api, serverAddress, type HealthInfo, type SettingsInfo } from '$lib/client/api';
@@ -17,7 +15,7 @@
 	import { processorLine } from '$lib/client/processor-line';
 	import { webAppUrl } from '$lib/client/pair';
 	import { SETTINGS_TABS, SETTINGS_TAB_LABEL, settingsQuery, type SettingsTab } from '$lib/client/settings-url';
-	import { STATUS_LABEL, type HarnessInfo } from '$lib/types';
+	import type { HarnessInfo } from '$lib/types';
 	import { CHANGELOG, type ReleaseKind } from '$lib/client/changelog';
 
 	// The build identity (stamped by vite.config.ts) names the Changelog tab's "running build" line.
@@ -34,7 +32,7 @@
 	// Settings, calm and tabbed (gauntlet r5, 2): one centred column, no right rail, no card inside
 	// a card — a tab bar, then groups of label/value rows separated by whitespace. Each tab is one
 	// job: Connection (get the hosted app paired, keep the server up), Checks (is everything
-	// installed — the verdict first), Runtime (what answers and what runs the work), Storage (where
+	// installed — the verdict first), Agent (what answers and what runs the work), Storage (where
 	// it all lives, and the trust model). ONE primary per tab: "Open the web app" on Connection,
 	// none anywhere else.
 	let {
@@ -85,7 +83,7 @@
 	/** Any answer at all — even a refusal — means the server is up; only a failed fetch means it is not. */
 	const reached = (r: PromiseSettledResult<unknown>) => r.status === 'fulfilled' || r.reason instanceof ApiError;
 
-	/** Re-reads the runtime and the liveness bit; the Runtime tab every 5 s, any tab when the person comes back. */
+	/** Re-reads the runtime and the liveness bit; the Agent tab every 5 s, any tab when the person comes back. */
 	let directAccess = $state<'full' | 'files' | 'off'>('full');
 	let directError = $state<string | null>(null);
 	let demo = $state<DemoState>({ seeded: false, visible: false, projectId: null, path: null });
@@ -107,7 +105,7 @@
 		}
 	}
 
-	/** The run cap and how many slots are taken right now (Settings → Runtime). */
+	/** The run cap and how many slots are taken right now (Settings → Agent). */
 	let maxConcurrentRuns = $state(1);
 	let runningRuns = $state(0);
 	let concurrencyError = $state<string | null>(null);
@@ -119,6 +117,38 @@
 			runningRuns = out.running;
 		} catch (e) {
 			concurrencyError = e instanceof Error ? e.message : String(e);
+		}
+	}
+
+	/** The agent's default model and the picker's options — the models pi can run on this machine. */
+	let defaultModel = $state<string | null>(null);
+	let agentModels = $state<{ id: string; available: boolean }[]>([]);
+	let modelKnown = $state(0);
+	let modelError = $state<string | null>(null);
+	let modelCatalogError = $state<string | null>(null);
+
+	async function loadAgentModel() {
+		try {
+			const out = await api.agentModel();
+			defaultModel = out.defaultModel;
+			agentModels = out.models;
+			modelKnown = out.known;
+			modelCatalogError = out.error;
+			modelError = null;
+		} catch (e) {
+			modelError = e instanceof Error ? e.message : String(e);
+		}
+	}
+
+	/** The empty option is the honest "pi default"; a stored pick that lost its credentials stays listed. */
+	async function saveDefaultModel(next: string) {
+		defaultModel = next === '' ? null : next;
+		try {
+			const out = await api.setAgentModel(defaultModel);
+			defaultModel = out.defaultModel;
+			modelError = null;
+		} catch (e) {
+			modelError = e instanceof Error ? e.message : String(e);
 		}
 	}
 
@@ -141,9 +171,10 @@
 			() => (serverUp = false)
 		);
 		const every = setInterval(() => {
-			if (tab === 'runtime') void refresh();
-			if (tab === 'runtime') void loadDirectAccess();
-			if (tab === 'runtime') void loadConcurrency();
+			if (tab === 'agent') void refresh();
+			if (tab === 'agent') void loadDirectAccess();
+			if (tab === 'agent') void loadConcurrency();
+			if (tab === 'agent') void loadAgentModel();
 			if (tab === 'demo') void loadDemo();
 		}, 5000);
 		const back = () => {
@@ -340,13 +371,13 @@
 			</section>
 		{:else if tab === 'checks'}
 			<SystemCheck />
-		{:else if tab === 'runtime'}
-			<section class="settings-section" aria-label="The work runtime">
-				<span class="kicker">The work runtime</span>
+		{:else if tab === 'agent'}
+			<section class="settings-section" aria-label="The agent runtime">
+				<span class="kicker">The agent runtime</span>
 				{#if !harness}
 					{#if failure}
 						<p class="read-line" role="status">
-							Couldn't read the runtime — {failure}. <Button variant="link" size="sm" type="button" onclick={refresh}>
+							Couldn't read the agent panel — {failure}. <Button variant="link" size="sm" type="button" onclick={refresh}>
 								Retry
 							</Button>
 						</p>
@@ -383,6 +414,40 @@
 											add credentials
 										</Button>{/if}.
 								</p>
+							</dd>
+						</div>
+						<!-- the model every new pi session starts on: the app-wide default the work types may override -->
+						<div class="kv-row">
+							<dt>Default model</dt>
+							<dd>
+								<div class="kv-line">
+									<select
+										class="kv-select"
+										value={defaultModel ?? ''}
+										onchange={(e) => void saveDefaultModel((e.target as HTMLSelectElement).value)}
+										aria-label="The agent's default model"
+									>
+										<option value="">pi default (no override)</option>
+										{#if defaultModel && !agentModels.some((m) => m.id === defaultModel)}
+											<option value={defaultModel}>{defaultModel} — stored, no credentials right now</option>
+										{/if}
+										{#each agentModels as m (m.id)}
+											<option value={m.id}>{m.id}</option>
+										{/each}
+									</select>
+								</div>
+								<p class="kv-help">
+									{#if agentModels.length > 0}
+										{agentModels.length} of the {modelKnown} models pi knows have credentials here — these are the ones a
+										session can run.
+									{:else}
+										No model has credentials yet — once auth.json or models.json holds a key, pi's runnable models appear
+										here.
+									{/if}
+									Work types can override this default on their own page.
+								</p>
+								{#if modelCatalogError}<p class="kv-help is-bad">{modelCatalogError}</p>{/if}
+								{#if modelError}<p class="kv-help is-bad">{modelError}</p>{/if}
 							</dd>
 						</div>
 						<!-- the version lives here; whether zeroshot is on PATH is a check's sentence, not this row's -->
@@ -558,33 +623,6 @@
 							<li>The server notices a changed file on the next message — no restart.</li>
 						</div>
 					</details>
-
-					<section class="settings-section" aria-label="Recent runs">
-						<span class="kicker">Recent runs</span>
-						{#if harness.recentRuns.length === 0}
-							<p class="read-line muted">No run has finished yet.</p>
-						{:else}
-							<!-- run · item · status · when: one line each, the sentence in the item's title -->
-							<Table class="runs" caption="Recent runs" columns={['Run', 'Item', 'Status', 'When']}>
-								{#each harness.recentRuns as r (r.id)}
-									<tr>
-										<!-- the run number reads at a glance; the raw run id lives in the title — a
-														36-char uuid inline would eat the item's column (gauntlet r3) -->
-										<th scope="row" class="ui-num" title={r.runId ?? undefined}>#{r.id}</th>
-										<td class="runs-item">
-											<a href={resolve(`/work/${r.itemPublicId}`)} title={r.sentence}>{r.itemTitle}</a>
-										</td>
-										<td>
-											<Badge variant="tag" tone={statusBadge(r.status).tone}>
-												{STATUS_LABEL[r.status] ?? r.status}
-											</Badge>
-										</td>
-										<td class="ui-num">{timeAgo(r.finishedAt ?? r.startedAt)}</td>
-									</tr>
-								{/each}
-							</Table>
-						{/if}
-					</section>
 				{/if}
 			</section>
 		{:else if tab === 'storage'}

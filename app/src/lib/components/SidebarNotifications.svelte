@@ -15,12 +15,43 @@
 	let unread = $state(0);
 	let jobs = $state<SfeJobInfo[]>([]);
 	let open = $state(false);
+	let bellEl = $state<HTMLButtonElement | null>(null);
 	let toast = $state<AppNotification | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout> | null = null;
 	let seenId = 0;
 	let loaded = false;
 
 	const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+	// The open panel and the toast portal to <body>: the app header's backdrop-filter makes it a
+	// stacking context, so a z-index kept inside it would be trapped beneath the page's positioned
+	// content — the board's live-run cards painted over the open tray. At the root, the tray's
+	// z-index (80) sits above every page surface (hover lifts 50, rail tips 60, update toast 70)
+	// and still below the modal overlay and dialog, which the shell keeps at 90/91.
+	function portal(node: HTMLElement, anchored: boolean) {
+		document.body.appendChild(node);
+		const place = () => {
+			const bell = bellEl;
+			if (!bell) return;
+			const r = bell.getBoundingClientRect();
+			node.style.top = `${Math.round(r.bottom + 8)}px`;
+			node.style.right = `${Math.max(0, Math.round(window.innerWidth - r.right))}px`;
+		};
+		if (anchored) {
+			place();
+			window.addEventListener('resize', place);
+			document.addEventListener('scroll', place, true);
+		}
+		return {
+			destroy() {
+				if (anchored) {
+					window.removeEventListener('resize', place);
+					document.removeEventListener('scroll', place, true);
+				}
+				node.remove();
+			}
+		};
+	}
 
 	function dismissToast() {
 		if (toastTimer) clearTimeout(toastTimer);
@@ -105,6 +136,7 @@
 	<button
 		class="rail-item notif-bell"
 		type="button"
+		bind:this={bellEl}
 		aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
 		aria-haspopup="dialog"
 		aria-expanded={open}
@@ -127,7 +159,7 @@
 	</button>
 
 	{#if open}
-		<div class="notif-panel" role="dialog" aria-label="Notifications">
+		<div class="notif-panel" role="dialog" aria-label="Notifications" use:portal={true}>
 			<div class="notif-head">
 				<span class="kicker">Notifications</span>
 				<button type="button" class="notif-x" onclick={() => (open = false)} aria-label="Close notifications">
@@ -178,7 +210,7 @@
 	{/if}
 
 	{#if toast && !open}
-		<div class="notif-toast" role="status" aria-live="polite">
+		<div class="notif-toast" role="status" aria-live="polite" use:portal={false}>
 			<div class="notif-toast-head">
 				<span class="kicker">Notifications</span>
 				<button type="button" class="notif-x" onclick={dismissToast} aria-label="Dismiss notification">
@@ -257,11 +289,11 @@
 		color: hsl(var(--popover-foreground));
 		box-shadow: 0 8px 24px hsl(var(--foreground) / 0.12);
 	}
-	/* the bell lives in the app header now — the panel drops from it, right-aligned */
+	/* the bell lives in the app header now — the panel drops from it, right-aligned.
+	   Portaled to <body> (see portal above), so it anchors by the bell's viewport rect and
+	   its z-index competes at the root: above every page surface, below the modal shell */
 	.notif-panel {
-		position: absolute;
-		top: calc(100% + 8px);
-		right: 0;
+		position: fixed;
 		width: min(340px, calc(100vw - 24px));
 		max-height: min(60vh, 460px);
 		overflow: auto;

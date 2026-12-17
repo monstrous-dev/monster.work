@@ -82,7 +82,7 @@ describe('runningRunCount / canStartAnotherRun', () => {
 		const a = createWorkItem({ title: 'One', spec: SPEC, targetProject: 'E:/repo' }, d);
 		startRun(a.id, d);
 		expect(canStartAnotherRun(d)).toBe(false);
-		expect(capRefusalMessage(d)).toContain('Settings → Runtime');
+		expect(capRefusalMessage(d)).toContain('Settings → Agent');
 	});
 
 	it('allows a second start when the person raises the cap to two', () => {

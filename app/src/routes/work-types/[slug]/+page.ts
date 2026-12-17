@@ -13,13 +13,18 @@ export const load: PageLoad = async ({ fetch, params, url }) => {
 	if (!key) error(404, `unknown work type '${params.slug}'`);
 	const v = Number.parseInt(url.searchParams.get('v') ?? '', 10);
 	try {
-		const { detail, type } = await api.workTypeDetail(params.slug, Number.isFinite(v) && v > 0 ? v : undefined, { fetch });
-		return { detail, type, error: null as string | null };
+		const { detail, type, defaultModel } = await api.workTypeDetail(
+			params.slug,
+			Number.isFinite(v) && v > 0 ? v : undefined,
+			{ fetch }
+		);
+		return { detail, type, defaultModel, error: null as string | null };
 	} catch (e) {
 		if (e instanceof ApiError && e.status === 404) error(404, `unknown work type '${params.slug}'`);
 		return {
 			detail: null as WorkTypeGraphDetail | null,
 			type: null as WorkType | null,
+			defaultModel: null as string | null,
 			error: 'Lost the local server — the graph is read-only right now.'
 		};
 	}

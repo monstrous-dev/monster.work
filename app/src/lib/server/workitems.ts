@@ -21,7 +21,6 @@ import {
 	type ErrorReason,
 	type ItemPhase,
 	type RunStatus,
-	type RecentRun,
 	type RunLedgerEntry,
 	type RunSummary,
 	type SfeAssignment,
@@ -583,9 +582,6 @@ export function getRun(id: number, database: DatabaseSync = db()): RunSummary | 
 	return r ? toRun(r, r.itemPublicId) : null;
 }
 
-/** A recent run with the raw summary/error the sentence is built from — server-side only; the API strips them. */
-export type RecentRunRecord = RecentRun & { summary: string | null; error: string | null };
-
 export type RunLedgerRow = RunLedgerEntry & { targetProject: string | null };
 
 /** Every run across every visible item, newest first — the /runs ledger (chief parity). */
@@ -613,34 +609,6 @@ export function listAllRuns(limit = 200, database: DatabaseSync = db()): RunLedg
 			targetProject: row.targetProject === null || row.targetProject === undefined ? null : str(row.targetProject)
 		};
 	});
-}
-
-/** The last finished runs across all items, newest first, with the item they belong to (the settings page's Recent runs). */
-export function recentRuns(limit = 5, database: DatabaseSync = db()): RecentRunRecord[] {
-	return database
-		.prepare(
-			`SELECT r.*, w.publicId AS itemPublicId, w.title AS itemTitle
-			 FROM runs r JOIN work_items w ON w.id = r.workItemId
-			 WHERE r.status != 'running' AND w.deletedAt IS NULL
-			 ORDER BY r.finishedAt DESC, r.id DESC LIMIT ?`
-		)
-		.all(limit)
-		.map((r) => {
-			const row = r as Row;
-			const run = toRun(row, row.itemPublicId);
-			return {
-				id: run.id,
-				runId: run.runId,
-				status: run.status,
-				summary: run.summary,
-				error: run.error,
-				startedAt: run.startedAt,
-				finishedAt: run.finishedAt,
-				itemPublicId: str(row.itemPublicId),
-				itemTitle: str(row.itemTitle),
-				sentence: ''
-			};
-		});
 }
 
 export function listRunsForItem(workItemId: number, database: DatabaseSync = db()): RunSummary[] {

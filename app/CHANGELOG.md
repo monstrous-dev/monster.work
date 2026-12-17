@@ -4,6 +4,29 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.13.1] - 2026-12-17
+
+### Added
+
+- **Pick the model per work type — and a default for all of them** — Settings' Runtime tab is now
+  the **Agent** tab (old `?tab=runtime` links still land there) with a **Default model** select
+  drawn from pi's catalog; every work type gets its own **Model** select whose placeholder reads
+  "Default (<the default>)" — empty inherits, a choice overrides. Precedence: work-type model →
+  settings default → pi's own default, resolved once per run and logged into the run log. Models
+  apply to `engine: pi` runs; zeroshot types show a hint.
+
+### Removed
+
+- **No more terminal windows — sessions open silently in the app** — the "Open session in
+  Terminal" button and its `POST /api/runs/[id]/terminal` route are gone (they spawned `wt`/
+  `cmd` windows on purpose; the app must never show one). Sessions open via **Chat**, which
+  forks a pi run's real session or seeds a zeroshot-era run's ledger transcript into a
+  chief-style chat. All other spawn sites were audited: every one already spawns with
+  `windowsHide: true`.
+- **The recent-runs table on Settings → Runtime** — the tab keeps its runtime rows (pi, zeroshot,
+  processor, live runs, direct-mode access, concurrency); finished runs stay in the /runs ledger,
+  which is the one place run history lives. The `recentRuns` payload left `GET /api/harness` too.
+
 ## [0.13.0] - 2026-12-17
 
 ### Added

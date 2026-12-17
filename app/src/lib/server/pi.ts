@@ -197,6 +197,58 @@ export function chooseModel(runtime: ModelRuntime, seed: SettingsSeed): ModelRef
 	return runtime.getAvailableSnapshot()[0];
 }
 
+/**
+ * A stored model reference (`provider/id`, the settings' format) against the runtime, credentials
+ * checked exactly like chooseModel checks them. Undefined — with a one-line warn — when the
+ * reference is malformed, unknown to the registry, or its provider has no credentials: a stale
+ * pick must fall back to pi's own choice, never fail the session.
+ */
+export function modelFromRef(runtime: ModelRuntime, ref: string | null | undefined): ModelRef | undefined {
+	if (!ref) return undefined;
+	const slash = ref.indexOf('/');
+	if (slash <= 0 || slash === ref.length - 1) {
+		console.warn(`[monster.work] pi model override '${ref}' is not provider/id — using pi's own choice`);
+		return undefined;
+	}
+	const found = runtime.getModel(ref.slice(0, slash), ref.slice(slash + 1));
+	if (!found || !runtime.hasConfiguredAuth(found.provider)) {
+		console.warn(`[monster.work] pi model override '${ref}' is unknown or unauthenticated — using pi's own choice`);
+		return undefined;
+	}
+	return found;
+}
+
+/** One model in the picker's option list: the `provider/id` reference and whether it can run now. */
+export interface ModelCatalogEntry {
+	id: string;
+	/** True when the provider has credentials — a session on this model would answer. */
+	available: boolean;
+}
+
+/**
+ * The model pickers' options: the models pi can actually run (credential-backed providers, the
+ * same set chooseModel draws from), sorted, each flagged. The full registry is an order of
+ * magnitude larger and mostly providers this machine has no credentials for — listing it as
+ * options would be a picker of things that cannot run. `known` reports the registry's size so
+ * the UI can say how much of pi's catalog is selectable; `error` carries a broken config.
+ */
+export async function piModelCatalog(home: string = env.home): Promise<{
+	models: ModelCatalogEntry[];
+	/** Models in pi's full registry — how many the picker's shortlist was drawn from. */
+	known: number;
+	error: string | null;
+}> {
+	try {
+		const rt = await getRuntime(home);
+		const loadError = rt.getError() ?? null;
+		const available = new Set(rt.getAvailableSnapshot().map((m) => `${m.provider}/${m.id}`));
+		const models: ModelCatalogEntry[] = [...available].sort().map((id) => ({ id, available: true }));
+		return { models, known: rt.getModels().length, error: loadError };
+	} catch (e) {
+		return { models: [], known: 0, error: e instanceof Error ? e.message : String(e) };
+	}
+}
+
 /** The one sentence the UI shows when nothing is configured. */
 export function notAuthenticatedMessage(home: string = env.home): string {
 	return `pi is not authenticated — add credentials under ${path.join(home, 'pi-agent')} (a provider key in auth.json, or a provider with an apiKey in models.json)`;
@@ -286,12 +338,15 @@ export async function buildSession(input: {
 	customTools?: ToolDefinition[];
 	/** Discover the cwd's own prompt templates (direct mode: the project's `.pi` templates answer to /name). */
 	promptTemplates?: boolean;
+	/** A stored model reference (`provider/id`) overriding the default choice for this session. */
+	modelRef?: string | null;
 }): Promise<AgentSession> {
 	const p = piPaths(input.home);
 	const settings = loadSettingsSeed(input.home);
 	if (settings.error) throw new ChatError(500, settings.error);
 	const runtime = await getRuntime(input.home);
-	const model = chooseModel(runtime, settings.seed);
+	// The run's own pick when it is usable, else the default (settings.json pin, else first available).
+	const model = modelFromRef(runtime, input.modelRef) ?? chooseModel(runtime, settings.seed);
 	if (!model) throw notAuthenticated(input.home);
 
 	const settingsManager = SettingsManager.inMemory(
@@ -471,7 +526,7 @@ export function directPrompt(projectPath: string): string {
 	].join('\n');
 }
 
-/** The builtins a direct session may use, by access level (Settings → Runtime → direct-mode access). */
+/** The builtins a direct session may use, by access level (Settings → Agent → direct-mode access). */
 export const DIRECT_TOOLS: Readonly<Record<'full' | 'files', string[]>> = {
 	full: ['read', 'edit', 'write', 'bash'],
 	files: ['read', 'edit', 'write']

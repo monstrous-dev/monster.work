@@ -4,7 +4,7 @@ import { db } from '$lib/server/db';
 // ——— Direct-mode access (the workbench spec §3) ———
 // Direct sessions get full read/edit/bash in the project folder — the deliberate, armed reversal
 // of "work runs through zeroshot, never through this session". The person keeps one global knob
-// (Settings → Runtime): full, files-only (bash stripped), or off. Managed mode is never touched.
+// (Settings → Agent): full, files-only (bash stripped), or off. Managed mode is never touched.
 
 export const DIRECT_ACCESS_LEVELS = ['full', 'files', 'off'] as const;
 export type DirectAccess = (typeof DIRECT_ACCESS_LEVELS)[number];

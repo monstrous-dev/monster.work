@@ -95,7 +95,7 @@ test('capture every audited surface', async ({ page }) => {
 	await shot(page, '08-projects');
 
 	// settings, one shot per tab
-	for (const t of ['connection', 'pairing', 'checks', 'runtime', 'advanced', 'storage', 'demo']) {
+	for (const t of ['connection', 'pairing', 'checks', 'agent', 'advanced', 'storage', 'demo']) {
 		await page.goto(`/settings?tab=${t}`);
 		await page.waitForTimeout(400);
 		await shot(page, `09-settings-${t}`);

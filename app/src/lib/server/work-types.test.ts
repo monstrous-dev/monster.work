@@ -66,6 +66,29 @@ describe('work type settings', () => {
 		const out = saveWorkTypeSettings('bugfix', { deliveryLevel: 'ship' }, d);
 		expect(out).toMatchObject({ ok: false, status: 400 });
 	});
+
+	it('every type inherits the model by default', () => {
+		const d = freshDb();
+		for (const t of listWorkTypes(d, HOME)) expect(t.settings.model).toBeNull();
+	});
+
+	it('saves and reads back a pi model, and null is the inherit option', () => {
+		const d = freshDb();
+		const out = saveWorkTypeSettings('chore', { model: 'zai/glm-5.3-flash' }, d);
+		expect(out.ok).toBe(true);
+		expect(getWorkTypeSettings('chore', d).model).toBe('zai/glm-5.3-flash');
+		// clearing is a write, not an absence: the "Default (…)" option saves null and inherits again
+		const cleared = saveWorkTypeSettings('chore', { model: null }, d);
+		expect(cleared.ok).toBe(true);
+		expect(getWorkTypeSettings('chore', d).model).toBeNull();
+	});
+
+	it('rejects a model that is not provider/id', () => {
+		const d = freshDb();
+		expect(saveWorkTypeSettings('chore', { model: 'no-slash' }, d)).toMatchObject({ ok: false, status: 400 });
+		expect(saveWorkTypeSettings('chore', { model: '/leading' }, d)).toMatchObject({ ok: false, status: 400 });
+		expect(getWorkTypeSettings('chore', d).model).toBeNull(); // the refused patch changed nothing
+	});
 });
 
 describe('the cluster config override', () => {

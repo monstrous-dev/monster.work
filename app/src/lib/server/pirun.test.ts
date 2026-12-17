@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { AgentSessionEvent } from '@earendil-works/pi-coding-agent'; // types only — erased at runtime
 import { approveItem, rejectItem } from './delivery';
+import { setDefaultModel } from './model-settings';
 import { setRunEventSink, type RunEventSink, type RunHandle } from './zeroshot';
 import { engineForItem, startPiRun, startRunForItem, stopAllPiRuns, type PiRunDeps, type PiSessionFactory } from './pirun';
 import { saveWorkTypeSettings } from './work-types';
@@ -24,6 +25,66 @@ import { vi as viCore } from 'vitest';
 // which resolves the graph-gates registry the walker awaits. Everything settles from the walk's
 // own evidence — the transcript is the receipt — and streams through the same run-event sink
 // zeroshot uses (captured here, restored after each test).
+
+describe('model resolution — type pick, then app default, then pi chooses', () => {
+	/** A factory that records the model input every session build receives; the worker finishes one
+	    turn, the two seeded reviewers PASS, and the walk parks at the approval gate — deterministically
+	    past the worker AND reviewer factory calls. stopAllPiRuns settles the parked gate. */
+	function modelRecordingFactory() {
+		const models: (string | null)[] = [];
+		const worker = new FakePiSession();
+		worker.run = () => worker.finish('worked');
+		const wf = walkerFactory(worker, passReviews());
+		const factory: PiSessionFactory = async (input) => {
+			models.push(input.model ?? null);
+			return wf.factory(input);
+		};
+		return { models, factory };
+	}
+
+	it('the work-type model wins over the app default, and the run log names it', async () => {
+		const d = freshDb();
+		const item = queuedChore(d);
+		saveWorkTypeSettings('chore', { model: 'prov/type-model' }, d);
+		setDefaultModel('prov/settings-model', d);
+		const { models, factory } = modelRecordingFactory();
+		const { logs } = captureSink();
+		const handle = startPiRun(item, { database: d, home: TMP, isReady: READY, createSession: factory });
+		await until(() => getRun(handle.run.id, d)?.status === 'review');
+		expect(models.length).toBeGreaterThanOrEqual(3); // worker + both reviewers
+		expect(models.every((m) => m === 'prov/type-model')).toBe(true);
+		expect(logs[0]).toBe('model: prov/type-model');
+		stopAllPiRuns('test end');
+		await handle.done;
+	});
+
+	it('an inheriting type falls to the settings default', async () => {
+		const d = freshDb();
+		const item = queuedChore(d);
+		setDefaultModel('prov/settings-model', d);
+		const { models, factory } = modelRecordingFactory();
+		const { logs } = captureSink();
+		const handle = startPiRun(item, { database: d, home: TMP, isReady: READY, createSession: factory });
+		await until(() => getRun(handle.run.id, d)?.status === 'review');
+		expect(models.every((m) => m === 'prov/settings-model')).toBe(true);
+		expect(logs[0]).toBe('model: prov/settings-model');
+		stopAllPiRuns('test end');
+		await handle.done;
+	});
+
+	it('nothing set anywhere: the factory gets null and the log says pi default', async () => {
+		const d = freshDb();
+		const item = queuedChore(d);
+		const { models, factory } = modelRecordingFactory();
+		const { logs } = captureSink();
+		const handle = startPiRun(item, { database: d, home: TMP, isReady: READY, createSession: factory });
+		await until(() => getRun(handle.run.id, d)?.status === 'review');
+		expect(models.every((m) => m === null)).toBe(true);
+		expect(logs[0]).toBe('model: pi default');
+		stopAllPiRuns('test end');
+		await handle.done;
+	});
+});
 
 let TMP = '';
 
@@ -133,7 +194,9 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		const d = freshDb();
 		const item = queuedChore(d);
 		const worker = new FakePiSession();
-		worker.run = (emit) => {
+		// a beat before the tool events: the model line owns the limiter's first slot, an instant emit would fold away
+		worker.run = async (emit) => {
+			await new Promise((r) => setTimeout(r, 220));
 			emit(deltaEvent('Working…'));
 			emit(toolEvent('start'));
 			emit(toolEvent('end'));
@@ -172,7 +235,8 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		// the live tail reads as a node-prefixed, scannable ledger — tool lines carry the file; the
 		// parallel reviewer verdicts survive because the fakes stagger their turns (the rate limiter
 		// folds lines closer than ~5/s, which is exactly its contract)
-		expect(logs[0]).toBe('[build] ▶ read src/app.ts');
+		expect(logs[0]).toBe('model: pi default'); // the run names its model before anything else
+		expect(logs[1]).toBe('[build] ▶ read src/app.ts');
 		expect(logs.some((l) => l.includes('[review-acceptance] PASS'))).toBe(true);
 		expect(logs.some((l) => l.includes('[review-code] PASS'))).toBe(true);
 		// the workbench outcome moment fired exactly once, for the final settle
@@ -213,7 +277,11 @@ describe('startPiRun — the graph walk (feature seed shape: worker → 2 review
 		const worker = new FakePiSession();
 		worker.run = () => worker.finish('work text');
 		const rejecting = new FakePiSession();
-		rejecting.run = () => rejecting.finish('REJECT\nthe fix misses the empty-config edge case');
+		// a beat before answering: the model line owns the limiter's first slot, so an instant verdict would fold away
+		rejecting.run = async () => {
+			await new Promise((r) => setTimeout(r, 220));
+			rejecting.finish('REJECT\nthe fix misses the empty-config edge case');
+		};
 		// 4 reviewer sessions: round 1 (REJECT + PASS) and round 2 (both PASS)
 		const wf = walkerFactory(worker, [rejecting, ...passReviews(['PASS\nok now', 'PASS\nfixed and verified', 'PASS\nclean'])]);
 		const { logs } = captureSink();
@@ -368,8 +436,9 @@ describe('startPiRun — script nodes on a custom graph (generic spec pickup, no
 		const nodes = run?.receipt?.nodes ?? [];
 		expect(nodes.map((n) => n.key)).toEqual(['build', 'check', 'review', 'deliver']);
 		expect(nodes[1]).toMatchObject({ kind: 'script', label: 'pass', exitCode: 0 });
-		// the run line survives the rate limiter (first emission); the exit line lands <200ms later and folds — its evidence lives on the receipt node
-		expect(logs).toContain('[check] running: node -e process.exit(0)');
+		// the model line owns the limiter's first slot and the whole check turn lands inside its 200ms window — the run-log
+		// lines fold into a (+N lines) marker and the receipt node below is the evidence
+		expect(logs[0]).toBe('model: pi default');
 		expect(nodes[3].note).toContain('leave-local');
 	});
 

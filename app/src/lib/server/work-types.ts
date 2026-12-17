@@ -6,6 +6,7 @@ import { db } from '$lib/server/db';
 import { env } from '$lib/server/env';
 import { type DeliveryLevel, type RunEngine, type WorkType, type ZeroshotProfile } from '$lib/types';
 import { describeZodIssues } from '$lib/server/validation';
+import { parseModelRef } from '$lib/server/model-settings';
 import { keyForSlug, slugFor } from '$lib/client/format';
 
 export { keyForSlug, slugFor };
@@ -28,6 +29,8 @@ export interface WorkTypeSettings {
 	timeoutMinutes: number;
 	/** The processor confirms the classifier's proposal for this type without asking. */
 	autoConfirm: boolean;
+	/** This type's pi model (`provider/id`) for its runs; null inherits the app-wide default. */
+	model: string | null;
 	/** Last save, for the cards' 'updated' line. */
 	updatedAt: string;
 }
@@ -43,10 +46,10 @@ const TIMEOUT_MINUTES = z.coerce.number().int().min(5).max(120);
 // feature and bugfix joined chore on the embedded pi runtime, 2026-12-17; `default` stays
 // zeroshot until its graph earns trust). An explicit engine in a saved row always wins.
 const DEFAULTS: Record<ZeroshotProfile, WorkTypeSettings> = {
-	default: { engine: 'zeroshot', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, updatedAt: '' },
-	bugfix: { engine: 'pi', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, updatedAt: '' },
-	feature: { engine: 'pi', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 40, autoConfirm: true, updatedAt: '' },
-	chore: { engine: 'pi', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 15, autoConfirm: true, updatedAt: '' }
+	default: { engine: 'zeroshot', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, model: null, updatedAt: '' },
+	bugfix: { engine: 'pi', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 20, autoConfirm: true, model: null, updatedAt: '' },
+	feature: { engine: 'pi', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 40, autoConfirm: true, model: null, updatedAt: '' },
+	chore: { engine: 'pi', deliveryLevel: 'leave-local', autoRun: true, timeoutMinutes: 15, autoConfirm: true, model: null, updatedAt: '' }
 };
 
 const RUN_ENGINE = z.enum(['zeroshot', 'pi']);
@@ -71,6 +74,14 @@ const SettingsInput = z.object({
 	autoRun: z.boolean(),
 	timeoutMinutes: TIMEOUT_MINUTES,
 	autoConfirm: z.boolean(),
+	/** A stored `provider/id` reference; null = inherit the app-wide default (Settings → Agent).
+	    Optional so a pre-model row still parses — the DEFAULTS merge supplies null. */
+	model: z
+		.string()
+		.nullable()
+		.refine((v) => v === null || parseModelRef(v) !== null, 'model must be a `provider/id` reference')
+		.transform((v) => parseModelRef(v))
+		.optional(),
 	updatedAt: z.string().optional()
 });
 
@@ -95,7 +106,14 @@ const SettingsPatch = z.object({
 	deliveryLevel: WIRED_DELIVERY.optional(),
 	autoRun: z.boolean().optional(),
 	timeoutMinutes: TIMEOUT_MINUTES.optional(),
-	autoConfirm: z.boolean().optional()
+	autoConfirm: z.boolean().optional(),
+	/** null clears the type's pick — the UI's "Default (…)" option — and inherits again. */
+	model: z
+		.string()
+		.nullable()
+		.refine((v) => v === null || parseModelRef(v) !== null, 'model must be a `provider/id` reference')
+		.transform((v) => parseModelRef(v))
+		.optional()
 });
 
 export function saveWorkTypeSettings(

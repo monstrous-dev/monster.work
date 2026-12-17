@@ -1313,12 +1313,14 @@ html[data-theme='dark'] {
 	min-width: 0;
 }
 
-/* ——— dialog / sheet shell (overlay 80% black, content scales 0.97 → 1 in 150ms) ——— */
-
+/* ——— dialog / sheet shell (overlay 80% black, content scales 0.97 → 1 in 150ms) ———
+   The modal ladder lives above the notifications tray (portaled to <body> at z 80): the
+   overlay at 90 and the dialog/sheet at 91 keep any open modal and its backdrop over the
+   tray, while every page surface stays below it. */
 .ui-overlay {
 	position: fixed;
 	inset: 0;
-	z-index: 30;
+	z-index: 90;
 	background: rgb(0 0 0 / 0.8);
 	animation: ui-fade 0.15s ease-out;
 }
@@ -1327,7 +1329,7 @@ html[data-theme='dark'] {
 	position: fixed;
 	left: 50%;
 	top: 50%;
-	z-index: 31;
+	z-index: 91;
 	transform: translate(-50%, -50%);
 	padding: 24px;
 	border: 1px solid hsl(var(--border));
@@ -1345,7 +1347,7 @@ html[data-theme='dark'] {
 	top: 0;
 	right: 0;
 	bottom: 0;
-	z-index: 31;
+	z-index: 91;
 	width: min(440px, 94vw);
 	display: flex;
 	flex-direction: column;
@@ -5091,7 +5093,6 @@ main > .grid-2:last-child {
 	color: hsl(var(--muted-foreground));
 }
 
-/* recent runs — the settings page's ledger tail */
 /* the crumb: a quiet way back at the top of an item page — on its own line, so the reading order
    runs crumb → eyebrow → title (continuity) */
 .crumb {
@@ -5126,7 +5127,6 @@ main > .grid-2:last-child {
 .rail-row,
 .rail-list a,
 .rail-recent-row,
-.runs a,
 .crumb,
 .msg-body.lite a,
 .tool-chip a {
@@ -5146,7 +5146,6 @@ main > .grid-2:last-child {
 .rail-row:hover,
 .rail-list a:hover,
 .rail-recent-row:hover,
-.runs a:hover,
 .crumb:hover,
 .msg-body.lite a:hover,
 .tool-chip a:hover,
@@ -5161,7 +5160,6 @@ main > .grid-2:last-child {
 .rail-row:focus-visible,
 .rail-list a:focus-visible,
 .rail-recent-row:focus-visible,
-.runs a:focus-visible,
 .crumb:focus-visible,
 .msg-body.lite a:focus-visible,
 .tool-chip a:focus-visible {
@@ -5753,41 +5751,6 @@ details.dep:not(:has(.dep-slot)) .dep-meta {
 .runs-live {
 	margin: 0;
 	padding-left: 18px;
-}
-
-/* recent runs: run · item · status · when — one line per run at the shell's row height; the
-   item's title truncates with its sentence in the title, the run id the same way */
-.runs thead tr th {
-	height: 24px;
-}
-
-.runs th,
-.runs td {
-	padding-top: 0;
-	padding-bottom: 0;
-	height: 50px;
-}
-
-.runs tbody th {
-	/* the run id's column holds its number and yields the rest to the item's title: the old
-	   max-width:0 hack clamped this column to one glyph ("#6…" × 5) */
-	width: 88px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.runs td.runs-item {
-	max-width: 0;
-	width: 100%;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-/* "17 h ago" never breaks: the Item column gives way instead */
-.runs td:last-child {
-	white-space: nowrap;
 }
 
 /* the trust model: one short paragraph, no card */

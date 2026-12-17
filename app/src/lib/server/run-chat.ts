@@ -88,7 +88,7 @@ export function runChatResponse(
 	if (getDirectAccess(database) === 'off') {
 		return {
 			status: 403,
-			body: { error: 'direct mode is off — the session chat is the direct-session surface; enable it in Settings → Runtime' }
+			body: { error: 'direct mode is off — the session chat is the direct-session surface; enable it in Settings → Agent' }
 		};
 	}
 

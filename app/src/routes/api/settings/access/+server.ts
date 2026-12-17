@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { DIRECT_ACCESS_LEVELS, getDirectAccess, setDirectAccess } from '$lib/server/access';
 
-// The direct-mode access level (the workbench spec §10): one global knob on Settings → Runtime.
+// The direct-mode access level (the workbench spec §10): one global knob on Settings → Agent.
 // GET = what the page shows; PUT = the person's choice (full | files | off).
 
 export const GET: RequestHandler = () => json({ directModeAccess: getDirectAccess() });

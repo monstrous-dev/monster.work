@@ -9,7 +9,7 @@ describe('parseSettingsTab — ?tab= to a tab', () => {
 			'connection',
 			'pairing',
 			'checks',
-			'runtime',
+			'agent',
 			'advanced',
 			'storage',
 			'demo',
@@ -21,8 +21,12 @@ describe('parseSettingsTab — ?tab= to a tab', () => {
 	it('reads each tab', () => {
 		expect(parseSettingsTab('connection')).toBe('connection');
 		expect(parseSettingsTab('checks')).toBe('checks');
-		expect(parseSettingsTab('runtime')).toBe('runtime');
+		expect(parseSettingsTab('agent')).toBe('agent');
 		expect(parseSettingsTab('storage')).toBe('storage');
+	});
+
+	it('a pre-rename runtime link parses to the Agent panel — the same tab under its new name', () => {
+		expect(parseSettingsTab('runtime')).toBe('agent');
 	});
 
 	it('an absent tab is the default', () => {
@@ -48,7 +52,8 @@ describe('settingsQuery — a tab to its query string', () => {
 
 	it('names every other tab', () => {
 		expect(settingsQuery('checks')).toBe('?tab=checks');
-		expect(settingsQuery('runtime')).toBe('?tab=runtime');
+		expect(settingsQuery('runtime')).toBe('?tab=agent');
+		expect(settingsQuery('agent')).toBe('?tab=agent');
 		expect(settingsQuery('storage')).toBe('?tab=storage');
 	});
 });
