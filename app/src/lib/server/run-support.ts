@@ -182,3 +182,23 @@ export function appendPiRunLog(itemsDir: string, publicId: string, runId: number
 		/* the item dir always exists by emit time; a failed append drops a line, never a run */
 	}
 }
+
+// ——— The live pi session-file resolver ———
+// During a run the transcript lives in the runner's in-flight session (the receipt that names the
+// file is only written at settle). The runner registers a resolver at boot; the /session page and
+// the /logs tail ask it for LIVE runs, then fall back to the receipt.
+let piSessionFileResolver: ((runId: number) => string | null) | null = null;
+
+/** The runner registers this once at module init (a live run's session file, or null). */
+export function setPiSessionFileResolver(fn: (runId: number) => string | null): void {
+	piSessionFileResolver = fn;
+}
+
+/** The session file for a LIVE pi run; null when the run isn't executing in this process. */
+export function piSessionFileForRun(runId: number): string | null {
+	try {
+		return piSessionFileResolver?.(runId) ?? null;
+	} catch {
+		return null;
+	}
+}

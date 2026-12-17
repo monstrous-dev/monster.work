@@ -22,7 +22,6 @@
 	import PairingGate from '$lib/components/PairingGate.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import SidebarNotifications from '$lib/components/SidebarNotifications.svelte';
-	import InflightModal from '$lib/components/InflightModal.svelte';
 
 	let { children }: { children: import('svelte').Snippet } = $props();
 
@@ -552,10 +551,6 @@
 			</div>
 		</div>
 	</div>
-	<!-- The reopen modal: the person closed the app, the server kept working — ask once on the
-	   next boot whether to keep the in-flight clusters running or stop them. It renders itself
-	   nothing when there is nothing in flight. -->
-	<InflightModal />
 {:else}
 	<PairingGate probe={conn} {pairing} onpair={pair} onrecheck={() => tracker.probeNow()} />
 {/if}

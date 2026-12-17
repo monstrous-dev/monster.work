@@ -3,7 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { db } from '$lib/server/db';
-import { getWorkItemByPublicId, listRunsForItem } from '$lib/server/workitems';
+import { readSessionTranscript } from '$lib/server/session-store';
+import { piSessionFileForRun } from '$lib/server/run-support';
+import { getRun, getWorkItemByPublicId, listRunsForItem } from '$lib/server/workitems';
 
 // ——— The raw session transcript (GET /api/session/[publicId]) ———
 // The runs ledger keeps the receipt; the durable record of what a run's workers actually said and
@@ -26,8 +28,8 @@ export interface SessionMessage {
 }
 
 export interface SessionTranscript {
-	/** Where the transcript came from: the message ledger, the .log artifact, or nothing. */
-	source: 'ledger' | 'artifact' | null;
+	/** Where the transcript came from: the message ledger, the .log artifact, the pi session file, or nothing. */
+	source: 'ledger' | 'artifact' | 'pi' | null;
 	truncated: boolean;
 	messages: SessionMessage[];
 }
@@ -49,7 +51,7 @@ export interface SessionPageBody {
 	run: {
 		id: number;
 		status: string;
-		source: 'ledger' | 'artifact' | null;
+		source: 'ledger' | 'artifact' | 'pi' | null;
 		truncated: boolean;
 		messages: SessionMessage[];
 	} | null;
@@ -203,6 +205,21 @@ export function readSession(runId: string, opts: { zeroshotDir?: string } = {}):
  * runs + the selected run's transcript otherwise. A run with no zeroshot id answers 200
  * with run:null — the page can still show the run list and say why there is no transcript.
  */
+/** The pi session file a run's receipt names (engine 'pi' only); null for zeroshot runs. */
+function piSessionFileOf(runRowId: number, database: DatabaseSync): string | null {
+	// A live run's session file comes from the runner's in-flight map; a settled run's from its receipt.
+	const live = piSessionFileForRun(runRowId);
+	if (live) return live;
+	try {
+		const r = getRun(runRowId, database);
+		const receipt = r?.receipt as { engine?: string; sessionFile?: string | null } | null | undefined;
+		if (!r || !receipt || receipt.engine !== 'pi') return null;
+		return typeof receipt.sessionFile === 'string' && receipt.sessionFile ? receipt.sessionFile : null;
+	} catch {
+		return null;
+	}
+}
+
 export function sessionResponse(
 	itemPublicId: string,
 	runParam: string | null,
@@ -218,7 +235,8 @@ export function sessionResponse(
 		status: r.status,
 		startedAt: r.startedAt,
 		finishedAt: r.finishedAt,
-		hasTranscript: Boolean(r.runId)
+		// pi runs transcript from their receipt's session file; zeroshot runs from the ledger.
+		hasTranscript: Boolean(r.runId) || piSessionFileOf(r.id, database) !== null
 	}));
 
 	const selected = runParam === null ? (runs[0] ?? null) : (runs.find((r) => r.id === Number(runParam)) ?? null);
@@ -227,21 +245,43 @@ export function sessionResponse(
 	}
 	if (!selected) return { status: 409, body: { error: 'this item has no runs yet' } };
 
-	const transcript = selected.runId ? readSession(selected.runId, zeroshotDir ? { zeroshotDir } : {}) : null;
+	// Engine 'pi': the transcript IS the pi session file the receipt names (readSessionTranscript
+	// walks the JSONL: user + assistant messages, in order). Zeroshot runs keep the ledger path.
+	const piFile = piSessionFileOf(selected.id, database);
+	const piTurns = piFile ? readSessionTranscript(piFile) : [];
+	const transcript = piTurns.length
+		? null
+		: selected.runId
+			? readSession(selected.runId, zeroshotDir ? { zeroshotDir } : {})
+			: null;
+	const piMessages = piTurns.map((t) => ({
+		at: Date.parse(t.timestamp) || 0,
+		sender: t.role,
+		kind: 'text' as const,
+		text: t.text
+	}));
 	return {
 		status: 200,
 		body: {
 			item: { publicId: item.publicId, title: item.title },
 			runs: light,
-			run: transcript
+			run: piMessages.length
 				? {
 						id: selected.id,
 						status: selected.status,
-						source: transcript.source,
-						truncated: transcript.truncated,
-						messages: transcript.messages
+						source: 'pi' as const,
+						truncated: false,
+						messages: piMessages
 					}
-				: null
+				: transcript
+					? {
+							id: selected.id,
+							status: selected.status,
+							source: transcript.source,
+							truncated: transcript.truncated,
+							messages: transcript.messages
+						}
+					: null
 		}
 	};
 }

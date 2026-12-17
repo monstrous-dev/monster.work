@@ -556,10 +556,8 @@ export const api = {
 	/** A run's worker log tail (the accordion's log section; one line per worker action). */
 	runLogs: (id: number, tail = 60, opts: RequestOptions = {}) =>
 		get<RunLogTailPayload>(`/api/runs/${id}/logs?tail=${tail}`, opts),
-	/** Stop one live run — abort its session and settle it failed (the reopen modal's Stop). */
+	/** Stop one live run — abort its session and settle it failed (the ledger row's explicit Stop). */
 	runStop: (id: number, opts: RequestOptions = {}) => post<{ stopped: boolean }>(`/api/runs/${id}/stop`, {}, opts),
-	/** The runs actually running right now — the reopen modal's data. */
-	inflight: (opts: RequestOptions = {}) => get<{ runs: LiveRun[] }>('/api/inflight', opts),
 	/** A work item's run list plus the selected run's raw session transcript. */
 	session: (publicId: string, runId?: number, opts: RequestOptions = {}) =>
 		get<SessionPage>(`/api/session/${publicId}${runId ? `?run=${runId}` : ''}`, opts),

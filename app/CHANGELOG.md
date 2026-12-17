@@ -4,15 +4,18 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
-## [0.14.2] - 2026-12-17
+## [0.14.3] - 2026-12-17
 
-### Added
+### Fixed
 
-- **A durable pi-run log — and the /logs tail reads it** — pi runs now append their
-  session-event lines to `run-<id>.pilog.txt` beside the spec and receipt, and
-  `GET /api/runs/[id]/logs?tail=N` serves them exactly like zeroshot-era logs (the live view
-  stays on the item page's SSE tail). Runs from before this change answer with the honest
-  "no engine record" — they predate the file.
+- **The session page serves pi transcripts** — /session/<item> read the zeroshot ledger only, so
+  pi-era runs showed "No transcript for this run". Pi runs now read the session file their receipt
+  names (live runs via the runner's in-flight map, settled runs via the receipt), and the page
+  renders the real conversation during and after the run.
+- **The in-flight "Sessions still running" modal is actually gone** — a working-tree revert had
+  resurrected it after its removal shipped; the removal re-landed (refreshing never interrupts a
+  live run).
+- `app/AGENTS.md` now states the build guard for every agent working in this checkout.
 
 ## [0.14.2] - 2026-12-17
 

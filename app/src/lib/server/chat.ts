@@ -112,6 +112,8 @@ export interface PiSessionLike {
 	readonly messages: ReadonlyArray<{ role: string; errorMessage?: string; content?: unknown }>;
 	abort(): Promise<void>;
 	dispose(): void;
+	/** The session file when the implementation knows it (pi materializes it on the first message). */
+	readonly sessionFile?: string;
 }
 
 /** Minimal async queue bridging pi session events into an async generator. */

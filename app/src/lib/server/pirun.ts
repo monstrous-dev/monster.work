@@ -27,6 +27,7 @@ import {
 	appendPiRunLog,
 	composeSpec,
 	emitRunLog,
+	setPiSessionFileResolver,
 	currentRecapWriter,
 	currentRunEventSink,
 	resolveCwd,
@@ -938,6 +939,15 @@ export function startPiRun(item: WorkItem, deps: PiRunDeps = {}): RunHandle {
  * writes the same verdict idempotently. True when the run was stopped (or was a parked gate);
  * false when nothing here is executing it.
  */
+// The live session-file resolver for the /session page and the /logs tail (see run-support.ts).
+setPiSessionFileResolver((runId) => {
+	try {
+		return live.get(runId)?.session?.sessionFile ?? null;
+	} catch {
+		return null;
+	}
+});
+
 export function stopPiRun(runId: number, reason: string, database: DatabaseSync = db()): boolean {
 	let stopped = false;
 	const entry = live.get(runId);
