@@ -259,7 +259,7 @@
 			</span>
 		</div>
 	{/if}
-	{#if item.sfe}
+	{#if item.sfe && !settled}
 		<div class="sfe-line" role="group" aria-label="Composition (SFE)">
 			<span class="kicker">SFE</span>
 			{#if item.sfe.surface}<Badge variant="outline" class="ui-mono">{item.sfe.surface.name}</Badge>{/if}
@@ -378,7 +378,7 @@
 			</Card>
 		{/if}
 
-		<Dependencies {item} open={data.open} onchange={changed} />
+		{#if !settled}<Dependencies {item} open={data.open} onchange={changed} />{/if}
 
 		<Card kicker="Item" compact>
 			<dl class="rows">
