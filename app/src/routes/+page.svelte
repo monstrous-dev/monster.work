@@ -3,7 +3,8 @@
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/client/api';
 	import { normalizeBoard } from '$lib/client/board';
-	import Alert from '$lib/components/ui/Alert.svelte';
+	import { recapSentence } from '$lib/prose';
+	import ServerLost from '$lib/components/ServerLost.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Mark from '$lib/components/ui/Mark.svelte';
@@ -11,7 +12,6 @@
 	import PageRail from '$lib/components/PageRail.svelte';
 	import { DELIVERY_LABEL, errorLine, profileLabel, statusLabel, timeAgo, urgentLine } from '$lib/client/format';
 	import { statusBadge } from '$lib/components/ui/tones';
-	import { recapSentence } from '$lib/prose';
 	import { recency } from '$lib/tabs';
 	import type { BoardCounts, BoardItem } from '$lib/types';
 
@@ -29,6 +29,9 @@
 	let items = $derived(data.items);
 	let board = $derived(data.board ? normalizeBoard(data.board) : null);
 	let error = $state<string | null>(null);
+	// The lost-server strip's retry: the mount effect's own refresh, hoisted for the template
+	// (a manual re-ask when the server answers again).
+	let retryLoad = $state<() => void>(() => {});
 
 	/** Everything the board shows: not closed. Dropped items are the archive (Inbox → Closed). */
 	const live = $derived((items ?? []).filter((i) => i.status !== 'dropped'));
@@ -153,6 +156,7 @@
 		};
 		void refresh();
 		const t = setInterval(refresh, 3000);
+		retryLoad = () => void refresh();
 		document.addEventListener('visibilitychange', refresh);
 		return () => {
 			alive = false;
@@ -169,7 +173,7 @@
 </svelte:head>
 
 {#if error}
-	<Alert variant="destructive" role="alert">Lost the local server: {error}</Alert>
+	<ServerLost onretry={retryLoad} />
 {/if}
 
 <!-- the head says the day in one breath: the focus line, then the two ways into work -->
@@ -206,7 +210,7 @@
 						<span class="board-group-count mono ui-num">{g.items.length}</span>
 					</header>
 					{#if g.items.length === 0}
-						<p class="board-group-empty muted">nothing</p>
+						<p class="board-group-empty muted">{error ? '—' : 'nothing'}</p>
 					{:else}
 						<div class="board-cards">
 							{#each g.items.slice(0, GROUP_CAP) as item (item.publicId)}

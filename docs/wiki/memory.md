@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T08:14:22.664Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T08:15:55.499Z.
 
 ## Recent Decisions
 
@@ -76,6 +76,7 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T08
 
 ## Recent Learnings — development patterns
 
+- [Verify Railway deploys by content, not status alone](learnings/verify-railway-deploys-by-content-not-status-alone.md) — After a Railway deploy reports SUCCESS, confirm the live bundle actually contains the new code — e.g. check that the served CSS hash file (l… (2026-12-17)
 - [InflightModal had no self-dismiss path](learnings/inflightmodal-had-no-self-dismiss-path.md) — `+layout.svelte` rendered `<InflightModal />` with no `onclose`, so the full-screen overlay never went away and every page button appeared d… (2026-12-17)
 - [Sidebar footer version is parsed from CHANGELOG[0]](learnings/sidebar-footer-version-is-parsed-from-changelog-0.md) — The `work in progress · vX.Y.Z` footer string in the sidebar does not read `package.json` — it derives the version from the top entry of `CH… (2026-12-17)
 - [Topbar height is coupled to rail geometry](learnings/topbar-height-is-coupled-to-rail-geometry.md) — `--topbar-h` (now 40px, header band 41px) is not a free knob: the rail toggle is centred in the header band and the first rail card is expec… (2026-12-17)
@@ -95,7 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T08
 - [Rail modules are injected per page via an optional `before` snippet](learnings/rail-modules-inject-per-page-via-before-snippet.md) — `Rail.svelte` accepts an optional `before` snippet so a page can pin its own card at the top of the right rail. `chief/+page.svelte` renders… (2026-12-16)
 - [Pi CLI image attachment vs TUI echo](learnings/pi-cli-image-attachment-vs-tui-echo.md) — Image attachment in Pi works regardless of `settings.json` → `terminal.showImages: false` — that setting only controls whether the TUI echoe… (2026-12-16)
 - [Pi blocks image attachments on Baudwell models due to models.json config](learnings/pi-blocks-image-attachments-on-baudwell-models.md) — Although the Baudwell backend accepts images (image tokens are counted, e.g. 456 prompt tokens), Pi's `models.json` lists these models with … (2026-12-16)
-- [Baudwell deepseek-v4.1-flash-1214 is a separate checkpoint, not an alias](learnings/baudwell-deepseek-1214-is-its-own-checkpoint.md) — The Baudwell API serves `deepseek-v4.1-flash-1214` as its own deployment, while the bare alias `deepseek-v4.1-flash` silently routes to `-10… (2026-12-16)
 
 ## Architecture
 

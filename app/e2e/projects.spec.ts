@@ -44,9 +44,12 @@ test('register a folder, manage it, and file work against it', async ({ page, re
 	const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-e2e-project-'));
 	const name = `E2E Project ${Date.now()}`;
 
-	// The OS folder picker: intercepted — no real dialog in CI. A picked folder fills the input
-	// and auto-names the project; a closed dialog changes nothing.
+	// The OS folder picker: intercepted — no real dialog in CI. The register form lives in the
+	// New project modal, so the flow opens it first. A picked folder fills the input and
+	// auto-names the project; a closed dialog changes nothing.
 	await page.goto('/projects');
+	await page.getByRole('button', { name: 'New project' }).click();
+	await expect(page.getByRole('dialog', { name: 'Register a project' })).toBeVisible();
 	await page.route('**/api/projects/pick', (route) =>
 		route.fulfill({ status: 200, body: JSON.stringify({ picked: path.join(repo, 'picked') }) })
 	);
@@ -59,8 +62,7 @@ test('register a folder, manage it, and file work against it', async ({ page, re
 	await page.getByRole('button', { name: 'Browse…' }).click();
 	await expect(page.getByLabel('Folder')).toHaveValue(path.join(repo, 'picked'));
 
-	// Register through the page's own form.
-	await page.goto('/projects');
+	// Register through the page's own form (the modal is still open).
 	await page.getByLabel('Name', { exact: true }).fill(name);
 	// the Folder field's accessible name includes its help line — match the prefix
 	await page.getByLabel('Folder').fill(repo);
@@ -104,21 +106,21 @@ test('register a folder, manage it, and file work against it', async ({ page, re
 	expect(refused.status()).toBe(400);
 	expect(await refused.json()).toMatchObject({ error: expect.stringContaining('not registered') });
 
-	// Selecting a row drives the sidebar: Run SFE (enabled while the tool is on)…
+	// Selecting a row drives the sidebar: Run SFE, the graceful no-map state (asserted before the
+	// tool is switched on — switching it on bulk-queues scans that would write a map), and the hint.
+	const row = page.getByRole('row', { name: new RegExp(name) });
+	await row.click();
+	await expect(page.getByRole('button', { name: 'Run SFE' })).toBeVisible();
+	await expect(page.getByText('No composition map yet — run SFE to write one.')).toBeVisible();
+	await expect(page.getByText('The SFE tool is off in Tools — a manual scan like this still runs.')).toBeVisible();
+
+	// With the tool on the same button is enabled; the selection survives a reload.
 	await request.patch('/api/tools/sfe', { data: { enabled: true } });
 	await page.reload();
-	const row = page.getByRole('row', { name: new RegExp(name) });
 	await row.click();
 	await expect(page.getByRole('button', { name: 'Run SFE' })).toBeEnabled();
 	await request.patch('/api/tools/sfe', { data: { enabled: false } });
 	await page.reload();
-
-	// …the row stays selected across the reload (tool-off shows the same button with the hint)…
-	await row.click();
-	await expect(page.getByRole('button', { name: 'Run SFE' })).toBeVisible();
-
-	// …and without a map the open-SFE control degrades to a plain "no map yet" note.
-	await expect(page.getByText('No composition map yet — run SFE to write one.')).toBeVisible();
 
 	// With a map on disk, the same selection offers the open-SFE control, which shows the document.
 	writeSfeMap(repo, name);

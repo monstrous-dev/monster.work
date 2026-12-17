@@ -4,6 +4,16 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.11.2] - 2026-12-17
+
+### Fixed
+
+- **A lost local server is no longer a dead end** — the board's and inbox's "Lost the local
+  server" strip was one red sentence with nothing to do. It now says what the server is and
+  carries the two ways out: **Retry now** (the page re-asks) and **Start monster.work** (the
+  launcher probes healthz and starts the server when it's down — the same action the pairing
+  gate offers). While disconnected the board's empty groups read "—" instead of lying "nothing".
+
 ## [0.11.1] - 2026-12-17
 
 ### Fixed

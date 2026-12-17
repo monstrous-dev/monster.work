@@ -96,12 +96,12 @@ test('Tools + SFE: background scan, sidebar notification, Projects run/view, aut
 	await page.getByRole('button', { name: 'Close SFE document' }).click();
 	await expect(doc).toBeHidden();
 
-	// Trigger the CLI from the Projects row (background): the row reports when the map is updated.
+	// Trigger the CLI from the sidebar (background): the page reports when the map is updated.
 	await runBtn.click();
 	await expect(page.getByRole('status').filter({ hasText: `SFE map updated for ${name}` })).toBeVisible({
 		timeout: 15_000
 	});
-	await expect(row.getByRole('button', { name: 'Run SFE' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Run SFE' })).toBeVisible();
 
 	// The item filed with the tool on gets a Surface · Core Feature · Entity from the map.
 	const filed = await request.post('/api/intake', {

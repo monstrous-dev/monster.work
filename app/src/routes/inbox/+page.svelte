@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount, tick } from 'svelte';
-	import Alert from '$lib/components/ui/Alert.svelte';
+	import ServerLost from '$lib/components/ServerLost.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
@@ -42,6 +42,8 @@
 	/** The rail's recent-activity module: the newest feed events, refreshed with the tab poll. */
 	let recent = $state<FeedEntry[]>([]);
 	let error = $state<string | null>(null);
+	// The lost-server strip's retry: the mount effect's own refresh, hoisted for the template.
+	let retryLoad = $state<() => void>(() => {});
 	let listEl = $state<HTMLElement | null>(null);
 
 	const tab = $derived(inbox.tab);
@@ -152,6 +154,7 @@
 		};
 		void refresh();
 		const t = setInterval(refresh, 3000);
+		retryLoad = () => void refresh();
 		document.addEventListener('visibilitychange', refresh);
 		return () => {
 			alive = false;
@@ -166,7 +169,7 @@
 </svelte:head>
 
 {#if error}
-	<Alert variant="destructive" role="alert">Lost the local server: {error}</Alert>
+	<ServerLost onretry={retryLoad} />
 {/if}
 
 <!-- three short bands, 12px apart: eyebrow → "Inbox" (the tab names the state) → the count and
