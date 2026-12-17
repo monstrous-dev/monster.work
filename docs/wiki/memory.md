@@ -8,12 +8,14 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture and global patterns — newest first.
 The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T10:32:29.623Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T07:39:54.216Z.
 
 ## Recent Decisions
 
+- [App header (data.monster-style) replaces the crumb bar; right sidebar on every page](decisions/app-header-data-monster-style-replaces-the-crumb-bar-right-s.md) — **Decision (accepted, 2026-12-16, supersedes the crumb-bar version of the same day).** The layout's content header is now modelled on data.m… (2026-12-17)
+- [Global right sidebar rail rendered on every route](decisions/global-right-sidebar-rail-rendered-on-every-route.md) — The app shell (`+layout.svelte`) renders the two-column `.work-grid.has-rail` canvas unconditionally, so every route — including Settings, t… (2026-12-16)
 - [Homepage becomes the work board; the Chief moves to /chief](decisions/homepage-work-board-chief-moves.md) — **Decision (accepted, 2026-12-15).** The homepage `/` is now the **work board** — every ticket in any status except closed (dropped), groupe… (2026-12-16)
-- [Global shell lives in +layout.svelte: crumb bar + sidebar column slot (PageRail)](decisions/global-shell-lives-in-layout-svelte-crumb-bar.md) — **Decision (accepted, 2026-12-16).** `+layout.svelte` owns the entire app frame; pages only draw their content blocks inside the layout's `<… (2026-12-16)
+- [Global shell lives in +layout.svelte: app header + sidebar column slot (PageRail)](decisions/global-shell-lives-in-layout-svelte.md) — **Decision (accepted, 2026-12-16).** `+layout.svelte` owns the entire app frame; pages only draw their content blocks inside the layout's `<… (2026-12-16)
 - [Chat attachments: server-side <file> expansion + pi images, not path references](decisions/chat-attachments-server-expansion-pi-images.md) — **Decision (accepted, 2026-12-16).** Every chat composer (managed conductor, direct workbench, work-item chat, work-type dock) accepts paste… (2026-12-16)
 - [One-line installer replaces git-clone wizard (0.9.7)](decisions/one-line-installer-replaces-git-clone-wizard-0-9-7.md) — The install wizard told new users to git clone the repo and run npm install/build manually — a developer install. Replaced with real install… (2026-12-15)
 - [Folder picker uses a native compiled FolderPicker.exe, with PowerShell only as a last resort](decisions/folder-picker-native-folderpicker-exe.md) — The New-project **Browse…** button calls `/api/projects/pick`. That endpoint launches a small native program built from `app/native/FolderPi… (2026-12-15)
@@ -25,14 +27,15 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T10
 - [Composition standing: work-first framing of project composition](decisions/composition-standing-work-first.md) — Direction for project composition overview: restart from the **work side** rather than the structure side. Every work item is filed against … (2026-12-15)
 - [Oversight UI primary screen: portfolio-first with drill-down](decisions/oversight-ui-portfolio-first.md) — For the oversight UI's primary screen, option A (portfolio-first with drill-down) is the recommended direction over a single global mega-map… (2026-12-15)
 - [Chief's archetype stack ported onto work types (versioned graphs + process chat + pele diagrams)](decisions/chief-s-archetype-stack-ported-onto-work-types.md) — **Decision (accepted, 2026-12-06).** `/work-types` now carries chief's full archetype stack, ported from E:\plugins.monster\chief (src/lib/s… (2026-12-15)
-- [Chief sessions + project registry (blank-start conductor, pi files as truth, register-before-work)](decisions/chief-sessions-and-project-registry.md) — **Decision (accepted, 2026-12-05).** Three connected changes to the conductor surface: (2026-12-15)
-- [Archetype controls become 'Work types' feature](decisions/archetype-controls-become-work-types-feature.md) — Ported chief's archetype controls into monster.work as **work types** (user explicitly rejected the 'archetype' name): `/work-types` overvie… (2026-12-14)
 
 ## Active Rules
 
+- [Hide new rail-col children in the collapsed 56px sidebar strip](rules/hide-rail-col-children-collapsed-strip.md) — Elements appended inside `<aside class="rail-col">` must be explicitly hidden when the sidebar is collapsed to its 56px strip, via a `.work-… (2026-12-16)
+- [Page headers carry no eyebrow labels and no breadcrumb](rules/page-headers-no-eyebrow-no-breadcrumb.md) — App-wide header rule: no eyebrow text above the page title, and no breadcrumb trail in the header. Applies to every page header, not a singl… (2026-12-16)
+- [Content gutters are equal on both sides and owned by the global layout file](rules/content-gutters-equal-both-sides-global-layout.md) — Convention: the content container's default horizontal gutter must be symmetric (same left and right), and that default is defined once in t… (2026-12-16)
 - [Gate layout/shell changes with a route × viewport overflow sweep](rules/gate-layout-shell-changes-with-a-route-viewport.md) — For any change to the global shell, run a Playwright sweep over all 12 routes × 6 viewports (1440×900, 1440×1400, 1376×1000, 1376×700, 780×8… (2026-12-16)
-- [Align every surface to the shared content line (x=114)](rules/align-every-surface-to-the-shared-content-line.md) — `<main>` is the single page container and carries the shared left inset: `padding-left: 58px` (= sp-7 + 30), putting all content on one vert… (2026-12-16)
-- [The shared content line: main carries the chief inset](rules/match-chief-s-gutter-via-page-inset-wrap-all.md) — Chief's gutter is structural since the 2026-12-16 shell round — main's desktop padding-left seats the shared content line (sp-7 + 30px = 58p… (2026-12-16)
+- [Align header and main to one symmetric content gutter](rules/align-every-surface-to-the-shared-content-line.md) — The app header and `<main>` share one horizontal gutter — `--content-gutter`, set once on `.content-pane` in `+layout.svelte` (desktop `--sp… (2026-12-16)
+- [The content gutter: owned by the layout, equal on both sides](rules/match-chief-s-gutter-via-page-inset-wrap-all.md) — Chief's turn-bar gutter survives as a scroller-internal bleed: transcripts margin/pad -14px/+14px so the 14px turn bars hang inside the scro… (2026-12-16)
 - [Direct and managed chat must share one gutter/message rule set](rules/direct-managed-chat-share-one-gutter-rule.md) — Direct mode and managed chat transcript layouts are kept in parity by sharing the same CSS rather than maintaining direct-only overrides. `.… (2026-12-16)
 - [Prune providers with no credentials anywhere](rules/prune-providers-with-no-credentials-anywhere.md) — When cleaning up `models.json`, a provider is safe to remove only if it has no `auth.json` entry, no env var set, and no reference in shell … (2026-12-16)
 - [Fallback DOM audit when vision review is unavailable](rules/fallback-dom-audit-when-vision-review-is.md) — When screenshot/vision review fails (harness drops image attachments, image MCP times out at 60s), don't guess from images — run a real-brow… (2026-12-15)
@@ -52,12 +55,10 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T10
 - [Orient pages, don't list: cap groups and hand off the tail](rules/orient-pages-dont-list.md) — Any dashboard/overview view should cap each group (here 6 cards) and link the long tail to its detail page ("98 more on the Inbox") instead … (2026-12-15)
 - [Node standing precedence: active > to do > delivered > untouched](rules/node-standing-precedence.md) — When collapsing the work attached to a composition node into a single standing state, use the precedence **active > to do > delivered > unto… (2026-12-15)
 - [Chief-authored graph, human-confirmed deltas](rules/chief-authored-graph-human-confirmed-deltas.md) — Keep the composition current via the Chief proposing deltas at moments it is already active (registration, grill, post-run), with the user c… (2026-12-15)
-- [One shared Tabs recipe drives every surface](rules/one-shared-tabs-recipe-drives-every-surface.md) — The shared `Tabs` recipe is the bits-ui/shadcn **segmented** pattern (2026-12-10): one muted container owns the background, the active tab l… (2026-12-11)
-- [Run clean end-to-end tests when DOM state looks polluted](rules/run-clean-end-to-end-tests-when-dom-state-looks.md) — When a live browser test shows inexplicable UI state (e.g., a grep for the app source hits unrelated code like pi's TUI), don't debug the po… (2026-12-10)
-- [Restart the local server before live browser verification](rules/restart-the-local-server-before-live-browser.md) — Applies to any release with server-side changes: when testing in the browser, first confirm the local server on 47190 is running the new bui… (2026-12-10)
 
 ## Preferences & Conventions
 
+- [Right sidebar on every page as the home for secondary content](preferences/right-sidebar-home-for-secondary-content.md) — The user wants a persistent right sidebar rendered on **every** page, not just on some routes. It is intended as the destination for seconda… (2026-12-16)
 - [Prefer pele.run/examples reference over pasted screenshots](preferences/prefer-pele-run-examples.md) — When asked for a diagram "like [screenshot]", the user preferred skipping the image entirely and just building it from the diagram types at … (2026-12-15)
 - [Prefer high-level map as default view](preferences/prefer-high-level-map-as-default-view.md) — When presenting the project map, the user wants a high-level view first. The default is now 'High level' with a toggle to 'Detailed', rather… (2026-12-15)
 - [Persistent-context multipanel UX](preferences/persistent-context-multipanel-ux.md) — User wants drill-down UIs that never lose the whole: persistent left sidebar of project cards (stats/status/activity) feeding filters, a per… (2026-12-15)
@@ -74,6 +75,11 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T10
 
 ## Recent Learnings — development patterns
 
+- [App version is sourced from CHANGELOG[0]](learnings/app-version-is-sourced-from-changelog-0.md) — The app version has a single source of truth: the first entry of `CHANGELOG` (imported into `+layout.svelte`, derived as `appVersion`). Any … (2026-12-16)
+- [Viewport-fill vs document scroll is opted in via .fills-viewport](learnings/viewport-fill-opted-in-via-fills-viewport.md) — The `height: 100vh` media rule in the layout no longer applies globally — it targets the `.fills-viewport` class instead. The three workspac… (2026-12-16)
+- [Header styling reference is the data.monster site (local copy at E:\data.monster)](learnings/header-styling-reference-data-monster-copy.md) — The user points at a local copy of the data.monster site (`E:\data.monster`) as the canonical visual reference for the app header — layout, … (2026-12-16)
+- [/inbox/new?tab=new blocks on project selection with a modal](learnings/inbox-new-blocks-on-project-selection-modal.md) — The new-item intake form (`/inbox/new?tab=new`) gates on project selection: entering the tab with no project selected fires a \"Pick a proje… (2026-12-16)
+- [Header height is one CSS var, but rail offsets are hand-coupled to it](learnings/header-height-one-var-rail-offsets-coupled.md) — The app header height is driven by a single custom property in `app/src/app.css`: `--topbar-h` (was 64px, now 32px). Total rendered band is … (2026-12-16)
 - [Right rail divider uses sticky 100vh trick](learnings/right-rail-divider-uses-sticky-100vh-trick.md) — The right sidebar column (`.rail-col`, drawn once by +layout.svelte) is full-height via `position: sticky; top: 0; height: 100vh` — a plain … (2026-12-16)
 - [Right-rail full height: absorbed by the layout-owned shell](learnings/right-rail-full-height-head-in-grid.md) — The "right sidebar not full height" bug class is structurally fixed since the 2026-12-16 shell round — the rail column is a direct grid colu… (2026-12-16)
 - [Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build](learnings/dev-vs-prod-sizing-diff-was-per-origin-browser.md) — Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build (2026-12-16)
@@ -89,11 +95,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-16T10
 - [auth.json keys take precedence over inline keys in models.json](learnings/auth-json-keys-beat-inline-keys-in-models-js.md) — In `~/.pi/agent/`, a key stored in `auth.json` overrides an inline `apiKey` in `models.json` for the same provider. Convention adopted: keep… (2026-12-16)
 - [Baudwell is the renamed Wideband provider](learnings/baudwell-is-the-renamed-wideband-provider.md) — The provider previously known as `wideband` was renamed to `baudwell` around Dec 14. The base URL `https://wideband.dev/v1` still works, but… (2026-12-16)
 - [Pasted screenshots are described via Windows OCR, not vision](learnings/pasted-screenshots-described-via-windows-ocr.md) — This session's model has no image input, so screenshots pasted into an Orca session (e.g. `C:\Users\PTW\AppData\Local\Temp\orca-paste-*.png`… (2026-12-16)
-- [structured_output_invalid recovery: steering note + re-run](learnings/structured-output-invalid-recovery.md) — Runs can build the full artifact tree (files present) yet fail settlement with `structured_output_invalid`. The proven recovery is a steerin… (2026-12-15)
-- [Changelog can overclaim — verify features exist in code](learnings/changelog-can-overclaim-verify-features-exist.md) — The 0.9.5 changelog claimed a sessionless-terminal 409 that was never implemented. When touching a release, verify claimed features actually… (2026-12-15)
-- [MONSTER_NO_PROCESSOR=1 disables the boot sweep](learnings/monster-no-processor-1-disables-the-boot-sweep.md) — Scratch servers started with MONSTER_NO_PROCESSOR=1 run no processor tick and therefore no mapping sweep — repairs won't happen there; dry-r… (2026-12-15)
-- [Windows DB wipe: kill-then-delete, rename as fallback](learnings/windows-db-wipe-kill-then-delete.md) — On Windows, deleting a locked SQLite DB fails on stale handles, but renaming an open file works. Also, the live prod server itself (not just… (2026-12-15)
-- [Run-ledger mapping key lives in ledger first system message](learnings/ledger-mapping-key-in-first-system-message.md) — The task store has no cluster rows — only per-agent rows. The reliable run↔ledger matcher is each ledger's first system message, which embed… (2026-12-15)
 
 ## Architecture
 

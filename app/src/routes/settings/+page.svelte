@@ -8,6 +8,7 @@
 	import Switch from '$lib/components/ui/Switch.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
 	import Tabs from '$lib/components/ui/Tabs.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 	import { statusBadge } from '$lib/components/ui/tones';
 	import type { DemoState } from '$lib/types';
 	import SystemCheck from '$lib/components/SystemCheck.svelte';
@@ -224,8 +225,6 @@
 	<header class="settings-head">
 		<h1 class="page-title">Settings</h1>
 	</header>
-
-	<Tabs class="settings-tabs" label="Settings tabs" controls="settings-panel" value={tab} items={tabs} onselect={go} />
 
 	<div id="settings-panel" class="settings-panel" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="-1">
 		{#if !info}
@@ -694,6 +693,19 @@
 		{/if}
 	</div>
 </div>
+
+<PageRail label="Settings sections">
+	<div class="rail">
+		<Tabs
+			class="settings-tabs"
+			label="Settings tabs"
+			controls="settings-panel"
+			value={tab}
+			items={tabs}
+			onselect={go}
+		/>
+	</div>
+</PageRail>
 
 <style>
 	/* The Changelog tab: version rows read as a quiet ledger — mono version, tag badge, date on the

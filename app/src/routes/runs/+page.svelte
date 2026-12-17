@@ -7,6 +7,7 @@
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import FailureEvidence from '$lib/components/FailureEvidence.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 
 	// The runs ledger (chief parity): every run of every visible work item — verdicts, durations
 	// and why a run stopped. Status chips filter the table client-side; the counts sit on the chips.
@@ -89,7 +90,6 @@
 </svelte:head>
 
 <header class="page-head">
-	<span class="kicker">Ledger</span>
 	<h1 class="page-title">Runs</h1>
 	<div class="page-sub">
 		<span> Every run of every work item — verdicts, durations and why a run stopped — recorded append-only. </span>
@@ -99,20 +99,6 @@
 {#if data.error}
 	<Alert variant="destructive" role="alert">{data.error}</Alert>
 {/if}
-
-<div class="chip-row" role="group" aria-label="Filter runs by status">
-	{#each CHIPS as chip (chip.key)}
-		<button
-			class="run-chip"
-			class:is-active={filter === chip.key}
-			type="button"
-			aria-pressed={filter === chip.key}
-			onclick={() => (filter = chip.key)}
-		>
-			{chip.label} <span class="ui-num">{counts[chip.key] ?? 0}</span>
-		</button>
-	{/each}
-</div>
 
 {#if rows.length === 0}
 	<div class="page-sub">
@@ -210,6 +196,25 @@
 		{/each}
 	</Table>
 {/if}
+
+<PageRail label="Filter runs">
+	<div class="rail">
+		<div class="rail-filter" role="group" aria-label="Filter runs by status">
+			<span class="rail-filter-kicker">Status</span>
+			{#each CHIPS as chip (chip.key)}
+				<button
+					class="run-chip"
+					class:is-active={filter === chip.key}
+					type="button"
+					aria-pressed={filter === chip.key}
+					onclick={() => (filter = chip.key)}
+				>
+					{chip.label} <span class="ui-num">{counts[chip.key] ?? 0}</span>
+				</button>
+			{/each}
+		</div>
+	</div>
+</PageRail>
 
 <style>
 	.run-cell {

@@ -9,6 +9,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Switch from '$lib/components/ui/Switch.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
@@ -136,288 +137,282 @@
 </svelte:head>
 
 {#if detail}
-	<div class="layout">
-		<div class="main-col">
-			<header class="page-head">
-				<div class="crumbs">
-					<a class="crumb-link" href={resolve('/work-types')}>Work types</a>
-					<span class="muted">/</span>
-					<span class="mono">{detail.slug}</span>
-				</div>
-				<div class="title-row">
-					<h1 class="page-title">{detail.label}</h1>
-					{#if detail.current}
-						<span class="chip st-active" title="The active graph version — new items queue against this one">
-							<Icon name="git-branch" size={11} /> v{detail.current.version} active
-						</span>
-					{:else}
-						<span class="chip unset">No active version</span>
-					{/if}
-					{#if draft}
-						<span class="chip st-warn" title="A chat draft is waiting">v{nextVersion} draft pending</span>
-					{/if}
-				</div>
-				<div class="page-sub">
-					<span>{detail.description}</span>
-					<Badge variant="tag" tone="neutral">{detail.key}</Badge>
-				</div>
-				<p class="note">Edits create a new version. Queued items keep the version they were pinned with.</p>
-			</header>
-
-			{#if decisionNote}
-				{#if decisionNote.ok}
-					<Alert variant="ok" role="status">
-						<Icon name="check" size={14} strokeWidth={2} />&nbsp; {decisionNote.text}
-					</Alert>
-				{:else}
-					<Alert variant="destructive" role="alert">
-						<Icon name="triangle-alert" size={14} />&nbsp; {decisionNote.text}
-					</Alert>
-				{/if}
+	<header class="page-head">
+		<div class="title-row">
+			<h1 class="page-title">{detail.label}</h1>
+			{#if detail.current}
+				<span class="chip st-active" title="The active graph version — new items queue against this one">
+					<Icon name="git-branch" size={11} /> v{detail.current.version} active
+				</span>
+			{:else}
+				<span class="chip unset">No active version</span>
 			{/if}
-
 			{#if draft}
-				<section class="card card-pad draft" id="draft" aria-labelledby="draft-title">
-					<header class="panel-head">
-						<div>
-							<span class="kicker">Pending draft</span>
-							<h2 class="panel-title" id="draft-title">
-								Draft v{nextVersion}
-								<span class="muted">— proposed against v{draft.baseVersion} · {timeAgo(draft.createdAt)}</span>
-							</h2>
-						</div>
-						<span class="chip">
-							<Icon name="layers" size={11} />
-							{draft.diff.length}
-							{draft.diff.length === 1 ? 'change' : 'changes'}
-						</span>
-					</header>
-
-					<div class="compare">
-						<div class="diff">
-							<span class="kicker">Node-level changes</span>
-							<ul class="diff-list">
-								{#each draft.diff as d, i (i)}
-									<li>
-										<span class="chip diff-ch diff-{d.change}">{changeLabel[d.change] ?? d.change}</span>
-										<span class="mono node">{d.node}</span>
-										<span class="detail">{d.detail}</span>
-									</li>
-								{/each}
-							</ul>
-							<div class="compare-toggle" role="group" aria-label="Which graph to show">
-								<button type="button" class="tab" class:active={view === 'current'} onclick={() => (view = 'current')}>
-									Current v{draft.baseVersion}
-								</button>
-								<button type="button" class="tab" class:active={view === 'draft'} onclick={() => (view = 'draft')}>
-									Draft v{nextVersion}
-								</button>
-							</div>
-							<div
-								class="diagram small"
-								aria-label={view === 'draft' ? `Draft v${nextVersion}` : `Current v${draft.baseVersion}`}
-							>
-								{#if view === 'draft'}{@html detail.draftSvg}{:else}{@html detail.currentSvg}{/if}
-							</div>
-						</div>
-						<div class="side">
-							<span class="kicker">Decide</span>
-							<Button class="wide" type="button" disabled={deciding !== null} onclick={() => decide('approve')}>
-								<Icon name="check" size={14} strokeWidth={2} /> Approve — make v{nextVersion} active
-							</Button>
-							<Button
-								variant="outline"
-								class="wide"
-								type="button"
-								disabled={deciding !== null}
-								onclick={() => decide('discard')}
-							>
-								<Icon name="x" size={13} strokeWidth={2} /> Discard
-							</Button>
-							<p class="muted small-text">
-								Approving activates v{nextVersion} for new items. Queued items keep their pinned version.
-							</p>
-						</div>
-					</div>
-				</section>
-			{/if}
-
-			<section class="card card-pad graph" aria-labelledby="graph-title">
-				<header class="panel-head">
-					<div>
-						<span class="kicker" id="graph-title">Process graph</span>
-						<h2 class="panel-title">
-							{#if detail.selected}
-								v{detail.selected.version}{#if detail.selected.isCurrent}<span class="muted">
-										— active
-									</span>{:else}<span class="muted"> — past version</span>{/if}
-							{:else}
-								No graph yet
-							{/if}
-						</h2>
-					</div>
-					<div class="tabs" role="group" aria-label="Render a version">
-						{#each detail.versions as v (v.id)}
-							<button
-								type="button"
-								class="tab"
-								class:active={detail.selected?.id === v.id}
-								onclick={() => openVersion(v.version)}
-							>
-								v{v.version}
-							</button>
-						{/each}
-					</div>
-				</header>
-				{#if isViewingPast}
-					<p class="notice">
-						You are looking at past version v{detail.selected?.version}.
-						<button type="button" class="link-btn" onclick={() => backToCurrent()}>Back to the active graph</button>.
-					</p>
-				{/if}
-				{#if detail.errors.length > 0}
-					<div class="notice error-notice" role="alert">
-						<Icon name="triangle-alert" size={14} />
-						<span>
-							This stored graph does not pass validation:
-							<ul class="error-list">
-								{#each detail.errors as e (e)}
-									<li>{e}</li>
-								{/each}
-							</ul>
-						</span>
-					</div>
-				{/if}
-				<div class="diagram big">
-					{#if detail.selectedSvg}
-						{@html detail.selectedSvg}
-					{:else}
-						<div class="empty">
-							<Icon name="git-branch" size={28} strokeWidth={1.5} />
-							<div class="empty-title">No graph yet</div>
-							<div class="empty-sub">This work type has no process graph version.</div>
-						</div>
-					{/if}
-				</div>
-				<div class="node-list">
-					<span class="kicker">Nodes · {detail.selectedNodes.length}</span>
-					<div class="chips">
-						{#each detail.selectedNodes as n (n.key)}
-							<span class="chip" title={n.kind}><span class="kind">{n.kind}</span>{n.title}</span>
-						{/each}
-					</div>
-				</div>
-			</section>
-
-			<section class="card card-pad timeline" aria-labelledby="timeline-title">
-				<header class="panel-head">
-					<div>
-						<span class="kicker timeline-kicker" id="timeline-title"><Icon name="history" size={12} /> Versions</span>
-						<h2 class="panel-title">Timeline <span class="muted">— v1 to v{detail.current?.version ?? 0}</span></h2>
-					</div>
-				</header>
-				<ol class="versions">
-					{#each [...detail.versions].reverse() as v (v.id)}
-						<li class:active={v.id === detail.current?.id} class:selected={v.id === detail.selected?.id}>
-							<button type="button" class="version" onclick={() => openVersion(v.version)}>
-								<span class="mono vnum">v{v.version}</span>
-								{#if v.id === detail.current?.id}<span class="chip st-active">active</span>{/if}
-								<span class="kicker">{timeAgo(v.createdAt)}</span>
-								<span class="note-text">{v.note ?? '(no note)'}</span>
-							</button>
-						</li>
-					{/each}
-				</ol>
-			</section>
-
-			{#if type}
-				<section class="card card-pad processing" aria-labelledby="processing-title">
-					<header class="panel-head">
-						<div>
-							<span class="kicker" id="processing-title">Controls</span>
-							<h2 class="panel-title">Processing <span class="muted">— how this type is queued and run</span></h2>
-						</div>
-					</header>
-					<div class="settings-grid">
-						<label class="ui-field">
-							<span class="ui-field-label">Delivery default</span>
-							<Select bind:value={deliveryLevel} disabled={busy}>
-								<option value="leave-local">leave local</option>
-								<option value="push">push</option>
-							</Select>
-							<span class="ui-help">
-								Applied when work of this type is queued and the person never chose a delivery level.
-							</span>
-						</label>
-						<div class="ui-field">
-							<span class="ui-field-label">Processor</span>
-							<div class="switch-rows">
-								<Switch bind:checked={autoRun} label="Auto-run" />
-								<span class="ui-help">The processor starts a run as soon as an item of this type is queued.</span>
-								<Switch bind:checked={autoConfirm} label="Auto-confirm" />
-								<span class="ui-help">The processor accepts the classifier's proposal without asking you.</span>
-							</div>
-						</div>
-						<label class="ui-field">
-							<span class="ui-field-label">Run timeout</span>
-							<div class="folder-row">
-								<input
-									class="ui-input"
-									type="number"
-									min="5"
-									max="120"
-									bind:value={timeoutMinutes}
-									disabled={busy}
-									aria-label="Run timeout in minutes"
-								/>
-								<span class="ui-help-inline">minutes</span>
-							</div>
-							<span class="ui-help">The rope one cluster gets for a run before it is stopped (5–120 minutes).</span>
-						</label>
-					</div>
-				</section>
-
-				<section class="card card-pad cluster" aria-labelledby="cluster-title">
-					<header class="panel-head">
-						<div>
-							<span class="kicker" id="cluster-title">Cluster config</span>
-							<h2 class="panel-title">
-								The zeroshot recipe <Badge variant="tag" tone={type.configSource === 'override' ? 'warn' : 'neutral'}>
-									{type.configSource === 'override' ? 'edited' : 'bundled'}
-								</Badge>
-							</h2>
-						</div>
-					</header>
-					<Textarea
-						variant="bare"
-						class="ui-textarea-mono config-editor"
-						bind:value={configText}
-						rows={16}
-						aria-label="Cluster config JSON"
-					></Textarea>
-					<span class="ui-help">
-						Saved as the override in <code>~/.monster.work/profiles</code> — zeroshot reads it before the bundled copy.
-					</span>
-					<div class="inline cluster-actions">
-						<Button type="button" disabled={busy} onclick={() => save(false)}>
-							{busy ? 'Saving…' : 'Save changes'}
-						</Button>
-						<Button
-							variant="outline"
-							type="button"
-							disabled={busy || type.configSource !== 'override'}
-							onclick={() => save(true)}
-						>
-							Reset to bundled
-						</Button>
-						{#if saved}<span class="saved-note" role="status">{saved}</span>{/if}
-						{#if saveError}<span class="saved-note error" role="alert">{saveError}</span>{/if}
-					</div>
-				</section>
+				<span class="chip st-warn" title="A chat draft is waiting">v{nextVersion} draft pending</span>
 			{/if}
 		</div>
+		<div class="page-sub">
+			<span>{detail.description}</span>
+			<Badge variant="tag" tone="neutral">{detail.key}</Badge>
+		</div>
+		<p class="note">Edits create a new version. Queued items keep the version they were pinned with.</p>
+	</header>
 
-		<div class="dock-col">
+	{#if decisionNote}
+		{#if decisionNote.ok}
+			<Alert variant="ok" role="status">
+				<Icon name="check" size={14} strokeWidth={2} />&nbsp; {decisionNote.text}
+			</Alert>
+		{:else}
+			<Alert variant="destructive" role="alert">
+				<Icon name="triangle-alert" size={14} />&nbsp; {decisionNote.text}
+			</Alert>
+		{/if}
+	{/if}
+
+	{#if draft}
+		<section class="card card-pad draft" id="draft" aria-labelledby="draft-title">
+			<header class="panel-head">
+				<div>
+					<span class="kicker">Pending draft</span>
+					<h2 class="panel-title" id="draft-title">
+						Draft v{nextVersion}
+						<span class="muted">— proposed against v{draft.baseVersion} · {timeAgo(draft.createdAt)}</span>
+					</h2>
+				</div>
+				<span class="chip">
+					<Icon name="layers" size={11} />
+					{draft.diff.length}
+					{draft.diff.length === 1 ? 'change' : 'changes'}
+				</span>
+			</header>
+
+			<div class="compare">
+				<div class="diff">
+					<span class="kicker">Node-level changes</span>
+					<ul class="diff-list">
+						{#each draft.diff as d, i (i)}
+							<li>
+								<span class="chip diff-ch diff-{d.change}">{changeLabel[d.change] ?? d.change}</span>
+								<span class="mono node">{d.node}</span>
+								<span class="detail">{d.detail}</span>
+							</li>
+						{/each}
+					</ul>
+					<div class="compare-toggle" role="group" aria-label="Which graph to show">
+						<button type="button" class="tab" class:active={view === 'current'} onclick={() => (view = 'current')}>
+							Current v{draft.baseVersion}
+						</button>
+						<button type="button" class="tab" class:active={view === 'draft'} onclick={() => (view = 'draft')}>
+							Draft v{nextVersion}
+						</button>
+					</div>
+					<div
+						class="diagram small"
+						aria-label={view === 'draft' ? `Draft v${nextVersion}` : `Current v${draft.baseVersion}`}
+					>
+						{#if view === 'draft'}{@html detail.draftSvg}{:else}{@html detail.currentSvg}{/if}
+					</div>
+				</div>
+				<div class="side">
+					<span class="kicker">Decide</span>
+					<Button class="wide" type="button" disabled={deciding !== null} onclick={() => decide('approve')}>
+						<Icon name="check" size={14} strokeWidth={2} /> Approve — make v{nextVersion} active
+					</Button>
+					<Button
+						variant="outline"
+						class="wide"
+						type="button"
+						disabled={deciding !== null}
+						onclick={() => decide('discard')}
+					>
+						<Icon name="x" size={13} strokeWidth={2} /> Discard
+					</Button>
+					<p class="muted small-text">
+						Approving activates v{nextVersion} for new items. Queued items keep their pinned version.
+					</p>
+				</div>
+			</div>
+		</section>
+	{/if}
+
+	<section class="card card-pad graph" aria-labelledby="graph-title">
+		<header class="panel-head">
+			<div>
+				<span class="kicker" id="graph-title">Process graph</span>
+				<h2 class="panel-title">
+					{#if detail.selected}
+						v{detail.selected.version}{#if detail.selected.isCurrent}<span class="muted"> — active </span>{:else}<span
+								class="muted"
+							>
+								— past version
+							</span>{/if}
+					{:else}
+						No graph yet
+					{/if}
+				</h2>
+			</div>
+			<div class="tabs" role="group" aria-label="Render a version">
+				{#each detail.versions as v (v.id)}
+					<button
+						type="button"
+						class="tab"
+						class:active={detail.selected?.id === v.id}
+						onclick={() => openVersion(v.version)}
+					>
+						v{v.version}
+					</button>
+				{/each}
+			</div>
+		</header>
+		{#if isViewingPast}
+			<p class="notice">
+				You are looking at past version v{detail.selected?.version}.
+				<button type="button" class="link-btn" onclick={() => backToCurrent()}>Back to the active graph</button>.
+			</p>
+		{/if}
+		{#if detail.errors.length > 0}
+			<div class="notice error-notice" role="alert">
+				<Icon name="triangle-alert" size={14} />
+				<span>
+					This stored graph does not pass validation:
+					<ul class="error-list">
+						{#each detail.errors as e (e)}
+							<li>{e}</li>
+						{/each}
+					</ul>
+				</span>
+			</div>
+		{/if}
+		<div class="diagram big">
+			{#if detail.selectedSvg}
+				{@html detail.selectedSvg}
+			{:else}
+				<div class="empty">
+					<Icon name="git-branch" size={28} strokeWidth={1.5} />
+					<div class="empty-title">No graph yet</div>
+					<div class="empty-sub">This work type has no process graph version.</div>
+				</div>
+			{/if}
+		</div>
+		<div class="node-list">
+			<span class="kicker">Nodes · {detail.selectedNodes.length}</span>
+			<div class="chips">
+				{#each detail.selectedNodes as n (n.key)}
+					<span class="chip" title={n.kind}><span class="kind">{n.kind}</span>{n.title}</span>
+				{/each}
+			</div>
+		</div>
+	</section>
+
+	<section class="card card-pad timeline" aria-labelledby="timeline-title">
+		<header class="panel-head">
+			<div>
+				<span class="kicker timeline-kicker" id="timeline-title"><Icon name="history" size={12} /> Versions</span>
+				<h2 class="panel-title">Timeline <span class="muted">— v1 to v{detail.current?.version ?? 0}</span></h2>
+			</div>
+		</header>
+		<ol class="versions">
+			{#each [...detail.versions].reverse() as v (v.id)}
+				<li class:active={v.id === detail.current?.id} class:selected={v.id === detail.selected?.id}>
+					<button type="button" class="version" onclick={() => openVersion(v.version)}>
+						<span class="mono vnum">v{v.version}</span>
+						{#if v.id === detail.current?.id}<span class="chip st-active">active</span>{/if}
+						<span class="kicker">{timeAgo(v.createdAt)}</span>
+						<span class="note-text">{v.note ?? '(no note)'}</span>
+					</button>
+				</li>
+			{/each}
+		</ol>
+	</section>
+
+	{#if type}
+		<section class="card card-pad processing" aria-labelledby="processing-title">
+			<header class="panel-head">
+				<div>
+					<span class="kicker" id="processing-title">Controls</span>
+					<h2 class="panel-title">Processing <span class="muted">— how this type is queued and run</span></h2>
+				</div>
+			</header>
+			<div class="settings-grid">
+				<label class="ui-field">
+					<span class="ui-field-label">Delivery default</span>
+					<Select bind:value={deliveryLevel} disabled={busy}>
+						<option value="leave-local">leave local</option>
+						<option value="push">push</option>
+					</Select>
+					<span class="ui-help">
+						Applied when work of this type is queued and the person never chose a delivery level.
+					</span>
+				</label>
+				<div class="ui-field">
+					<span class="ui-field-label">Processor</span>
+					<div class="switch-rows">
+						<Switch bind:checked={autoRun} label="Auto-run" />
+						<span class="ui-help">The processor starts a run as soon as an item of this type is queued.</span>
+						<Switch bind:checked={autoConfirm} label="Auto-confirm" />
+						<span class="ui-help">The processor accepts the classifier's proposal without asking you.</span>
+					</div>
+				</div>
+				<label class="ui-field">
+					<span class="ui-field-label">Run timeout</span>
+					<div class="folder-row">
+						<input
+							class="ui-input"
+							type="number"
+							min="5"
+							max="120"
+							bind:value={timeoutMinutes}
+							disabled={busy}
+							aria-label="Run timeout in minutes"
+						/>
+						<span class="ui-help-inline">minutes</span>
+					</div>
+					<span class="ui-help">The rope one cluster gets for a run before it is stopped (5–120 minutes).</span>
+				</label>
+			</div>
+		</section>
+
+		<section class="card card-pad cluster" aria-labelledby="cluster-title">
+			<header class="panel-head">
+				<div>
+					<span class="kicker" id="cluster-title">Cluster config</span>
+					<h2 class="panel-title">
+						The zeroshot recipe <Badge variant="tag" tone={type.configSource === 'override' ? 'warn' : 'neutral'}>
+							{type.configSource === 'override' ? 'edited' : 'bundled'}
+						</Badge>
+					</h2>
+				</div>
+			</header>
+			<Textarea
+				variant="bare"
+				class="ui-textarea-mono config-editor"
+				bind:value={configText}
+				rows={16}
+				aria-label="Cluster config JSON"
+			></Textarea>
+			<span class="ui-help">
+				Saved as the override in <code>~/.monster.work/profiles</code> — zeroshot reads it before the bundled copy.
+			</span>
+			<div class="inline cluster-actions">
+				<Button type="button" disabled={busy} onclick={() => save(false)}>
+					{busy ? 'Saving…' : 'Save changes'}
+				</Button>
+				<Button
+					variant="outline"
+					type="button"
+					disabled={busy || type.configSource !== 'override'}
+					onclick={() => save(true)}
+				>
+					Reset to bundled
+				</Button>
+				{#if saved}<span class="saved-note" role="status">{saved}</span>{/if}
+				{#if saveError}<span class="saved-note error" role="alert">{saveError}</span>{/if}
+			</div>
+		</section>
+	{/if}
+	<PageRail label="Work type chat">
+		<div class="rail">
 			<ChatDock
 				slug={detail.slug}
 				messages={detail.messages}
@@ -425,7 +420,7 @@
 				{nextVersion}
 			/>
 		</div>
-	</div>
+	</PageRail>
 {:else}
 	<header class="page-head">
 		<span class="kicker">Work type</span>
@@ -435,20 +430,6 @@
 {/if}
 
 <style>
-	.crumbs {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		font-size: 12px;
-	}
-	.crumb-link {
-		color: hsl(var(--muted-foreground));
-		text-decoration: none;
-	}
-	.crumb-link:hover {
-		color: hsl(var(--foreground));
-		text-decoration: underline;
-	}
 	.title-row {
 		display: flex;
 		flex-wrap: wrap;
@@ -487,22 +468,6 @@
 		padding-left: 18px;
 	}
 
-	/* chief's detail layout: the graph column, the dock beside it */
-	.layout {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 380px;
-		gap: 16px 20px;
-		align-items: start;
-	}
-	.main-col {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		min-width: 0;
-	}
-	.dock-col {
-		min-width: 0;
-	}
 	.card {
 		margin: 0;
 	}
@@ -787,9 +752,6 @@
 	}
 
 	@media (max-width: 1100px) {
-		.layout {
-			grid-template-columns: 1fr;
-		}
 		.compare {
 			grid-template-columns: 1fr;
 		}

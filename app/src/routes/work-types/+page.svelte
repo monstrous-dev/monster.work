@@ -4,6 +4,8 @@
 	import type { WorkTypeCard } from '$lib/types';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 
 	// Work types — one card per work type (chief's archetype cards, ported): name, the active
 	// graph version, its delivery default, how many items run it, and a badge when a chat draft
@@ -16,14 +18,7 @@
 </svelte:head>
 
 <header class="page-head">
-	<span class="kicker">Seed set</span>
 	<h1 class="page-title">Work types</h1>
-	<div class="page-sub">
-		<span>
-			Each work type carries exactly one versioned process graph — edits go through the chat and land as a draft you
-			approve; running work keeps the version it was queued with.
-		</span>
-	</div>
 </header>
 
 {#if data.error}
@@ -75,6 +70,17 @@
 		{/each}
 	</ul>
 {/if}
+
+<PageRail label="Work types">
+	<div class="rail">
+		<Card kicker="Seed set" compact>
+			<p class="muted">
+				Each work type carries exactly one versioned process graph — edits go through the chat and land as a draft you
+				approve; running work keeps the version it was queued with.
+			</p>
+		</Card>
+	</div>
+</PageRail>
 
 <style>
 	.cards {

@@ -15,7 +15,7 @@
 		type ConnectionProbe
 	} from '$lib/client/api';
 	import { normalizeBoard } from '$lib/client/board';
-	import { breadcrumbsFor, type CrumbData } from '$lib/client/breadcrumbs';
+	import { CHANGELOG } from '$lib/client/changelog';
 	import { railCol, toggleRailCol } from '$lib/client/railcol.svelte';
 	import { railSlot } from '$lib/client/rail-slot.svelte';
 	import { stripFragment, takeHandoffToken } from '$lib/client/pair';
@@ -121,14 +121,31 @@
 												: null
 	);
 
-	// ——— the layout-owned shell (2026-12-16) ———
-	// This file draws the whole frame: the left icon rail, the main content container with its
-	// breadcrumb bar, and the right sidebar column (with its collapse toggle and reopen handle).
-	// Pages only say what their page IS — the shared containers and the sidebar live here. The
-	// sidebar belongs to the three workspace routes; the page whose sidebar it is mounts <PageRail>
-	// and that snippet lands in railSlot, rendered inside the <aside class="rail-col"> below.
-	const hasRail = $derived(path === '/' || path === '/chief' || path === '/inbox');
-	const crumbs = $derived(breadcrumbsFor(path, page.data as CrumbData));
+	// ——— the layout-owned shell ———
+	// This file draws the whole frame: the left icon rail, the content container (app header +
+	// main) and the RIGHT SIDEBAR column (with its collapse toggle and reopen handle). Pages only
+	// say what their page IS — the shared containers and the sidebar live here. The sidebar is
+	// on EVERY page: the page mounts <PageRail> and that snippet lands in railSlot, rendered inside
+	// the <aside class="rail-col"> below.
+	const fillsViewport = $derived(path === '/' || path === '/chief' || path === '/inbox');
+
+	/** The one context word the app header shows (the rail destination this route belongs to). */
+	function sectionFor(p: string): string | null {
+		if (p === '/') return 'Work';
+		if (p === '/chief') return 'Chief';
+		if (p === '/inbox' || p === '/inbox/new' || p.startsWith('/work/')) return 'Inbox';
+		if (p === '/work-types' || p.startsWith('/work-types/')) return 'Work types';
+		if (p === '/runs' || p.startsWith('/session/')) return 'Runs';
+		if (p === '/projects') return 'Projects';
+		if (p === '/sessions' || p.startsWith('/chat/')) return 'Sessions';
+		if (p === '/tools') return 'Tools';
+		if (p === '/settings') return 'Settings';
+		return null;
+	}
+	const sectionLabel = $derived(sectionFor(path));
+
+	/** The sidebar footer's build note, read from the changelog (the one source of the version). */
+	const appVersion = CHANGELOG[0]?.version ?? 'dev';
 
 	onMount(() => {
 		let alive = true;
@@ -392,106 +409,146 @@
 						/>
 					</svg>
 				</a>
-				<a
-					class="rail-item"
-					href={resolve('/settings')}
-					aria-current={current === '/settings' ? 'page' : undefined}
-					aria-label="Settings"
-					data-tip="Settings"
-				>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.75"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<circle cx="12" cy="12" r="3" /><path
-							d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
-						/>
-					</svg>
-				</a>
 			</nav>
-			<div class="rail-foot">
-				<SidebarNotifications />
-				<ThemeToggle compact />
-			</div>
 		</aside>
 		<div class="canvas">
-			<!-- the shared two-column canvas: the page column (crumb bar + main) beside the right
+			<!-- the shared two-column canvas: the page column (app header + main) beside the right
 			     sidebar. Without a sidebar the grid is one column and the page fills it. -->
-			<div class="work-grid" class:has-rail={hasRail} class:is-railcol-closed={hasRail && !railCol.open}>
+			<div class="work-grid has-rail" class:fills-viewport={fillsViewport} class:is-railcol-closed={!railCol.open}>
 				<div class="content-pane">
-					<header class="crumb-bar">
-						<nav class="crumbs" aria-label="Breadcrumb">
-							{#each crumbs as c, i (c.label + i)}
-								{#if i > 0}<span class="crumb-sep" aria-hidden="true">/</span>{/if}
-								{#if c.href && i < crumbs.length - 1}
-									<a class="crumb" href={resolve(c.href)}>{c.label}</a>
-								{:else}
-									<span class="crumb is-current" aria-current={i === crumbs.length - 1 ? 'page' : undefined}>
-										{c.label}
-									</span>
-								{/if}
-							{/each}
-						</nav>
+					<!-- the app header, modelled on data.monster's: browser-style back/forward history
+					     beside the section context chip, and the actions (notifications, theme, settings)
+					     at the far end. No breadcrumb: the chip names the destination once. -->
+					<header class="app-header">
+						<div class="app-header-left">
+							<div class="nav-history-group" role="group" aria-label="Navigation history">
+								<button
+									type="button"
+									class="nav-history-btn"
+									title="Back"
+									aria-label="Back"
+									onclick={() => window.history.back()}
+								>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+									>
+										<path d="m12 19-7-7 7-7" /><path d="M19 12H5" />
+									</svg>
+								</button>
+								<button
+									type="button"
+									class="nav-history-btn"
+									title="Forward"
+									aria-label="Forward"
+									onclick={() => window.history.forward()}
+								>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+									>
+										<path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+									</svg>
+								</button>
+							</div>
+							{#if sectionLabel}
+								<span class="brand-divider" aria-hidden="true">·</span>
+								<span class="header-context" title={sectionLabel}>{sectionLabel}</span>
+							{/if}
+						</div>
+						<div class="app-header-actions">
+							<SidebarNotifications />
+							<ThemeToggle compact />
+							<a
+								class="header-action"
+								class:is-current={current === '/settings'}
+								href={resolve('/settings')}
+								aria-label="Settings"
+								aria-current={current === '/settings' ? 'page' : undefined}
+								title="Settings"
+							>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.75"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<circle cx="12" cy="12" r="3" /><path
+										d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+									/>
+								</svg>
+							</a>
+						</div>
 					</header>
 					<main>{@render children()}</main>
 				</div>
-				{#if hasRail}
-					<aside class="rail-col" aria-label={railSlot.label}>
-						<div class="rail-col-bar">
-							<button
-								class="rail-col-toggle"
-								type="button"
-								onclick={toggleRailCol}
-								aria-expanded={railCol.open}
-								aria-label={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
-								data-tip={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
+				<aside class="rail-col" aria-label={railSlot.label}>
+					<div class="rail-col-bar">
+						<button
+							class="rail-col-toggle"
+							type="button"
+							onclick={toggleRailCol}
+							aria-expanded={railCol.open}
+							aria-label={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
+							data-tip={railCol.open ? 'Hide the sidebar' : 'Show the sidebar'}
+						>
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.75"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
 							>
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="1.75"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-								>
-									{#if railCol.open}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
-											d="m8 9 3 3-3 3"
-										/>{:else}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
-											d="m10 15-3-3 3-3"
-										/>{/if}
-								</svg>
-							</button>
-						</div>
-						{#if !railCol.open}
-							<button
-								class="rail-col-handle"
-								type="button"
-								onclick={toggleRailCol}
-								aria-label="Show the sidebar"
-								data-tip="Show the sidebar"
+								{#if railCol.open}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
+										d="m8 9 3 3-3 3"
+									/>{:else}<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path
+										d="m10 15-3-3 3-3"
+									/>{/if}
+							</svg>
+						</button>
+					</div>
+					{#if !railCol.open}
+						<button
+							class="rail-col-handle"
+							type="button"
+							onclick={toggleRailCol}
+							aria-label="Show the sidebar"
+							data-tip="Show the sidebar"
+						>
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.75"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
 							>
-								<svg
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="1.75"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-								>
-									<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />
-								</svg>
-							</button>
-						{/if}
-						{#if railSlot.content}{@render railSlot.content()}{/if}
-					</aside>
-				{/if}
+								<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /><path d="m10 15-3-3 3-3" />
+							</svg>
+						</button>
+					{/if}
+					{#if railSlot.content}{@render railSlot.content()}{/if}
+					<!-- the sidebar footer: the build note, bottom-right — work in progress + version -->
+					<p class="rail-col-footer">
+						work in progress · <span class="ui-mono">v{appVersion}</span>
+					</p>
+				</aside>
 			</div>
 		</div>
 	</div>
@@ -502,3 +559,26 @@
 {:else}
 	<PairingGate probe={conn} {pairing} onpair={pair} onrecheck={() => tracker.probeNow()} />
 {/if}
+
+<style>
+	/* ——— THE content gutter ———
+	   Managed here, by the shell, as the content container's default: equal on both sides
+	   (--content-gutter). The app header and <main> share it, so every page's column is symmetric
+	   and nothing per-page may pad the content column sideways. Narrow screens fall back to the
+	   16px compact gutter. */
+	.content-pane {
+		--content-gutter: var(--sp-7);
+	}
+
+	.app-header,
+	main {
+		padding-left: var(--content-gutter);
+		padding-right: var(--content-gutter);
+	}
+
+	@media (max-width: 860px) {
+		.content-pane {
+			--content-gutter: var(--sp-4);
+		}
+	}
+</style>

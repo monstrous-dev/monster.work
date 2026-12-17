@@ -4,6 +4,7 @@ title: "Chat attachments: server-side <file> expansion + pi images, not path ref
 description: **Decision (accepted, 2026-12-16).** Every chat composer (managed conductor, direct workbench, work-item chat, work-type dock) accepts pasted files/images and a
 tags: [attachments, chat, composer, file-panel, adr]
 status: accepted
+resource: app/src/lib/server/attachments.ts
 timestamp: "2026-12-16T08:48:36.301Z"
 ---
 

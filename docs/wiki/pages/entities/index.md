@@ -27,4 +27,3 @@ _Concrete named things will be listed here._
 - [run-chat seeded session endpoint](./run-chat-seeded-session-endpoint.md) - `POST /api/runs/[id]/chat` seeds a fresh app-owned pi session in the project folder (~/.monster.work/pi-agent/sessions/) whose first message carries the run's f
 - [OMP — zeroshot's resumable provider](./omp-zeroshot-s-resumable-provider.md) - oh-my-pi (`omp`) is zeroshot's one provider with full session partitions, ownership rows, and resume (`--omp-resume`), verified end-to-end per their notes. Swit
 - [DirectSessionsPanel](./directsessionspanel.md) - Rail-side **Sessions** card for `/chief` direct mode, added at `DirectSessionsPanel.svelte`. Shows project path and live/connecting status, a clickable session
-- [breadcrumbsFor — breadcrumb trail resolver](./breadcrumbsfor-breadcrumb-trail-resolver.md) - Pure module that derives the `.crumb-bar` trail from `path` + `page.data` for the whole app, covered by 8 unit tests.

@@ -93,8 +93,9 @@ html[data-theme='system'] {
 	--radius-sm: 2px;
 	--radius: 3px;
 
-	/* the shell's header, so a page can size a workspace to the viewport */
-	--topbar-h: 64px;
+	/* the shell's app header band, so a page can size a workspace to the viewport.
+	   40px + the 1px hairline = 41px total. */
+	--topbar-h: 40px;
 
 	--background: 0 0% 100%;
 	--foreground: 0 0% 7%;
@@ -1684,66 +1685,183 @@ html[data-theme='dark'] {
 	min-height: 0;
 }
 
-/* On a wide, tall screen the workspace routes are exactly the viewport: the transcript (or the
-   list) scrolls inside itself and the composer never leaves the bottom. Elsewhere — narrow or
-   short — the page flows naturally and the document scrolls. */
+/* On a wide, tall screen the workspace routes (/ , /chief , /inbox — .fills-viewport) are exactly
+   the viewport: the transcript (or the list) scrolls inside itself and the composer never leaves
+   the bottom. Every other page flows naturally and the document scrolls (the sidebar column is
+   sticky beside it). Narrow or short screens always flow. */
 @media (min-width: 861px) and (min-height: 620px) {
-	.work-grid.has-rail {
+	.work-grid.fills-viewport {
 		height: 100vh;
 		grid-template-rows: minmax(0, 1fr);
 	}
 }
 
-/* the header bar of the main/content container: the breadcrumb trail, one line, a hairline below.
-   Its text sits on the same column as the page content beneath it. */
-.crumb-bar {
+/* ——— the app header (the content container's top band) ———
+   Modelled on data.monster's app-header: a translucent, blurred 32px bar with a hairline — the
+   back/forward history pair and the section context chip on the left, actions (notifications,
+   theme, settings) on the right. NO breadcrumb trail. Its horizontal padding is the shell's
+   content gutter (+layout.svelte, --content-gutter — equal on both sides). */
+.app-header {
 	flex: none;
 	display: flex;
 	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
 	height: calc(var(--topbar-h) + 1px);
-	padding: 0 var(--sp-7);
 	border-bottom: 1px solid hsl(var(--border));
+	background: hsl(var(--card) / 0.97);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
 }
-.crumb-bar .crumbs {
+.app-header-left {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 12px;
 	min-width: 0;
-	font-size: 12.5px;
-	line-height: 1.4;
-	color: hsl(var(--muted-foreground));
 }
-/* scoped to .crumbs — a page may use .crumb for its own back link */
-.crumbs .crumb {
+.app-header-actions {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+/* browser-style back/forward pair: one bordered group, buttons split by a hairline */
+.nav-history-group {
+	display: inline-flex;
+	align-items: center;
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius);
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	max-width: 44ch;
 }
-.crumbs a.crumb {
+.nav-history-btn {
+	width: 28px;
+	height: 24px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: none;
+	background: hsl(var(--card));
 	color: hsl(var(--muted-foreground));
-	text-decoration: none;
-	transition: color 0.15s;
+	cursor: pointer;
+	transition:
+		color 0.15s,
+		background 0.15s;
 }
-.crumbs a.crumb:hover,
-.crumbs a.crumb:focus-visible {
+.nav-history-btn + .nav-history-btn {
+	border-left: 1px solid hsl(var(--border));
+}
+.nav-history-btn:hover {
 	color: hsl(var(--foreground));
+	background: hsl(var(--accent));
 }
-.crumbs .crumb.is-current {
-	color: hsl(var(--foreground));
-	font-weight: 500;
+.nav-history-btn svg {
+	width: 14px;
+	height: 14px;
 }
-.crumb-bar .crumb-sep {
-	flex: none;
-	color: hsl(var(--muted-foreground) / 0.45);
+
+.brand-divider {
+	color: hsl(var(--border));
+	font-size: 22px;
+	line-height: 1;
+	display: flex;
+	align-items: center;
+	height: 11px;
 	user-select: none;
 }
 
+/* the section context chip (data.monster's workspace-label slot): mono, muted, sunken */
+.header-context {
+	font-family: var(--font-mono);
+	font-size: 11px;
+	line-height: 13px;
+	color: hsl(var(--muted-foreground));
+	background: hsl(var(--muted));
+	padding: 2px 8px;
+	border-radius: var(--radius);
+	max-width: 420px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* header actions: ghost icon buttons (settings), plus the notification bell and theme toggle
+   restyled from their rail look to header size */
+.header-action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 24px;
+	border-radius: var(--radius);
+	color: hsl(var(--muted-foreground));
+	text-decoration: none;
+	transition:
+		color 0.15s,
+		background-color 0.15s;
+}
+.header-action:hover {
+	color: hsl(var(--foreground));
+	background: hsl(var(--accent));
+}
+.header-action.is-current {
+	background: hsl(var(--primary));
+	color: hsl(var(--primary-foreground));
+}
+.header-action svg {
+	width: 15px;
+	height: 15px;
+}
+
+.app-header-actions .rail-notif .rail-item {
+	width: 28px;
+	height: 24px;
+	border-radius: var(--radius);
+}
+.app-header-actions .rail-notif .rail-item svg {
+	width: 15px;
+	height: 15px;
+}
+/* its tooltip opens LEFT: the bell sits at the header's right end, so a right-opening tooltip
+   would stick past the viewport and spawn a horizontal scrollbar */
+.app-header-actions .rail-notif .rail-item[data-tip]::after {
+	left: auto;
+	right: calc(100% + 10px);
+	transform: translateY(-50%) translateX(4px);
+}
+.app-header-actions .rail-notif .rail-item[data-tip]:hover::after,
+.app-header-actions .rail-notif .rail-item[data-tip]:focus-visible::after {
+	transform: translateY(-50%) translateX(0);
+}
+.app-header-actions .rail-notif .rail-badge {
+	right: -4px;
+	bottom: -4px;
+	min-width: 13px;
+	height: 13px;
+	padding: 0 3px;
+	font-size: 8.5px;
+	line-height: 11px;
+}
+.app-header-actions .theme-toggle.compact {
+	width: 28px;
+	height: 24px;
+	padding: 0;
+	border-radius: var(--radius);
+	color: hsl(var(--muted-foreground));
+}
+.app-header-actions .theme-toggle.compact:hover {
+	border-color: transparent;
+	background: hsl(var(--accent));
+	color: hsl(var(--foreground));
+}
+.app-header-actions .theme-toggle.compact svg {
+	width: 15px;
+	height: 15px;
+}
+
 /* main — THE shared page container: every page's blocks are its children, one 24px step apart
-   (children carry no margins of their own). Its left padding seats the shared content line on
-   desktop: --sp-7 (the canvas gutter) + 30px (the chief's old 14px turn-bar gutter + 16px card
-   padding) — every surface's first column starts here. A short page fills the viewport, a long
-   one simply grows past it. */
+   (children carry no margins of their own). Its horizontal padding is the shell's content gutter
+   (+layout.svelte, --content-gutter — EQUAL on both sides); the vertical padding lives here. A
+   short page fills the viewport, a long one simply grows past it. */
 main {
 	flex: 1;
 	display: flex;
@@ -1752,14 +1870,8 @@ main {
 	min-width: 0;
 	min-height: 0;
 	width: 100%;
-	padding: var(--sp-5) var(--sp-7);
-}
-
-@media (min-width: 861px) {
-	main,
-	.crumb-bar {
-		padding-left: calc(var(--sp-7) + 30px);
-	}
+	padding-top: var(--sp-5);
+	padding-bottom: var(--sp-5);
 }
 
 /* THE rail never changes shape: the 56px icon column is the full-height sidebar at every width —
@@ -1771,11 +1883,8 @@ main {
 	}
 
 	main {
-		padding: var(--sp-4);
-	}
-
-	.crumb-bar {
-		padding: 0 var(--sp-4);
+		padding-top: var(--sp-4);
+		padding-bottom: var(--sp-4);
 	}
 }
 
@@ -3216,6 +3325,35 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	padding: 10px;
 }
 
+/* inside a dialog the picker renders inline (no anchored popover chrome) */
+.pick-pop.is-modal {
+	position: static;
+	width: 100%;
+}
+
+/* the project-first dialog on the intake New tab: the picker is the body of the modal */
+.pick-first {
+	width: min(480px, calc(100vw - 32px));
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.pick-first-title {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 500;
+	letter-spacing: -0.01em;
+}
+.pick-first-copy {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+}
+.pick-first-more {
+	display: flex;
+	justify-content: flex-end;
+}
+
 .pick-search {
 	width: 100%;
 }
@@ -3303,10 +3441,11 @@ html[data-theme='dark'] .m-assistant .msg-role {
 }
 
 /* the workbench's slim top bar: the date kicker left, the direct|managed switch right */
+/* the workbench's slim top row — the mode switch alone now that the page eyebrow is gone */
 .home-top {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
+	justify-content: flex-end;
 	gap: 12px;
 	padding-bottom: 10px;
 	/* the switch's right edge sits on the greeting card's right border: the same right gutter
@@ -3592,10 +3731,10 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	   vocabulary */
 	border-left: 1px solid hsl(var(--border));
 	padding-left: var(--sp-7);
-	/* the toggle rides the crumb bar's band: 18px above + the 29px pill + 38px below = 85 — the
-	   exact y main's first row starts on (crumb bar 64 + hairline 1 + main's top padding 20), so
+	/* the toggle rides the app header's band: 6px above + the 29px pill + 26px below = 61 — the
+	   exact y main's first row starts on (header 40 + hairline 1 + main's top padding 20), so
 	   the first rail card top-aligns with the page content */
-	padding-top: 18px;
+	padding-top: 6px;
 	/* closing delays visibility to transition-end (leaves tab order/hit-testing only once gone);
 	   opening has NO delay so the slide-in is visible from the first frame */
 	transition:
@@ -3609,11 +3748,12 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	   hosting only the reopen button (the page column takes the freed width) */
 	padding-left: 0;
 	border-left-width: 0;
-	padding-top: 18px;
+	padding-top: 4px;
 }
 
 .work-grid.is-railcol-closed .rail-col-bar,
-.work-grid.is-railcol-closed .rail {
+.work-grid.is-railcol-closed .rail,
+.work-grid.is-railcol-closed .rail-col-footer {
 	display: none;
 }
 
@@ -3629,8 +3769,23 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	justify-content: flex-start;
 	align-items: center;
 	height: 29px;
-	/* 18 + 29 + 38 = 85: the first rail card lands on main's first content row */
-	margin-bottom: 38px;
+	/* 6 + 29 + 26 = 61: the first rail card lands on main's first content row */
+	margin-bottom: 26px;
+}
+
+/* the sidebar footer: the build note, bottom-right — work in progress + version */
+.rail-col-footer {
+	flex: none;
+	margin: auto 0 0;
+	padding-top: 8px;
+	text-align: right;
+	font-family: var(--font-mono);
+	font-size: 10.5px;
+	line-height: 1.4;
+	color: hsl(var(--muted-foreground));
+}
+.rail-col-footer .ui-mono {
+	color: hsl(var(--foreground));
 }
 
 .rail-col-toggle,
@@ -4631,31 +4786,13 @@ details.recap[open] > summary {
 	font-size: 13px;
 }
 
-/* intake: the form and the pipeline share one workspace, both columns ending at the same edge */
+/* the intake column: the form (or the ideate scratchpad) fills the content column; the tips and
+   the "what happens next" pipeline live in the layout's right sidebar (PageRail) */
 .intake-grid {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 300px;
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--sp-4);
 	align-items: stretch;
-}
-
-@media (max-width: 960px) {
-	.intake-grid {
-		grid-template-columns: 1fr;
-	}
-}
-
-.intake-aside {
-	display: flex;
-	flex-direction: column;
-	gap: var(--sp-3);
-	min-height: 0;
-	/* matches the form's height; the Tips card grows so the column ends on the form's edge */
-	align-self: stretch;
-}
-
-.intake-aside > .ui-card:last-child {
-	flex: 1;
 }
 
 .pipeline {
@@ -6096,4 +6233,87 @@ a.board-more {
 	.sfe-manual {
 		grid-template-columns: 1fr;
 	}
+}
+
+/* ——— sidebar page blocks (PageRail content beyond the shared Rail component) ——— */
+
+/* every sidebar card's content is one flex column, 8px steps */
+.rail .ui-card-content {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+/* the runs filter: a stacked list of status chips in the rail (was a chip row in main) */
+.rail-filter {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-2);
+	width: 100%;
+}
+.rail-filter-kicker {
+	font-family: var(--font-mono);
+	font-size: 11px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: hsl(var(--muted-foreground));
+}
+.rail-filter .run-chip {
+	width: 100%;
+	justify-content: space-between;
+	border-radius: var(--radius);
+}
+
+/* the tools sidebar: the project composition maps as a compact list */
+.rail-sfe {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+}
+.rail-sfe li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid hsl(var(--border));
+	font-size: 12px;
+}
+.rail-sfe li:last-child {
+	border-bottom: 0;
+	padding-bottom: 0;
+}
+.rail-sfe-name {
+	flex: 1 1 100%;
+	font-size: 13px;
+	color: hsl(var(--foreground));
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* settings: the tab bar becomes a vertical section nav in the sidebar */
+.rail .settings-tabs.ui-tabs {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	width: 100%;
+	height: auto;
+}
+.rail .settings-tabs .ui-tab {
+	width: 100%;
+	justify-content: flex-start;
+	height: 28px;
+}
+
+/* the error page's sidebar links */
+.rail-links {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
 }

@@ -4,6 +4,31 @@ What monster.work shipped, newest first. Versions follow semver: Major (breaking
 Minor (new features), Patch (fixes). Every release groups its notes under
 Added / Changed / Fixed.
 
+## [0.11.0] - 2026-12-16
+
+### Added
+
+- **The right sidebar on every page** — the app shell now draws the sidebar column on every route,
+  and each page's secondary content lives in it: a work item's Execute / Item / Close / Updates
+  cards, a work type's chat dock, the intake's Tips and "what happens next" pipeline, the Tools
+  page's project composition maps, the Runs status filter, a session's Run picker and connection
+  state, the sessions page's new-chat card, the projects registry note, the settings section nav
+  and the error page's way back.
+- **An app header, modelled on data.monster's** — browser-style back / forward buttons, the
+  section context chip, and the actions (notifications bell, theme toggle, settings) at the right
+  end of the content column's header band. The breadcrumb bar is retired.
+- **Pick a project first** — opening the intake's New tab with no project selected fires a
+  project-picker modal (search, recent chips, browse-and-register) before the form.
+- **A sidebar footer** — "work in progress · vX.Y.Z", bottom-right of the sidebar.
+
+### Changed
+
+- **No more page eyebrows** — the small kicker above every page title is gone; the header's
+  section chip names where you are.
+- **Equal content gutters** — the content column now has the same gutter on both sides, set once
+  by the global layout (`--content-gutter`), so every page is centred in its column.
+- **A taller header band** — 40px + hairline (was 32px), with slightly larger controls.
+
 ## [0.10.1] - 2026-12-16
 
 ### Added
@@ -57,84 +82,84 @@ Added / Changed / Fixed.
 ### Added
 
 - **A real installer** — the pairing gate's wizard walked new users through git clone + npm
-install + six manual steps (an app folder nobody has). Now: repo-root `install.ps1` (Windows)
-and `install.sh` (macOS/Linux) do the whole thing — download the app as a plain zip (no git),
-install dependencies, build, write `APP_ORIGIN` so app.monster.work can pair, register the
-monster:// launcher and logon autostart, start the server and open the app. The wizard collapses
-to three steps: Node check → one line per OS → connect. Re-running the installer updates the app.
+  install + six manual steps (an app folder nobody has). Now: repo-root `install.ps1` (Windows)
+  and `install.sh` (macOS/Linux) do the whole thing — download the app as a plain zip (no git),
+  install dependencies, build, write `APP_ORIGIN` so app.monster.work can pair, register the
+  monster:// launcher and logon autostart, start the server and open the app. The wizard collapses
+  to three steps: Node check → one line per OS → connect. Re-running the installer updates the app.
 
 ## [0.9.6] - 2026-12-15
 
 ### Fixed
 
 - **Every settled run keeps its ledger reachable** — a run closed by the stall watchdog with no
-verdict (runId null) used to orphan its cluster ledger: /session, /logs, the terminal and the
-chat seed could never find it again. The settle pass now sweeps settled rows without a run id
-and claims the matching cluster ledger by item title + start-time window (nearest start wins,
-claims are exclusive, live runs untouched) — historical orphans repair on the first boot tick.
+  verdict (runId null) used to orphan its cluster ledger: /session, /logs, the terminal and the
+  chat seed could never find it again. The settle pass now sweeps settled rows without a run id
+  and claims the matching cluster ledger by item title + start-time window (nearest start wins,
+  claims are exclusive, live runs untouched) — historical orphans repair on the first boot tick.
 
 ### Changed
 
 - **The chief gutter, everywhere** — the workbench transcript column reads 30px deeper than
-main's padding; every page now keeps that same left inset on desktop, so the content column
-starts on one line across all surfaces (item, settings and intake wrap in the shared .page).
+  main's padding; every page now keeps that same left inset on desktop, so the content column
+  starts on one line across all surfaces (item, settings and intake wrap in the shared .page).
 
 ## [0.9.5] - 2026-12-15
 
 ### Added
 
 - **The work item page's session actions become a top-right panel — with a continuable chat** —
-"Open session in: Terminal · Chat". Terminal stays what 0.9.2 shipped (wt/cmd resuming the
-worker's session file when one exists). Chat is new: `POST /api/runs/[id]/chat` seeds a fresh,
-app-owned pi session in the project folder whose first message carries the run's FULL ledger
-transcript (capped at 40k chars), registers it as a direct session, and opens `/chat/<key>` —
-a chief-like canvas (same wire, markdown-lite transcript, send/stop) where the person continues
-the run's work. zeroshot launches pi workers `--no-session`, so there is no worker file to fork:
-the ledger seeds, the fork path stays for a future zeroshot that persists sessions.
+  "Open session in: Terminal · Chat". Terminal stays what 0.9.2 shipped (wt/cmd resuming the
+  worker's session file when one exists). Chat is new: `POST /api/runs/[id]/chat` seeds a fresh,
+  app-owned pi session in the project folder whose first message carries the run's FULL ledger
+  transcript (capped at 40k chars), registers it as a direct session, and opens `/chat/<key>` —
+  a chief-like canvas (same wire, markdown-lite transcript, send/stop) where the person continues
+  the run's work. zeroshot launches pi workers `--no-session`, so there is no worker file to fork:
+  the ledger seeds, the fork path stays for a future zeroshot that persists sessions.
 - `GET /api/direct/sessions/<key>` — one row, so the chat page titles itself.
 
 ### Fixed
 
 - **The runs ledger reconciles verified-but-unsettled runs** — a failed run whose validator
-approved the work now reads "Validator approved the work — the run settled as failed, so the
-delivery went out as a pass-with-warning" instead of a raw log crumb (the earlier board showed
-"failed" beside an Updates feed that said "passed").
+  approved the work now reads "Validator approved the work — the run settled as failed, so the
+  delivery went out as a pass-with-warning" instead of a raw log crumb (the earlier board showed
+  "failed" beside an Updates feed that said "passed").
 - A terminal/chat open on a sessionless run now says so honestly ("zeroshot launches workers
-`--no-session`") instead of spawning a terminal that cannot resume anything.
+  `--no-session`") instead of spawning a terminal that cannot resume anything.
 
 ## [0.9.4] - 2026-12-15
 
 ### Fixed
 
 - **Board's Recently done rows read like rows again, not markdown dumps** — the recap's raw text
-("## Source prompt …") used to render straight into the row and squeeze the item title to
-"Ad…". Each done row now shows the title plus one clean recap sentence (the first real line
-from "Where we are"/the shorthand bullets; the echoed Source prompt is skipped) and the title
-keeps a readable minimum width. New `recapSentence` in prose.ts, unit-tested.
+  ("## Source prompt …") used to render straight into the row and squeeze the item title to
+  "Ad…". Each done row now shows the title plus one clean recap sentence (the first real line
+  from "Where we are"/the shorthand bullets; the echoed Source prompt is skipped) and the title
+  keeps a readable minimum width. New `recapSentence` in prose.ts, unit-tested.
 - **Mobile settings overflow** — a nested settings section sized to its content (flex-start
-column), so a wide table inside poked past the panel at 390px; sections now stretch to the panel,
-and the Runs-at-once select is capped to its row.
+  column), so a wide table inside poked past the panel at 390px; sections now stretch to the panel,
+  and the Runs-at-once select is capped to its row.
 - **Contrast** — the muted tag chip color `--tag` was 3.18:1 on its chip background at 11px;
-now #666666 (5.09:1, matching table heads).
+  now #666666 (5.09:1, matching table heads).
 - **Heading hierarchy** — markdown section headings rendered as h5 under an h1 (a 1→5 jump);
-now h2 — the same styling, a valid outline.
+  now h2 — the same styling, a valid outline.
 - **Long inline code wraps** — a command or path in a `code` chip (e.g. the copy setup line in
-Settings → Runtime) overflowed its container at 390px; chips now cap to their line and wrap.
+  Settings → Runtime) overflowed its container at 390px; chips now cap to their line and wrap.
 
 ### Changed
 
 - **Target sizes** — the runs table's expand chevrons, work-type version tabs, the segment
-toggle, link buttons and the chat composer's Send all meet the 24px minimum target.
+  toggle, link buttons and the chat composer's Send all meet the 24px minimum target.
 
 ## [0.9.3] - 2026-12-15
 
 ### Added
 
 - **Settings → Runtime: raise the parallel-runs ceiling to 8, and make it safe** — the cap now
-means how many DIFFERENT projects may run in parallel: one cluster per working tree, whatever
-the number says. The processor skips (never refuses) queued items whose project already has a
-live run, the manual run route answers 409 with the same sentence, and both read one predicate
-(`hasLiveRunOnProject`). The default stays **1 — one run owns the working tree**.
+  means how many DIFFERENT projects may run in parallel: one cluster per working tree, whatever
+  the number says. The processor skips (never refuses) queued items whose project already has a
+  live run, the manual run route answers 409 with the same sentence, and both read one predicate
+  (`hasLiveRunOnProject`). The default stays **1 — one run owns the working tree**.
 
 ### Fixed
 
@@ -145,82 +170,82 @@ live run, the manual run route answers 409 with the same sentence, and both read
 ### Added
 
 - **The work item page can open a run's session in two more surfaces, from the header** —
-next to the badges sit two actions: **Open chat** (the run's full pi transcript at
-`/session`, which follows a live run) and **Open in terminal** — a real terminal on this
-machine (`wt.exe`, `cmd start` fallback) running `pi --session` on the worker's actual pi
-session file, so a person can read the run live and take the wheel by hand. The session is
-resolved from zeroshot's own per-run message ledger (raw `"type":"session"` events → the
-worker's last session id → the file in pi's per-folder store; bare id when the store is
-missing). New `POST /api/runs/[id]/terminal`, unit-tested (`session-terminal.test.ts`, 9
-tests) — which also caught and fixed a latent bug: the transcript-artifact fallback could
-never yield a session (a non-iterable was silently swallowed).
+  next to the badges sit two actions: **Open chat** (the run's full pi transcript at
+  `/session`, which follows a live run) and **Open in terminal** — a real terminal on this
+  machine (`wt.exe`, `cmd start` fallback) running `pi --session` on the worker's actual pi
+  session file, so a person can read the run live and take the wheel by hand. The session is
+  resolved from zeroshot's own per-run message ledger (raw `"type":"session"` events → the
+  worker's last session id → the file in pi's per-folder store; bare id when the store is
+  missing). New `POST /api/runs/[id]/terminal`, unit-tested (`session-terminal.test.ts`, 9
+  tests) — which also caught and fixed a latent bug: the transcript-artifact fallback could
+  never yield a session (a non-iterable was silently swallowed).
 
 ### Changed
 
 - **A running board card shows it** — a soft highlight sweeps clockwise around the card's
-hairline border (masked 1px conic ring, zinc-on-zinc, 2.8 s, honors
-`prefers-reduced-motion`), so the live run reads at a glance without any color added.
+  hairline border (masked 1px conic ring, zinc-on-zinc, 2.8 s, honors
+  `prefers-reduced-motion`), so the live run reads at a glance without any color added.
 
 ## [0.9.1] - 2026-12-15
 
 ### Fixed
 
 - **Browse… works again: the folder picker no longer crashes before returning the picked path** —
-`FolderPicker.exe` is a windowed executable the server spawns with piped output and no console, and
-`Console.OutputEncoding` throws `IOException: The handle is invalid` in exactly that setup — so
-every successful pick died at the last step and the dialog reported the crash instead of the
-folder. The result is now written as UTF-8 bytes straight onto the stdout pipe (no console APIs),
-verified under the server's own spawn conditions (old code crashes, new code returns
-`E:\dæta.münster` intact). As a safety net, a native-picker crash within the first 3 seconds —
-before any dialog could have opened — now falls back to the PowerShell Explorer-style picker
-instead of surfacing the crash; a slow failure (a real dialog was open) is still reported.
+  `FolderPicker.exe` is a windowed executable the server spawns with piped output and no console, and
+  `Console.OutputEncoding` throws `IOException: The handle is invalid` in exactly that setup — so
+  every successful pick died at the last step and the dialog reported the crash instead of the
+  folder. The result is now written as UTF-8 bytes straight onto the stdout pipe (no console APIs),
+  verified under the server's own spawn conditions (old code crashes, new code returns
+  `E:\dæta.münster` intact). As a safety net, a native-picker crash within the first 3 seconds —
+  before any dialog could have opened — now falls back to the PowerShell Explorer-style picker
+  instead of surfacing the crash; a slow failure (a real dialog was open) is still reported.
 
 ## [0.9.0] - 2026-12-15
 
 ### Added
 
 - **SFE scans run in the background, and the sidebar tells you when a map is done** — the SFE CLI
-now runs as a queued background job (one at a time, deduped per project) instead of blocking a
-request or needing a click. Switching the SFE tool on queues every registered project; a new
-project, a stale map (periodic sweep), a grilling request and a completed run all refresh maps in
-the background too. When a scan finishes — or fails — a notification appears in the sidebar: a
-bell with an unread badge opens the tray, and a small card beside the rail announces a new map
-("SFE map updated — <project>: N surfaces · N core features · N entities in N ms"). Quiet
-background refreshes that changed nothing stay silent; the current page refreshes its counts when
-a notification arrives.
+  now runs as a queued background job (one at a time, deduped per project) instead of blocking a
+  request or needing a click. Switching the SFE tool on queues every registered project; a new
+  project, a stale map (periodic sweep), a grilling request and a completed run all refresh maps in
+  the background too. When a scan finishes — or fails — a notification appears in the sidebar: a
+  bell with an unread badge opens the tray, and a small card beside the rail announces a new map
+  ("SFE map updated — <project>: N surfaces · N core features · N entities in N ms"). Quiet
+  background refreshes that changed nothing stay silent; the current page refreshes its counts when
+  a notification arrives.
 - **Projects page: Run SFE and view the SFE document** — while the SFE tool is on, each project
-row gets a **Run SFE** button that triggers the CLI in the background and reports when the map is
-updated. Once `.monster/sfe.json` exists, **View document** opens the map as a readable SFE
-document (scanned time, counts, links, Surfaces / Core Features / Entities with evidence paths)
-plus the raw JSON.
+  row gets a **Run SFE** button that triggers the CLI in the background and reports when the map is
+  updated. Once `.monster/sfe.json` exists, **View document** opens the map as a readable SFE
+  document (scanned time, counts, links, Surfaces / Core Features / Entities with evidence paths)
+  plus the raw JSON.
 
 ### Fixed
 
 - **Hosted app → local server CORS failure on `/api/projects`** — a rebuild under the running
-adapter-node server left it serving a stale build manifest, so lazily-loaded API routes answered
-500 without CORS headers. Fixed by a clean build → stop → start (never rebuild under the live
-server).
+  adapter-node server left it serving a stale build manifest, so lazily-loaded API routes answered
+  500 without CORS headers. Fixed by a clean build → stop → start (never rebuild under the live
+  server).
 
 ## [0.8.0] - 2026-12-15
 
 ### Added
 
 - **Tools tab — the first tool is the SFE composition CLI** — a new rail destination `/tools` lists
-toggleable tools with an honest account of both states. The scanner (`npm run sfe -- <project
+  toggleable tools with an honest account of both states. The scanner (`npm run sfe -- <project
 folder>`, or `node scripts/sfe.mjs <project>`) maps a project on demand in a few seconds into its
-Surfaces, Core Features and Entities, and writes the map to `.monster/sfe.json` inside the project
-folder — the file stays in context for the Chief, grilling, classification and item chats.
+  Surfaces, Core Features and Entities, and writes the map to `.monster/sfe.json` inside the project
+  folder — the file stays in context for the Chief, grilling, classification and item chats.
 - **SFE auto-assignment when the tool is on** — every work item filed at `/inbox/new?tab=new` (or
-later settled to a target project by the classifier) is automatically attached to a Surface ·
-Core Feature · Entity from the project map; the New form previews the exact assignment as you
-type, and the work page shows it. Project registration, intake and completed runs keep each
-project's map fresh; the Tools tab shows every project's map summary, a **Scan now** button (same
-engine, timed in milliseconds), and the CLI's command line.
+  later settled to a target project by the classifier) is automatically attached to a Surface ·
+  Core Feature · Entity from the project map; the New form previews the exact assignment as you
+  type, and the work page shows it. Project registration, intake and completed runs keep each
+  project's map fresh; the Tools tab shows every project's map summary, a **Scan now** button (same
+  engine, timed in milliseconds), and the CLI's command line.
 - **Grilling covers the SFE when the tool is off** — with the tool disabled, nothing is
-auto-assigned: "Grill it first" asks which Surface, Core Feature and Entity the work touches
-(using the project's map names when one exists), and the New form offers manual SFE fields with
-dataset suggestions from the map. Existing work items keep `null` until assigned; the item's SFE
-rides into its run spec too.
+  auto-assigned: "Grill it first" asks which Surface, Core Feature and Entity the work touches
+  (using the project's map names when one exists), and the New form offers manual SFE fields with
+  dataset suggestions from the map. Existing work items keep `null` until assigned; the item's SFE
+  rides into its run spec too.
 
 ## [0.7.3] - 2026-12-15
 
@@ -341,7 +366,7 @@ rides into its run spec too.
   legacy direct-session files on the next server boot; a done item forks its conversation into
   the project store as a named hand-off (schema v10).
 - **pi's native slash commands in direct mode**: `/new /resume /fork /rename /model /compact
-  /thinking /help` work in the workbench chat, mapped onto the SDK calls pi's TUI would make.
+/thinking /help` work in the workbench chat, mapped onto the SDK calls pi's TUI would make.
   Typing `/` in the composer opens a command palette (↑/↓ pick, Enter completes, Esc dismisses);
   unknown `/word`s fall through to the model, and the project's own `.pi` prompt templates now
   expand in direct mode.
@@ -358,7 +383,7 @@ rides into its run spec too.
 ### Fixed
 
 - **Doubled-origin fetch**: opening a preview doc on the hosted SPA built `origin + origin +
-  /api/…` ("Failed to parse URL") — `readProjectDoc` prefixed the API origin twice.
+/api/…` ("Failed to parse URL") — `readProjectDoc` prefixed the API origin twice.
 - **Chief pill contrast**: the role pill's text is white on ink (light theme) and ink on paper
   (dark theme), stated literally so it cannot regress via variable drift.
 

@@ -6,6 +6,8 @@
 	import { statusLabel, timeAgo } from '$lib/client/format';
 	import type { SessionPage } from '$lib/types';
 	import Badge from '$lib/components/ui/Badge.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 	import type { RunStatus } from '$lib/types';
 
 	// The raw session transcript (2026-12-10): what a run's workers actually said and did, in order,
@@ -58,25 +60,7 @@
 </svelte:head>
 
 <header class="page-head">
-	<span class="kicker">Raw session</span>
 	<h1 class="page-title">{page?.item.title ?? 'Session'}</h1>
-	<div class="page-sub session-sub">
-		{#if page && page.runs.length > 0}
-			<label class="session-runpick">
-				<span>Run</span>
-				<select value={page.run?.id ?? ''} onchange={pickRun}>
-					{#each page.runs as r (r.id)}
-						<option value={r.id}>#{r.id} · {statusLabel(r.status as RunStatus)} · {timeAgo(r.startedAt)}</option>
-					{/each}
-				</select>
-			</label>
-			{#if page.run}
-				<Badge variant="tag" tone={statusTone(page.run.status)}>{statusLabel(page.run.status as RunStatus)}</Badge>
-				<span class="muted">started {timeAgo(page.runs.find((r) => r.id === page?.run?.id)?.startedAt ?? '')}</span>
-				{#if following}<span class="session-live">following…</span>{/if}
-			{/if}
-		{/if}
-	</div>
 </header>
 
 {#if error}
@@ -114,13 +98,31 @@
 	</div>
 {/if}
 
+<PageRail label="Run">
+	<div class="rail">
+		<Card kicker="Run" compact>
+			{#if page && page.runs.length > 0}
+				<label class="session-runpick">
+					<span>Run</span>
+					<select value={page.run?.id ?? ''} onchange={pickRun}>
+						{#each page.runs as r (r.id)}
+							<option value={r.id}>#{r.id} · {statusLabel(r.status as RunStatus)} · {timeAgo(r.startedAt)}</option>
+						{/each}
+					</select>
+				</label>
+				{#if page.run}
+					<Badge variant="tag" tone={statusTone(page.run.status)}>{statusLabel(page.run.status as RunStatus)}</Badge>
+					<span class="muted">started {timeAgo(page.runs.find((r) => r.id === page?.run?.id)?.startedAt ?? '')}</span>
+					{#if following}<span class="session-live">following…</span>{/if}
+				{/if}
+			{:else}
+				<p class="muted">No runs recorded for this session yet.</p>
+			{/if}
+		</Card>
+	</div>
+</PageRail>
+
 <style>
-	.session-sub {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		flex-wrap: wrap;
-	}
 	.session-runpick {
 		display: inline-flex;
 		align-items: center;

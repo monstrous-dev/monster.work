@@ -20,15 +20,18 @@ splits into three top-level pieces:
   ADR-0020, zeroshot runs per ADR-0021) and a **hosted static SPA** (adapter-static build served
   by nginx on Railway) that pairs back to a user's local server with the pairing token — a
   full-canvas pairing gate until the probe says paired (gauntlet r4); server-down offers the
-  Start monster.work button (fires `monster://launch/hosted`, polled 30 s) and a six-step install
-  wizard when the launcher is missing, and unpaired asks for the token `npm run token` prints.
+  Start monster.work button (fires `monster://launch/hosted`, polled 30 s) and a three-step install
+  wizard when the launcher is missing (Node check → the one-line installer, 0.9.7 — no git, no source
+  checkout: repo-root `install.ps1`/`install.sh` download, install, pair, register the launcher and
+  start; re-running updates), and unpaired asks for the token `npm run token` prints.
   The site's Launch button and every launcher outcome open the hosted UI — never a local page.
-  The whole frame is a **global shell** drawn by `+layout.svelte` (2026-12-16): the 56px icon rail,
-  a centred 1440px content column under a breadcrumb trail (one pure `breadcrumbsFor` trail — roots
-  are the rail destinations, a tab/item/work type the leaf) and a layout-owned right sidebar on the
-  three workspace routes (`/`, `/chief`, `/inbox`; 312px, collapsible to a 56px strip — pages
-  register their sidebar through `<PageRail>`), while every page draws only its blocks inside the
-  shared `main` (padding-left seats the 58px shared content line).
+  The whole frame is a **global shell** drawn by `+layout.svelte` (2026-12-16, app-header round): the 56px icon rail,
+  a centred 1440px content column under an **app header** (browser-style back/forward pair · a section context chip
+  naming the route's rail destination · notifications, theme and settings at the far end — no breadcrumb; `breadcrumbsFor`
+  was deleted) and a layout-owned right sidebar on **every** route (312px, collapsible to a 56px strip — pages register
+  their sidebar cards through `<PageRail>`: runs filter, tools SFE maps, settings section nav, session run picker, error
+  links, and a footer carrying the version from `CHANGELOG[0]`), while every page draws only its blocks inside the shared
+  `main` (header and main share the layout-owned symmetric `--content-gutter`; pages carry no eyebrow labels).
   Key surfaces: the homepage is the **work board** — every ticket that is not closed, grouped by
   what it asks of you (Needs you / In flight / Filed, capped groups handing the tail to the Inbox;
   0.7.0) — intake → grill → work-item mailbox, per-item chat, a background processor

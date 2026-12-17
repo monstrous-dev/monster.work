@@ -6,6 +6,7 @@
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 	import Tabs from '$lib/components/ui/Tabs.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
 	import RegisterProjectModal from '$lib/components/RegisterProjectModal.svelte';
@@ -199,6 +200,35 @@
 		});
 	}
 
+	// ——— the New tab starts with a project ———
+	// New work runs in a registered folder: entering the New tab with no project selected fires
+	// the pick-a-project modal first (search, recent chips, browse-and-register). It fires once
+	// per visit — dismissing it leaves the form open, where the Target project chip can pick one.
+	let projectModal = $state(false);
+	let promptedForNew = $state(false);
+
+	$effect(() => {
+		if (tab !== 'new') {
+			promptedForNew = false;
+			return;
+		}
+		if (promptedForNew) return;
+		promptedForNew = true;
+		if (!targetProject) projectModal = true;
+	});
+
+	/** A pick inside the project-first modal: select it and close the modal. */
+	function pickFirstProject(p: ProjectWithInsights) {
+		pickProject(p);
+		projectModal = false;
+	}
+
+	/** The way out of the modal with nothing picked yet: straight into the register form. */
+	function registerFirst() {
+		projectModal = false;
+		registerOpen = true;
+	}
+
 	const backlogTabs = $derived(BACKLOG_TABS.map((t) => ({ value: t, label: BACKLOG_TAB_LABEL[t] })));
 
 	// ——— the ideate scratchpad ———
@@ -322,7 +352,6 @@
 
 <header class="page-head page-head-row">
 	<div>
-		<span class="kicker">Workspace</span>
 		<h1 class="page-title">Backlog</h1>
 		<p class="page-sub">
 			Everything filed and not yet done, the form for new work, and a scratchpad for ideas. The background processor
@@ -347,6 +376,35 @@
 
 <RegisterProjectModal open={registerOpen} onregistered={onRegistered} onclose={() => (registerOpen = false)} />
 
+{#if projectModal}
+	<div class="ui-overlay" role="presentation" onclick={() => (projectModal = false)}></div>
+	<div
+		class="ui-dialog pick-first"
+		role="dialog"
+		aria-modal="true"
+		aria-label="Pick a project first"
+		tabindex="-1"
+		onkeydown={(e) => {
+			if (e.key === 'Escape') projectModal = false;
+		}}
+	>
+		<h2 class="pick-first-title">Pick a project first</h2>
+		<p class="pick-first-copy muted">
+			New work runs in a registered folder — choose the project this item belongs to before you fill the form.
+		</p>
+		<ProjectPicker
+			open={true}
+			modal
+			label="Pick a project first"
+			onpick={pickFirstProject}
+			onclose={() => (projectModal = false)}
+		/>
+		<div class="pick-first-more">
+			<Button variant="outline" size="sm" type="button" onclick={registerFirst}>Register a new project…</Button>
+		</div>
+	</div>
+{/if}
+
 <Tabs
 	class="backlog-tabs"
 	label="Backlog tabs"
@@ -365,6 +423,48 @@
 			<li>Pick a registered project; its folder is where the cluster runs.</li>
 			<li>Anything beyond <code>leave-local</code> pauses for your yes before it leaves the machine.</li>
 		</ul>
+	</Card>
+{/snippet}
+
+{#snippet nextCard()}
+	<Card kicker="What happens next">
+		{#snippet icon()}
+			<svg
+				width="14"
+				height="14"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.75"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+			</svg>
+		{/snippet}
+		<ol class="pipeline">
+			<li>
+				<span class="ui-num">01</span>
+				<div><b>Classify</b><span>pi reads the spec and proposes a work type.</span></div>
+			</li>
+			<li>
+				<span class="ui-num">02</span>
+				<div>
+					<b>Confirm</b><span>A sound proposal confirms itself; a thin one waits for your pick in Urgent.</span>
+				</div>
+			</li>
+			<li>
+				<span class="ui-num">03</span>
+				<div><b>Queue</b><span>The item joins the single-file queue, newest first, untouched first.</span></div>
+			</li>
+			<li>
+				<span class="ui-num">04</span>
+				<div>
+					<b>Run</b><span>zeroshot executes it in the target folder; the receipt lands on the item.</span>
+				</div>
+			</li>
+		</ol>
 	</Card>
 {/snippet}
 <div id="backlog-panel" class="backlog-panel" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="-1">
@@ -432,9 +532,6 @@
 					</ol>
 				{/if}
 			</Card>
-			<aside class="intake-aside">
-				{@render tipsCard()}
-			</aside>
 		</div>
 	{:else}
 		<div class="intake-grid">
@@ -710,49 +807,10 @@
 					<Button variant="outline" href={resolve('/inbox')}>Cancel</Button>
 				</div>
 			</Card>
-
-			<aside class="intake-aside">
-				<Card kicker="What happens next">
-					{#snippet icon()}
-						<svg
-							width="14"
-							height="14"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.75"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
-						</svg>
-					{/snippet}
-					<ol class="pipeline">
-						<li>
-							<span class="ui-num">01</span>
-							<div><b>Classify</b><span>pi reads the spec and proposes a work type.</span></div>
-						</li>
-						<li>
-							<span class="ui-num">02</span>
-							<div>
-								<b>Confirm</b><span>A sound proposal confirms itself; a thin one waits for your pick in Urgent.</span>
-							</div>
-						</li>
-						<li>
-							<span class="ui-num">03</span>
-							<div><b>Queue</b><span>The item joins the single-file queue, newest first, untouched first.</span></div>
-						</li>
-						<li>
-							<span class="ui-num">04</span>
-							<div>
-								<b>Run</b><span>zeroshot executes it in the target folder; the receipt lands on the item.</span>
-							</div>
-						</li>
-					</ol>
-				</Card>
-				{@render tipsCard()}
-			</aside>
 		</div>
 	{/if}
+	<PageRail label="Tips and what happens next">
+		{@render tipsCard()}
+		{@render nextCard()}
+	</PageRail>
 </div>

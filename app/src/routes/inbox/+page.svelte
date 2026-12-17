@@ -172,7 +172,6 @@
 <!-- three short bands, 12px apart: eyebrow → "Inbox" (the tab names the state) → the count and
 		     the way out (S3) -->
 <header class="page-head">
-	<span class="kicker">Mailbox</span>
 	<h1 class="page-title">Inbox</h1>
 	<div class="page-sub">
 		<span title={count.unread > 0 ? unreadTitle : undefined}>{headline}</span>

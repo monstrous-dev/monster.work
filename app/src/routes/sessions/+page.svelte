@@ -7,7 +7,9 @@
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 
 	// Every conductor conversation, one row each: what it was about, when it moved, how big it got,
 	// and whether it is the one on the conductor right now. Resume hands the session to the
@@ -50,15 +52,7 @@
 </svelte:head>
 
 <header class="page-head">
-	<span class="kicker">Chief</span>
 	<h1 class="page-title">Sessions</h1>
-	<div class="page-sub">
-		<span>Every conversation with the Chief. Resume one, or start fresh.</span>
-		<span aria-hidden="true">·</span>
-		<Button variant="outline" size="sm" type="button" disabled={busyPath !== null} onclick={startNew}>
-			{busyPath === 'new' ? 'Starting…' : 'New chat'}
-		</Button>
-	</div>
 </header>
 
 {#if error}
@@ -93,3 +87,14 @@
 		{/each}
 	</Table>
 {/if}
+
+<PageRail label="Start a conversation">
+	<div class="rail">
+		<Card kicker="New conversation" compact>
+			<p class="muted">Every conversation with the Chief. Resume one, or start fresh.</p>
+			<Button variant="outline" size="sm" type="button" disabled={busyPath !== null} onclick={startNew}>
+				{busyPath === 'new' ? 'Starting…' : 'New chat'}
+			</Button>
+		</Card>
+	</div>
+</PageRail>

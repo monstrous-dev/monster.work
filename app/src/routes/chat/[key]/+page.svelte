@@ -5,6 +5,8 @@
 	import { renderLite } from '$lib/client/markdown';
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 
@@ -154,14 +156,7 @@
 
 <div class="chat-page">
 	<header class="page-head">
-		<span class="kicker">Session chat</span>
 		<h1 class="page-title">{title}</h1>
-		<div class="page-sub">
-			<Badge variant="outline" class="ui-mono">{connected ? 'connected' : blocked ? 'blocked' : 'connecting…'}</Badge>
-			<span class="muted">
-				the run's worker session, seeded with its full transcript — sending continues it in the project folder
-			</span>
-		</div>
 	</header>
 
 	{#if data.error}
@@ -214,6 +209,17 @@
 
 	<p class="chat-foot mono">the seed carries the run's full history — turns here never touch zeroshot's record</p>
 </div>
+
+<PageRail label="Session">
+	<div class="rail">
+		<Card kicker="Session" compact>
+			<Badge variant="outline" class="ui-mono">{connected ? 'connected' : blocked ? 'blocked' : 'connecting…'}</Badge>
+			<p class="muted">
+				the run's worker session, seeded with its full transcript — sending continues it in the project folder
+			</p>
+		</Card>
+	</div>
+</PageRail>
 
 <style>
 	/* the page's own column inside the layout's main (the shared 24px page rhythm kept) */

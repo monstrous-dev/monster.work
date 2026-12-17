@@ -13,6 +13,7 @@
 		timeAgo
 	} from '$lib/client/format';
 	import { nextActionFor } from '$lib/client/next-action';
+	import PageRail from '$lib/components/PageRail.svelte';
 	import { feedHeadline } from '$lib/prose';
 	import { renderLite } from '$lib/client/markdown';
 	import Alert from '$lib/components/ui/Alert.svelte';
@@ -178,23 +179,6 @@
 </svelte:head>
 
 <header class="page-head">
-	<a class="crumb" href={resolve('/inbox')}>
-		<svg
-			width="12"
-			height="12"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			aria-hidden="true"
-		>
-			<path d="m15 18-6-6 6-6" />
-		</svg>
-		Inbox
-	</a>
-	<span class="kicker">Work item</span>
 	<h1 class="page-title">{item.title}</h1>
 	<div class="page-sub">
 		<Badge variant={badge.variant} tone={badge.tone}>{statusLabel(item.status)}</Badge>
@@ -251,70 +235,70 @@
 	</div>
 {/if}
 
-<div class="grid-2">
-	<section class="stack">
-		<!-- the figure first: the outcome on a failure, the gate in review, the classification before a run -->
-		{#if next.kind === 'retry'}
-			<OutcomeCard {item} {starting} onrun={run} />
-		{/if}
-		{#if item.steeringNote}
-			<!-- the workbench's steering chip (spec §11.5): honest words, always "the next run" -->
-			<div class="steer-chip" role="status">
-				<span>
-					steering note applies at the next run: <span class="mono">
-						{item.steeringNote.slice(0, 120)}{item.steeringNote.length > 120 ? '…' : ''}
-					</span>
+<section class="stack">
+	<!-- the figure first: the outcome on a failure, the gate in review, the classification before a run -->
+	{#if next.kind === 'retry'}
+		<OutcomeCard {item} {starting} onrun={run} />
+	{/if}
+	{#if item.steeringNote}
+		<!-- the workbench's steering chip (spec §11.5): honest words, always "the next run" -->
+		<div class="steer-chip" role="status">
+			<span>
+				steering note applies at the next run: <span class="mono">
+					{item.steeringNote.slice(0, 120)}{item.steeringNote.length > 120 ? '…' : ''}
 				</span>
-				<Button
-					size="sm"
-					variant="link"
-					type="button"
-					onclick={async () => {
-						const note = prompt('Steering note (replaces any pending one)', item.steeringNote ?? '');
-						if (note) {
-							await api.steer(item.publicId, { note });
-							changed(await api.item(item.publicId));
-						}
-					}}
-				>
-					Edit
-				</Button>
-				<Button
-					size="sm"
-					variant="link"
-					type="button"
-					onclick={async () => {
-						await api.steer(item.publicId, { clear: true });
+			</span>
+			<Button
+				size="sm"
+				variant="link"
+				type="button"
+				onclick={async () => {
+					const note = prompt('Steering note (replaces any pending one)', item.steeringNote ?? '');
+					if (note) {
+						await api.steer(item.publicId, { note });
 						changed(await api.item(item.publicId));
-					}}
-				>
-					Clear
-				</Button>
-			</div>
-		{/if}
-		<ApprovalGate {item} onchange={changed} onresult={result} />
-		{#if classifying}
-			<ClassificationPanel {item} onchange={changed} />
-		{/if}
-		<Card kicker="Spec">
-			<!-- the spec renders as styled markdown: the structured Goal / Requirements / Criteria
+					}
+				}}
+			>
+				Edit
+			</Button>
+			<Button
+				size="sm"
+				variant="link"
+				type="button"
+				onclick={async () => {
+					await api.steer(item.publicId, { clear: true });
+					changed(await api.item(item.publicId));
+				}}
+			>
+				Clear
+			</Button>
+		</div>
+	{/if}
+	<ApprovalGate {item} onchange={changed} onresult={result} />
+	{#if classifying}
+		<ClassificationPanel {item} onchange={changed} />
+	{/if}
+	<Card kicker="Spec">
+		<!-- the spec renders as styled markdown: the structured Goal / Requirements / Criteria
 			     sections become real headings and lists, /work/ refs resolve, code stays code -->
-			<div class="spec-prose lite">
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
-				{@html renderLite(item.spec, base, (id) => (id === item.publicId ? item.title : null))}
-			</div>
-		</Card>
-		{#if item.recap}
-			<!-- a failed item opens its recap: it explains what happened -->
-			<RecapCard recap={item.recap} open={item.status === 'failed'} />
-		{/if}
-		<RunLedger {item} {figureRunId} onchange={changed} />
-		<!-- the conversation owns its own card: one appears when there are messages, a single muted
+		<div class="spec-prose lite">
+			<!-- eslint-disable-next-line svelte/no-at-html-tags -- markdown-lite: escaped first, then a small safe grammar -->
+			{@html renderLite(item.spec, base, (id) => (id === item.publicId ? item.title : null))}
+		</div>
+	</Card>
+	{#if item.recap}
+		<!-- a failed item opens its recap: it explains what happened -->
+		<RecapCard recap={item.recap} open={item.status === 'failed'} />
+	{/if}
+	<RunLedger {item} {figureRunId} onchange={changed} />
+	<!-- the conversation owns its own card: one appears when there are messages, a single muted
 		     line when there are none (P2) -->
-		<ChatPanel publicId={item.publicId} workspaceRoot={item.targetProject} />
-	</section>
+	<ChatPanel publicId={item.publicId} workspaceRoot={item.targetProject} />
+</section>
 
-	<aside class="stack">
+<PageRail label="Item actions and context">
+	<div class="rail">
 		<!-- Execute exists only where a run action lives here (P1): the run button while queued (the
 		     figure), the live state while running. For every other status the card is not rendered —
 		     the action is the panel's or the Item card's, and the chip already names the gate. -->
@@ -418,5 +402,5 @@
 				</ul>
 			</Card>
 		{/if}
-	</aside>
-</div>
+	</div>
+</PageRail>

@@ -1,18 +1,17 @@
 ---
 type: Rule
-title: "The shared content line: main carries the chief inset"
-description: Chief's gutter is structural since the 2026-12-16 shell round — main's desktop padding-left seats the shared content line (sp-7 + 30px = 58px); transcripts bleed -14px so the turn-bar gutter hangs inside the scroller. The old `.page` wrapper mechanism is gone.
+title: "The content gutter: owned by the layout, equal on both sides"
+description: "Chief's turn-bar gutter survives as a scroller-internal bleed: transcripts margin/pad -14px/+14px so the 14px turn bars hang inside the scroll box, while the page column's own gutter is the symmetric `--content-gutter` from the layout. The old `.page` wrapper and the +30px inset are gone."
 tags: [frontend, design, layout]
 resource: app/src/app.css
 timestamp: "2026-12-16T10:27:29.233Z"
 ---
 
-# The shared content line: main carries the chief inset
+# The content gutter: owned by the layout, equal on both sides
 
-Updated 2026-12-16 — the mechanism moved from a per-page `.page` wrapper into `main` itself; the frame it lives in is [[global-shell-lives-in-layout-svelte-crumb-bar]].
+Updated 2026-12-16, symmetric-gutter round — the frame it lives in is [[global-shell-lives-in-layout-svelte]].
 
-Chief's gutter is now structural: `main` is THE shared page container and its desktop `padding-left` seats the **shared content line** — `--sp-7` (28px canvas gutter) + 30px (the chief's old 14px turn-bar gutter + 16px greeting-card padding) = 58px from the canvas edge. Every surface's first column starts there, and `.crumb-bar` uses the same left padding so crumb text sits on the same line.
+- **The page column's gutter is symmetric and shared:** `--content-gutter` is set once on `.content-pane` in `+layout.svelte` (desktop `--sp-7` 28px, `≤860px` `--sp-4` 16px); `.app-header` and `main` both pad with it, equal on both sides (rules/content-gutters-equal-both-sides-global-layout, rules/align-every-surface-to-the-shared-content-line). The first shell round's 58px asymmetric inset (`sp-7 + 30px`) is retired.
+- **Transcripts keep the turn-bar gutter inside the scroller:** `.home-log` / `.bench-log` bleed `margin-left: -14px; padding-left: 14px` so the 14px turn bars hang within the scroll box and never clip, and `.msg`'s own −14px pull is cancelled (`margin-left: 0`) so message text, greeting card, empty state, composer and page heads start on the shared gutter line.
 
-Transcripts keep the turn-bar gutter **inside the scroller**: `.home-log` / `.bench-log` bleed `margin-left: -14px; padding-left: 14px` so the 14px turn bars hang within the scroll box and never clip, and `.msg`'s own −14px pull is cancelled (`margin-left: 0`) so message text, greeting card, empty state, composer and page heads all start on the content line.
-
-History: until 2026-12-15 the 30px inset was applied per page root via a shared `.page` container (`padding-left: 30px`), and every surface had to wrap its content in `.page` — work/settings/intake pages previously didn't, breaking the shared gutter. The 2026-12-16 shell round deleted the wrapper (13 route wrappers removed) and folded the inset into `main`. The rule's intent is unchanged: one gutter everywhere, no per-page bespoke padding.
+History: until 2026-12-15 the 30px inset was applied per page root via a shared `.page` container (`padding-left: 30px`). The 2026-12-16 shell round deleted the wrapper (13 route wrappers removed) and folded the inset into `main`; the symmetric-gutter round then replaced the inset with the layout-owned equal gutter. The rule's intent is unchanged: one gutter everywhere, no per-page bespoke padding.

@@ -5,10 +5,11 @@
 	import { timeAgo } from '$lib/client/format';
 	import type { AppNotification, SfeJobInfo } from '$lib/types';
 
-	// The sidebar's notification tray (2026-12-15): background SFE scans finish unseen and leave a
-	// notification here. A new one raises a small card beside the rail and bumps the bell badge;
-	// opening the tray marks everything read. On a new notification the current page's data is
-	// refreshed, so project map counts update without a click.
+	// The app header's notification tray: the bell sits in the header's action group (data.monster's
+	// app header) and its panel drops from it. Background SFE scans finish unseen and leave a
+	// notification here; a new one raises a toast beside the rail and bumps the bell badge; opening
+	// the tray marks everything read. On a new notification the current page's data is refreshed,
+	// so project map counts update without a click.
 
 	let notifications = $state<AppNotification[]>([]);
 	let unread = $state(0);
@@ -248,10 +249,7 @@
 	}
 	.notif-panel,
 	.notif-toast {
-		position: fixed;
-		left: 64px;
 		z-index: 80;
-		width: min(320px, calc(100vw - 88px));
 		padding: 10px;
 		border: 1px solid hsl(var(--border));
 		border-radius: var(--radius);
@@ -259,13 +257,20 @@
 		color: hsl(var(--popover-foreground));
 		box-shadow: 0 8px 24px hsl(var(--foreground) / 0.12);
 	}
+	/* the bell lives in the app header now — the panel drops from it, right-aligned */
 	.notif-panel {
-		bottom: 56px;
+		position: absolute;
+		top: calc(100% + 8px);
+		right: 0;
+		width: min(340px, calc(100vw - 24px));
 		max-height: min(60vh, 460px);
 		overflow: auto;
 	}
 	.notif-toast {
+		position: fixed;
+		left: 64px;
 		bottom: 18px;
+		width: min(320px, calc(100vw - 88px));
 	}
 	.notif-jobs {
 		list-style: none;

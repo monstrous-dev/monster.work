@@ -6,10 +6,12 @@
 	import Alert from '$lib/components/ui/Alert.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 	import RegisterProjectModal from '$lib/components/RegisterProjectModal.svelte';
 	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 	import SfeMapDialog from '$lib/components/SfeMapDialog.svelte';
 
 	// The project registry: manage the folders work may target, and read each one's ledger facts.
@@ -146,11 +148,7 @@
 <header class="page-head">
 	<div class="page-head-row">
 		<div>
-			<span class="kicker">Registry</span>
 			<h1 class="page-title">Projects</h1>
-			<div class="page-sub">
-				<span>Work only happens in registered folders. Register one, then file against it anywhere.</span>
-			</div>
 		</div>
 		<Button type="button" onclick={() => (modalOpen = true)}>
 			<svg
@@ -284,6 +282,14 @@
 	onconfirm={removeConfirmed}
 	oncancel={() => (confirmTarget = null)}
 />
+
+<PageRail label="Registry notes">
+	<div class="rail">
+		<Card kicker="Registry" compact>
+			<p class="muted">Work only happens in registered folders. Register one, then file against it anywhere.</p>
+		</Card>
+	</div>
+</PageRail>
 
 <style>
 	.project-actions {

@@ -7,6 +7,7 @@
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import Switch from '$lib/components/ui/Switch.svelte';
 	import Table from '$lib/components/ui/Table.svelte';
+	import PageRail from '$lib/components/PageRail.svelte';
 	import { api } from '$lib/client/api';
 	import { timeAgo } from '$lib/client/format';
 	import type { ProjectWithInsights, ToolInfo } from '$lib/types';
@@ -105,7 +106,6 @@
 <header class="page-head">
 	<div class="page-head-row">
 		<div>
-			<span class="kicker">Workshop</span>
 			<h1 class="page-title">Tools</h1>
 			<p class="page-sub">
 				Capabilities you can switch on and off. Each tool says what it does in both states; the first one maps a
@@ -166,45 +166,37 @@
 	{/each}
 </section>
 
-<section class="settings-section" aria-label="Project composition maps">
-	<span class="kicker">Project composition maps</span>
-	<p class="muted tool-section-note">
-		Every registered project's <code>.monster/sfe.json</code> — the file that stays in context for the Chief, grilling and
-		item chats. Scan any project on demand; with the tool on, intake and project registration keep it current automatically.
-	</p>
-	{#if projects.length === 0}
-		<p class="read-line muted">
-			No projects registered yet — register one at <a href={resolve('/projects')}>Projects</a> first.
-		</p>
-	{:else}
-		<Table
-			class="ui-table-compact"
-			columns={['Project', 'Composition', 'Map updated', 'Scan']}
-			caption="Projects and their SFE maps"
-		>
-			{#each projects as p (p.id)}
-				<tr>
-					<td>
-						<strong>{p.name}</strong>
-						<span class="muted" title={p.path} style="display:block;font-size:12px">{p.path}</span>
-					</td>
-					<td>
-						{#if p.sfe?.exists}
-							<span class="ui-mono">{p.sfe.surfaces} S · {p.sfe.features} F · {p.sfe.entities} E</span>
-							{#if p.sfe.stale}<span class="muted"> · stale</span>{/if}
-						{:else}
-							<span class="muted">no map yet</span>
-						{/if}
-					</td>
-					<td class="muted">{p.sfe?.generatedAt ? timeAgo(p.sfe.generatedAt) : '—'}</td>
-					<td>
-						<Button variant="outline" size="sm" type="button" disabled={scanBusyId !== null} onclick={() => scan(p)}>
-							{scanBusyId === p.id ? 'Scanning…' : 'Scan now'}
-							{#if scanBusyId === p.id}<Spinner variant="dots" label="Scanning" />{/if}
-						</Button>
-					</td>
-				</tr>
-			{/each}
-		</Table>
-	{/if}
-</section>
+<PageRail label="Project composition maps">
+	<div class="rail">
+		<Card kicker="Project composition maps" compact>
+			<p class="muted tool-section-note">
+				Every registered project's <code>.monster/sfe.json</code> — the file that stays in context for the Chief, grilling
+				and item chats. Scan any project on demand; with the tool on, intake and project registration keep it current automatically.
+			</p>
+			{#if projects.length === 0}
+				<p class="read-line muted">
+					No projects registered yet — register one at <a href={resolve('/projects')}>Projects</a> first.
+				</p>
+			{:else}
+				<ul class="rail-sfe" aria-label="Projects and their SFE maps">
+					{#each projects as p (p.id)}
+						<li>
+							<span class="rail-sfe-name" title={p.path}>{p.name}</span>
+							{#if p.sfe?.exists}
+								<span class="ui-mono">{p.sfe.surfaces} S · {p.sfe.features} F · {p.sfe.entities} E</span>
+								{#if p.sfe.stale}<span class="muted">· stale</span>{/if}
+							{:else}
+								<span class="muted">no map yet</span>
+							{/if}
+							<span class="muted ui-num">{p.sfe?.generatedAt ? timeAgo(p.sfe.generatedAt) : '—'}</span>
+							<Button variant="outline" size="sm" type="button" disabled={scanBusyId !== null} onclick={() => scan(p)}>
+								{scanBusyId === p.id ? 'Scanning…' : 'Scan now'}
+								{#if scanBusyId === p.id}<Spinner variant="dots" label="Scanning" />{/if}
+							</Button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</Card>
+	</div>
+</PageRail>

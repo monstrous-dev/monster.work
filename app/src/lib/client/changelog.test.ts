@@ -74,6 +74,7 @@ describe('parseChangelog', () => {
 describe('CHANGELOG (the real file)', () => {
 	it('has the shipped versions, newest first, every one with at least one section', () => {
 		expect(CHANGELOG.map((e) => e.version)).toEqual([
+			'0.11.0',
 			'0.10.1',
 			'0.10.0',
 			'0.9.7',

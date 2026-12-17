@@ -47,3 +47,7 @@ app/package-lock.json
 
 # Accidental Windows NUL-device file at repo root — junk from a bad redirect, not project state
 nul
+
+# one-shot patch/verify scripts from shell rounds (ephemeral)
+app/_*.tmp.cjs
+app/_*.tmp.mjs

@@ -174,7 +174,6 @@
 
 <!-- the head says the day in one breath: the focus line, then the two ways into work -->
 <header class="page-head">
-	<span class="kicker">Work</span>
 	<h1 class="page-title">Board</h1>
 	<div class="page-sub">
 		{#if focus}<span>{focus}</span><span aria-hidden="true">·</span>{/if}
