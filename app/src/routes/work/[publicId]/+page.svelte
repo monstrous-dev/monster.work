@@ -31,7 +31,6 @@
 	import RecapCard from '$lib/components/RecapCard.svelte';
 	import RunLedger from '$lib/components/RunLedger.svelte';
 	import { type BoardItem, type ChatEvent, type DeliveryLevel, type WorkItemDetail } from '$lib/types';
-	import ChatPanel from './ChatPanel.svelte';
 
 	// The work page: what the item is, what it waits for, what its runs amounted to. The item's
 	// status decides the ONE figure (nextActionFor): the classification's Confirm while it is
@@ -333,9 +332,6 @@
 		<RecapCard recap={item.recap} />
 	{/if}
 	<RunLedger {item} {figureRunId} onchange={changed} />
-	<!-- the conversation owns its own card: one appears when there are messages, a single muted
-		     line when there are none (P2) -->
-	<ChatPanel publicId={item.publicId} workspaceRoot={item.targetProject} />
 </section>
 
 <PageRail label="Item actions and context">
