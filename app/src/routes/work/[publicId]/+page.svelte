@@ -50,7 +50,6 @@
 	let starting = $state(false);
 	let deliveryBusy = $state(false);
 	let dropBusy = $state(false);
-	let chatBusy = $state(false);
 	let note = $state('');
 	let busyNote = $state(false);
 	let noteError = $state<string | null>(null);
@@ -98,19 +97,12 @@
 		}
 	}
 
-	// POST /api/runs/:id/chat — fork the run's worker session into an app-owned chat and open it.
-	async function openChat() {
-		if (!item.latestRun) return;
-		chatBusy = true;
-		error = null;
-		try {
-			const r = await api.runChat(item.latestRun.id);
-			await goto(`/chat/${r.key}`);
-		} catch (e) {
-			error = message(e);
-		} finally {
-			chatBusy = false;
-		}
+	// Open session — the item's work continues in the chief workbench's direct mode, its target
+	// project preselected; chief falls back to the project picker when it is not registered.
+	function openSession() {
+		const params = new URLSearchParams({ mode: 'direct' });
+		if (item.targetProject) params.set('project', item.targetProject);
+		void goto(`${resolve('/chief')}?${params.toString()}`);
 	}
 
 	async function setDelivery(e: Event) {
@@ -230,7 +222,12 @@
 </svelte:head>
 
 <header class="page-head">
-	<h1 class="page-title">{item.title}</h1>
+	<div class="page-head-row">
+		<h1 class="page-title">{item.title}</h1>
+		{#if item.latestRun}
+			<Button variant="outline" size="sm" onclick={openSession}>Open session</Button>
+		{/if}
+	</div>
 	<div class="page-sub">
 		<Badge variant={badge.variant} tone={badge.tone}>{statusLabel(item.status)}</Badge>
 		<span aria-label="Profile" title={profileRecipe(item.profile)}>
@@ -246,19 +243,6 @@
 			{/if}
 		</span>
 	</div>
-	{#if item.latestRun}
-		<div class="session-panel">
-			<span class="session-panel-label">Open session</span>
-			<span class="session-panel-actions">
-				<Button variant="outline" size="sm" onclick={openChat} disabled={chatBusy}>
-					{chatBusy ? 'Opening…' : 'Chat'}
-				</Button>
-			</span>
-			<span class="muted session-panel-hint">
-				the run's pi session — opens silently in the app; the chat continues the work
-			</span>
-		</div>
-	{/if}
 	{#if item.sfe && !settled}
 		<div class="sfe-line" role="group" aria-label="Composition (SFE)">
 			<span class="kicker">SFE</span>

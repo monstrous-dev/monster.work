@@ -7,7 +7,7 @@ okf_version: "0.2"
 <!-- wiki-nav:start -->
 ## Navigation map
 
-Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 541 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-17T16:33:04.272Z.
+Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 544 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-17T18:50:48.438Z.
 
 Each entry: [title](concept-id.md) — description. Links are clickable in /wiki; pass the concept-id (link target minus .md) to wiki_get.
 
@@ -319,6 +319,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build](learnings/dev-vs-prod-sizing-diff-was-per-origin-browser.md) — Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build
 - [Developer-journey UX lens for workflow tests](learnings/developer-journey-ux-lens-for-workflow-tests.md) — Tests are now expected to cover not just correctness of workflow execution but the developer experience: shipping features, fixing bugs, understanding implement
 - [Docs drift: /query renamed to /studio, Data hub Ingest tab gone](learnings/docs-drift-query-renamed-studio.md) — Code is the source of truth for data.monster's surface map: the root README is stale — `/query` is now `/studio`. The project wiki overview (2026-12-08) is also
+- [Done-state UX audit ruleset for work item page](learnings/done-state-ux-audit-ruleset-for-work-item-page.md) — Element-by-element review of the done-state work item page surfaced reusable verdicts — all shipped in 0.16.2:
 - [dotenv pinned to the app root via DOTENV_CONFIG_PATH](learnings/dotenv-pinned-to-app-root.md) — dotenv would resolve `.env` relative to the current working directory, so both entry points (start.mjs, launch.mjs) pin `DOTENV_CONFIG_PATH` to `app/.env`
 - [E2E baseline has 3 pre-existing failures](learnings/e2e-baseline-has-3-pre-existing-failures.md) — The full e2e suite does not run clean on `main`: `projects`, `runs`, and `work-types` fail (16 passed / 3 failed at 0.9.0, with the targeted `tools.spec`, `inta
 - [E2E delivery gate runs real git](learnings/e2e-delivery-gate-runs-real-git.md) — e2e/workflow.spec.ts tests the delivery gate against the engine's actual git: a scratch repo with a bare upstream, asserting the commit lands and upstream parit
@@ -442,6 +443,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Prettier must exclude the runtime e2e ledger](learnings/prettier-must-exclude-the-runtime-e2e-ledger.md) — Prettier's repo-wide scan choked on `e2e/.ledger` (the throwaway runtime ledger directory created by the E2E server boot). It needs an explicit ignore entry to
 - [productsear.ch is a searchable tool corpus with an LLM view](learnings/productsearch-tool-corpus-llm-view.md) — `https://productsear.ch/?view=llm&raw=1` serves a markdown-rendered corpus (~5,475 entries) that can be fetched directly and queried by problem shape. Useful as
 - [Project hide flag must cover every read surface](learnings/project-hide-flag-must-cover-every-read-surface.md) — Making the Demo project hideable revealed that 'hide a project' touches every listing/query path: board reads, backlog queries, the project registry, the picker
+- [Python-script edits can be lost mid-batch when the script dies](learnings/python-script-edits-lost-mid-batch.md) — During the batch-apply of audit fixes, a python script died partway through, silently losing the SFE-hide and BLOCKED-BY-hide edits to +page.svelte while other
 - [Rail-audit probe pattern and the three horizontal-overflow gotchas](learnings/rail-audit-probe-pattern.md) — Auditing "the rail never changes shape" across the whole app: boot the built server (`PORT=47290 HOST=127.0.0.1 MONSTER_LOCAL_UI=1 MONSTER_NO_PROCESSOR=1 MONSTE
 - [Rail modules are injected per page via an optional `before` snippet](learnings/rail-modules-inject-per-page-via-before-snippet.md) — `Rail.svelte` accepts an optional `before` snippet so a page can pin its own card at the top of the right rail. `chief/+page.svelte` renders `DirectSessionsPane
 - [The rail's shape broke only at the 860px breakpoint — desktop was already invariant](learnings/rail-shape-broke-only-at-860px.md) — The pre-0.7.1 CSS had a `@media (max-width: 860px)` block that rebuilt `.rail-shell` as a horizontal sticky top bar (row direction, height auto, bottom border) 
@@ -567,6 +569,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Persistent-context multipanel UX](preferences/persistent-context-multipanel-ux.md) — User wants drill-down UIs that never lose the whole: persistent left sidebar of project cards (stats/status/activity) feeding filters, a permanent whole-of-work
 - [Prefer high-level map as default view](preferences/prefer-high-level-map-as-default-view.md) — When presenting the project map, the user wants a high-level view first. The default is now 'High level' with a toggle to 'Detailed', rather than separate files
 - [Prefer pele.run/examples reference over pasted screenshots](preferences/prefer-pele-run-examples.md) — When asked for a diagram "like [screenshot]", the user preferred skipping the image entirely and just building it from the diagram types at `https://pele.run/ex
+- [Reduce duplicated metadata on settled items](preferences/reduce-duplicated-metadata-on-settled-items.md) — User asked for every element to be judged against the done-state goal. Direction: strip repeated delivery level (appears in head chip + Delivered kicker + selec
 - [Rename site CTA to "Launch the app" pointing at app.monster.work](preferences/rename-site-cta-to-launch-the-app.md) — The user wants the monster.work launch CTA relabeled to **"Launch the app"** and to open `https://app.monster.work`. Also remove the "continue from chief" eleme
 - [Right sidebar on every page as the home for secondary content](preferences/right-sidebar-home-for-secondary-content.md) — The user wants a persistent right sidebar rendered on **every** page, not just on some routes. It is intended as the destination for secondary / "relevant candi
 - [Specs for handoff must be explicit enough for a weaker model](preferences/specs-for-handoff-explicit-enough.md) — The user sometimes asks for a spec only, with no code changes, written so a less capable LLM can carry it out. Such a spec should include:

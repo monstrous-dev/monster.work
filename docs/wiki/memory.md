@@ -6,12 +6,13 @@ okf_version: "0.2"
 # Memory — the live contract
 
 Auto-generated digest of the most recent conventions, decisions, rules and
-development patterns, plus architecture and global patterns — newest first.
-The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T18:09:07.384Z.
+development patterns, plus architecture — newest first.
+The actual files live in the wiki subfolders; follow the links.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-21T11:51:17.568Z.
 
 ## Recent Decisions
 
+- [Run work-type graphs on the embedded pi runtime; retire the zeroshot execution seam](decisions/run-work-type-graphs-on-embedded-pi.md) — **Decision (accepted, 2026-12-17, supersedes the zeroshot-as-engine decisions incl. ADR-0021).** Monster.work runs work-type graphs on its o… (2026-12-17)
 - [Semantic split: explicit kill vs shutdown survival](decisions/semantic-split-explicit-kill-vs-shutdown-survival.md) — `stopPiRun` remains an explicit user kill, but server shutdowns abort nothing in flight — running walks are left resumable, and the boot rec… (2026-12-17)
 - [Retire the stop/keep refresh modal](decisions/retire-the-stop-keep-refresh-modal.md) — The 'clusters survived browser close — Stop or Keep?' modal was a zeroshot-era artifact; pi runs are server-owned, so refresh/close never to… (2026-12-17)
 - [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary `#18181b`, muted/border `#e… (2026-12-17)
@@ -26,7 +27,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T18
 - [Compile window picker into a standalone .exe](decisions/compile-window-picker-into-a-standalone-exe.md) — Rather than invoking a PowerShell script with `Add-Type` on every click (10s window), compile the picker once into a small (~7 KB) native .e… (2026-12-17)
 - [Direct | managed work-session modes with managed as default](decisions/direct-managed-work-session-modes.md) — The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools (ru… (2026-12-17)
 - [Direct | managed work sessions: the main chat becomes a two-brain workbench](decisions/direct-managed-work-sessions.md) — **Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted… (2026-12-17)
-- [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](decisions/folder-picker-ifiledialog-fos-pickfolders.md) — "Projects → New project → Browse… uses the modern Windows Explorer-style picker: IFileOpenDialog (the IFileDialog family) with FOS_PICKFOLDE… (2026-12-17)
 
 ## Active Rules
 
@@ -76,7 +76,9 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T18
 
 ## Recent Learnings — development patterns
 
-- [Done-state UX audit ruleset for work item page](learnings/done-state-ux-audit-ruleset-for-work-item-page.md) — Element-by-element review of the done-state work item page surfaced reusable verdicts: (2026-12-17)
+- [probeVersion test flake under parallel runs](learnings/probeversion-test-flake-under-parallel-runs.md) — `capabilities.test.ts`'s `probeVersion` (real-spawn probe) intermittently times out when the full suite runs in parallel, even on trees the … (2026-12-21)
+- [Done-state UX audit ruleset for work item page](learnings/done-state-ux-audit-ruleset-for-work-item-page.md) — Element-by-element review of the done-state work item page surfaced reusable verdicts — all shipped in 0.16.2: (2026-12-17)
+- [Python-script edits can be lost mid-batch when the script dies](learnings/python-script-edits-lost-mid-batch.md) — During the batch-apply of audit fixes, a python script died partway through, silently losing the SFE-hide and BLOCKED-BY-hide edits to +page… (2026-12-17)
 - [Orphan servers on the port defeat launch guards](learnings/orphan-servers-on-the-port-defeat-launch-guards.md) — A launch guard found the port held by an orphan server from an earlier build (15:15) whose manifest chunks had been replaced by the current … (2026-12-17)
 - [Gate-less approve fallback didn't settle the run row](learnings/gate-less-approve-fallback-didn-t-settle.md) — The gate-less approve/reject fallback settles the *item* but never the *run row* — a run can stay `review` in the ledger while its item is `… (2026-12-17)
 - [E2E teardowns race the walk and hang the gate](learnings/e2e-teardowns-race-the-walk-and-hang-the-gate.md) — Approve-item teardowns fired while the pi run was still `running` (409, no gate resolution), leaving the gate waiting forever. Every e2e tea… (2026-12-17)
@@ -94,8 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T18
 - [Run completion waits at the gate, not the approval park](learnings/run-completion-waits-at-the-gate-not-the.md) — In the graph walk, `.done` does not resolve when the run parks at the approval gate — tests must wait past the gate (copy the established ga… (2026-12-17)
 - [Log-append helper must mkdir before writing](learnings/log-append-helper-must-mkdir-before-writing.md) — The pirun emit helper appended to a per-run pi log file and silently swallowed ENOENT when the item directory didn't exist (as in test fixtu… (2026-12-17)
 - [Session info endpoint lives at /api/direct/sessions/[key]](learnings/session-info-endpoint-lives-at-api-direct.md) — A probe guessed `/api/chat/[key]` and hit the wrong path before getting a 500 on the real route. Chat forks use the run receipt's session fi… (2026-12-17)
-- [Workers' verification builds corrupt the prod server's build/ directory](learnings/workers-verification-builds-corrupt-the-prod.md) — SvelteKit adapter-node lazy-loads route chunks from `build/` after boot. Workers running `npm run build` as a 'check' rewrite that directory… (2026-12-17)
-- ['Failed to fetch' on Open session was downstream of corrupted frontend chunks (500s), cleared by a clean rebuild](learnings/failed-to-fetch-on-open-session-was-downstream-of.md) — Open session, Approve, and Chat all returned 500s after an interrupted run, which the UI surfaced as `Failed to fetch`. The cause was chunk/… (2026-12-17)
 
 ## Architecture
 

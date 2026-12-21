@@ -42,7 +42,11 @@ dependency). It splits into three top-level pieces:
   under their honest name) give each type a delivery default, auto-run, auto-confirm,
   a timeout rope in minutes (5–120; Feature 40, Chore 15) and a per-type pi model override (empty inherits the Settings → Agent default); the engine select and cluster-config override are retired (0.14.0); `/runs`
   is the cross-item run ledger. A done item opens on a **Delivered verdict card** (0.16.0 — the
-  run's own summary, the walk's journey as per-node outcome chips, and the delivery note; the
+  worker's own report, the walk's journey as per-node outcome chips, and the delivery note; 0.16.2
+  — the report arrives wrapper-free (the park receipt carries it without the pause boilerplate,
+  `workerReportFrom` strips stale wrappers from legacy receipts everywhere) plus a full-report link
+  to the session transcript, and settled items go quiet: the SFE line and the BLOCKED BY card hide,
+  the delivery select is read-only, and the note composer lives in the Updates card; the
   spec reads as a quiet summary header with the full spec behind a disclosure), and the approval
   gate is a decision surface (headline, per-node verdict chips, repair-loop count, delivery
   note). The conductor chat lives at `/chief` (moved off the homepage in

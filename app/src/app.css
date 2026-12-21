@@ -1984,68 +1984,6 @@ main {
 	color: inherit;
 }
 
-/* the work page's session panel, top right: one bordered group — Terminal forks nothing and
-   resumes the worker session in wt/cmd; Chat forks it into an app-owned chat with the full
-   transcript. Grid on the head keeps the text column and the panel side by side, wrapping on
-   narrow screens (the panel then sits after the SFE line, full width). */
-.page-head:has(.session-panel) {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	column-gap: 16px;
-}
-
-.page-head:has(.session-panel) > :not(.session-panel) {
-	grid-column: 1;
-}
-
-.session-panel {
-	grid-column: 2;
-	grid-row: 1 / span 4;
-	align-self: start;
-	display: flex;
-	flex-direction: column;
-	align-items: flex-end;
-	gap: 6px;
-	padding: 8px 10px;
-	border: 1px solid hsl(var(--border));
-	border-radius: var(--radius);
-	background: hsl(var(--card));
-}
-
-.session-panel-label {
-	font: 500 10.5px/1 var(--font-mono);
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: hsl(var(--muted-foreground));
-}
-
-.session-panel-actions {
-	display: flex;
-	gap: 6px;
-}
-
-.session-panel-hint {
-	font-size: 11px;
-	max-width: 240px;
-	text-align: right;
-}
-
-@media (max-width: 860px) {
-	.page-head:has(.session-panel) {
-		display: block;
-	}
-
-	.session-panel {
-		margin-top: 12px;
-		align-items: flex-start;
-	}
-
-	.session-panel-hint {
-		text-align: left;
-		max-width: none;
-	}
-}
-
 /* ——— surfaces ——— */
 
 .stack {

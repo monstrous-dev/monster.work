@@ -308,14 +308,42 @@
 			}
 		};
 		void loadTitles();
-		// the @ panel's pickable workspaces: the registered projects, once
+		// the @ panel's pickable workspaces: the registered projects, once. A deep link
+		// (/work items' Open session: /chief?mode=direct&project=<path>) preselects the named
+		// project and lands directly in direct mode — no match falls back to the picker.
+		let wantDirect = false;
+		let wantProject: string | null = null;
+		try {
+			const q = new URLSearchParams(window.location.search);
+			if (q.get('mode') === 'direct') {
+				wantDirect = true;
+				wantProject = q.get('project');
+			}
+		} catch {
+			/* no query — plain managed start */
+		}
 		void api
 			.projects()
 			.then((r) => {
-				if (alive) projectRoots = r.projects.map((p) => ({ name: p.name, path: p.path }));
+				if (!alive) return;
+				projectRoots = r.projects.map((p) => ({ name: p.name, path: p.path }));
+				if (wantDirect) {
+					const norm = (s: string) => s.replace(/[\\/]+/g, '/').replace(/\/$/, '').toLowerCase();
+					const hit = wantProject
+						? r.projects.find((p) => norm(p.path) === norm(wantProject ?? ''))
+						: undefined;
+					if (hit) {
+						pickProject(hit);
+						switchMode('direct');
+					} else {
+						// the project is not registered (or unnamed): open direct mode at the picker
+						switchMode('direct');
+					}
+				}
 			})
 			.catch(() => {
 				/* the panel falls back to its empty state */
+				if (alive && wantDirect) switchMode('direct');
 			});
 		const t = setInterval(loadTitles, 15000);
 		return () => {

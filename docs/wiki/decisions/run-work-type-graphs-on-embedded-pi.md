@@ -6,7 +6,7 @@ tags: [execution-engine, pi, zeroshot, architecture]
 resource: app/src/lib/server/pirun.ts
 status: accepted
 supersedes: "["decisions/orchestrate-graphs-on-embedded-pi-path-a"]"
-timestamp: "2026-12-17T11:46:48.864Z"
+timestamp: "2026-12-17T18:50:15.842Z"
 ---
 
 # Run work-type graphs on the embedded pi runtime; retire the zeroshot execution seam
@@ -29,3 +29,5 @@ Evidence chain (2026-12-17 investigation):
 **Consequences:** the stall rope / settlement-contract / receipt-parsing whack-a-mole ends for migrated types; sessions become first-class (read back, continue, steer); the app owns the loop it sells (visibility + control).
 
 **Delivered (2026-12-17):** Phase 1 shipped 0.12.0, Phase 2 as the spec-driven graph interpreter 0.13.0 ([[graph-interpreter-is-spec-driven]]) — and 0.14.0 went all the way: the zeroshot engine, its bundled profiles and the idle watchdog are deleted, the per-type engine select is retired (legacy stored values ignored), and every work type walks on pi ([[zeroshot-engine-removal-in-0-14-0]]). The migration also absorbed the restart-survival round (0.15.0): a gate-parked run stays parked and Approve/Reject work across restarts, a mid-walk run resumes from the receipt's saved walk state via `forkFrom`, and the shutdown sweep settles nothing — boot reconciliation is the single source of continuity. Shared runner helpers live in `run-support.ts`; legacy zeroshot-era runs still render (prose cleaners, ledger readers, chat-from-ledger seeding, tolerant receipt reader).
+
+**0.16.2 — the park receipt speaks the worker's report:** when the walk parks at the approval gate, the receipt's summary now carries the worker's report (plus the forced-advance note under the cap) or a bare "the walk paused at <node> for your decision" — the pause itself is the run's status, never part of the summary (`approvalPrompt` is no longer called for receipts, only for the worker's repair re-prompt). `workerReportFrom` in `prose.ts` strips any stale wrapper and markdown noise from legacy receipts at every render site: the Delivered card, the ledger rows and the feed headline.

@@ -3,6 +3,7 @@ type: Decision
 title: "Semantic split: explicit kill vs shutdown survival"
 description: `stopPiRun` remains an explicit user kill, but server shutdowns abort nothing in flight — running walks are left resumable, and the boot reconciliation pass res
 tags: [shutdown, resume, architecture]
+resource: app/src/lib/server/pirun.ts
 timestamp: "2026-12-17T16:28:35.136Z"
 ---
 
