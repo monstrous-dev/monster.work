@@ -2751,6 +2751,10 @@ html[data-theme='dark'] .m-assistant .msg-role {
 .lite-row-title {
 	font-weight: 500;
 	color: hsl(var(--foreground));
+	/* the title→status gap rides the title's right margin, not the status box's left margin:
+	   a plain inline status wraps to the next line starting EXACTLY on the title's x (the tidy
+	   round, 2026-12-21 — an inline-flex status box wrapped as one rigid unit, 8px off) */
+	margin-right: 8px;
 }
 
 .msg-body.lite li strong,
@@ -2758,18 +2762,18 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	font-weight: inherit;
 }
 
-/* the status: the chip inline on the title line, the note folding under it as muted text —
-   the title never fights the chip for width, and a long description wraps like prose */
+/* the status: plain inline text — the chip rides the title line, the description wraps like
+   prose and lands flush on the title's x; the note folds under it as muted text */
 .lite-row-status {
-	display: inline-flex;
-	align-items: baseline;
-	gap: 6px;
-	margin-left: 8px;
+	display: inline;
 	min-width: 0;
 }
 
 .lite-row-status > .ui-badge {
+	display: inline-flex;
 	flex: none;
+	margin: 0 8px 0 0;
+	vertical-align: baseline;
 }
 
 .lite-row-note {

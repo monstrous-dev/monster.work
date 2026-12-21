@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture — newest first.
 The actual files live in the wiki subfolders; follow the links.
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-21T15:46:02.409Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-21T15:46:46.528Z.
 
 ## Recent Decisions
 
@@ -76,6 +76,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-21T15
 
 ## Recent Learnings — development patterns
 
+- [Run-logs test has known parallel-run flake](learnings/run-logs-test-has-known-parallel-run-flake.md) — One test intermittently fails under parallel test runs but passes standalone; unrelated to CSS-only diffs. Treat that single failure during … (2026-12-21)
+- [CSS comment markers vanish in minified prod bundle](learnings/css-comment-markers-vanish-in-minified-prod-bundle.md) — Verifying a deployed CSS change by grepping for a marker string that lived in a CSS comment fails: minification strips comments. Verify agai… (2026-12-21)
 - [probeVersion test flake under parallel runs](learnings/probeversion-test-flake-under-parallel-runs.md) — `capabilities.test.ts`'s `probeVersion` (real-spawn probe) intermittently times out when the full suite runs in parallel, even on trees the … (2026-12-21)
 - [Done-state UX audit ruleset for work item page](learnings/done-state-ux-audit-ruleset-for-work-item-page.md) — Element-by-element review of the done-state work item page surfaced reusable verdicts — all shipped in 0.16.2: (2026-12-17)
 - [Python-script edits can be lost mid-batch when the script dies](learnings/python-script-edits-lost-mid-batch.md) — During the batch-apply of audit fixes, a python script died partway through, silently losing the SFE-hide and BLOCKED-BY-hide edits to +page… (2026-12-17)
@@ -94,8 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-21T15
 - [Parallel Orca sessions sharing a git checkout can revert uncommitted work](learnings/parallel-orca-sessions-sharing-a-git-checkout.md) — Another "dev-work intake" Orca session ran `git checkout .`-class revert + rebuild against the shared checkout, silently wiping tracked-but-… (2026-12-17)
 - [Parked approval gates don't survive server restarts](learnings/parked-approval-gates-don-t-survive-server.md) — SUPERSEDED by 0.15.0 (same day): parked gates now survive restarts — boot reconciliation leaves them parked and Approve/Reject settle them a… (2026-12-17)
 - [Run completion waits at the gate, not the approval park](learnings/run-completion-waits-at-the-gate-not-the.md) — In the graph walk, `.done` does not resolve when the run parks at the approval gate — tests must wait past the gate (copy the established ga… (2026-12-17)
-- [Log-append helper must mkdir before writing](learnings/log-append-helper-must-mkdir-before-writing.md) — The pirun emit helper appended to a per-run pi log file and silently swallowed ENOENT when the item directory didn't exist (as in test fixtu… (2026-12-17)
-- [Session info endpoint lives at /api/direct/sessions/[key]](learnings/session-info-endpoint-lives-at-api-direct.md) — A probe guessed `/api/chat/[key]` and hit the wrong path before getting a 500 on the real route. Chat forks use the run receipt's session fi… (2026-12-17)
 
 ## Architecture
 
