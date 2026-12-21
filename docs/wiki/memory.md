@@ -8,7 +8,7 @@ okf_version: "0.2"
 Auto-generated digest of the most recent conventions, decisions, rules and
 development patterns, plus architecture — newest first.
 The actual files live in the wiki subfolders; follow the links.
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-21T15:46:46.528Z.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-21T15:53:23.227Z.
 
 ## Recent Decisions
 
@@ -76,6 +76,8 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-21T15
 
 ## Recent Learnings — development patterns
 
+- [Commit from wrong relative path serves stale build on restart](learnings/commit-from-wrong-relative-path-serves-stale-build-on-restar.md) — A restart after committing from a wrong relative path (from `app/`) failed silently and the local prod server kept serving the old build. Ve… (2026-12-21)
+- [Wrapped detail rows need plain inline text, not inline-flex](learnings/wrapped-detail-rows-need-plain-inline-text-not-inline-flex.md) — The "What changed" rows on the chief page used an `inline-flex` status span with `margin-left: 8px`. When details wrapped to their own line,… (2026-12-21)
 - [Run-logs test has known parallel-run flake](learnings/run-logs-test-has-known-parallel-run-flake.md) — One test intermittently fails under parallel test runs but passes standalone; unrelated to CSS-only diffs. Treat that single failure during … (2026-12-21)
 - [CSS comment markers vanish in minified prod bundle](learnings/css-comment-markers-vanish-in-minified-prod-bundle.md) — Verifying a deployed CSS change by grepping for a marker string that lived in a CSS comment fails: minification strips comments. Verify agai… (2026-12-21)
 - [probeVersion test flake under parallel runs](learnings/probeversion-test-flake-under-parallel-runs.md) — `capabilities.test.ts`'s `probeVersion` (real-spawn probe) intermittently times out when the full suite runs in parallel, even on trees the … (2026-12-21)
@@ -94,8 +96,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-21T15
 - [Pairing in OpenBase Chromium: token-fragment handoff is the reliable path](learnings/pairing-in-openbase-chromium-token-fragment.md) — The `monster://` handshake gets auto-suppressed in the automation browser, and OpenBase's Chromium enforces **Private Network Access** for p… (2026-12-17)
 - [Session transcript needs a live resolver; receipt only exists at settle](learnings/session-transcript-needs-a-live-resolver.md) — `/session` was zeroshot-bound: the run receipt (containing the session file path) only exists after settle, so no transcript rendered during… (2026-12-17)
 - [Parallel Orca sessions sharing a git checkout can revert uncommitted work](learnings/parallel-orca-sessions-sharing-a-git-checkout.md) — Another "dev-work intake" Orca session ran `git checkout .`-class revert + rebuild against the shared checkout, silently wiping tracked-but-… (2026-12-17)
-- [Parked approval gates don't survive server restarts](learnings/parked-approval-gates-don-t-survive-server.md) — SUPERSEDED by 0.15.0 (same day): parked gates now survive restarts — boot reconciliation leaves them parked and Approve/Reject settle them a… (2026-12-17)
-- [Run completion waits at the gate, not the approval park](learnings/run-completion-waits-at-the-gate-not-the.md) — In the graph walk, `.done` does not resolve when the run parks at the approval gate — tests must wait past the gate (copy the established ga… (2026-12-17)
 
 ## Architecture
 
