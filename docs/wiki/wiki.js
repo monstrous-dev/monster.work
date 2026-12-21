@@ -1458,7 +1458,7 @@ okf_version: "0.2"
 <!-- wiki-nav:start -->
 ## Navigation map
 
-Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 541 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-17T16:33:04.272Z.
+Auto-generated detailed index of every docs/wiki/ concept — the map the LLM uses to locate information. 544 concept(s). Regenerated on init and on wiki_mark_synced. Generated 2026-12-17T18:50:48.438Z.
 
 Each entry: [title](concept-id.md) — description. Links are clickable in /wiki; pass the concept-id (link target minus .md) to wiki_get.
 
@@ -1770,6 +1770,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build](learnings/dev-vs-prod-sizing-diff-was-per-origin-browser.md) — Dev-vs-prod sizing diff was per-origin browser zoom — check fixed CSS sizes before blaming the build
 - [Developer-journey UX lens for workflow tests](learnings/developer-journey-ux-lens-for-workflow-tests.md) — Tests are now expected to cover not just correctness of workflow execution but the developer experience: shipping features, fixing bugs, understanding implement
 - [Docs drift: /query renamed to /studio, Data hub Ingest tab gone](learnings/docs-drift-query-renamed-studio.md) — Code is the source of truth for data.monster's surface map: the root README is stale — \`/query\` is now \`/studio\`. The project wiki overview (2026-12-08) is also
+- [Done-state UX audit ruleset for work item page](learnings/done-state-ux-audit-ruleset-for-work-item-page.md) — Element-by-element review of the done-state work item page surfaced reusable verdicts — all shipped in 0.16.2:
 - [dotenv pinned to the app root via DOTENV_CONFIG_PATH](learnings/dotenv-pinned-to-app-root.md) — dotenv would resolve \`.env\` relative to the current working directory, so both entry points (start.mjs, launch.mjs) pin \`DOTENV_CONFIG_PATH\` to \`app/.env\`
 - [E2E baseline has 3 pre-existing failures](learnings/e2e-baseline-has-3-pre-existing-failures.md) — The full e2e suite does not run clean on \`main\`: \`projects\`, \`runs\`, and \`work-types\` fail (16 passed / 3 failed at 0.9.0, with the targeted \`tools.spec\`, \`inta
 - [E2E delivery gate runs real git](learnings/e2e-delivery-gate-runs-real-git.md) — e2e/workflow.spec.ts tests the delivery gate against the engine's actual git: a scratch repo with a bare upstream, asserting the commit lands and upstream parit
@@ -1893,6 +1894,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Prettier must exclude the runtime e2e ledger](learnings/prettier-must-exclude-the-runtime-e2e-ledger.md) — Prettier's repo-wide scan choked on \`e2e/.ledger\` (the throwaway runtime ledger directory created by the E2E server boot). It needs an explicit ignore entry to
 - [productsear.ch is a searchable tool corpus with an LLM view](learnings/productsearch-tool-corpus-llm-view.md) — \`https://productsear.ch/?view=llm&raw=1\` serves a markdown-rendered corpus (~5,475 entries) that can be fetched directly and queried by problem shape. Useful as
 - [Project hide flag must cover every read surface](learnings/project-hide-flag-must-cover-every-read-surface.md) — Making the Demo project hideable revealed that 'hide a project' touches every listing/query path: board reads, backlog queries, the project registry, the picker
+- [Python-script edits can be lost mid-batch when the script dies](learnings/python-script-edits-lost-mid-batch.md) — During the batch-apply of audit fixes, a python script died partway through, silently losing the SFE-hide and BLOCKED-BY-hide edits to +page.svelte while other
 - [Rail-audit probe pattern and the three horizontal-overflow gotchas](learnings/rail-audit-probe-pattern.md) — Auditing "the rail never changes shape" across the whole app: boot the built server (\`PORT=47290 HOST=127.0.0.1 MONSTER_LOCAL_UI=1 MONSTER_NO_PROCESSOR=1 MONSTE
 - [Rail modules are injected per page via an optional \`before\` snippet](learnings/rail-modules-inject-per-page-via-before-snippet.md) — \`Rail.svelte\` accepts an optional \`before\` snippet so a page can pin its own card at the top of the right rail. \`chief/+page.svelte\` renders \`DirectSessionsPane
 - [The rail's shape broke only at the 860px breakpoint — desktop was already invariant](learnings/rail-shape-broke-only-at-860px.md) — The pre-0.7.1 CSS had a \`@media (max-width: 860px)\` block that rebuilt \`.rail-shell\` as a horizontal sticky top bar (row direction, height auto, bottom border) 
@@ -2018,6 +2020,7 @@ Each entry: [title](concept-id.md) — description. Links are clickable in /wiki
 - [Persistent-context multipanel UX](preferences/persistent-context-multipanel-ux.md) — User wants drill-down UIs that never lose the whole: persistent left sidebar of project cards (stats/status/activity) feeding filters, a permanent whole-of-work
 - [Prefer high-level map as default view](preferences/prefer-high-level-map-as-default-view.md) — When presenting the project map, the user wants a high-level view first. The default is now 'High level' with a toggle to 'Detailed', rather than separate files
 - [Prefer pele.run/examples reference over pasted screenshots](preferences/prefer-pele-run-examples.md) — When asked for a diagram "like [screenshot]", the user preferred skipping the image entirely and just building it from the diagram types at \`https://pele.run/ex
+- [Reduce duplicated metadata on settled items](preferences/reduce-duplicated-metadata-on-settled-items.md) — User asked for every element to be judged against the done-state goal. Direction: strip repeated delivery level (appears in head chip + Delivered kicker + selec
 - [Rename site CTA to "Launch the app" pointing at app.monster.work](preferences/rename-site-cta-to-launch-the-app.md) — The user wants the monster.work launch CTA relabeled to **"Launch the app"** and to open \`https://app.monster.work\`. Also remove the "continue from chief" eleme
 - [Right sidebar on every page as the home for secondary content](preferences/right-sidebar-home-for-secondary-content.md) — The user wants a persistent right sidebar rendered on **every** page, not just on some routes. It is intended as the destination for secondary / "relevant candi
 - [Specs for handoff must be explicit enough for a weaker model](preferences/specs-for-handoff-explicit-enough.md) — The user sometimes asks for a spec only, with no code changes, written so a less capable LLM can carry it out. Such a spec should include:
@@ -3971,7 +3974,8 @@ If the gate ever feels wrong, the question is not whether to remove it — it's 
 - [Gate-less approve fallback didn't settle the run row](./gate-less-approve-fallback-didn-t-settle.md) - The gate-less approve/reject fallback settles the *item* but never the *run row* — a run can stay \`review\` in the ledger while its item is \`done\`. Fixed in 0.15
 - [Orphan servers on the port defeat launch guards](./orphan-servers-on-the-port-defeat-launch-guards.md) - A launch guard found the port held by an orphan server from an earlier build (15:15) whose manifest chunks had been replaced by the current rebuild — a quick ne
 - [Done-state UX audit ruleset for work item page](./done-state-ux-audit-ruleset-for-work-item-page.md) - Element-by-element review of the done-state work item page surfaced reusable verdicts:
-- [Python-script edits can be lost mid-batch when the script dies](./python-script-edits-lost-mid-batch.md) - During the batch-apply of audit fixes, a python script died partway through, silently losing the SFE-hide and BLOCKED-BY-hide edits to +page.svelte while other 
+- [Python-script edits can be lost mid-batch when the script dies](./python-script-edits-lost-mid-batch.md) - During the batch-apply of audit fixes, a python script died partway through, silently losing the SFE-hide and BLOCKED-BY-hide edits to +page.svelte while other
+- [probeVersion test flake under parallel runs](./probeversion-test-flake-under-parallel-runs.md) - \`capabilities.test.ts\`'s \`probeVersion\` (real-spawn probe) intermittently times out when the full suite runs in parallel, even on trees the change doesn't touch
 `,
   "learnings/inflightmodal-had-no-self-dismiss-path.md": `---
 type: Learning
@@ -5022,6 +5026,18 @@ timestamp: "2026-12-04T15:23:28.849Z"
 # Prettier must exclude the runtime e2e ledger
 
 Prettier's repo-wide scan choked on \`e2e/.ledger\` (the throwaway runtime ledger directory created by the E2E server boot). It needs an explicit ignore entry to keep lint clean.
+`,
+  "learnings/probeversion-test-flake-under-parallel-runs.md": `---
+type: Learning
+title: probeVersion test flake under parallel runs
+description: "\`capabilities.test.ts\`'s \`probeVersion\` (real-spawn probe) intermittently times out when the full suite runs in parallel, even on trees the change doesn't touch"
+tags: [testing, flaky-tests]
+timestamp: "2026-12-21T11:51:17.562Z"
+---
+
+# probeVersion test flake under parallel runs
+
+\`capabilities.test.ts\`'s \`probeVersion\` (real-spawn probe) intermittently times out when the full suite runs in parallel, even on trees the change doesn't touch. It passes when the file is run in isolation. When the gate reports exactly this single failure, re-run \`capabilities.test.ts\` alone before treating it as a regression.
 `,
   "learnings/productsearch-tool-corpus-llm-view.md": `---
 type: Learning
@@ -6621,12 +6637,13 @@ okf_version: "0.2"
 # Memory — the live contract
 
 Auto-generated digest of the most recent conventions, decisions, rules and
-development patterns, plus architecture and global patterns — newest first.
-The actual files live in the wiki subfolders; follow the links (clickable in /wiki).
-Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T18:31:01.590Z.
+development patterns, plus architecture — newest first.
+The actual files live in the wiki subfolders; follow the links.
+Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-21T11:51:17.568Z.
 
 ## Recent Decisions
 
+- [Run work-type graphs on the embedded pi runtime; retire the zeroshot execution seam](decisions/run-work-type-graphs-on-embedded-pi.md) — **Decision (accepted, 2026-12-17, supersedes the zeroshot-as-engine decisions incl. ADR-0021).** Monster.work runs work-type graphs on its o… (2026-12-17)
 - [Semantic split: explicit kill vs shutdown survival](decisions/semantic-split-explicit-kill-vs-shutdown-survival.md) — \`stopPiRun\` remains an explicit user kill, but server shutdowns abort nothing in flight — running walks are left resumable, and the boot rec… (2026-12-17)
 - [Retire the stop/keep refresh modal](decisions/retire-the-stop-keep-refresh-modal.md) — The 'clusters survived browser close — Stop or Keep?' modal was a zeroshot-era artifact; pi runs are server-owned, so refresh/close never to… (2026-12-17)
 - [Adopt Midday design language, ported to Svelte (patterns only)](decisions/adopt-midday-design-language-ported-to-svelte.md) — Full visual replacement of the warm ivory/clay editorial palette with Midday's monochrome zinc language: primary \`#18181b\`, muted/border \`#e… (2026-12-17)
@@ -6641,7 +6658,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T18
 - [Compile window picker into a standalone .exe](decisions/compile-window-picker-into-a-standalone-exe.md) — Rather than invoking a PowerShell script with \`Add-Type\` on every click (10s window), compile the picker once into a small (~7 KB) native .e… (2026-12-17)
 - [Direct | managed work-session modes with managed as default](decisions/direct-managed-work-session-modes.md) — The main project chat becomes the workbench with a mode switch. **Managed** (default) is the existing conductor plus the workbench tools (ru… (2026-12-17)
 - [Direct | managed work sessions: the main chat becomes a two-brain workbench](decisions/direct-managed-work-sessions.md) — **Decision (accepted, 2026-12-08).** One canvas, two brains, a switch — managed boots every time; direct is armed per project and restricted… (2026-12-17)
-- [Folder picker uses IFileDialog/FOS_PICKFOLDERS, not legacy tree dialog](decisions/folder-picker-ifiledialog-fos-pickfolders.md) — "Projects → New project → Browse… uses the modern Windows Explorer-style picker: IFileOpenDialog (the IFileDialog family) with FOS_PICKFOLDE… (2026-12-17)
 
 ## Active Rules
 
@@ -6691,8 +6707,9 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T18
 
 ## Recent Learnings — development patterns
 
-- [Python-script edits can be lost mid-batch when the script dies](learnings/python-script-edits-can-be-lost-mid-batch-when-the-script-di.md) — During the batch-apply of audit fixes, a python script died partway through, silently losing the SFE-hide and BLOCKED-BY-hide edits to +page… (2026-12-17)
-- [Done-state UX audit ruleset for work item page](learnings/done-state-ux-audit-ruleset-for-work-item-page.md) — Element-by-element review of the done-state work item page surfaced reusable verdicts: (2026-12-17)
+- [probeVersion test flake under parallel runs](learnings/probeversion-test-flake-under-parallel-runs.md) — \`capabilities.test.ts\`'s \`probeVersion\` (real-spawn probe) intermittently times out when the full suite runs in parallel, even on trees the … (2026-12-21)
+- [Done-state UX audit ruleset for work item page](learnings/done-state-ux-audit-ruleset-for-work-item-page.md) — Element-by-element review of the done-state work item page surfaced reusable verdicts — all shipped in 0.16.2: (2026-12-17)
+- [Python-script edits can be lost mid-batch when the script dies](learnings/python-script-edits-lost-mid-batch.md) — During the batch-apply of audit fixes, a python script died partway through, silently losing the SFE-hide and BLOCKED-BY-hide edits to +page… (2026-12-17)
 - [Orphan servers on the port defeat launch guards](learnings/orphan-servers-on-the-port-defeat-launch-guards.md) — A launch guard found the port held by an orphan server from an earlier build (15:15) whose manifest chunks had been replaced by the current … (2026-12-17)
 - [Gate-less approve fallback didn't settle the run row](learnings/gate-less-approve-fallback-didn-t-settle.md) — The gate-less approve/reject fallback settles the *item* but never the *run row* — a run can stay \`review\` in the ledger while its item is \`… (2026-12-17)
 - [E2E teardowns race the walk and hang the gate](learnings/e2e-teardowns-race-the-walk-and-hang-the-gate.md) — Approve-item teardowns fired while the pi run was still \`running\` (409, no gate resolution), leaving the gate waiting forever. Every e2e tea… (2026-12-17)
@@ -6710,7 +6727,6 @@ Regenerated on every wiki write and on wiki_mark_synced. Generated 2026-12-17T18
 - [Run completion waits at the gate, not the approval park](learnings/run-completion-waits-at-the-gate-not-the.md) — In the graph walk, \`.done\` does not resolve when the run parks at the approval gate — tests must wait past the gate (copy the established ga… (2026-12-17)
 - [Log-append helper must mkdir before writing](learnings/log-append-helper-must-mkdir-before-writing.md) — The pirun emit helper appended to a per-run pi log file and silently swallowed ENOENT when the item directory didn't exist (as in test fixtu… (2026-12-17)
 - [Session info endpoint lives at /api/direct/sessions/[key]](learnings/session-info-endpoint-lives-at-api-direct.md) — A probe guessed \`/api/chat/[key]\` and hit the wrong path before getting a 500 on the real route. Chat forks use the run receipt's session fi… (2026-12-17)
-- [Workers' verification builds corrupt the prod server's build/ directory](learnings/workers-verification-builds-corrupt-the-prod.md) — SvelteKit adapter-node lazy-loads route chunks from \`build/\` after boot. Workers running \`npm run build\` as a 'check' rewrite that directory… (2026-12-17)
 
 ## Architecture
 
@@ -10199,6 +10215,7 @@ var WIKI_PAGES = [
   { path: "learnings/pre-existing-lint-failures-outside-changed-files.md", label: "Pre-existing lint failures outside changed files", group: "Learnings" },
   { path: "learnings/pre-existing-lint-format-debt-in-repo.md", label: "Pre-existing lint/format debt in repo", group: "Learnings" },
   { path: "learnings/prettier-must-exclude-the-runtime-e2e-ledger.md", label: "Prettier must exclude the runtime e2e ledger", group: "Learnings" },
+  { path: "learnings/probeversion-test-flake-under-parallel-runs.md", label: "probeVersion test flake under parallel runs", group: "Learnings" },
   { path: "learnings/productsearch-tool-corpus-llm-view.md", label: "productsear.ch is a searchable tool corpus with an LLM view", group: "Learnings" },
   { path: "learnings/project-hide-flag-must-cover-every-read-surface.md", label: "Project hide flag must cover every read surface", group: "Learnings" },
   { path: "learnings/python-script-edits-lost-mid-batch.md", label: "Python-script edits can be lost mid-batch when the script dies", group: "Learnings" },
