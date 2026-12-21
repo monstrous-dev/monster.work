@@ -2535,16 +2535,16 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .m-user::before {
-	/* the right-aligned bubble IS the person's turn cue — no gutter bar on their side */
+	/* the bubble surface IS the person's turn cue — no gutter bar on their side */
 	content: none;
 }
 
 .m-user {
-	/* the person's strip spans the transcript's full width with right-aligned content (the
-	   person's call, 2026-12-09): the full-width band is the authorship cue, the right edge is
-	   the side cue — alignment + surface carry it, never color alone (the pill stays) */
+	/* the person's strip: a quiet bubble on the shared left column (the tidy round, 2026-12-21 —
+	   the person moved their turns left with the Chief's; the bubble surface and the pill carry
+	   authorship, alignment + surface, never color alone) */
 	align-self: stretch;
-	align-items: flex-end;
+	align-items: flex-start;
 	max-width: none;
 	margin-left: -14px;
 	color: hsl(var(--foreground));
@@ -2554,7 +2554,7 @@ details.dep > summary::-webkit-details-marker {
 }
 
 .m-user .msg-body {
-	text-align: right;
+	text-align: left;
 }
 
 .m-assistant .msg-role {
@@ -2688,20 +2688,25 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	gap: 0;
 }
 
-/* a row is one flowing line: [28px mono marker][title][chip][description] left-to-right with a
-   normal gap — the old 3-column grid pinned descriptions into a 200px column at the far edge,
-   which made a short title drag its description across the whole card (2026-12-10). The full
-   words stay in the title attribute (R3); the data scale is 13px sans, one notch under prose.
-   Rows wrap like prose; rows with a status keep a hairline, plain bullets stay bare. */
+/* a data list is one grouped table (the tidy round, 2026-12-21): a hairline container binds the
+   rows into one object — the border groups, the row separators are the rhythm. Plain bullet
+   lists stay bare prose. */
+.msg-body.lite ul:has(.lite-row-status:not(:empty)),
+.msg-body.lite ol:has(.lite-row-status:not(:empty)) {
+	border: 1px solid hsl(var(--border));
+	border-radius: var(--radius);
+	overflow: hidden;
+}
+
+/* one row: [22px mono marker][the line] — title first, the chip rides the title line, the note
+   folds under it as muted text. The full words stay in the title attribute (R3). */
 .msg-body.lite li {
 	position: relative;
-	display: flex;
-	align-items: baseline;
-	gap: 8px;
-	padding: 5px 8px;
+	display: block;
+	padding: 8px 12px 8px 40px;
 	border-bottom: 1px solid hsl(var(--border));
 	font-size: 13px;
-	line-height: 1.45;
+	line-height: 1.5;
 	white-space: normal;
 	overflow-wrap: break-word;
 }
@@ -2710,19 +2715,22 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	border-bottom: 0;
 }
 
-.msg-body.lite li:not(:has(.lite-row-status:not(:empty))) {
-	/* plain rows are prose: no hairline, tighter padding — same flow, same indent */
-	padding: 4px 8px;
+.msg-body.lite ul:not(:has(.lite-row-status:not(:empty))) li,
+.msg-body.lite ol:not(:has(.lite-row-status:not(:empty))) li {
+	/* plain rows are prose: no container, no separators, tighter padding — same flow, same indent */
+	padding: 4px 8px 4px 40px;
 	margin: 2px 0;
 	border-bottom: 0;
 }
 
-/* the marker box: 28px in every row form, so every marker sits on one x and every text starts
-   on one x — shared geometry across grid and plain bullets */
+/* the marker column: every marker sits on one x, every text starts on one x — shared geometry
+   across data rows and plain bullets */
 .msg-body.lite li::before {
-	flex: none;
-	width: 28px;
-	font: 500 11px/1 var(--font-mono);
+	position: absolute;
+	left: 12px;
+	top: 9px;
+	width: 22px;
+	font: 500 11px/1.5 var(--font-mono);
 	color: hsl(var(--muted-foreground));
 }
 
@@ -2741,9 +2749,8 @@ html[data-theme='dark'] .m-assistant .msg-role {
 }
 
 .lite-row-title {
-	min-width: 0;
-	overflow-wrap: break-word;
 	font-weight: 500;
+	color: hsl(var(--foreground));
 }
 
 .msg-body.lite li strong,
@@ -2751,13 +2758,13 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	font-weight: inherit;
 }
 
-/* the status column (gauntlet r4, E1): a FIXED 200px — the inbox's own chip (same fact, same
-   recipe), then the rest of the clause as muted text, left-aligned on one x in every row; the note
-   is one line, the full words in its title, and a click unfolds it under the title (E3) */
+/* the status: the chip inline on the title line, the note folding under it as muted text —
+   the title never fights the chip for width, and a long description wraps like prose */
 .lite-row-status {
 	display: inline-flex;
 	align-items: baseline;
 	gap: 6px;
+	margin-left: 8px;
 	min-width: 0;
 }
 
@@ -2797,22 +2804,16 @@ html[data-theme='dark'] .m-assistant .msg-role {
 	display: contents;
 }
 
-.lite-row-status:has(.lite-row-note.is-open) > .ui-badge {
-	grid-column: 3;
-	grid-row: 1;
-	justify-self: start;
-	align-self: center;
-}
-
 .lite-row-note.is-open {
-	grid-column: 2 / -1;
-	grid-row: 2;
-	flex: none;
+	/* unfolded, the note becomes its own full-width line under the title — the chip stays
+	   where it was, the answer spans the row */
+	display: block;
 	max-width: none;
 	white-space: normal;
 	overflow: visible;
 	text-overflow: clip;
-	padding: 0 0 6px;
+	margin: 4px 0 0;
+	padding: 0;
 	line-height: 1.5;
 	color: hsl(var(--foreground));
 }
