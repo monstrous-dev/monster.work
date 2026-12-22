@@ -13,14 +13,13 @@
   })();
 </script>
 <meta name="color-scheme" content="light dark">
-<title>monster.work — dev-work intake that runs through zeroshot</title>
-<meta name="description" content="Describe the work once. zeroshot runs it. pi helps you say it better. Everything runs on your machine — the website is only a doorway.">
+<title>monster.work — describe the work once. It runs.</title>
+<meta name="description" content="Local-first dev-work intake. File work in plain words; engine-enforced pi graphs run it on your machine and hand you a receipt.">
 <style>
-  /* monster.work's Doorway wears the same monochrome zinc language as the app: Geist + Geist Mono
-     for everything the reader scans, a light editorial serif (Newsreader, self-hosted, OFL) for the
-     one display line — the hero. Token-driven light and dark, square tag chips with icons, bordered
-     modules, one radius family (4px tags, 6px controls and cards). Light is the default.
-     Patterns and visual language only — written for this page. No CDN, no framework. */
+  /* monster.work's Doorway — one viewport, every time: hero + demo + how it works + features,
+     nothing to scroll on a desktop screen. Same monochrome zinc language as the app: Geist +
+     Geist Mono for everything the reader scans, Newsreader (self-hosted, OFL) for the display
+     lines. Token-driven light and dark. No CDN, no framework. */
 
   @font-face {
     font-family: 'Geist';
@@ -39,14 +38,6 @@
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
   }
   @font-face {
-    font-family: 'Geist';
-    font-style: italic;
-    font-weight: 100 900;
-    font-display: swap;
-    src: url("fonts/geist-latin-wght-italic-5.3.0.woff2") format('woff2-variations');
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-  }
-  @font-face {
     font-family: 'Geist Mono';
     font-style: normal;
     font-weight: 100 900;
@@ -62,8 +53,6 @@
     src: url("fonts/geist-mono-latin-wght-normal-5.3.0.woff2") format('woff2-variations');
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
   }
-  /* the display serif: a light, high-contrast transitional with an optical-size axis, so the hero's
-     hairlines thin out as the line gets larger — the editorial register of the marketing site */
   @font-face {
     font-family: 'Newsreader';
     font-style: normal;
@@ -148,17 +137,17 @@
   }
 
   *, *::before, *::after { box-sizing: border-box; border-color: hsl(var(--border)); }
-  body { margin: 0; padding: 0 24px 96px; background: hsl(var(--background)); color: hsl(var(--foreground));
+  html, body { height: 100%; }
+  body { margin: 0; padding: 0 24px; background: hsl(var(--background)); color: hsl(var(--foreground));
          font: 400 14px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-  .wrap { max-width: 1200px; margin: 0 auto; }
+  .wrap { max-width: 1200px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   a { color: inherit; }
   .mono, code { font-family: var(--font-mono); }
   code { display: inline-block; padding: 1px 6px; font-size: 12px; line-height: 1.5; background: hsl(var(--muted));
          border: 1px solid hsl(var(--border)); border-radius: var(--radius-sm); }
   :where(a, button, summary):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
   svg { flex: none; }
-
-  /* announcement: a bordered pill under the top edge, muted words and an arrow */
 
   /* theme toggle: the app's own — icon + Light / Dark / System, a 28px bordered control */
   .theme-toggle { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; cursor: pointer;
@@ -172,9 +161,8 @@
   .theme-toggle:not([data-ready]) > * { visibility: hidden; }
   .theme-label { white-space: nowrap; }
 
-  /* header */
-  header { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; min-height: 64px;
-           padding: 28px 0 8px; flex-wrap: wrap; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; min-height: 56px;
+           padding: 20px 0 4px; flex-wrap: wrap; }
   .logo { font-size: 18px; font-weight: 500; letter-spacing: -0.025em; line-height: 1; }
   .logo b { font-weight: 500; color: hsl(var(--muted-foreground)); }
   nav { display: flex; align-items: center; gap: 4px; font-size: 13px; flex-wrap: wrap; }
@@ -182,133 +170,61 @@
           color: hsl(var(--muted-foreground)); transition: color .15s, background-color .15s; }
   nav a:hover { color: hsl(var(--foreground)); background: hsl(var(--accent)); }
 
-  /* hero: centred, one serif display line, a muted lede, one button */
-  .hero { padding: 88px 0 8px; text-align: center; }
+  /* the one screen: hero copy on the left, the looping demo on the right; the two concise
+     strips (how it works, features) sit under the fold-line of that pair */
+  .stage { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; padding: 28px 0 8px; }
+  @media (max-width: 940px) { .stage { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+
   .kicker, .sec-label { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
                         color: hsl(var(--muted-foreground)); }
-  h1 { font-family: var(--font-display); font-optical-sizing: auto; font-size: clamp(40px, 5.6vw, 76px); font-weight: 400;
-       line-height: 1.04; letter-spacing: -.02em; margin: 24px auto 0; max-width: 960px; }
-  h1 em, .positioning em { font-style: italic; }
-  .hero p.lede { font-size: 16px; line-height: 1.6; color: hsl(var(--muted-foreground)); max-width: 620px; margin: 24px auto 0; }
-  .section-lede { font-size: 16px; line-height: 1.6; max-width: 680px; margin: 12px 0 0; color: hsl(var(--muted-foreground)); }
-  .cta-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+  h1 { font-family: var(--font-display); font-optical-sizing: auto; font-size: clamp(36px, 4.2vw, 56px); font-weight: 400;
+       line-height: 1.05; letter-spacing: -.02em; margin: 16px 0 0; }
+  h1 em { font-style: italic; }
+  .lede { font-size: 15px; line-height: 1.6; color: hsl(var(--muted-foreground)); max-width: 46ch; margin: 16px 0 0;
+          text-wrap: pretty; }
+  .cta-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px;
          border: 1px solid transparent; border-radius: var(--radius); background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
          font: 500 13px/1 var(--font-sans); text-decoration: none; cursor: pointer;
          transition: background-color .15s, color .15s; }
   .btn:hover { background: hsl(var(--primary) / .9); color: hsl(var(--primary-foreground)); }
-  .btn.ghost { border-color: hsl(var(--input)); background: transparent; color: inherit; }
-  .btn.ghost:hover { border-color: hsl(var(--input)); background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
   .btn.blue { background: #2563eb; border-color: #2563eb; color: #fff; }
   .btn.blue:hover { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
-  .status { margin-top: 14px; font-size: 12.5px; line-height: 1.5; color: hsl(var(--muted-foreground)); display: inline-flex;
+  .status { margin-top: 12px; font-size: 12.5px; color: hsl(var(--muted-foreground)); display: inline-flex;
             align-items: center; gap: 8px; }
   .status .mark { display: none; width: 12px; height: 12px; }
   .status.up .mark-ok { display: block; }
   .status:not(.up) .mark-warn { display: block; }
-  .hint { font-size: 12.5px; line-height: 1.6; color: hsl(var(--muted-foreground)); margin: 12px auto 0; max-width: 68ch; }
-  .hint code { background: transparent; border-color: transparent; padding: 0; color: hsl(var(--foreground)); }
-  .hero p.lede, .door-panel p, .section-lede, .fcard p, .ucase p, details p { text-wrap: pretty; }
-  .hero p.lede, .hint { text-wrap: balance; }
 
-  /* sections */
-  section { margin-top: 80px; }
-  h2 { font-family: var(--font-display); font-optical-sizing: auto; font-size: 40px; font-weight: 400; letter-spacing: -.02em; line-height: 1.1; margin: 10px 0 0; }
-  .door-panel h3 { font-family: var(--font-display); font-optical-sizing: auto; font-size: 24px; font-weight: 400; letter-spacing: -.015em; line-height: 1.2; margin: 0 0 10px; }
-  .door-panel p { color: var(--desc); max-width: 720px; margin: 10px 0; line-height: 1.6; }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
-  @media (max-width: 720px) { .cols { grid-template-columns: 1fr; } }
-  .card { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--radius); padding: 20px 24px; }
-  .card h4 { margin: 0 0 10px; font-size: 14px; font-weight: 500; }
-  .card ul { margin: 0; padding-left: 18px; color: var(--desc); font-size: 14px; line-height: 1.7; }
-  .steps { counter-reset: step; list-style: none; padding: 0; margin: 20px 0 0; }
-  .steps li { counter-increment: step; position: relative; padding: 12px 0 12px 48px; color: var(--desc); font-size: 14px; line-height: 1.6;
-              border-bottom: 1px solid hsl(var(--border)); }
+  /* demo: the autoplaying loop inside a bordered module, a mono caption under it */
+  .demo-card { border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); padding: 10px; }
+  .demo-card video { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: var(--radius-sm);
+                     background: hsl(var(--muted)); }
+  .demo-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 6px 4px;
+               font-family: var(--font-mono); font-size: 11px; color: hsl(var(--muted-foreground)); }
+  .demo-meta a { color: hsl(var(--foreground)); text-decoration: underline; text-underline-offset: 4px; }
+  .live-dot { display: inline-flex; align-items: center; gap: 6px; }
+  .live-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--warn-dot); }
+
+  /* the two concise strips under the stage: three steps, four features — one line each */
+  .strips { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px 40px; padding: 10px 0 12px; }
+  @media (max-width: 940px) { .strips { grid-template-columns: minmax(0, 1fr); } }
+  .steps { list-style: none; padding: 0; margin: 12px 0 0; counter-reset: step; }
+  .steps li { counter-increment: step; position: relative; padding: 7px 0 7px 40px; color: var(--desc); font-size: 13.5px;
+              line-height: 1.55; border-bottom: 1px solid hsl(var(--border)); }
   .steps li:last-child { border-bottom: 0; }
-  .steps li::before { content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 14px;
+  .steps li::before { content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 9px;
                       font-family: var(--font-mono); font-size: 12px; color: hsl(var(--muted-foreground)); }
   .steps b { color: hsl(var(--foreground)); font-weight: 500; }
-  .block { display: block; margin: 14px 0; padding: 16px 20px; border: 1px solid hsl(var(--border)); border-radius: var(--radius);
-           background: hsl(var(--muted)); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6;
-           white-space: pre-wrap; word-break: break-all; color: hsl(var(--foreground)); }
+  .feats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+  .feat { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid hsl(var(--border));
+          border-radius: var(--radius); background: hsl(var(--card)); }
+  .feat svg { width: 14px; height: 14px; margin-top: 3px; color: hsl(var(--muted-foreground)); }
+  .feat p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--desc); }
+  .feat b { display: block; color: hsl(var(--foreground)); font-weight: 500; font-size: 13px; }
 
-  /* how it works: three doors as suggestion rows on the left — bordered, a chevron, the chosen one
-     lifted — and the panel they open as a bordered module on the right */
-  .doors { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; margin-top: 28px; align-items: stretch; }
-  /* the tab list shares the detail card's height: the rows grow evenly, so both columns end on one edge */
-  .door-rows { display: flex; flex-direction: column; align-self: stretch; }
-  .door-row { display: flex; align-items: center; gap: 10px; width: 100%; flex: 1 1 0; min-height: 44px; margin-top: -1px; padding: 0 12px;
-              border: 1px solid hsl(var(--border)); border-radius: 0; background: hsl(var(--card)); color: hsl(var(--foreground));
-              font: 400 14px/1.3 var(--font-sans); text-align: left; cursor: pointer; position: relative;
-              transition: background-color .15s; }
-  .door-row:first-child { margin-top: 0; }
-  .door-row svg { width: 14px; height: 14px; color: hsl(var(--muted-foreground)); }
-  .door-row:hover { background: hsl(var(--accent)); z-index: 1; }
-  .door-row:focus-visible { z-index: 2; }
-  .door-row[aria-selected="true"] { background: hsl(var(--accent)); font-weight: 500; z-index: 1; }
-  .door-row[aria-selected="true"] svg { color: hsl(var(--foreground)); }
-  .door-meta { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: hsl(var(--muted-foreground)); }
-  .door-panel { display: none; min-height: 100%; padding: 24px; border: 1px solid hsl(var(--border)); border-radius: var(--radius);
-                background: hsl(var(--card)); }
-  .door-panel.on { display: block; }
-  @media (max-width: 900px) { .doors { grid-template-columns: minmax(0, 1fr); } .door-panel { min-height: 0; } }
-
-  /* positioning + the capability chips: square bordered tags, an icon, mono words */
-  .positioning { font-family: var(--font-display); font-optical-sizing: auto; font-size: clamp(24px, 3vw, 34px); font-weight: 400; letter-spacing: -.025em; line-height: 1.3; max-width: 800px; margin: 10px 0 0; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px 0 7px; border: 1px solid hsl(var(--border));
-          border-radius: var(--radius-sm); background: var(--tag-bg); color: var(--tag); font: 400 11px/1 var(--font-mono); }
-  .chip svg { width: 12px; height: 12px; }
-
-  /* feature cards: the same chip names the audience */
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px; }
-  @media (max-width: 720px) { .cards { grid-template-columns: 1fr; } }
-  .fcard { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px;
-           background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--radius); }
-  .fcard .aud { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px 0 7px; border: 1px solid hsl(var(--border));
-                border-radius: var(--radius-sm); background: var(--tag-bg); color: var(--tag); font: 400 11px/1 var(--font-mono); }
-  .fcard .aud svg { width: 12px; height: 12px; }
-  .fcard .num { font-family: var(--font-mono); font-size: 12px; color: hsl(var(--muted-foreground)); }
-  .fcard h3 { font-size: 18px; font-weight: 500; letter-spacing: -.025em; line-height: 1.25; margin: 0; }
-  .fcard p { margin: 0; color: var(--desc); font-size: 14px; line-height: 1.6; }
-  .fcard .meta { margin-top: 6px; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; color: hsl(var(--muted-foreground)); }
-  .fcard a { color: hsl(var(--foreground)); text-decoration: underline; text-underline-offset: 4px; }
-
-  /* walkthrough */
-  .walk { margin-top: 26px; }
-  .walk .steps li { padding: 14px 0 14px 48px; }
-  .walk .steps li::before { top: 16px; }
-
-  /* system check preview: one bordered module of rows, a small muted check each */
-  .checkcard { margin-top: 22px; padding: 8px 20px; border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); }
-  .checkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
-  @media (max-width: 720px) { .checkgrid { grid-template-columns: 1fr; } }
-  .check { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-size: 14px; }
-  .check .mark { width: 12px; height: 12px; color: hsl(var(--muted-foreground)); }
-
-  /* use cases */
-  .ucase { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--radius); padding: 20px 24px; margin-top: 14px; }
-  .ucase .top { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
-  .ucase h3 { font-size: 16px; font-weight: 500; letter-spacing: -.01em; line-height: 1.35; margin: 0; }
-  .copy { height: 28px; padding: 0 10px; border: 1px solid hsl(var(--input)); border-radius: var(--radius); background: transparent; color: inherit;
-          font: 500 12px/1 var(--font-sans); cursor: pointer; white-space: nowrap; transition: background-color .15s; }
-  .copy:hover { background: hsl(var(--accent)); }
-  .ucase p { color: var(--desc); font-size: 14px; line-height: 1.6; margin: 10px 0 0; }
-
-  /* faq: bordered rows */
-  .faq { display: grid; gap: 8px; margin-top: 20px; }
-  details { border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); }
-  summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; cursor: pointer;
-            list-style: none; font-size: 14px; font-weight: 500; }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: ''; flex: none; width: 6px; height: 6px; margin-right: 4px;
-                   border-right: 1.5px solid hsl(var(--muted-foreground)); border-bottom: 1.5px solid hsl(var(--muted-foreground));
-                   transform: rotate(45deg); transition: transform .15s; }
-  details[open] summary::after { transform: rotate(225deg); }
-  details p { color: var(--desc); margin: 0; padding: 0 20px 16px; max-width: 720px; line-height: 1.6; }
-
-  footer { margin-top: 112px; padding-top: 24px; border-top: 1px solid hsl(var(--border)); color: hsl(var(--muted-foreground));
-           font-size: 13px; display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  footer { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px 0 20px;
+           border-top: 1px solid hsl(var(--border)); color: hsl(var(--muted-foreground)); font-size: 12.5px; }
   footer a { color: hsl(var(--foreground)); text-decoration: underline; text-underline-offset: 4px; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -322,7 +238,6 @@
   <header>
     <div class="logo">monster<b>.work</b></div>
     <nav>
-      <a href="#how-it-works">How it works</a>
       <a href="https://app.monster.work" target="_blank" rel="noopener">Open the app</a>
       <a href="https://github.com/monstrous-dev/monster.work" target="_blank" rel="noopener">The monorepo &#8599;</a>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme">
@@ -342,242 +257,68 @@
     </nav>
   </header>
 
-  <div class="hero">
-    <div class="kicker">Local-first dev-work intake &middot; runs through zeroshot</div>
-    <h1>Describe the work once.<br/>zeroshot <em>runs</em> it.</h1>
-    <p class="lede">pi helps you say it better. A zeroshot cluster &mdash; conductor, workers,
-    verifier &mdash; does the work with engine-enforced gates, and you read the receipt.
-    Everything runs on your machine, against your own folders, through your own pi.</p>
-    <div class="cta-row">
-      <a class="btn blue" href="https://app.monster.work" target="_blank" rel="noopener">Launch the app</a>
-    </div>
-    <p class="status" id="status">
-      <svg class="mark mark-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-      <svg class="mark mark-warn" viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="currentColor" style="color: var(--warn-dot)" /></svg>
-      <span id="status-text">checking local server&hellip;</span>
-    </p>
-    <div class="hint" id="hint">Opens app.monster.work &mdash; the same UI, talking to the server on your machine. It auto-starts at login, so it is usually up.
-    <a href="#how-it-works">Set it up once &rarr;</a></div>
-  </div>
-
-  <section id="how-it-works">
-    <div class="sec-label">how it works</div>
-    <h2>Pick your door in.</h2>
-    <div class="doors">
-      <div class="door-rows" role="tablist" aria-label="How it works">
-        <button class="door-row" role="tab" aria-selected="true" data-panel="p-new">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-          hi, newcomer
-          <span class="door-meta">01</span>
-        </button>
-        <button class="door-row" role="tab" aria-selected="false" data-panel="p-agent">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-          hi, agent
-          <span class="door-meta">02</span>
-        </button>
+  <main>
+    <div class="stage">
+      <div class="pitch">
+        <div class="kicker">Local-first dev-work intake</div>
+        <h1>Describe the work once.<br/><em>It runs.</em></h1>
+        <p class="lede">File work in plain words; an engine-enforced pi graph classifies it,
+        runs it on your machine and hands you a receipt. Your folders, your ledger, your machine.</p>
+        <div class="cta-row">
+          <a class="btn blue" href="https://app.monster.work" target="_blank" rel="noopener">Launch the app</a>
+        </div>
+        <p class="status" id="status">
+          <svg class="mark mark-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+          <svg class="mark mark-warn" viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="currentColor" style="color: var(--warn-dot)" /></svg>
+          <span id="status-text">checking local server&hellip;</span>
+        </p>
       </div>
 
-      <div class="door-panel on" id="p-new" role="tabpanel">
-        <h3>Fifteen minutes to a self-running work queue.</h3>
-        <p>You need Node 22+, git, and your pi credentials. Install the zeroshot CLI
-        (<code>npm i -g @the-open-engine/zeroshot</code>) &mdash; it is the engine that runs the work.
-        Then clone, start, and the app auto-starts at login from then on.</p>
+      <div class="demo-card">
+        <video src="demo/demo-monster-work.webm" autoplay muted loop playsinline preload="metadata"
+               aria-label="54-second demo of monster.work: filing work, the board, work types and the projects registry"></video>
+        <div class="demo-meta">
+          <span class="live-dot">54-second tour &middot; loops automatically &middot; no audio</span>
+          <a href="demo/demo-monster-work.webm" target="_blank" rel="noopener">open the video &#8599;</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="strips">
+      <div>
+        <div class="sec-label">how it works</div>
         <ol class="steps">
-          <li><b>Get the code</b> &mdash; <code>git clone https://github.com/monstrous-dev/monster.work</code></li>
-          <li><b>Start</b> &mdash; <code>cd app &amp;&amp; npm install &amp;&amp; npm start</code></li>
-          <li><b>Keep it always up</b> &mdash; <code>npm run install-autostart</code>. The server then starts at login, so app.monster.work is ready whenever you open it</li>
-          <li><b>Add pi credentials</b> &mdash; under <code>~/.monster.work/pi-agent</code>; Settings &rarr; Checks tells you what&rsquo;s missing</li>
+          <li><b>File work</b> &mdash; the intake form, or straight from any pi session through the same contract.</li>
+          <li><b>It runs</b> &mdash; the work-type graph classifies, queues and executes in your project folder, on your machine.</li>
+          <li><b>You read the receipt</b> &mdash; per-node verdicts are earned, not claimed; gates confirm before anything ships.</li>
         </ol>
       </div>
-
-      <div class="door-panel" id="p-agent" role="tabpanel">
-        <h3>File work from a pi session &mdash; the same contract as the UI.</h3>
-        <p>Any pi session can capture work through THE intake contract. Provenance is recorded,
-        the item enters the same inbox, and the run ledger treats it identically.</p>
-        <span class="block">curl -X POST http://127.0.0.1:47190/api/intake \
-  -H "Content-Type: application/json" \
-  -d '{"title":"Fix the flaky login test",
-       "rawText":"auth.spec.ts fails 1-in-5 on CI; likely a race on the session stub",
-       "targetProject":"E:/my.app",
-       "provenance":"pi-session"}'</span>
-        <p>Grilling is the session&rsquo;s job; the app records what it is given and kicks the
-        classification exactly like the capture form does.</p>
+      <div>
+        <div class="sec-label">features</div>
+        <div class="feats">
+          <div class="feat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9" /><path d="M6.3 6.6a8 8 0 1 0 11.4 0" /></svg>
+            <p><b>Local-first</b> everything lands under <code>~/.monster.work</code> &mdash; your disk, your repos.</p>
+          </div>
+          <div class="feat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.7 9a.6.6 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.6a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg>
+            <p><b>Earned verdicts</b> every run leaves a receipt: per-node outcome, exit codes, transcript.</p>
+          </div>
+          <div class="feat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8" /><rect x="4" y="8" width="16" height="12" rx="1.5" /><path d="M2 14h2M20 14h2M9 13v2M15 13v2" /></svg>
+            <p><b>Always-up</b> the server auto-starts at login; runs survive restarts and resume.</p>
+          </div>
+          <div class="feat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="1.5" /><path d="M7 12h.01M11 12h.01" /></svg>
+            <p><b>Remote control, fail closed</b> the web UI drives your machine only with your pairing token.</p>
+          </div>
+        </div>
       </div>
     </div>
-  </section>
-
-  <section>
-    <div class="sec-label">the one-liner</div>
-    <p class="positioning">monster.work is dev-work intake that runs through zeroshot &mdash;
-    so verdicts are <em>earned</em>, not claimed.</p>
-    <div class="chips">
-      <span class="chip">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" /></svg>
-        zeroshot runs
-      </span>
-      <span class="chip">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.7 9a.6.6 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.6a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg>
-        engine-enforced verdicts
-      </span>
-      <span class="chip">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5" /><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" /></svg>
-        in-process pi
-      </span>
-      <span class="chip">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 7 21M17 5l-2 16M4 9h17M2.5 15h17" /></svg>
-        pairing-token remote control
-      </span>
-      <span class="chip">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9" /><path d="M6.3 6.6a8 8 0 1 0 11.4 0" /></svg>
-        always-up at login
-      </span>
-      <span class="chip">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="1.5" /><path d="M7 12h.01M11 12h.01" /></svg>
-        one port &mdash; 47190
-      </span>
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-label">explore the build</div>
-    <h2>Built for the machine you already own.</h2>
-    <div class="cards">
-      <div class="fcard">
-        <span class="aud">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9" /><path d="M6.3 6.6a8 8 0 1 0 11.4 0" /></svg>
-          For the first run
-        </span>
-        <div class="num">feature 01</div>
-        <h3>One click from here to working</h3>
-        <p>Launch the app takes you to app.monster.work with the
-        pairing handoff &mdash; no copying a token on this machine. The local server auto-starts at login,
-        so it is usually already up.</p>
-        <div class="meta">launch &rarr; pair &rarr; file work &middot; <a href="https://app.monster.work" target="_blank" rel="noopener">open the app</a></div>
-      </div>
-      <div class="fcard">
-        <span class="aud">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5" /><rect x="3" y="13" width="18" height="7" rx="1.5" /><path d="M7 7.5h.01M7 16.5h.01" /></svg>
-          For operators
-        </span>
-        <div class="num">feature 02</div>
-        <h3>Always-up local server</h3>
-        <p>The server starts at login and stays up &mdash; loopback only, one instance, one port.
-        A server that died silently for an hour is the reason this is a rule, not a preference.</p>
-        <div class="meta">starts at login &middot; one instance &middot; one port</div>
-      </div>
-      <div class="fcard">
-        <span class="aud">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
-          For the web
-        </span>
-        <div class="num">feature 03</div>
-        <h3>Remote control, fail closed</h3>
-        <p>app.monster.work serves the same UI from Railway &mdash; and drives your local server
-        only with the pairing token from its Settings page. Every other website is turned away.
-        Nothing stateful lives online.</p>
-        <div class="meta">origin allowlist &middot; host check &middot; pairing token</div>
-      </div>
-      <div class="fcard">
-        <span class="aud">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8" /><rect x="4" y="8" width="16" height="12" rx="1.5" /><path d="M2 14h2M20 14h2M9 13v2M15 13v2" /></svg>
-          For agents
-        </span>
-        <div class="num">feature 04</div>
-        <h3>File work from a session</h3>
-        <p>pi sessions capture work through the same intake endpoint as the UI &mdash; provenance
-        recorded, classification kicked, receipts identical. Your agent files it; zeroshot runs it.</p>
-        <div class="meta">filed from any pi session &middot; same intake contract</div>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-label">the handoff</div>
-    <h2>What happens when you open the app.</h2>
-    <div class="walk">
-      <ol class="steps">
-        <li><b>Your browser opens app.monster.work</b> &mdash; the same UI, served as static
-            files. The website never touches your files.</li>
-        <li><b>The page pairs with your machine</b> &mdash; your pairing token links it to the
-            server at <code>127.0.0.1:47190</code>, where every API call goes.</li>
-        <li><b>The server is already up</b> &mdash; it auto-starts at login; if you skipped that,
-            <code>npm start</code> brings it up.</li>
-        <li><b>Your data stays home</b> &mdash; everything lands under
-            <code>~/.monster.work</code>, on your disk, in your repos.</li>
-      </ol>
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-label">system check</div>
-    <h2>Is everything installed?</h2>
-    <p class="section-lede">Inside the app, the System check probes your
-    machine and shows exactly what is missing &mdash; the same rows you will see on the Settings page:</p>
-    <div class="checkcard">
-      <div class="checkgrid">
-        <div class="check"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> Node.js 22 or newer</div>
-        <div class="check"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> git on PATH</div>
-        <div class="check"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> zeroshot CLI on PATH</div>
-        <div class="check"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> pi credentials under ~/.monster.work</div>
-        <div class="check"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> Ledger readable + work-item count</div>
-        <div class="check"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> the hosted app allowed on this server</div>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-label">real use cases</div>
-    <h2>File one of these right now.</h2>
-    <div class="ucase">
-      <div class="top"><h3>Bug fix &mdash; the flaky login test</h3><button class="copy" data-copy='{"title":"Fix the flaky login test","rawText":"auth.spec.ts fails 1-in-5 on CI; likely a race on the session stub. Reproduce locally, fix the race, add a regression test.","targetProject":"E:/my.app"}'>copy intake</button></div>
-      <p>A title and the work in plain
-      words, plus the folder it belongs to. Paste it into the app&rsquo;s intake form &mdash; or POST it
-      from a session.</p>
-    </div>
-    <div class="ucase">
-      <div class="top"><h3>Small feature &mdash; CSV export for the reports table</h3><button class="copy" data-copy='{"title":"Add CSV export to reports","rawText":"Reports table gets an Export CSV button: current filtered view, RFC 4180 quoting, filename reports-YYYY-MM-DD.csv. Wire an approval gate before any push.","targetProject":"E:/my.app"}'>copy intake</button></div>
-      <p>Named profiles decide how the
-      zeroshot cluster runs it &mdash; workers build, reviewers judge, nothing is faked in the middle.</p>
-    </div>
-    <div class="ucase">
-      <div class="top"><h3>Chore &mdash; retire the double config</h3><button class="copy" data-copy='{"title":"Consolidate duplicate config loading","rawText":"config.ts and settings.ts both read .env with slightly different defaults. One module, one schema, migration of the three call sites.","targetProject":"E:/my.app"}'>copy intake</button></div>
-      <p>Every item enters through one
-      intake contract &mdash; from the app or from a pi session.</p>
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-label">security</div>
-    <h2>The door only opens with the token.</h2>
-    <p class="section-lede">The local server binds to 127.0.0.1 and refuses
-    any other Host. Browser-origin requests must come from the app surface&rsquo;s exact origin
-    <em>and</em> carry the pairing token &mdash; fail closed. The token never appears in URLs, nothing
-    stateful is hosted, and the website you are reading processes nothing at all.</p>
-  </section>
-
-  <section>
-    <div class="sec-label">faq</div>
-    <h2>Short answers.</h2>
-    <div class="faq">
-      <details><summary>Is my code uploaded anywhere?</summary><p>No. Work runs locally through your
-      zeroshot and your pi, inside the target project&rsquo;s own folder. The only online pieces are
-      this static page and the hosted copy of the app&rsquo;s UI.</p></details>
-      <details><summary>Does the website see my files?</summary><p>No. The website can probe one
-      public health endpoint. Everything else needs the pairing token that only
-      you hold.</p></details>
-      <details><summary>What actually runs online?</summary><p>Nothing that matters. app.monster.work
-      serves the UI&rsquo;s static files; every API call goes to your machine. If your laptop is off,
-      the hosted page says so.</p></details>
-      <details><summary>Windows-only?</summary><p>The one-click launcher is Windows (it registers
-      <code>monster://</code>). The server itself is plain Node and runs wherever your pi and zeroshot
-      do.</p></details>
-      <details><summary>How do I remove the launcher?</summary><p><code>reg delete HKCU\Software\Classes\monster /f</code>
-      &mdash; the installer prints this when it runs.</p></details>
-    </div>
-  </section>
+  </main>
 
   <footer>
-    <span>monster.work &middot; local-first dev-work intake, with zeroshot as the execution core.</span>
+    <span>monster.work &middot; describe the work once.</span>
     <span><a href="https://github.com/monstrous-dev/monster.work" target="_blank" rel="noopener">monorepo &#8599;</a>
     &nbsp;&middot;&nbsp; <a href="https://app.monster.work" target="_blank" rel="noopener">app.monster.work &#8599;</a></span>
   </footer>
@@ -606,7 +347,6 @@
       paint();
     });
     paint();
-    // the label follows the attribute from anywhere (another tab, devtools, the app on the same origin)
     new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
       if (current() === 'system') { document.documentElement.setAttribute('data-theme', 'system'); }
@@ -625,25 +365,6 @@
     }
     probe(); setInterval(probe, 10000);
   })();
-
-  // The doors: one row is open at a time; its panel shows beside the rows.
-  document.querySelectorAll('.door-row').forEach(function (b) {
-    b.addEventListener('click', function () {
-      document.querySelectorAll('.door-row').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
-      document.querySelectorAll('.door-panel').forEach(function (p) { p.classList.remove('on'); });
-      b.setAttribute('aria-selected', 'true');
-      document.getElementById(b.dataset.panel).classList.add('on');
-    });
-  });
-  // Copy buttons.
-  document.querySelectorAll('.copy').forEach(function (b) {
-    b.addEventListener('click', function () {
-      navigator.clipboard.writeText(b.dataset.copy).then(function () {
-        var old = b.textContent; b.textContent = 'copied \u2713';
-        setTimeout(function () { b.textContent = old; }, 1200);
-      });
-    });
-  });
 </script>
 </body>
 </html>
